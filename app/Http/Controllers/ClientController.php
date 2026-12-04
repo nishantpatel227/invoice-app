@@ -5,9 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Client;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use App\Http\Requests\ClientRequest;
-use App\Http\Requests\UpdateClientRequest;
-use App\Helpers\CountryHelper;
 
 class ClientController extends Controller
 {
@@ -58,8 +55,8 @@ class ClientController extends Controller
             'tax_number' => 'nullable|string|max:50',
             'currency' => 'nullable|string|max:10',
             'notes' => 'nullable|string',
-            'receive_email' => 'boolean',
-            'is_active' => 'boolean',
+            'receive_email' => 'nullable|boolean',
+            'is_active' => 'nullable|boolean',
         ]);
 
         $validated['user_id'] = auth()->id();
@@ -100,28 +97,24 @@ class ClientController extends Controller
             'phone_personal' => 'nullable|string|max:20',
             'phone_business' => 'nullable|string|max:20',
             'phone_extension' => 'nullable|string|max:10',
-
-            // Billing
             'billing_address_line1' => 'nullable|string|max:255',
             'billing_address_line2' => 'nullable|string|max:255',
             'billing_city' => 'nullable|string|max:100',
             'billing_state' => 'nullable|string|max:100',
             'billing_postal_code' => 'nullable|string|max:20',
             'billing_country' => 'nullable|string|max:100',
-
-            // Shipping
             'shipping_address_line1' => 'nullable|string|max:255',
             'shipping_address_line2' => 'nullable|string|max:255',
             'shipping_city' => 'nullable|string|max:100',
             'shipping_state' => 'nullable|string|max:100',
             'shipping_postal_code' => 'nullable|string|max:20',
             'shipping_country' => 'nullable|string|max:100',
-
             'tax_number' => 'nullable|string|max:50',
             'currency' => 'nullable|string|max:10',
             'notes' => 'nullable|string',
-            'receive_email' => 'boolean',
-            'is_active' => 'boolean',
+
+            'receive_email' => 'nullable|boolean',
+            'is_active' => 'nullable|boolean',
         ]);
 
         $client->update($validated);

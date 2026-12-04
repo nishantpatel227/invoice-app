@@ -8,31 +8,10 @@ const props = defineProps({
 });
 
 const form = useForm({
-  type: props.client.type,
-  name: props.client.name,
-  company_name: props.client.company_name,
-  contact_person: props.client.contact_person,
-  email: props.client.email,
-  phone_personal: props.client.phone_personal,
-  phone_business: props.client.phone_business,
-  phone_extension: props.client.phone_extension,
-  billing_address_line1: props.client.billing_address_line1,
-  billing_address_line2: props.client.billing_address_line2,
-  billing_city: props.client.billing_city,
-  billing_state: props.client.billing_state,
-  billing_postal_code: props.client.billing_postal_code,
-  billing_country: props.client.billing_country,
-  shipping_address_line1: props.client.shipping_address_line1,
-  shipping_address_line2: props.client.shipping_address_line2,
-  shipping_city: props.client.shipping_city,
-  shipping_state: props.client.shipping_state,
-  shipping_postal_code: props.client.shipping_postal_code,
-  shipping_country: props.client.shipping_country,
-  tax_number: props.client.tax_number,
-  currency: props.client.currency,
-  notes: props.client.notes,
-  receive_email: props.client.receive_email,
-  is_active: props.client.is_active,
+  ...props.client,
+  
+  is_active: Boolean(props.client.is_active),
+  receive_email: Boolean(props.client.receive_email), 
 });
 
 const submit = () => {
