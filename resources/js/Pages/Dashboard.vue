@@ -1,4 +1,5 @@
 <script setup>
+import { formatMoney } from '@/lib/money';
 import { ref, watch } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 
@@ -144,11 +145,11 @@ function applyFilter() {
           </div>
           <div class="bg-white p-4 rounded-sm shadow-sm">
             <div class="text-gray-500 text-sm">Total Collected</div>
-            <div class="text-xl font-bold">${{ metrics.totalCollected.toFixed(2) }}</div>
+            <div class="text-xl font-bold">{{ formatMoney(metrics.totalCollected) }}</div>
           </div>
           <div class="bg-white p-4 rounded-sm shadow-sm">
             <div class="text-gray-500 text-sm">Total Pending</div>
-            <div class="text-xl font-bold">${{ metrics.totalPending.toFixed(2) }}</div>
+            <div class="text-xl font-bold">{{ formatMoney(metrics.totalPending) }}</div>
           </div>
           <div class="bg-white p-4 rounded-sm shadow-sm">
             <div class="text-gray-500 text-sm">Overdue Invoices</div>
@@ -183,7 +184,7 @@ function applyFilter() {
                   </Link>
                 </td>
                 <td class="py-2">{{ invoice.client?.name || '—' }}</td>
-                <td class="py-2">${{ invoice.total.toFixed(2) }}</td>
+                <td class="py-2">{{ formatMoney(invoice.total, invoice.currency) }}</td>
                 <td class="py-2 capitalize">{{ invoice.status }}</td>
                 <td class="py-2">{{ invoice.date ? new Date(invoice.date).toLocaleDateString() : 'N/A' }}</td>
               </tr>

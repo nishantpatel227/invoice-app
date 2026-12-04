@@ -1,4 +1,5 @@
 <script setup>
+import { formatMoney } from '@/lib/money';
 import { ref, watch, computed, onMounted } from 'vue'
 import { Link } from '@inertiajs/vue3'
 
@@ -165,7 +166,7 @@ const submit = () => {
         <input v-model="item.description" type="text" class="col-span-3 rounded-sm border-gray-300" />
         <input v-model.number="item.quantity" type="number" min="0" step="any" class="rounded-sm border-gray-300 text-right" />
         <input v-model.number="item.rate" type="number" min="0" step="any" class="rounded-sm border-gray-300 text-right" />
-        <div class="text-right">${{ item.amount.toFixed(2) }}</div>
+        <div class="text-right">{{ formatMoney(item.amount, selectedClient?.currency) }}</div>
         <button type="button" @click="removeItem(index)" class="w-6 h-6 bg-red-500 hover:bg-red-600 text-white rounded-full flex justify-center items-center">
           &times;
         </button>
@@ -192,7 +193,7 @@ const submit = () => {
       <div class="space-y-3 w-full max-w-md ml-auto">
         <div class="grid grid-cols-2 items-center gap-2">
           <label class="text-right text-sm text-gray-700">Subtotal:</label>
-          <div class="text-right">{{ selectedClient?.currency || 'USD' }} {{ props.form.subtotal.toFixed(2) }}</div>
+          <div class="text-right">{{ formatMoney(props.form.subtotal, selectedClient?.currency) }}</div>
         </div>
         <div class="grid grid-cols-2 items-center gap-2">
           <label class="text-right text-sm text-gray-700">Tax (%)</label>
@@ -208,7 +209,7 @@ const submit = () => {
         </div>
         <div class="grid grid-cols-2 items-center gap-2 border-t pt-2 font-bold text-lg">
           <label class="text-right text-gray-800">Total:</label>
-          <div class="text-right">{{ selectedClient?.currency || 'USD' }} {{ props.form.total.toFixed(2) }}</div>
+          <div class="text-right">{{ formatMoney(props.form.total, selectedClient?.currency) }}</div>
         </div>
       </div>
     </div>

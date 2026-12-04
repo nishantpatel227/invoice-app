@@ -1,4 +1,5 @@
 <script setup>
+import { formatMoney } from '@/lib/money';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { Head, Link } from '@inertiajs/vue3'
 
@@ -78,8 +79,8 @@ const props = defineProps({
                 <tr v-for="(item, index) in invoice.items" :key="index">
                   <td class="border px-3 py-2">{{ item.description }}</td>
                   <td class="border px-3 py-2 text-center">{{ item.quantity }}</td>
-                  <td class="border px-3 py-2 text-right">{{ item.rate }}</td>
-                  <td class="border px-3 py-2 text-right">{{ item.amount }}</td>
+                  <td class="border px-3 py-2 text-right">{{ formatMoney(item.rate, invoice.currency) }}</td>
+                  <td class="border px-3 py-2 text-right">{{ formatMoney(item.amount, invoice.currency) }}</td>
                 </tr>
               </tbody>
             </table>
@@ -100,11 +101,11 @@ const props = defineProps({
         </div>
         <!-- Summary Section -->
         <div class="text-right space-y-1 text-sm text-gray-800">
-          <div><strong>Subtotal:</strong> {{ invoice.subtotal }}</div>
+          <div><strong>Subtotal:</strong> {{ formatMoney(invoice.subtotal, invoice.currency) }}</div>
           <div><strong>Tax (%):</strong> {{ invoice.tax_percent }}</div>
           <div><strong>Discount (%):</strong> {{ invoice.discount }}</div>
-          <div><strong>Shipping:</strong> {{ invoice.shipping }}</div>
-          <div class="text-lg font-bold">Total: {{ invoice.total }}</div>
+          <div><strong>Shipping:</strong> {{ formatMoney(invoice.shipping, invoice.currency) }}</div>
+          <div class="text-lg font-bold">Total: {{ formatMoney(invoice.total, invoice.currency) }}</div>
         </div>
       </div>
       </div>
