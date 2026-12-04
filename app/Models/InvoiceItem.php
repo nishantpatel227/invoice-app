@@ -1,7 +1,9 @@
 <?php
+
 namespace App\Models;
-use Illuminate\Database\Eloquent\Model;
+
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
 class InvoiceItem extends Model
 {
@@ -14,14 +16,15 @@ class InvoiceItem extends Model
         'rate',
         'amount',
     ];
-    protected $casts = [
-    'amount' => 'float',
-    ];
 
+    protected $casts = [
+        'quantity' => 'float',
+        'rate' => 'float',
+        'amount' => 'float',
+    ];
 
     public function invoice()
     {
         return $this->belongsTo(Invoice::class);
     }
 }
-

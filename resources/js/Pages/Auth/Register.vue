@@ -1,113 +1,35 @@
 <script setup>
+import { ref } from 'vue';
+import { Link, useForm } from '@inertiajs/vue3';
+import { Eye, EyeOff } from 'lucide-vue-next';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import Field from '@/Components/ui/Field.vue';
 
-const form = useForm({
-    name: '',
-    email: '',
-    password: '',
-    password_confirmation: '',
-});
-
-const submit = () => {
-    form.post(route('register'), {
-        onFinish: () => form.reset('password', 'password_confirmation'),
-    });
-};
+const form = useForm({ name: '', email: '', password: '', password_confirmation: '' });
+const show = ref(false);
+const submit = () => form.post(route('register'), { onFinish: () => form.reset('password', 'password_confirmation') });
 </script>
 
 <template>
-    <GuestLayout>
-        <Head title="Register" />
-
-        <form @submit.prevent="submit">
-            <div>
-                <InputLabel for="name" value="Name" />
-
-                <TextInput
-                    id="name"
-                    type="text"
-                    class="mt-1 block w-full"
-                    v-model="form.name"
-                    required
-                    autofocus
-                    autocomplete="name"
-                />
-
-                <InputError class="mt-2" :message="form.errors.name" />
-            </div>
-
-            <div class="mt-4">
-                <InputLabel for="email" value="Email" />
-
-                <TextInput
-                    id="email"
-                    type="email"
-                    class="mt-1 block w-full"
-                    v-model="form.email"
-                    required
-                    autocomplete="username"
-                />
-
-                <InputError class="mt-2" :message="form.errors.email" />
-            </div>
-
-            <div class="mt-4">
-                <InputLabel for="password" value="Password" />
-
-                <TextInput
-                    id="password"
-                    type="password"
-                    class="mt-1 block w-full"
-                    v-model="form.password"
-                    required
-                    autocomplete="new-password"
-                />
-
-                <InputError class="mt-2" :message="form.errors.password" />
-            </div>
-
-            <div class="mt-4">
-                <InputLabel
-                    for="password_confirmation"
-                    value="Confirm Password"
-                />
-
-                <TextInput
-                    id="password_confirmation"
-                    type="password"
-                    class="mt-1 block w-full"
-                    v-model="form.password_confirmation"
-                    required
-                    autocomplete="new-password"
-                />
-
-                <InputError
-                    class="mt-2"
-                    :message="form.errors.password_confirmation"
-                />
-            </div>
-
-            <div class="mt-4 flex items-center justify-end">
-                <Link
-                    :href="route('login')"
-                    class="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                >
-                    Already registered?
-                </Link>
-
-                <PrimaryButton
-                    class="ms-4"
-                    :class="{ 'opacity-25': form.processing }"
-                    :disabled="form.processing"
-                >
-                    Register
-                </PrimaryButton>
-            </div>
+    <GuestLayout title="Create your account" subtitle="Free while you get started. No card needed.">
+        <form class="grid gap-4" @submit.prevent="submit">
+            <Field label="Your name or business name" for="name" hint="Shown on your invoices. You can change it later." :error="form.errors.name">
+                <input id="name" v-model="form.name" class="field" :class="form.errors.name && 'field-err'" required autofocus autocomplete="name" />
+            </Field>
+            <Field label="Email" for="email" :error="form.errors.email">
+                <input id="email" v-model="form.email" type="email" class="field" :class="form.errors.email && 'field-err'" required autocomplete="username" />
+            </Field>
+            <Field label="Password" for="password" hint="At least 8 characters." :error="form.errors.password">
+                <div class="relative">
+                    <input id="password" v-model="form.password" :type="show ? 'text' : 'password'" class="field pr-10" :class="form.errors.password && 'field-err'" required autocomplete="new-password" />
+                    <button type="button" class="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground" :aria-label="show ? 'Hide password' : 'Show password'" @click="show = !show"><EyeOff v-if="show" class="ic" /><Eye v-else class="ic" /></button>
+                </div>
+            </Field>
+            <Field label="Confirm password" for="password_confirmation" :error="form.errors.password_confirmation">
+                <input id="password_confirmation" v-model="form.password_confirmation" :type="show ? 'text' : 'password'" class="field" required autocomplete="new-password" />
+            </Field>
+            <button type="submit" class="btn-primary btn-lg mt-2 w-full" :disabled="form.processing">Create account</button>
         </form>
+        <p class="mt-8 text-center text-sm text-muted-foreground">Already have an account? <Link :href="route('login')" class="font-medium text-primary hover:underline">Sign in</Link></p>
     </GuestLayout>
 </template>

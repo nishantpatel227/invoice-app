@@ -36,6 +36,7 @@ class ProfileController extends Controller
         }
 
         $request->user()->save();
+        $this->toast('Profile saved.');
 
         return Redirect::route('profile.edit');
     }

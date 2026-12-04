@@ -1,51 +1,209 @@
 @import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 
-@plugin '@tailwindcss/forms';
+@plugin '@tailwindcss/forms' {
+    strategy: 'class';
+}
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../views';
 @source '../js';
 
-@theme {
-    --font-sans: 'Work Sans', system-ui, sans-serif;
+/* Night mode follows <html data-theme="dark">, set before paint in app.blade.php */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
-    --color-primary: #2563eb;
-    --color-secondary: #64748b;
-    --color-accent: #38bdf8;
-    --color-background: #f9fafb;
-    --color-heading: #111827;
-    --color-body: #374151;
-    --color-success: #22c55e;
-    --color-warning: #facc15;
-    --color-error: #ef4444;
-
-    --breakpoint-xs: 480px;
-    --breakpoint-3xl: 1920px;
-    --breakpoint-4xl: 2560px;
-    --breakpoint-5xl: 3840px;
+/* ---- Semantic tokens (shadcn-vue naming), from design/mockups/invoflow-brand-components.html ---- */
+:root {
+    --background: #f8fafc;
+    --foreground: #0f172a;
+    --card: #ffffff;
+    --muted: #f1f5f9;
+    --muted-foreground: #64748b;
+    --border: #e2e8f0;
+    --input: #cbd5e1;
+    --ring: #2563eb;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-foreground: #ffffff;
+    --primary-soft: #eff6ff;
+    --primary-soft-foreground: #1d4ed8;
+    --accent: #38bdf8;
+    --destructive: #dc2626;
+    --destructive-soft: #fef2f2;
+    --draft-bg: #f1f5f9;   --draft-fg: #475569;
+    --sent-bg: #eff6ff;    --sent-fg: #1d4ed8;
+    --viewed-bg: #f0f9ff;  --viewed-fg: #0369a1;
+    --partial-bg: #fffbeb; --partial-fg: #b45309;
+    --paid-bg: #f0fdf4;    --paid-fg: #15803d;
+    --overdue-bg: #fef2f2; --overdue-fg: #b91c1c;
+    --void-bg: #f8fafc;    --void-fg: #94a3b8;
+    --gradient-brand: linear-gradient(120deg, #1e40af 0%, #2563eb 48%, #0ea5e9 100%);
+    --gradient-button: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+    --gradient-soft: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 60%, #ffffff 100%);
+    --shadow-sm: 0 1px 2px rgb(15 23 42 / .06), 0 1px 3px rgb(15 23 42 / .05);
+    --shadow-md: 0 4px 12px -2px rgb(15 23 42 / .10), 0 2px 4px -2px rgb(15 23 42 / .06);
+    --shadow-lg: 0 18px 40px -12px rgb(15 23 42 / .25), 0 4px 10px -4px rgb(15 23 42 / .08);
+    --shadow-glow: 0 6px 16px -4px rgb(37 99 235 / .45);
+    --ease-out: cubic-bezier(.22, 1, .36, 1);
+    --dur-fast: 150ms;
+    --dur-base: 250ms;
+    --dur-slow: 450ms;
+    --stagger: 60ms;
+    color-scheme: light;
 }
 
-/*
-  Tailwind v3 compatibility: v4 changed these defaults.
-  Kept so the existing design looks the same after the upgrade.
-*/
+[data-theme=dark] {
+    --background: #0b1220;
+    --foreground: #e2e8f0;
+    --card: #111a2e;
+    --muted: #1a2438;
+    --muted-foreground: #94a3b8;
+    --border: #1f2b42;
+    --input: #334155;
+    --ring: #60a5fa;
+    --primary: #3b82f6;
+    --primary-hover: #60a5fa;
+    --primary-foreground: #ffffff;
+    --primary-soft: #172554;
+    --primary-soft-foreground: #93c5fd;
+    --accent: #38bdf8;
+    --destructive: #ef4444;
+    --destructive-soft: #2a1215;
+    --draft-bg: #1e293b;   --draft-fg: #cbd5e1;
+    --sent-bg: #172554;    --sent-fg: #93c5fd;
+    --viewed-bg: #082f49;  --viewed-fg: #7dd3fc;
+    --partial-bg: #2d1f05; --partial-fg: #fcd34d;
+    --paid-bg: #052e16;    --paid-fg: #86efac;
+    --overdue-bg: #2a1215; --overdue-fg: #fca5a5;
+    --void-bg: #1e293b;    --void-fg: #64748b;
+    --gradient-brand: linear-gradient(120deg, #172554 0%, #1e3a8a 50%, #0c4a6e 100%);
+    --gradient-button: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+    --gradient-soft: linear-gradient(135deg, #172554 0%, #111a2e 70%);
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / .4);
+    --shadow-md: 0 6px 16px -4px rgb(0 0 0 / .55);
+    --shadow-lg: 0 24px 48px -12px rgb(0 0 0 / .7);
+    --shadow-glow: 0 6px 18px -4px rgb(59 130 246 / .55);
+    color-scheme: dark;
+}
+
+@theme inline {
+    --font-sans: 'Work Sans', ui-sans-serif, system-ui, sans-serif;
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-primary: var(--primary);
+    --color-primary-hover: var(--primary-hover);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary-soft: var(--primary-soft);
+    --color-primary-soft-foreground: var(--primary-soft-foreground);
+    --color-accent: var(--accent);
+    --color-destructive: var(--destructive);
+    --color-destructive-soft: var(--destructive-soft);
+}
+
+@theme {
+    --breakpoint-xs: 480px;
+}
+
 @layer base {
-    *,
-    ::after,
-    ::before,
-    ::backdrop,
-    ::file-selector-button {
-        border-color: var(--color-gray-200, currentcolor);
-    }
+    body { @apply bg-background text-foreground font-sans antialiased; overflow-x: clip; }
+    *, ::before, ::after, ::backdrop, ::file-selector-button { border-color: var(--border); }
+    :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+    button:not(:disabled), [role='button']:not(:disabled) { cursor: pointer; }
+    input::placeholder, textarea::placeholder { color: var(--muted-foreground); }
+}
 
-    input::placeholder,
-    textarea::placeholder {
-        color: var(--color-gray-400);
-    }
+@layer components {
+    .panel { @apply rounded-xl border border-border bg-card p-5; box-shadow: var(--shadow-sm); }
+    .lift { transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), border-color var(--dur-base); }
+    .lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: color-mix(in srgb, var(--primary) 30%, var(--border)); }
+    .glass-brand { background: var(--gradient-brand); color: #fff; box-shadow: var(--shadow-md); }
+    .soft-brand { background: var(--gradient-soft); }
 
-    button:not(:disabled),
-    [role='button']:not(:disabled) {
-        cursor: pointer;
-    }
+    .btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-icon { @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50; }
+    .btn-primary { @apply text-primary-foreground; background: var(--gradient-button); box-shadow: var(--shadow-glow), inset 0 1px 0 rgb(255 255 255 / .18); transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), filter var(--dur-fast); }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 10px 22px -6px rgb(37 99 235 / .55), inset 0 1px 0 rgb(255 255 255 / .2); }
+    .btn-primary:active { transform: translateY(0); filter: brightness(.97); box-shadow: var(--shadow-sm); }
+    .btn-on-brand { @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold whitespace-nowrap; background: #fff; color: #1d4ed8; box-shadow: 0 6px 16px -6px rgb(0 0 0 / .35); transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast); }
+    .btn-on-brand:hover { transform: translateY(-1px); box-shadow: 0 10px 22px -8px rgb(0 0 0 / .45); }
+    .btn-secondary, .btn-ghost, .btn-icon { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast), color var(--dur-fast); }
+    .btn-secondary:hover, .btn-ghost:hover, .btn-icon:hover { transform: translateY(-1px); }
+    .btn-secondary { @apply border border-border bg-card text-foreground hover:bg-muted; }
+    .btn-ghost { @apply text-foreground hover:bg-muted; }
+    .btn-danger { @apply bg-destructive text-white hover:opacity-90; }
+    .btn-icon { @apply w-9 px-0 text-muted-foreground hover:bg-muted hover:text-foreground; }
+    .btn-sm { @apply h-8 px-3 text-[13px]; }
+    .btn-lg { @apply h-11 px-5 text-base; }
+
+    .field { @apply block w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground; }
+    .field:focus { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 25%, transparent); }
+    .field-err { border-color: var(--destructive) !important; }
+    select.field { @apply appearance-none pr-9; background-image: none; }
+    .lbl { @apply mb-1.5 block text-sm font-medium; }
+    .hint { @apply mt-1.5 text-xs text-muted-foreground; }
+    .err { @apply mt-1.5 text-xs text-destructive; }
+
+    .badge { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap; }
+    .badge::before { content: ''; @apply h-1.5 w-1.5 rounded-full bg-current; }
+    .b-draft { background: var(--draft-bg); color: var(--draft-fg); }
+    .b-sent { background: var(--sent-bg); color: var(--sent-fg); }
+    .b-viewed { background: var(--viewed-bg); color: var(--viewed-fg); }
+    .b-partial { background: var(--partial-bg); color: var(--partial-fg); }
+    .b-paid { background: var(--paid-bg); color: var(--paid-fg); }
+    .b-overdue { background: var(--overdue-bg); color: var(--overdue-fg); }
+    .b-void { background: var(--void-bg); color: var(--void-fg); text-decoration: line-through; }
+
+    .nav-i { @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground; transition: background-color var(--dur-fast), color var(--dur-fast); }
+    .nav-i svg { transition: transform var(--dur-base) var(--ease-out); }
+    .nav-i:hover svg { transform: translateX(2px); }
+    .nav-i.on { @apply font-medium text-primary-soft-foreground; background: var(--gradient-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 18%, transparent); }
+
+    .menu { @apply z-50 min-w-48 rounded-xl border border-border bg-card p-1 text-foreground; box-shadow: var(--shadow-lg); }
+    .menu-i { @apply flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-foreground outline-none select-none data-[highlighted]:bg-muted data-[disabled]:opacity-50; }
+
+    .rise { animation: rise var(--dur-slow) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+    .pop { animation: pop var(--dur-base) var(--ease-out) both; }
+    .sw { @apply relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-input transition-colors; }
+    .sw::after { content: ''; @apply absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform; }
+    .sw[aria-checked=true] { @apply bg-primary; }
+    .sw[aria-checked=true]::after { transform: translateX(20px); }
+    .num { font-variant-numeric: tabular-nums; }
+    .ic { @apply h-4 w-4 shrink-0; }
+    .skel { @apply animate-pulse rounded-lg bg-muted; }
+
+    /* Shell */
+    .hdr-search { background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .22); color: rgb(255 255 255 / .85); transition: background-color var(--dur-fast), border-color var(--dur-fast); }
+    .hdr-search:hover { background: rgb(255 255 255 / .22); border-color: rgb(255 255 255 / .35); }
+    .hdr-icon { color: #fff; }
+    .hdr-icon:hover { background: rgb(255 255 255 / .16) !important; color: #fff !important; }
+    .hdr-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(600px 120px at 85% -40%, rgb(255 255 255 / .28), transparent 60%); }
+    .tab { display: grid; justify-items: center; gap: 2px; padding: 6px 0 4px; font-size: 11px; font-weight: 500; color: var(--muted-foreground); transition: color var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
+    .tab:active { transform: scale(.92); }
+    .tab .pill { display: grid; place-items: center; width: 52px; height: 28px; border-radius: 999px; transition: background-color var(--dur-base) var(--ease-out); }
+    .tab.on { color: var(--primary); }
+    .tab.on .pill { background: var(--primary-soft); }
+    .fab { width: 56px; height: 56px; margin-top: -26px; border-radius: 999px; display: grid; place-items: center; color: #fff; background: var(--gradient-brand); box-shadow: var(--shadow-glow), 0 0 0 5px var(--card); transition: transform var(--dur-fast) var(--ease-out); }
+    .fab:hover { transform: translateY(-2px) rotate(90deg); }
+    .fab:active { transform: scale(.94); }
+    .tabbar { padding-bottom: max(10px, env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(12px); box-shadow: 0 -8px 24px -12px rgb(15 23 42 / .18); }
+
+    /* Pagination links rendered by the server */
+    .pg { @apply inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground; }
+    .pg.on { @apply bg-primary-soft font-medium text-primary-soft-foreground; }
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(.96) translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes growx { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes slide-up { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+    .fab:hover { transform: none; }
 }

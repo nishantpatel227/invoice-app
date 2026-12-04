@@ -32,8 +32,10 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $request->user()?->only('id', 'name', 'email', 'email_verified_at'),
             ],
+            // Badge on the Invoices nav item and tab
+            'overdueCount' => fn () => $request->user()?->invoices()->overdue()->count() ?? 0,
         ];
     }
 }

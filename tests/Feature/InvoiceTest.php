@@ -38,7 +38,7 @@ class InvoiceTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('invoices.store'), $this->payload($client))
-            ->assertRedirect(route('invoices.index'));
+            ->assertRedirect(route('invoices.show', Invoice::firstOrFail()));
 
         $invoice = Invoice::firstOrFail();
         $this->assertSame($user->id, $invoice->user_id);
@@ -127,7 +127,7 @@ class InvoiceTest extends TestCase
                 ['id' => $item->id, 'description' => 'Changed', 'quantity' => 1, 'rate' => 50, 'amount' => 50, 'invoice_id' => 999],
                 ['description' => 'New line', 'quantity' => 1, 'rate' => 25, 'amount' => 25],
             ],
-        ]))->assertRedirect(route('invoices.index'));
+        ]))->assertRedirect(route('invoices.show', $invoice));
 
         $items = $invoice->items()->orderBy('id')->get();
         $this->assertSame(['Changed', 'New line'], $items->pluck('description')->all());
@@ -147,12 +147,13 @@ class InvoiceTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
     }
 
-    public function test_unverified_users_are_sent_to_email_verification(): void
+    public function test_unverified_users_can_use_the_app_and_see_the_verify_banner_data(): void
     {
         $user = User::factory()->unverified()->create();
 
         $this->actingAs($user)
             ->get(route('invoices.index'))
-            ->assertRedirect(route('verification.notice'));
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('auth.user.email_verified_at', null));
     }
 }

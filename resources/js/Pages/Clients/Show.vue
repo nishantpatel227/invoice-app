@@ -1,88 +1,71 @@
 <script setup>
+import { computed, ref } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
+import { Mail, MapPin, Pencil, Phone, Plus, Trash2 } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link } from '@inertiajs/vue3';
+import StatusBadge from '@/Components/ui/StatusBadge.vue';
+import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
+import Avatar from '@/Components/ui/Avatar.vue';
+import { formatMoney } from '@/lib/money';
+import { formatDate } from '@/lib/dates';
 
-const props = defineProps({
-  client: Object,
-});
+const props = defineProps({ client: Object, stats: Object, invoices: Array });
+
+const currency = computed(() => props.client.currency || 'CAD');
+const address = (p) => [props.client[`${p}_address_line1`], props.client[`${p}_address_line2`], [props.client[`${p}_city`], props.client[`${p}_state`], props.client[`${p}_postal_code`]].filter(Boolean).join(' '), props.client[`${p}_country`]].filter(Boolean).join('\n');
+const phone = computed(() => [props.client.phone_business || props.client.phone_personal, props.client.phone_extension && `ext. ${props.client.phone_extension}`].filter(Boolean).join(' '));
+
+const confirmOpen = ref(false);
+const busy = ref(false);
+function destroy() {
+    busy.value = true;
+    router.delete(route('clients.destroy', props.client.id), { onFinish: () => (busy.value = false) });
+}
 </script>
 
 <template>
-  <Head :title="`Client: ${client.name}`" />
-  <AuthenticatedLayout>
-    
-    <template #header>
-      <div class="flex items-center justify-between w-full">
-        <h2 class="text-xl font-semibold leading-tight text-gray-800">Clients</h2>
-    <Link
-      :href="`/clients/${client.id}/edit`"
-      class="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-    >
-      Edit Client
-    </Link>
-      </div>
-    
-  </template>
+    <AuthenticatedLayout :title="client.name" :crumbs="[{ label: 'Clients', href: route('clients.index') }]" :subtitle="client.company_name || (client.type === 'business' ? 'Business' : 'Person')">
+        <template #actions>
+            <button type="button" class="btn-icon border border-border bg-card text-destructive" aria-label="Delete client" @click="confirmOpen = true"><Trash2 class="ic" /></button>
+            <Link :href="route('clients.edit', client.id)" class="btn-secondary"><Pencil class="ic" />Edit</Link>
+            <Link :href="route('invoices.create', { client: client.id })" class="btn-primary"><Plus class="ic" />New invoice</Link>
+        </template>
 
-    <div class="py-10">
-      <div class="max-w-6xl mx-auto sm:px-6 lg:px-8">
-        <div class="bg-white p-6 rounded-sm shadow-sm space-y-6">
-          <!-- Basic Info -->
-          <section>
-            <h3 class="text-lg font-semibold text-gray-700 mb-2">Basic Info</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-gray-800">
-              <p><strong>Type:</strong> {{ client.type }}</p>
-              <p><strong>Name:</strong> {{ client.name }}</p>
-              <p><strong>Company:</strong> {{ client.company_name || '-' }}</p>
-              <p><strong>Contact Person:</strong> {{ client.contact_person || '-' }}</p>
-              <p><strong>Email:</strong> {{ client.email }}</p>
-              <p><strong>Personal Phone:</strong> {{ client.phone_personal || '-' }}</p>
-              <p><strong>Business Phone:</strong> {{ client.phone_business || '-' }}</p>
-              <p><strong>Phone Extension:</strong> {{ client.phone_extension || '-' }}</p>
-            </div>
-          </section>
-
-          <!-- Billing Address -->
-          <section>
-            <h3 class="text-lg font-semibold text-gray-700 mb-2">Billing Address</h3>
-            <address class="not-italic text-gray-800 space-y-1">
-              <p>{{ client.billing_address_line1 }}</p>
-              <p v-if="client.billing_address_line2">{{ client.billing_address_line2 }}</p>
-              <p>
-                {{ client.billing_city }}, {{ client.billing_state }}
-                {{ client.billing_postal_code }}
-              </p>
-              <p>{{ client.billing_country }}</p>
-            </address>
-          </section>
-
-          <!-- Shipping Address -->
-          <section>
-            <h3 class="text-lg font-semibold text-gray-700 mb-2">Shipping Address</h3>
-            <address class="not-italic text-gray-800 space-y-1">
-              <p>{{ client.shipping_address_line1 }}</p>
-              <p v-if="client.shipping_address_line2">{{ client.shipping_address_line2 }}</p>
-              <p>
-                {{ client.shipping_city }}, {{ client.shipping_state }}
-                {{ client.shipping_postal_code }}
-              </p>
-              <p>{{ client.shipping_country }}</p>
-            </address>
-          </section>
-
-          <!-- Other Details -->
-          <section>
-            <h3 class="text-lg font-semibold text-gray-700 mb-2">Other Details</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-gray-800">
-              <p><strong>Tax Number:</strong> {{ client.tax_number || '-' }}</p>
-              <p><strong>Currency:</strong> {{ client.currency || '-' }}</p>
-              <p class="md:col-span-2"><strong>Notes:</strong> {{ client.notes || '-' }}</p>
-              <p><strong>Receives Email:</strong> {{ client.receive_email ? 'Yes' : 'No' }}</p>
-              <p><strong>Status:</strong> {{ client.is_active ? 'Active' : 'Inactive' }}</p>
-            </div>
-          </section>
+        <div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+            <div class="panel rise" style="--i: 1"><div class="text-sm text-muted-foreground">Outstanding</div><div class="num mt-1 text-xl font-semibold md:text-2xl">{{ formatMoney(stats.outstanding, currency) }}</div></div>
+            <div class="panel rise" style="--i: 2"><div class="text-sm text-muted-foreground">Collected</div><div class="num mt-1 text-xl font-semibold md:text-2xl">{{ formatMoney(stats.collected, currency) }}</div></div>
+            <div class="panel rise" style="--i: 3"><div class="text-sm text-muted-foreground">Overdue</div><div class="num mt-1 text-xl font-semibold md:text-2xl" :class="stats.overdue && 'text-(--overdue-fg)'">{{ stats.overdue }}</div></div>
+            <div class="panel rise" style="--i: 4"><div class="text-sm text-muted-foreground">Invoices</div><div class="num mt-1 text-xl font-semibold md:text-2xl">{{ stats.count }}</div></div>
         </div>
-      </div>
-    </div>
-  </AuthenticatedLayout>
+
+        <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
+            <section class="panel rise text-sm" style="--i: 5">
+                <div class="mb-4 flex items-center gap-3"><Avatar :name="client.name" size="h-12 w-12 text-lg" /><div class="min-w-0"><div class="truncate font-semibold">{{ client.name }}</div><div class="truncate text-muted-foreground">{{ client.contact_person || currency }}</div></div></div>
+                <dl class="grid gap-3">
+                    <div v-if="client.email" class="flex gap-3"><Mail class="ic mt-0.5 text-muted-foreground" /><a :href="`mailto:${client.email}`" class="truncate text-primary hover:underline">{{ client.email }}</a></div>
+                    <div v-if="phone" class="flex gap-3"><Phone class="ic mt-0.5 text-muted-foreground" /><span>{{ phone }}</span></div>
+                    <div v-if="address('billing')" class="flex gap-3"><MapPin class="ic mt-0.5 text-muted-foreground" /><span class="whitespace-pre-line">{{ address('billing') }}</span></div>
+                    <div v-if="client.tax_number" class="flex justify-between gap-3 border-t border-border pt-3"><dt class="text-muted-foreground">Tax number</dt><dd>{{ client.tax_number }}</dd></div>
+                    <div class="flex justify-between gap-3" :class="!client.tax_number && 'border-t border-border pt-3'"><dt class="text-muted-foreground">Currency</dt><dd>{{ currency }}</dd></div>
+                    <div v-if="address('shipping') && address('shipping') !== address('billing')" class="border-t border-border pt-3"><dt class="mb-1 text-muted-foreground">Ships to</dt><dd class="whitespace-pre-line">{{ address('shipping') }}</dd></div>
+                    <div v-if="client.notes" class="border-t border-border pt-3"><dt class="mb-1 text-muted-foreground">Notes</dt><dd class="whitespace-pre-line">{{ client.notes }}</dd></div>
+                </dl>
+            </section>
+
+            <section class="panel rise p-0" style="--i: 6">
+                <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-3"><h3 class="text-lg font-semibold">Invoices</h3><Link v-if="stats.count > invoices.length" :href="route('invoices.index', { client: client.id })" class="text-sm font-medium text-primary hover:underline">View all {{ stats.count }}</Link></div>
+                <ul v-if="invoices.length" class="divide-y divide-border">
+                    <li v-for="inv in invoices" :key="inv.id">
+                        <Link :href="route('invoices.show', inv.id)" class="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-muted/60">
+                            <div class="min-w-0"><div class="text-sm font-medium">{{ inv.invoice_number }}</div><div class="text-xs text-muted-foreground">Issued {{ formatDate(inv.date) }} · due {{ formatDate(inv.due_date) }}</div></div>
+                            <div class="flex shrink-0 items-center gap-3"><StatusBadge :status="inv.display_status" /><span class="num w-28 text-right text-sm font-medium">{{ formatMoney(inv.total, inv.currency) }}</span></div>
+                        </Link>
+                    </li>
+                </ul>
+                <div v-else class="px-5 pb-6 text-sm text-muted-foreground">No invoices for {{ client.name }} yet. <Link :href="route('invoices.create', { client: client.id })" class="font-medium text-primary hover:underline">Create one</Link>.</div>
+            </section>
+        </div>
+
+        <ConfirmDialog v-model:open="confirmOpen" :title="`Delete ${client.name}?`" description="Their invoices are kept, but won't be linked to a client any more. This can't be undone." :busy="busy" @confirm="destroy" />
+    </AuthenticatedLayout>
 </template>

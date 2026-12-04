@@ -17,7 +17,7 @@ class ClientTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('clients.store'), ['type' => 'business', 'name' => 'Maple & Co.', 'currency' => 'cad'])
-            ->assertRedirect(route('clients.index'));
+            ->assertRedirect(route('clients.show', Client::firstOrFail()));
 
         $client = Client::firstOrFail();
         $this->assertSame($user->id, $client->user_id);
@@ -36,7 +36,7 @@ class ClientTest extends TestCase
                 'is_active' => false,
                 'receive_email' => false,
             ])
-            ->assertRedirect(route('clients.index'));
+            ->assertRedirect(route('clients.show', $client));
 
         $client->refresh();
         $this->assertFalse((bool) $client->is_active);
