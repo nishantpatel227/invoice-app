@@ -1,8 +1,15 @@
 <template>
   <div class="flex h-screen bg-gray-50 font-sans text-gray-800 overflow-hidden">
+    <div
+      v-if="isSidebarOpen"
+      class="fixed inset-0 z-30 bg-black/40 md:hidden"
+      aria-hidden="true"
+      @click="isSidebarOpen = false"
+    ></div>
     <aside
-      class="bg-white shadow-lg p-6 shrink-0 flex flex-col border-r border-gray-200 overflow-y-auto transform transition-all duration-300 ease-in-out"
-      :class="isSidebarOpen ? 'w-64' : 'w-0'"
+      id="app-sidebar"
+      class="fixed inset-y-0 left-0 z-40 bg-white shadow-lg shrink-0 flex flex-col border-gray-200 overflow-y-auto transition-all duration-300 ease-in-out md:static md:z-auto"
+      :class="isSidebarOpen ? 'w-64 p-6 border-r' : 'w-0 p-0'"
     >
       <div class="mb-10 shrink-0" :class="{ 'opacity-0': !isSidebarOpen, 'hidden': !isSidebarOpen }">
         <Link :href="route('dashboard')" class="flex items-center">
@@ -21,14 +28,14 @@
         <Link
           :href="route('invoices.index')"
           class="nav-link"
-          :class="{ active: route().current('invoices.index') }"
+          :class="{ active: route().current('invoices.*') }"
         >
           Invoices
         </Link>
         <Link
           :href="route('clients.index')"
           class="nav-link"
-          :class="{ active: route().current('clients.index') }"
+          :class="{ active: route().current('clients.*') }"
         >
           Clients
         </Link>
@@ -73,12 +80,16 @@
 
     <div class="flex flex-col flex-1 overflow-y-auto">
       <header class="bg-white border-b border-gray-200 shadow-xs">
-        <div class="flex items-center px-6 py-4">
+        <div class="flex items-center px-4 py-4 sm:px-6">
           <button
+            type="button"
             @click="toggleSidebar"
             class="text-gray-600 hover:text-blue-600 focus:outline-hidden mr-4"
+            aria-controls="app-sidebar"
+            :aria-expanded="isSidebarOpen"
+            :aria-label="isSidebarOpen ? 'Close menu' : 'Open menu'"
           >
-            <svg v-if="isSidebarOpen" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <svg v-if="!isSidebarOpen" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
             </svg>
             <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -94,7 +105,7 @@
         </div>
       </header>
 
-      <main class="flex-1 px-6 py-6 bg-gray-50">
+      <main class="flex-1 px-4 py-6 sm:px-6 bg-gray-50">
         <slot />
       </main>
     </div>
@@ -102,9 +113,9 @@
 </template>
 
 <script setup>
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import InvoFlowLogo from '@/Components/InvoFlowLogo.vue';
-import { computed, ref } from 'vue';
+import { computed, onUnmounted, ref } from 'vue';
 
 const props = defineProps({
   title: {
@@ -113,11 +124,20 @@ const props = defineProps({
   },
 });
 
-const isSidebarOpen = ref(true);
+const isDesktop = () => window.matchMedia('(min-width: 768px)').matches;
+
+// Open by default on desktop; on phones the sidebar is a drawer that starts closed.
+const isSidebarOpen = ref(isDesktop());
 
 const toggleSidebar = () => {
   isSidebarOpen.value = !isSidebarOpen.value;
 };
+
+// Close the phone drawer after following a link.
+const stopListening = router.on('navigate', () => {
+  if (!isDesktop()) isSidebarOpen.value = false;
+});
+onUnmounted(stopListening);
 
 const page = usePage();
 const pageTitle = computed(() => {
