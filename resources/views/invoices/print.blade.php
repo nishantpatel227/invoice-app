@@ -14,16 +14,22 @@
         h2 {
             margin-bottom: 5px;
         }
+        .notes-terms {
+            margin-top: 30px;
+        }
         .header, .addresses, .billing-shipping, .notes-terms {
             margin-bottom: 30px;
         }
         .row {
-            display: flex;
-            justify-content: space-between;
-            gap: 30px;
+            display: table;
+            width: 100%;
+            table-layout: fixed;
         }
         .col {
-            width: 48%;
+            display: table-cell;
+            width: 50%;
+            vertical-align: top;
+            padding-right: 30px;
         }
         .meta p, .address-block p {
             margin: 0 0 4px;
@@ -59,6 +65,17 @@
     </style>
 </head>
 <body>
+    @php
+        $money = fn ($amount) => \Illuminate\Support\Number::currency((float) $amount, in: $invoice->currency ?: 'CAD', locale: 'en_CA');
+        $address = fn (string $type) => collect([
+            $invoice->client?->{$type.'_address_line1'},
+            $invoice->client?->{$type.'_address_line2'},
+            collect([$invoice->client?->{$type.'_city'}, $invoice->client?->{$type.'_state'}, $invoice->client?->{$type.'_postal_code'}])->filter()->implode(', '),
+            $invoice->client?->{$type.'_country'},
+        ])->filter()->implode("\n");
+        $billing = $address('billing');
+        $shipping = $address('shipping');
+    @endphp
     <div class="header">
         <h2>Invoice #{{ $invoice->invoice_number }}</h2>
         <div class="meta">
@@ -89,15 +106,15 @@
         </div>
     </div>
 
-    @if (!empty($invoice->client?->billing_address) || !empty($invoice->client?->shipping_address))
+    @if ($billing || $shipping)
         <div class="billing-shipping row">
             <div class="col">
                 <strong>Billing Address:</strong><br>
-                <p>{{ $invoice->client?->billing_address ?? 'N/A' }}</p>
+                <p>{!! nl2br(e($billing ?: 'N/A')) !!}</p>
             </div>
             <div class="col">
                 <strong>Shipping Address:</strong><br>
-                <p>{{ $invoice->client?->shipping_address ?? 'N/A' }}</p>
+                <p>{!! nl2br(e($shipping ?: 'N/A')) !!}</p>
             </div>
         </div>
     @endif
@@ -116,8 +133,8 @@
                 <tr>
                     <td>{{ $item->description }}</td>
                     <td>{{ $item->quantity }}</td>
-                    <td>${{ number_format($item->rate, 2) }}</td>
-                    <td>${{ number_format($item->amount, 2) }}</td>
+                    <td>{{ $money($item->rate) }}</td>
+                    <td>{{ $money($item->amount) }}</td>
                 </tr>
             @endforeach
         </tbody>
@@ -126,23 +143,23 @@
     <table class="totals">
         <tr>
             <td>Subtotal:</td>
-            <td>${{ number_format($invoice->subtotal, 2) }}</td>
+            <td>{{ $money($invoice->subtotal) }}</td>
         </tr>
         <tr>
             <td>Tax ({{ $invoice->tax_percent }}%):</td>
-            <td>${{ number_format($invoice->subtotal * $invoice->tax_percent / 100, 2) }}</td>
+            <td>{{ $money($invoice->subtotal * $invoice->tax_percent / 100) }}</td>
         </tr>
         <tr>
             <td>Discount ({{ $invoice->discount }}%):</td>
-            <td>-${{ number_format($invoice->subtotal * $invoice->discount / 100, 2) }}</td>
+            <td>-{{ $money($invoice->subtotal * $invoice->discount / 100) }}</td>
         </tr>
         <tr>
             <td>Shipping:</td>
-            <td>${{ number_format($invoice->shipping, 2) }}</td>
+            <td>{{ $money($invoice->shipping) }}</td>
         </tr>
         <tr>
             <td><strong>Total:</strong></td>
-            <td><strong>${{ number_format($invoice->total, 2) }}</strong></td>
+            <td><strong>{{ $money($invoice->total) }}</strong></td>
         </tr>
     </table>
 

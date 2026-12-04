@@ -1,4 +1,5 @@
 <script setup>
+import { formatMoney } from '@/lib/money';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import { ref, computed, watch } from 'vue' // Import 'watch'
@@ -153,7 +154,7 @@ const deleteInvoice = () => {
                   <td class="px-4 py-2">{{ invoice.invoice_number }}</td>
                   <td class="px-4 py-2">{{ invoice.date }}</td>
                   <td class="px-4 py-2">{{ invoice.due_date }}</td>
-                  <td class="px-4 py-2 text-right">${{ parseFloat(invoice.total).toFixed(2) }}</td>
+                  <td class="px-4 py-2 text-right">{{ formatMoney(invoice.total, invoice.currency) }}</td>
                   <td class="px-4 py-2 text-center">
                     <select
                       v-model="invoice.status"
