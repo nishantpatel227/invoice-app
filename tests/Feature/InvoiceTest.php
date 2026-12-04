@@ -1,0 +1,158 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Client;
+use App\Models\Invoice;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class InvoiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function payload(Client $client, array $overrides = []): array
+    {
+        return array_merge([
+            'client_id' => $client->id,
+            'invoice_number' => 'INV-00001',
+            'date' => '2026-12-01',
+            'due_date' => '2026-12-31',
+            'subtotal' => 200,
+            'tax_percent' => 5,
+            'discount' => 0,
+            'shipping' => 0,
+            'total' => 210,
+            'status' => 'draft',
+            'items' => [
+                ['description' => 'Design work', 'quantity' => 2, 'rate' => 100, 'amount' => 200],
+            ],
+        ], $overrides);
+    }
+
+    public function test_user_can_create_an_invoice_with_items_in_the_clients_currency(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['user_id' => $user->id, 'currency' => 'USD']);
+
+        $this->actingAs($user)
+            ->post(route('invoices.store'), $this->payload($client))
+            ->assertRedirect(route('invoices.index'));
+
+        $invoice = Invoice::firstOrFail();
+        $this->assertSame($user->id, $invoice->user_id);
+        $this->assertSame('USD', $invoice->currency);
+        $this->assertCount(1, $invoice->items);
+    }
+
+    public function test_invoice_currency_falls_back_to_cad_for_invalid_client_currency(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['user_id' => $user->id, 'currency' => 'Et']);
+
+        $this->actingAs($user)->post(route('invoices.store'), $this->payload($client));
+
+        $this->assertSame('CAD', Invoice::firstOrFail()->currency);
+    }
+
+    public function test_next_invoice_number_is_per_user(): void
+    {
+        $alice = User::factory()->create();
+        $bob = User::factory()->create();
+        Invoice::factory()->create(['user_id' => $alice->id, 'invoice_number' => 'INV-00041']);
+        Invoice::factory()->create(['user_id' => $alice->id, 'invoice_number' => 'INV-001']);
+
+        $this->assertSame('INV-00042', Invoice::nextNumberFor($alice->id));
+        $this->assertSame('INV-00001', Invoice::nextNumberFor($bob->id));
+    }
+
+    public function test_invoice_numbers_must_be_unique_per_user_but_not_across_users(): void
+    {
+        $alice = User::factory()->create();
+        $bob = User::factory()->create();
+        $aliceClient = Client::factory()->create(['user_id' => $alice->id]);
+        $bobClient = Client::factory()->create(['user_id' => $bob->id]);
+        Invoice::factory()->create(['user_id' => $alice->id, 'invoice_number' => 'INV-00001']);
+
+        $this->actingAs($alice)
+            ->post(route('invoices.store'), $this->payload($aliceClient))
+            ->assertSessionHasErrors('invoice_number');
+
+        $this->actingAs($bob)
+            ->post(route('invoices.store'), $this->payload($bobClient))
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_user_cannot_attach_another_users_client(): void
+    {
+        $user = User::factory()->create();
+        $othersClient = Client::factory()->create(['user_id' => User::factory()->create()->id]);
+
+        $this->actingAs($user)
+            ->post(route('invoices.store'), $this->payload($othersClient))
+            ->assertSessionHasErrors('client_id');
+
+        $this->assertDatabaseCount('invoices', 0);
+    }
+
+    public function test_user_cannot_view_edit_update_delete_or_download_another_users_invoice(): void
+    {
+        $owner = User::factory()->create();
+        $intruder = User::factory()->create();
+        $client = Client::factory()->create(['user_id' => $owner->id]);
+        $invoice = Invoice::factory()->create(['user_id' => $owner->id, 'client_id' => $client->id]);
+
+        $this->actingAs($intruder);
+        $this->get(route('invoices.show', $invoice))->assertForbidden();
+        $this->get(route('invoices.edit', $invoice))->assertForbidden();
+        $this->get(route('invoices.download', $invoice))->assertForbidden();
+        $this->put(route('invoices.update', $invoice), $this->payload($client))->assertForbidden();
+        $this->put(route('invoices.updateStatus', $invoice), ['status' => 'paid'])->assertForbidden();
+        $this->delete(route('invoices.destroy', $invoice))->assertForbidden();
+
+        $this->assertModelExists($invoice);
+    }
+
+    public function test_update_replaces_removed_items_and_ignores_unknown_fields(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['user_id' => $user->id]);
+        $this->actingAs($user)->post(route('invoices.store'), $this->payload($client));
+        $invoice = Invoice::firstOrFail();
+        $item = $invoice->items()->first();
+
+        $this->put(route('invoices.update', $invoice), $this->payload($client, [
+            'items' => [
+                ['id' => $item->id, 'description' => 'Changed', 'quantity' => 1, 'rate' => 50, 'amount' => 50, 'invoice_id' => 999],
+                ['description' => 'New line', 'quantity' => 1, 'rate' => 25, 'amount' => 25],
+            ],
+        ]))->assertRedirect(route('invoices.index'));
+
+        $items = $invoice->items()->orderBy('id')->get();
+        $this->assertSame(['Changed', 'New line'], $items->pluck('description')->all());
+        $this->assertTrue($items->every(fn ($i) => $i->invoice_id === $invoice->id));
+    }
+
+    public function test_owner_can_download_invoice_pdf(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['user_id' => $user->id]);
+        $invoice = Invoice::factory()->create(['user_id' => $user->id, 'client_id' => $client->id, 'currency' => 'CAD']);
+        $invoice->items()->create(['description' => 'Work', 'quantity' => 1, 'rate' => 10, 'amount' => 10]);
+
+        $this->actingAs($user)
+            ->get(route('invoices.download', $invoice))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_unverified_users_are_sent_to_email_verification(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $this->actingAs($user)
+            ->get(route('invoices.index'))
+            ->assertRedirect(route('verification.notice'));
+    }
+}
