@@ -2,233 +2,145 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Invoice;
-use App\Models\InvoiceItem;
+use App\Http\Requests\InvoiceRequest;
 use App\Models\Client;
+use App\Models\Invoice;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
-use Barryvdh\Snappy\Facades\SnappyPdf;
-use Barryvdh\Snappy\Facades\SnappyPdf as PDF;
-
 
 class InvoiceController extends Controller
 {
-    public function index()
-    {
-        $invoices = Invoice::where('user_id', auth()->id())
-            ->with('client')
-            ->latest()
-            ->get();
-            
+    private const INVOICE_FIELDS = [
+        'from_name', 'client_id', 'invoice_number', 'date', 'due_date', 'payment_terms', 'po_number',
+        'subtotal', 'tax_percent', 'discount', 'shipping', 'total', 'notes', 'terms', 'status',
+    ];
 
+    private const ITEM_FIELDS = ['description', 'quantity', 'rate', 'amount'];
+
+    public function index(Request $request)
+    {
         return Inertia::render('Invoices/Index', [
-            'invoices' => $invoices,
+            'invoices' => $request->user()->invoices()->with('client')->latest()->get(),
             'title' => 'Invoices',
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
-       $clients = Client::where('user_id', auth()->id())->get();
         return Inertia::render('Invoices/Create', [
-            'user' => \Illuminate\Support\Facades\Auth::user(),
-            'nextInvoiceNumber' => 'INV-' . str_pad(Invoice::max('id') + 1, 5, '0', STR_PAD_LEFT),
-            'clients' => $clients,
+            'user' => $request->user(),
+            'nextInvoiceNumber' => Invoice::nextNumberFor($request->user()->id),
+            'clients' => $this->clientsFor($request),
         ]);
     }
 
-    public function store(Request $request)
+    public function store(InvoiceRequest $request)
     {
-        $validated = $request->validate([
-            'from_name' => 'nullable|string|max:255',
-            'client_id' => 'required|exists:clients,id',
-            'invoice_number' => 'required|string|max:255',
-            'date' => 'nullable|date',
-            'due_date' => 'nullable|date',
-            'payment_terms' => 'nullable|string|max:255',
-            'po_number' => 'nullable|string|max:255',
-            'subtotal' => 'required|numeric',
-            'tax_percent' => 'required|numeric|min:0',
-            'discount' => 'required|numeric|min:0',
-            'shipping' => 'required|numeric|min:0',
-            'total' => 'required|numeric',
-            'notes' => 'nullable|string',
-            'terms' => 'nullable|string',
-            'status' => 'required|in:draft,sent,paid',
-            'items' => 'required|array|min:1',
-            'items.*.description' => 'required|string|max:255',
-            'items.*.quantity' => 'required|numeric|min:0',
-            'items.*.rate' => 'required|numeric|min:0',
-            'items.*.amount' => 'required|numeric|min:0',
-        ]);
+        $data = $request->validated();
 
-        // Mass-assign safe fields
-        $invoice = Invoice::create([
-            'user_id' => auth()->id(),
-            'from_name' => $validated['from_name'] ?? '',
-            'client_id' => $request->client_id,
-            'invoice_number' => (string) $validated['invoice_number'],
-            'date' => $validated['date'] ?? null,
-            'due_date' => $validated['due_date'] ?? null,
-            'payment_terms' => $validated['payment_terms'] ?? null,
-            'po_number' => $validated['po_number'] ?? null,
-            'subtotal' => $validated['subtotal'],
-            'tax_percent' => $validated['tax_percent'],
-            'discount' => $validated['discount'],
-            'shipping' => $validated['shipping'],
-            'total' => $validated['total'],
-            'notes' => $validated['notes'] ?? null,
-            'terms' => $validated['terms'] ?? null,
-            'status' => $validated['status'],
-        ]);
-
-        // Attach invoice line items
-        foreach ($validated['items'] as $item) {
-            $invoice->items()->create([
-                'description' => $item['description'],
-                'quantity' => $item['quantity'],
-                'rate' => $item['rate'],
-                'amount' => $item['amount'],
+        DB::transaction(function () use ($request, $data) {
+            $invoice = $request->user()->invoices()->create([
+                ...Arr::only($data, self::INVOICE_FIELDS),
+                'from_name' => $data['from_name'] ?? '',
+                'currency' => $this->currencyFor($data['client_id']),
             ]);
-        }
 
-        return redirect()
-            ->route('invoices.index')
-            ->with('success', 'Invoice created successfully.');
+            foreach ($data['items'] as $item) {
+                $invoice->items()->create(Arr::only($item, self::ITEM_FIELDS));
+            }
+        });
+
+        return redirect()->route('invoices.index')->with('success', 'Invoice created successfully.');
     }
-    
+
+    public function show(Invoice $invoice)
+    {
+        Gate::authorize('view', $invoice);
+
+        return Inertia::render('Invoices/Show', [
+            'invoice' => $invoice->load(['items', 'client']),
+            'user' => auth()->user(),
+        ]);
+    }
+
+    public function edit(Request $request, Invoice $invoice)
+    {
+        Gate::authorize('update', $invoice);
+
+        return Inertia::render('Invoices/Edit', [
+            'invoice' => $invoice->load('items'),
+            'clients' => $this->clientsFor($request),
+            'user' => $request->user(),
+        ]);
+    }
+
+    public function update(InvoiceRequest $request, Invoice $invoice)
+    {
+        $data = $request->validated();
+
+        DB::transaction(function () use ($invoice, $data) {
+            $invoice->update([
+                ...Arr::only($data, self::INVOICE_FIELDS),
+                'currency' => $this->currencyFor($data['client_id']),
+            ]);
+
+            $keptIds = collect($data['items'])->pluck('id')->filter()->all();
+            $invoice->items()->whereNotIn('id', $keptIds)->delete();
+
+            foreach ($data['items'] as $item) {
+                $fields = Arr::only($item, self::ITEM_FIELDS);
+                $existing = isset($item['id']) ? $invoice->items()->find($item['id']) : null;
+
+                $existing ? $existing->update($fields) : $invoice->items()->create($fields);
+            }
+        });
+
+        return redirect()->route('invoices.index')->with('success', 'Invoice updated successfully.');
+    }
 
     public function updateStatus(Request $request, Invoice $invoice)
     {
-        
+        Gate::authorize('update', $invoice);
 
-        $validated = $request->validate([
-            'status' => 'required|in:draft,sent,paid',
-        ]);
+        $invoice->update($request->validate(['status' => 'required|in:draft,sent,paid']));
 
-        if ($invoice->user_id !== auth()->id()) {
-            return redirect()->route('invoices.index')->withErrors('Unauthorized action.');
-        }
-
-        $invoice->status = $validated['status'];
-        $invoice->save();
-
-        return redirect()
-            ->back()->with('success', 'Invoice status updated successfully.');
-        
+        return back()->with('success', 'Invoice status updated successfully.');
     }
 
     public function destroy(Invoice $invoice)
     {
-        if ($invoice->user_id !== auth()->id()) {
-            return redirect()->route('invoices.index')->withErrors('Unauthorized action.');
-        }
+        Gate::authorize('delete', $invoice);
 
-        // Delete associated items
-        $invoice->items()->delete();
+        DB::transaction(function () use ($invoice) {
+            $invoice->items()->delete();
+            $invoice->delete();
+        });
 
-        // Delete the invoice
-        $invoice->delete();
-
-        return redirect()
-            ->route('invoices.index')
-            ->with('success', 'Invoice deleted successfully.');
+        return redirect()->route('invoices.index')->with('success', 'Invoice deleted successfully.');
     }
-    public function show(Invoice $invoice)
+
+    public function download(Invoice $invoice)
     {
-        if ($invoice->user_id !== auth()->id()) {
-            return redirect()->route('invoices.index')->withErrors('Unauthorized action.');
-        }
-        $invoice->load([    
-            'items',
-            'client',
-        ]);
+        Gate::authorize('view', $invoice);
 
-        return Inertia::render('Invoices/Show', [
-            'invoice' => $invoice,
-            'user' => auth()->user(),
-
-            
-        ]);
-    }
-        public function edit(Invoice $invoice)
-        {
-            $invoice->load('items'); // This adds items into the JSON sent to Vue
-
-            $clients = Client::where('user_id', auth()->id())->get();
-
-            return Inertia::render('Invoices/Edit', [
-                'invoice' => $invoice,
-                'clients' => $clients,
-                'user' => Auth::user(),
-            ]);
-        }
-
-
-    public function update(Request $request, Invoice $invoice)
-{
-    if ($invoice->user_id !== auth()->id()) {
-        return redirect()->route('invoices.index')->withErrors('Unauthorized action.');
+        return Pdf::loadView('invoices.print', ['invoice' => $invoice->load(['items', 'client'])])
+            ->setPaper('a4')
+            ->stream("invoice_{$invoice->invoice_number}.pdf");
     }
 
-    $validated = $request->validate([
-        'from_name' => 'nullable|string|max:255',
-         'client_id' => 'required|exists:clients,id',
-        'invoice_number' => 'required|string|max:255',
-        'date' => 'nullable|date',
-        'due_date' => 'nullable|date',
-        'payment_terms' => 'nullable|string|max:255',
-        'po_number' => 'nullable|string|max:255',
-        'subtotal' => 'required|numeric',
-        'tax_percent' => 'required|numeric|min:0',
-        'discount' => 'required|numeric|min:0',
-        'shipping' => 'required|numeric|min:0',
-        'total' => 'required|numeric',
-        'notes' => 'nullable|string',
-        'terms' => 'nullable|string',
-        'status' => 'required|in:draft,sent,paid',
-    ]);
-
-    // Update invoice fields
-    $invoice->update($validated);
-
-    // Track incoming item IDs
-    $incomingItemIds = collect($request->items)->pluck('id')->filter();
-
-    // Delete removed items
-    $invoice->items()
-        ->whereNotIn('id', $incomingItemIds)
-        ->delete();
-
-    // Update or create items
-    foreach ($request->items as $item) {
-        if (isset($item['id'])) {
-            $invoiceItem = InvoiceItem::find($item['id']);
-            if ($invoiceItem && $invoiceItem->invoice_id === $invoice->id) {
-                $invoiceItem->update($item);
-            }
-        } else {
-            $invoice->items()->create($item);
-        }
+    private function clientsFor(Request $request)
+    {
+        return Client::where('user_id', $request->user()->id)->orderBy('name')->get();
     }
 
-    return redirect()
-        ->route('invoices.index')
-        ->with('success', 'Invoice updated successfully.');
+    private function currencyFor(int|string $clientId): string
+    {
+        $currency = strtoupper((string) Client::whereKey($clientId)->value('currency'));
+
+        return preg_match('/^[A-Z]{3}$/', $currency) ? $currency : 'CAD';
     }
-
-public function download(Invoice $invoice)
-{
-    $invoice->load('items');
-
-    return PDF::loadView('invoices.print', [
-        'invoice' => $invoice,
-    ])
-    ->setPaper('a4')
-    ->inline("invoice_{$invoice->id}.pdf");
-
-}
-
-
 }
