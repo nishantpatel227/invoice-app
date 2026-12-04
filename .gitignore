@@ -22,3 +22,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Stray PDF render temp folders
+/storage/[0-9]*-*/
