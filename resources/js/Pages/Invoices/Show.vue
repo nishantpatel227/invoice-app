@@ -21,7 +21,7 @@ const props = defineProps({
         <div class="flex flex-wrap gap-2">
           <Link
             :href="`/invoices/${invoice.id}/edit`"
-            class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-sm hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
           >
             Edit Invoice
           </Link>
@@ -29,7 +29,7 @@ const props = defineProps({
           <a
             :href="route('invoices.download', invoice.id)"
             target="_blank"
-            class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-sm hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
           >
             Download Invoice
           </a>
@@ -38,7 +38,7 @@ const props = defineProps({
     </template>
 
     <div class="py-10 max-w-6xl mx-auto sm:px-6 lg:px-8">
-      <div class="bg-white p-6 rounded shadow space-y-6">
+      <div class="bg-white p-6 rounded-sm shadow-sm space-y-6">
 
         <!-- From & To Section -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">

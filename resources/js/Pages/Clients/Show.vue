@@ -26,7 +26,7 @@ const props = defineProps({
 
     <div class="py-10">
       <div class="max-w-6xl mx-auto sm:px-6 lg:px-8">
-        <div class="bg-white p-6 rounded shadow space-y-6">
+        <div class="bg-white p-6 rounded-sm shadow-sm space-y-6">
           <!-- Basic Info -->
           <section>
             <h3 class="text-lg font-semibold text-gray-700 mb-2">Basic Info</h3>

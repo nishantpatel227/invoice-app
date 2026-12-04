@@ -91,12 +91,12 @@ function deleteClient() {
                   </td>
                   <td class="px-4 py-2 text-right relative">
                     <div
-                        class="inline-flex items-center gap-0.5 border border-gray-200 rounded-md shadow-sm bg-white overflow-hidden"
+                        class="inline-flex items-center gap-0.5 border border-gray-200 rounded-md shadow-xs bg-white overflow-hidden"
                     >
                         <!-- View Button (always visible) -->
                         <Link
                         :href="`/clients/${client.id}`"
-                        class="px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        class="px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                         >
                         View
                         </Link>
@@ -104,7 +104,7 @@ function deleteClient() {
                         <!-- Dropdown Arrow -->
                         <button
                         @click="toggleActions(client)"
-                        class="px-2 py-1.5 text-gray-500 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        class="px-2 py-1.5 text-gray-500 hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                         aria-label="More actions"
                         >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -150,7 +150,7 @@ function deleteClient() {
     <!-- Delete Modal -->
     <div
       v-if="showDeleteModal"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-client-title"
@@ -163,13 +163,13 @@ function deleteClient() {
         <div class="flex justify-end space-x-3">
           <button
             @click="closeDeleteModal"
-            class="px-4 py-2 rounded bg-gray-100 hover:bg-gray-200 text-gray-800"
+            class="px-4 py-2 rounded-sm bg-gray-100 hover:bg-gray-200 text-gray-800"
           >
             Cancel
           </button>
           <button
             @click="deleteClient"
-            class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white"
+            class="px-4 py-2 rounded-sm bg-red-600 hover:bg-red-700 text-white"
           >
             Delete
           </button>

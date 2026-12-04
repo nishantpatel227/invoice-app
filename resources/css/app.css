@@ -1,5 +1,51 @@
 @import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap');
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
+@plugin '@tailwindcss/forms';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../views';
+@source '../js';
+
+@theme {
+    --font-sans: 'Work Sans', system-ui, sans-serif;
+
+    --color-primary: #2563eb;
+    --color-secondary: #64748b;
+    --color-accent: #38bdf8;
+    --color-background: #f9fafb;
+    --color-heading: #111827;
+    --color-body: #374151;
+    --color-success: #22c55e;
+    --color-warning: #facc15;
+    --color-error: #ef4444;
+
+    --breakpoint-xs: 480px;
+    --breakpoint-3xl: 1920px;
+    --breakpoint-4xl: 2560px;
+    --breakpoint-5xl: 3840px;
+}
+
+/*
+  Tailwind v3 compatibility: v4 changed these defaults.
+  Kept so the existing design looks the same after the upgrade.
+*/
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentcolor);
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+        color: var(--color-gray-400);
+    }
+
+    button:not(:disabled),
+    [role='button']:not(:disabled) {
+        cursor: pointer;
+    }
+}

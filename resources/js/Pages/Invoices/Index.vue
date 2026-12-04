@@ -159,7 +159,7 @@ const deleteInvoice = () => {
                       v-model="invoice.status"
                       @change="() => updateStatus(invoice)"
                       :disabled="updatingStatus === invoice.id"
-                      class="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:opacity-50"
+                      class="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 shadow-xs focus:border-blue-500 focus:ring-blue-500 disabled:opacity-50"
                     >
                       <option value="draft">Draft</option>
                       <option value="sent">Sent</option>
@@ -167,7 +167,7 @@ const deleteInvoice = () => {
                     </select>
                   </td>
                   <td class="px-4 py-2 text-right relative">
-                    <div class="inline-flex items-center gap-0.5 border border-gray-200 rounded-md shadow-sm bg-white overflow-hidden">
+                    <div class="inline-flex items-center gap-0.5 border border-gray-200 rounded-md shadow-xs bg-white overflow-hidden">
                       <button
                         @click="viewInvoice(invoice)"
                         class="px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
@@ -218,14 +218,14 @@ const deleteInvoice = () => {
                 <button
                   @click="currentPage = Math.max(currentPage - 1, 1)"
                   :disabled="currentPage === 1"
-                  class="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
+                  class="px-3 py-1 bg-gray-200 rounded-sm disabled:opacity-50"
                 >
                   Prev
                 </button>
                 <button
                   @click="currentPage = Math.min(currentPage + 1, totalPages)"
                   :disabled="currentPage === totalPages"
-                  class="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
+                  class="px-3 py-1 bg-gray-200 rounded-sm disabled:opacity-50"
                 >
                   Next
                 </button>
@@ -236,17 +236,17 @@ const deleteInvoice = () => {
       </div>
     </div>
 
-    <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+    <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div class="bg-white w-full max-w-md p-6 rounded-lg shadow-lg">
         <h2 class="text-lg font-semibold text-gray-800 mb-4">Delete Invoice</h2>
         <p class="text-gray-600 mb-6">
           Are you sure you want to delete this invoice? This action cannot be undone.
         </p>
         <div class="flex justify-end space-x-3">
-          <button @click="closeDeleteModal" class="px-4 py-2 rounded bg-gray-100 hover:bg-gray-200 text-gray-800">
+          <button @click="closeDeleteModal" class="px-4 py-2 rounded-sm bg-gray-100 hover:bg-gray-200 text-gray-800">
             Cancel
           </button>
-          <button @click="deleteInvoice" class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
+          <button @click="deleteInvoice" class="px-4 py-2 rounded-sm bg-red-600 hover:bg-red-700 text-white">
             Delete
           </button>
         </div>

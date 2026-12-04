@@ -1,16 +1,16 @@
 <template>
   <div class="flex h-screen bg-gray-50 font-sans text-gray-800 overflow-hidden">
     <aside
-      class="bg-white shadow-lg p-6 flex-shrink-0 flex flex-col border-r border-gray-200 overflow-y-auto transform transition-all duration-300 ease-in-out"
+      class="bg-white shadow-lg p-6 shrink-0 flex flex-col border-r border-gray-200 overflow-y-auto transform transition-all duration-300 ease-in-out"
       :class="isSidebarOpen ? 'w-64' : 'w-0'"
     >
-      <div class="mb-10 flex-shrink-0" :class="{ 'opacity-0': !isSidebarOpen, 'hidden': !isSidebarOpen }">
+      <div class="mb-10 shrink-0" :class="{ 'opacity-0': !isSidebarOpen, 'hidden': !isSidebarOpen }">
         <Link :href="route('dashboard')" class="flex items-center">
           <InvoFlowLogo class="h-auto w-36" />
         </Link>
       </div>
 
-      <nav class="flex flex-col gap-2 flex-grow" :class="{ 'opacity-0': !isSidebarOpen, 'hidden': !isSidebarOpen }">
+      <nav class="flex flex-col gap-2 grow" :class="{ 'opacity-0': !isSidebarOpen, 'hidden': !isSidebarOpen }">
         <Link
           :href="route('dashboard')"
           class="nav-link"
@@ -36,12 +36,12 @@
 
       <div class="mt-auto pt-6 border-t border-gray-200" :class="{ 'opacity-0': !isSidebarOpen, 'hidden': !isSidebarOpen }">
         <div class="flex items-center gap-3">
-          <div class="flex-shrink-0 w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
+          <div class="shrink-0 w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
             <span class="text-sm font-semibold text-gray-700">
               {{ $page.props.auth.user.name.charAt(0) }}
             </span>
           </div>
-          <div class="flex-grow">
+          <div class="grow">
             <div class="text-sm font-semibold text-gray-800 leading-none">
               {{ $page.props.auth.user.name }}
             </div>
@@ -72,11 +72,11 @@
     </aside>
 
     <div class="flex flex-col flex-1 overflow-y-auto">
-      <header class="bg-white border-b border-gray-200 shadow-sm">
+      <header class="bg-white border-b border-gray-200 shadow-xs">
         <div class="flex items-center px-6 py-4">
           <button
             @click="toggleSidebar"
-            class="text-gray-600 hover:text-blue-600 focus:outline-none mr-4"
+            class="text-gray-600 hover:text-blue-600 focus:outline-hidden mr-4"
           >
             <svg v-if="isSidebarOpen" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
@@ -128,6 +128,8 @@ const pageTitle = computed(() => {
 </script>
 
 <style scoped>
+@reference "../../css/app.css";
+
 .nav-link {
   @apply px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 text-gray-600 hover:text-blue-600 hover:bg-gray-100;
 }

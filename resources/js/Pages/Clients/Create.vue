@@ -45,7 +45,7 @@ const submit = () => {
 
     <div class="py-10">
       <div class="max-w-6xl mx-auto sm:px-6 lg:px-8">
-        <div class="bg-white p-6 rounded shadow">
+        <div class="bg-white p-6 rounded-sm shadow-sm">
           <ClientForm
             :form="form"
             :isEdit="false"

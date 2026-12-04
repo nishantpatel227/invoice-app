@@ -5,7 +5,7 @@ import { Link } from '@inertiajs/vue3';
 <template>
   <div class="min-h-screen flex flex-col bg-gray-50">
     <!-- Top Navbar -->
-    <header class="bg-white shadow">
+    <header class="bg-white shadow-sm">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16">
         <div class="flex items-center space-x-2 px-4 py-3">
           <Link href="/" class="text-xl font-bold text-gray-800">
@@ -20,7 +20,7 @@ import { Link } from '@inertiajs/vue3';
     </header>
 
     <!-- Main content -->
-    <main class="flex-grow flex justify-center items-center px-10">
+    <main class="grow flex justify-center items-center px-10">
       <slot />
     </main>
   </div>

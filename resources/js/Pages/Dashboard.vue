@@ -118,7 +118,7 @@ function applyFilter() {
               id="date-range-select"
               v-model="selectedRange"
               @change="applyFilter"
-              class="border rounded px-2 py-1 text-sm"
+              class="border rounded-sm px-2 py-1 text-sm"
             >
               <option value="this_month">This Month</option>
               <option value="last_month">Last Month</option>
@@ -130,40 +130,40 @@ function applyFilter() {
 
           <div v-if="selectedRange === 'custom_range'" class="flex gap-2 items-center">
             <label class="text-sm">From:</label>
-            <input type="date" v-model="fromDate" @change="applyFilter" class="border rounded px-2 py-1 text-sm" />
+            <input type="date" v-model="fromDate" @change="applyFilter" class="border rounded-sm px-2 py-1 text-sm" />
             <label class="text-sm">To:</label>
-            <input type="date" v-model="toDate" @change="applyFilter" class="border rounded px-2 py-1 text-sm" />
+            <input type="date" v-model="toDate" @change="applyFilter" class="border rounded-sm px-2 py-1 text-sm" />
           </div>
         </div>
 
         <!-- Metrics -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div class="bg-white p-4 rounded shadow">
+          <div class="bg-white p-4 rounded-sm shadow-sm">
             <div class="text-gray-500 text-sm">Total Invoices</div>
             <div class="text-xl font-bold">{{ metrics.totalInvoices }}</div>
           </div>
-          <div class="bg-white p-4 rounded shadow">
+          <div class="bg-white p-4 rounded-sm shadow-sm">
             <div class="text-gray-500 text-sm">Total Collected</div>
             <div class="text-xl font-bold">${{ metrics.totalCollected.toFixed(2) }}</div>
           </div>
-          <div class="bg-white p-4 rounded shadow">
+          <div class="bg-white p-4 rounded-sm shadow-sm">
             <div class="text-gray-500 text-sm">Total Pending</div>
             <div class="text-xl font-bold">${{ metrics.totalPending.toFixed(2) }}</div>
           </div>
-          <div class="bg-white p-4 rounded shadow">
+          <div class="bg-white p-4 rounded-sm shadow-sm">
             <div class="text-gray-500 text-sm">Overdue Invoices</div>
             <div class="text-xl font-bold">{{ metrics.overdue }}</div>
           </div>
         </div>
 
         <!-- Chart -->
-        <div class="bg-white p-6 rounded shadow">
+        <div class="bg-white p-6 rounded-sm shadow-sm">
           <h3 class="text-lg font-semibold mb-4 text-gray-700">Monthly Revenue</h3>
           <Bar :data="chartData" :key="chartData.labels.join('-')" />
         </div>
 
         <!-- Recent Invoices -->
-        <div class="bg-white p-6 rounded shadow">
+        <div class="bg-white p-6 rounded-sm shadow-sm">
           <h3 class="text-lg font-semibold mb-4 text-gray-700">Recent Invoices</h3>
           <table class="w-full text-left text-sm">
             <thead>

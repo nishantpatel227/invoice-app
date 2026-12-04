@@ -75,17 +75,17 @@ const submit = () => {
 </script>
 
 <template>
-  <form @submit.prevent="submit" class="space-y-8 bg-white p-6 rounded ">
+  <form @submit.prevent="submit" class="space-y-8 bg-white p-6 rounded-sm ">
     <div class="grid grid-cols-2 gap-6">
       <!-- From / To -->
       <div>
         <label class="block text-sm font-medium text-gray-700">From</label>
-        <input v-model="props.form.from_name" type="text" class="w-full rounded border-gray-300" />
+        <input v-model="props.form.from_name" type="text" class="w-full rounded-sm border-gray-300" />
       </div>
 
       <div>
         <label class="block text-sm font-medium text-gray-700">To</label>
-        <select v-model="props.form.client_id" class="w-full rounded border-gray-300">
+        <select v-model="props.form.client_id" class="w-full rounded-sm border-gray-300">
           <option disabled value="">Select a client</option>
           <option v-for="client in clients" :key="client.id" :value="client.id">{{ client.name }}</option>
         </select>
@@ -101,7 +101,7 @@ const submit = () => {
   </h2>
   <Link
     :href="`/clients/${selectedClient.id}/edit`"
-    class="text-sm px-3 py-1 border border-blue-600 text-blue-600 rounded hover:bg-blue-50"
+    class="text-sm px-3 py-1 border border-blue-600 text-blue-600 rounded-sm hover:bg-blue-50"
   >
     Edit Client
   </Link>
@@ -134,17 +134,17 @@ const submit = () => {
     <div class="grid grid-cols-3 gap-6">
       <div>
         <label class="block text-sm font-medium text-gray-700">Invoice #</label>
-        <input v-model="props.form.invoice_number" type="text" class="w-full rounded border-gray-300" />
+        <input v-model="props.form.invoice_number" type="text" class="w-full rounded-sm border-gray-300" />
         <span v-if="props.errors.invoice_number" class="text-sm text-red-500">{{ props.errors.invoice_number }}</span>
       </div>
       <div>
         <label class="block text-sm font-medium text-gray-700">Date</label>
-        <input v-model="props.form.date" type="date" class="w-full rounded border-gray-300" />
+        <input v-model="props.form.date" type="date" class="w-full rounded-sm border-gray-300" />
         <span v-if="props.errors.date" class="text-sm text-red-500">{{ props.errors.date }}</span>
       </div>
       <div>
         <label class="block text-sm font-medium text-gray-700">Due Date</label>
-        <input v-model="props.form.due_date" type="date" class="w-full rounded border-gray-300" />
+        <input v-model="props.form.due_date" type="date" class="w-full rounded-sm border-gray-300" />
         <span v-if="dateError" class="text-sm text-red-500">{{ dateError }}</span>
         <span v-if="props.errors.due_date" class="text-sm text-red-500">{{ props.errors.due_date }}</span>
       </div>
@@ -153,7 +153,7 @@ const submit = () => {
     <!-- Items -->
     <div>
       <label class="block text-sm font-medium text-gray-700 mb-1">Items</label>
-      <div class="grid grid-cols-7 gap-2 font-semibold bg-gray-100 p-2 rounded">
+      <div class="grid grid-cols-7 gap-2 font-semibold bg-gray-100 p-2 rounded-sm">
         <div class="col-span-3">Description</div>
         <div>Qty</div>
         <div>Rate</div>
@@ -162,16 +162,16 @@ const submit = () => {
       </div>
 
       <div v-for="(item, index) in props.form.items" :key="index" class="grid grid-cols-7 gap-2 items-center mt-2">
-        <input v-model="item.description" type="text" class="col-span-3 rounded border-gray-300" />
-        <input v-model.number="item.quantity" type="number" min="0" step="any" class="rounded border-gray-300 text-right" />
-        <input v-model.number="item.rate" type="number" min="0" step="any" class="rounded border-gray-300 text-right" />
+        <input v-model="item.description" type="text" class="col-span-3 rounded-sm border-gray-300" />
+        <input v-model.number="item.quantity" type="number" min="0" step="any" class="rounded-sm border-gray-300 text-right" />
+        <input v-model.number="item.rate" type="number" min="0" step="any" class="rounded-sm border-gray-300 text-right" />
         <div class="text-right">${{ item.amount.toFixed(2) }}</div>
         <button type="button" @click="removeItem(index)" class="w-6 h-6 bg-red-500 hover:bg-red-600 text-white rounded-full flex justify-center items-center">
           &times;
         </button>
       </div>
 
-      <button type="button" @click="addItem" class="mt-2 text-sm px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600">
+      <button type="button" @click="addItem" class="mt-2 text-sm px-3 py-1 bg-green-500 text-white rounded-sm hover:bg-green-600">
         + Add Line Item
       </button>
     </div>
@@ -181,11 +181,11 @@ const submit = () => {
       <div class="space-y-4">
         <div>
           <label class="block text-sm font-medium text-gray-700">Notes <span class="text-gray-400">(optional)</span></label>
-          <textarea v-model="props.form.notes" class="w-full rounded border-gray-300"></textarea>
+          <textarea v-model="props.form.notes" class="w-full rounded-sm border-gray-300"></textarea>
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700">Terms <span class="text-gray-400">(optional)</span></label>
-          <textarea v-model="props.form.terms" class="w-full rounded border-gray-300"></textarea>
+          <textarea v-model="props.form.terms" class="w-full rounded-sm border-gray-300"></textarea>
         </div>
       </div>
 
@@ -196,15 +196,15 @@ const submit = () => {
         </div>
         <div class="grid grid-cols-2 items-center gap-2">
           <label class="text-right text-sm text-gray-700">Tax (%)</label>
-          <input v-model.number="props.form.tax_percent" type="number" step="any" class="w-full text-right rounded border-gray-300" />
+          <input v-model.number="props.form.tax_percent" type="number" step="any" class="w-full text-right rounded-sm border-gray-300" />
         </div>
         <div class="grid grid-cols-2 items-center gap-2">
           <label class="text-right text-sm text-gray-700">Discount (%)</label>
-          <input v-model.number="props.form.discount" type="number" step="any" class="w-full text-right rounded border-gray-300" />
+          <input v-model.number="props.form.discount" type="number" step="any" class="w-full text-right rounded-sm border-gray-300" />
         </div>
         <div class="grid grid-cols-2 items-center gap-2">
           <label class="text-right text-sm text-gray-700">Shipping</label>
-          <input v-model.number="props.form.shipping" type="number" step="any" class="w-full text-right rounded border-gray-300" />
+          <input v-model.number="props.form.shipping" type="number" step="any" class="w-full text-right rounded-sm border-gray-300" />
         </div>
         <div class="grid grid-cols-2 items-center gap-2 border-t pt-2 font-bold text-lg">
           <label class="text-right text-gray-800">Total:</label>
@@ -214,7 +214,7 @@ const submit = () => {
     </div>
 
     <div class="text-right">
-      <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">
+      <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-sm hover:bg-blue-700">
         {{ isEdit ? 'Update Invoice' : 'Save Invoice' }}
       </button>
     </div>

@@ -64,7 +64,7 @@ watch(
           v-model="form.type"
           id="type"
           required
-          class="mt-1 block w-full rounded border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          class="mt-1 block w-full rounded-sm border-gray-300 px-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
         >
           <option value="individual">Individual</option>
           <option value="business">Business</option>
@@ -164,7 +164,7 @@ watch(
     </div>
 <div class="mb-4">
     <label class="inline-flex items-center space-x-2">
-      <input type="checkbox" v-model="sameAsBilling" class="rounded border-gray-300 text-blue-600" />
+      <input type="checkbox" v-model="sameAsBilling" class="rounded-sm border-gray-300 text-blue-600" />
       <span class="text-sm text-gray-700">Same as billing address</span>
     </label>
   </div>
@@ -188,7 +188,7 @@ watch(
         id="notes"
         v-model="form.notes"
         rows="3"
-        class="mt-1 block w-full rounded border border-gray-300 px-3 py-2 resize-y focus:outline-none focus:ring-2 focus:ring-blue-500"
+        class="mt-1 block w-full rounded-sm border border-gray-300 px-3 py-2 resize-y focus:outline-hidden focus:ring-2 focus:ring-blue-500"
       ></textarea>
       <InputError :message="errors.notes" class="mt-1" />
     </div>
@@ -199,7 +199,7 @@ watch(
         <input
           type="checkbox"
           v-model="form.receive_email"
-          class="rounded border-gray-300 text-blue-600 shadow-sm focus:ring focus:ring-blue-200"
+          class="rounded-sm border-gray-300 text-blue-600 shadow-xs focus:ring-3 focus:ring-blue-200"
         />
         <span class="text-gray-700 text-sm">Receive emails</span>
       </label>
@@ -207,7 +207,7 @@ watch(
         <input
           type="checkbox"
           v-model="form.is_active"
-          class="rounded border-gray-300 text-blue-600 shadow-sm focus:ring focus:ring-blue-200"
+          class="rounded-sm border-gray-300 text-blue-600 shadow-xs focus:ring-3 focus:ring-blue-200"
         />
         <span class="text-gray-700 text-sm">Active</span>
       </label>
