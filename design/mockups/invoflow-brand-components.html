@@ -49,6 +49,19 @@
   --paid-bg: #f0fdf4;    --paid-fg: #15803d;
   --overdue-bg: #fef2f2; --overdue-fg: #b91c1c;
   --void-bg: #f8fafc;    --void-fg: #94a3b8;
+  /* v2: gradients, elevation, motion */
+  --gradient-brand: linear-gradient(120deg, #1e40af 0%, #2563eb 48%, #0ea5e9 100%);
+  --gradient-button: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  --gradient-soft: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 60%, #ffffff 100%);
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / .06), 0 1px 3px rgb(15 23 42 / .05);
+  --shadow-md: 0 4px 12px -2px rgb(15 23 42 / .10), 0 2px 4px -2px rgb(15 23 42 / .06);
+  --shadow-lg: 0 18px 40px -12px rgb(15 23 42 / .25), 0 4px 10px -4px rgb(15 23 42 / .08);
+  --shadow-glow: 0 6px 16px -4px rgb(37 99 235 / .45);
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-slow: 450ms;
+  --stagger: 60ms;
 }
 [data-theme=dark] {
   --background: #0b1220;
@@ -74,6 +87,13 @@
   --paid-bg: #052e16;    --paid-fg: #86efac;
   --overdue-bg: #2a1215; --overdue-fg: #fca5a5;
   --void-bg: #1e293b;    --void-fg: #64748b;
+  --gradient-brand: linear-gradient(120deg, #172554 0%, #1e3a8a 50%, #0c4a6e 100%);
+  --gradient-button: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+  --gradient-soft: linear-gradient(135deg, #172554 0%, #111a2e 70%);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / .4);
+  --shadow-md: 0 6px 16px -4px rgb(0 0 0 / .55);
+  --shadow-lg: 0 24px 48px -12px rgb(0 0 0 / .7);
+  --shadow-glow: 0 6px 18px -4px rgb(59 130 246 / .55);
 }
 @theme inline {
   --font-sans: "Work Sans", ui-sans-serif, system-ui, sans-serif;
@@ -105,9 +125,19 @@
   .sec-h { @apply text-2xl font-semibold tracking-tight; }
   .sec-p { @apply mt-1 mb-6 max-w-2xl text-sm text-muted-foreground; }
   .lbl { @apply mb-2 text-xs font-medium text-muted-foreground; }
-  .panel { @apply rounded-xl border border-border bg-card p-5; }
+  .panel { @apply rounded-xl border border-border bg-card p-5; box-shadow: var(--shadow-sm); }
+  .lift { transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), border-color var(--dur-base); }
+  .lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: color-mix(in srgb, var(--primary) 30%, var(--border)); }
+  .glass-brand { background: var(--gradient-brand); color: #fff; box-shadow: var(--shadow-md); }
+  .soft-brand { background: var(--gradient-soft); }
   .btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-icon { @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 cursor-pointer; }
-  .btn-primary { @apply bg-primary text-primary-foreground hover:bg-primary-hover; }
+  .btn-primary { @apply text-primary-foreground; background: var(--gradient-button); box-shadow: var(--shadow-glow), inset 0 1px 0 rgb(255 255 255 / .18); transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), filter var(--dur-fast); }
+  .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 10px 22px -6px rgb(37 99 235 / .55), inset 0 1px 0 rgb(255 255 255 / .2); }
+  .btn-primary:active { transform: translateY(0); filter: brightness(.97); box-shadow: var(--shadow-sm); }
+  .btn-on-brand { @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold whitespace-nowrap cursor-pointer; background: #fff; color: #1d4ed8; box-shadow: 0 6px 16px -6px rgb(0 0 0 / .35); transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast); }
+  .btn-on-brand:hover { transform: translateY(-1px); box-shadow: 0 10px 22px -8px rgb(0 0 0 / .45); }
+  .btn-secondary:hover, .btn-ghost:hover, .btn-icon:hover { transform: translateY(-1px); }
+  .btn-secondary, .btn-ghost, .btn-icon { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast), color var(--dur-fast); }
   .btn-secondary { @apply border border-border bg-card text-foreground hover:bg-muted; }
   .btn-ghost { @apply text-foreground hover:bg-muted; }
   .btn-danger { @apply bg-destructive text-white hover:opacity-90; }
@@ -126,8 +156,13 @@
   .b-paid { background: var(--paid-bg); color: var(--paid-fg); }
   .b-overdue { background: var(--overdue-bg); color: var(--overdue-fg); }
   .b-void { background: var(--void-bg); color: var(--void-fg); text-decoration: line-through; }
-  .nav-i { @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground; }
-  .nav-i.on { @apply bg-primary-soft font-medium text-primary-soft-foreground; }
+  .nav-i { @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground; transition: background-color var(--dur-fast), color var(--dur-fast); }
+  .nav-i svg { transition: transform var(--dur-base) var(--ease-out); }
+  .nav-i:hover svg { transform: translateX(2px); }
+  .nav-i.on { @apply font-medium text-primary-soft-foreground; background: var(--gradient-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 18%, transparent); }
+  /* Motion: entrance with stagger. Set style="--i:n" for the nth item. */
+  .rise { animation: rise var(--dur-slow) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+  .pop { animation: pop var(--dur-base) var(--ease-out) both; }
   .sw { @apply relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-input transition-colors; }
   .sw::after { content: ""; @apply absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform; }
   .sw[aria-checked=true] { @apply bg-primary; }
@@ -135,7 +170,9 @@
   .num { font-variant-numeric: tabular-nums; }
   .ic { @apply h-4 w-4 shrink-0; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(.96) translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
@@ -169,6 +206,7 @@
     <nav class="flex flex-wrap gap-1 text-sm" aria-label="Sections">
       <a class="btn-ghost btn-sm" href="#colour">Colour</a>
       <a class="btn-ghost btn-sm" href="#type">Type</a>
+      <a class="btn-ghost btn-sm" href="#motion">Motion</a>
       <a class="btn-ghost btn-sm" href="#buttons">Buttons</a>
       <a class="btn-ghost btn-sm" href="#forms">Forms</a>
       <a class="btn-ghost btn-sm" href="#status">Status</a>
@@ -177,7 +215,11 @@
       <a class="btn-ghost btn-sm" href="#feedback">Feedback</a>
       <a class="btn-ghost btn-sm" href="#handoff">Handoff</a>
     </nav>
-    <button id="theme" type="button" class="btn-secondary btn-sm ml-auto" aria-pressed="false"><svg class="ic"><use href="#i-moon"/></svg><span>Dark</span></button>
+    <div class="ml-auto flex gap-1 rounded-lg bg-muted p-1 text-xs" id="themeSeg" role="group" aria-label="Appearance">
+      <button type="button" data-t="light" class="rounded-md px-2.5 py-1">Day</button>
+      <button type="button" data-t="dark" class="rounded-md px-2.5 py-1">Night</button>
+      <button type="button" data-t="system" class="rounded-md px-2.5 py-1">Match device</button>
+    </div>
   </div>
 </header>
 
@@ -185,7 +227,7 @@
 
   <section class="grid gap-8 py-12 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-end">
     <div>
-      <p class="mb-3 text-sm font-medium text-primary">Phase 2 · Design system v1 · for approval</p>
+      <p class="mb-3 text-sm font-medium text-primary">Phase 2 · Design system v2 · gradients, shadows, motion</p>
       <h1 class="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl" style="text-wrap:balance">Calm, clear and built for getting paid</h1>
       <p class="mt-4 max-w-xl text-base text-muted-foreground">Every colour, size and component the redesigned InvoFlow will use. Screens are built only from what is on this page. Switch to dark to check both themes.</p>
     </div>
@@ -243,6 +285,29 @@
       <div class="panel p-4"><div class="lbl">Radius · cards</div><div class="h-10 rounded-xl border-2 border-primary"></div><code class="mt-2 block text-xs text-muted-foreground">rounded-xl (12px)</code></div>
       <div class="panel p-4"><div class="lbl">Spacing</div><div class="flex items-end gap-1"><i class="block h-2 w-2 bg-primary"></i><i class="block h-3 w-3 bg-primary"></i><i class="block h-4 w-4 bg-primary"></i><i class="block h-6 w-6 bg-primary"></i><i class="block h-8 w-8 bg-primary"></i></div><code class="mt-2 block text-xs text-muted-foreground">4 · 8 · 16 · 24 · 32</code></div>
       <div class="panel p-4"><div class="lbl">Elevation</div><div class="h-10 rounded-lg bg-card shadow-lg ring-1 ring-border"></div><code class="mt-2 block text-xs text-muted-foreground">menus & dialogs only</code></div>
+    </div>
+  </section>
+
+  <!-- ELEVATION & MOTION (v2) -->
+  <section id="motion" class="sec">
+    <h2 class="sec-h">Gradients, shadows and motion</h2>
+    <p class="sec-p">Added in v2. The brand gradient is used in one place per screen (the header band); everything else gets soft shadows, a small lift on hover, and a staggered fade-up as content loads. All motion turns off when the device asks for reduced motion.</p>
+    <div class="grid gap-4 md:grid-cols-3">
+      <div class="glass-brand rounded-xl p-5"><div class="text-sm opacity-80">--gradient-brand</div><div class="mt-6 text-2xl font-semibold">Header band</div><div class="text-sm opacity-80">Deep blue → InvoFlow blue → sky</div></div>
+      <div class="panel soft-brand"><div class="text-sm text-muted-foreground">--gradient-soft</div><div class="mt-6 text-lg font-semibold">Selected and highlighted</div><div class="text-sm text-muted-foreground">Active nav item, featured card</div></div>
+      <div class="panel grid content-between gap-4"><div class="text-sm text-muted-foreground">--gradient-button + glow</div><div class="flex flex-wrap gap-3"><button class="btn-primary" type="button"><svg class="ic"><use href="#i-plus"/></svg>New invoice</button><span class="glass-brand inline-flex rounded-lg p-2"><button class="btn-on-brand" type="button">On gradient</button></span></div></div>
+    </div>
+    <div class="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div class="panel" style="box-shadow:none"><div class="text-sm font-medium">Flat</div><code class="text-xs text-muted-foreground">tables, inputs</code></div>
+      <div class="panel"><div class="text-sm font-medium">--shadow-sm</div><code class="text-xs text-muted-foreground">cards at rest</code></div>
+      <div class="panel lift cursor-pointer"><div class="text-sm font-medium">.lift (hover me)</div><code class="text-xs text-muted-foreground">--shadow-md, −2px</code></div>
+      <div class="panel" style="box-shadow:var(--shadow-lg)"><div class="text-sm font-medium">--shadow-lg</div><code class="text-xs text-muted-foreground">menus, sheets, dialogs</code></div>
+    </div>
+    <div class="mt-4 panel">
+      <div class="flex flex-wrap items-center justify-between gap-3"><div><div class="text-sm font-medium">Entrance: .rise with --stagger 60ms</div><p class="text-xs text-muted-foreground">450ms, ease-out. Page header first, then cards in order, then content.</p></div><button class="btn-secondary btn-sm" type="button" id="replay">Replay</button></div>
+      <div id="motionDemo" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="rise rounded-lg bg-muted p-4 text-sm" style="--i:0">1 · 0ms</div><div class="rise rounded-lg bg-muted p-4 text-sm" style="--i:1">2 · 60ms</div><div class="rise rounded-lg bg-muted p-4 text-sm" style="--i:2">3 · 120ms</div><div class="rise rounded-lg bg-muted p-4 text-sm" style="--i:3">4 · 180ms</div>
+      </div>
     </div>
   </section>
 
@@ -328,7 +393,7 @@
     <h2 class="sec-h">Cards and tables</h2>
     <p class="sec-p">KPI cards always show the change against the previous period. Tables keep amounts right-aligned, rows clickable, and actions in a menu.</p>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <div class="panel"><div class="text-sm text-muted-foreground">Collected</div><div class="mt-1 text-3xl font-semibold tracking-tight num">$18,420</div><div class="mt-1 text-xs"><span class="font-medium text-[var(--paid-fg)]">▲ 12%</span> <span class="text-muted-foreground">vs last quarter</span></div></div>
+      <div class="panel lift"><div class="text-sm text-muted-foreground">Collected</div><div class="mt-1 text-3xl font-semibold tracking-tight num">$18,420</div><div class="mt-1 text-xs"><span class="font-medium text-[var(--paid-fg)]">▲ 12%</span> <span class="text-muted-foreground">vs last quarter</span></div></div>
       <div class="panel"><div class="text-sm text-muted-foreground">Outstanding</div><div class="mt-1 text-3xl font-semibold tracking-tight num">$6,180</div><div class="mt-1 text-xs text-muted-foreground">8 invoices</div></div>
       <div class="panel"><div class="text-sm text-muted-foreground">Overdue</div><div class="mt-1 text-3xl font-semibold tracking-tight num text-[var(--overdue-fg)]">$2,140</div><div class="mt-1 text-xs text-muted-foreground">3 invoices · oldest 9 days</div></div>
       <div class="panel"><div class="text-sm text-muted-foreground">Avg. days to pay</div><div class="mt-1 text-3xl font-semibold tracking-tight num">14</div><div class="mt-1 text-xs"><span class="font-medium text-[var(--paid-fg)]">▼ 3 days</span> <span class="text-muted-foreground">faster</span></div></div>
@@ -422,7 +487,7 @@
   </section>
 </main>
 
-<footer class="mt-12 border-t border-border py-8 text-center text-xs text-muted-foreground">InvoFlow design system v1 · sample data · icons from Lucide</footer>
+<footer class="mt-12 border-t border-border py-8 text-center text-xs text-muted-foreground">InvoFlow design system v2 · sample data · icons from Lucide</footer>
 
 <!-- Confirm dialog -->
 <dialog id="confirm" class="m-auto w-[min(420px,calc(100%-32px))] rounded-xl border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-black/50">
@@ -442,10 +507,17 @@
 {
   const $ = (s) => document.querySelector(s);
   const root = document.documentElement;
-  const themeBtn = $('#theme');
-  const setThemeLabel = () => { const d = root.dataset.theme === 'dark'; themeBtn.querySelector('span').textContent = d ? 'Light' : 'Dark'; themeBtn.setAttribute('aria-pressed', d); };
-  themeBtn.addEventListener('click', () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; setThemeLabel(); });
-  setThemeLabel();
+  // Appearance: Day, Night or Match device (default). Follows the device live.
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  let pref = 'system';
+  const applyTheme = () => {
+    root.dataset.theme = pref === 'system' ? (mq.matches ? 'dark' : 'light') : pref;
+    document.querySelectorAll('#themeSeg button').forEach((b) => { const on = b.dataset.t === pref; b.className = 'rounded-md px-2.5 py-1 ' + (on ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground'); b.setAttribute('aria-pressed', on); });
+  };
+  document.querySelectorAll('#themeSeg button').forEach((b) => b.addEventListener('click', () => { pref = b.dataset.t; applyTheme(); }));
+  mq.addEventListener('change', () => { if (pref === 'system') applyTheme(); });
+  applyTheme();
+  $('#replay')?.addEventListener('click', () => document.querySelectorAll('#motionDemo .rise').forEach((el) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }));
 
   const blue = [['50','#eff6ff'],['100','#dbeafe'],['200','#bfdbfe'],['300','#93c5fd'],['400','#60a5fa'],['500','#3b82f6'],['600','#2563eb'],['700','#1d4ed8'],['800','#1e40af'],['900','#1e3a8a']];
   const slate = [['50','#f8fafc'],['100','#f1f5f9'],['200','#e2e8f0'],['300','#cbd5e1'],['400','#94a3b8'],['500','#64748b'],['600','#475569'],['700','#334155'],['800','#1e293b'],['900','#0f172a']];
