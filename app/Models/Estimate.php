@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\EstimateFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A quote the client can accept, then turned into an invoice with one click.
@@ -34,7 +35,8 @@ class Estimate extends Invoice
         });
     }
 
-    public function convertedInvoice()
+    /** @return BelongsTo<Invoice, $this> */
+    public function convertedInvoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class, 'converted_invoice_id');
     }

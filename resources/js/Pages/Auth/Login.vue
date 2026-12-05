@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { usePasskeyVerify } from '@laravel/passkeys/vue';
@@ -6,19 +6,32 @@ import { Eye, EyeOff, Fingerprint } from 'lucide-vue-next';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import Field from '@/Components/ui/Field.vue';
 import SocialButtons from '@/Components/ui/SocialButtons.vue';
+import { dashboard, login, register } from '@/routes';
+import passwordRoutes from '@/routes/password';
 
-defineProps({ canResetPassword: Boolean, status: String, socialProviders: { type: Array, default: () => [] } });
+withDefaults(defineProps<{ canResetPassword?: boolean; status?: string; socialProviders?: { key: string; label: string }[] }>(), {
+    socialProviders: () => [],
+});
 
 const form = useForm({ email: '', password: '', remember: false });
 const show = ref(false);
-const submit = () => form.post(route('login'), { onFinish: () => form.reset('password') });
+const submit = () => form.post(login().url, { onFinish: () => form.reset('password') });
 
 // Passkeys: offered in the email field's autofill, or with the button
-const { verify, isLoading: passkeyLoading, error: passkeyError, isSupported } = usePasskeyVerify({
+const {
+    verify,
+    isLoading: passkeyLoading,
+    error: passkeyError,
+    isSupported,
+} = usePasskeyVerify({
     autofill: true,
-    onSuccess: (response) => router.visit(response?.redirect ?? route('dashboard')),
+    onSuccess: (response) => router.visit(response?.redirect ?? dashboard().url),
 });
-const passkeyMessage = computed(() => (passkeyError.value && !/cancel|NotAllowed|abort/i.test(String(passkeyError.value)) ? 'That passkey didn’t work. Try again, or use your password.' : ''));
+const passkeyMessage = computed(() =>
+    passkeyError.value && !/cancel|NotAllowed|abort/i.test(String(passkeyError.value))
+        ? 'That passkey didn’t work. Try again, or use your password.'
+        : '',
+);
 </script>
 
 <template>
@@ -27,23 +40,60 @@ const passkeyMessage = computed(() => (passkeyError.value && !/cancel|NotAllowed
         <SocialButtons :providers="socialProviders" />
         <form class="grid gap-4" @submit.prevent="submit">
             <Field label="Email" for="email" :error="form.errors.email">
-                <input id="email" v-model="form.email" type="email" class="field" :class="form.errors.email && 'field-err'" required autofocus autocomplete="username webauthn" />
+                <input
+                    id="email"
+                    v-model="form.email"
+                    type="email"
+                    class="field"
+                    :class="form.errors.email && 'field-err'"
+                    required
+                    autofocus
+                    autocomplete="username webauthn"
+                />
             </Field>
             <Field for="password" :error="form.errors.password">
-                <div class="mb-1.5 flex items-center justify-between"><label for="password" class="text-sm font-medium">Password</label><Link v-if="canResetPassword" :href="route('password.request')" class="text-sm text-primary hover:underline">Forgot password?</Link></div>
+                <div class="mb-1.5 flex items-center justify-between">
+                    <label for="password" class="text-sm font-medium">Password</label
+                    ><Link v-if="canResetPassword" :href="passwordRoutes.request().url" class="text-sm text-primary hover:underline"
+                        >Forgot password?</Link
+                    >
+                </div>
                 <div class="relative">
-                    <input id="password" v-model="form.password" :type="show ? 'text' : 'password'" class="field pr-10" :class="form.errors.password && 'field-err'" required autocomplete="current-password" />
-                    <button type="button" class="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground" :aria-label="show ? 'Hide password' : 'Show password'" @click="show = !show"><EyeOff v-if="show" class="ic" /><Eye v-else class="ic" /></button>
+                    <input
+                        id="password"
+                        v-model="form.password"
+                        :type="show ? 'text' : 'password'"
+                        class="field pr-10"
+                        :class="form.errors.password && 'field-err'"
+                        required
+                        autocomplete="current-password"
+                    />
+                    <button
+                        type="button"
+                        class="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                        :aria-label="show ? 'Hide password' : 'Show password'"
+                        @click="show = !show"
+                    >
+                        <EyeOff v-if="show" class="ic" /><Eye v-else class="ic" />
+                    </button>
                 </div>
             </Field>
-            <label class="flex items-center gap-2.5 text-sm"><input v-model="form.remember" type="checkbox" class="h-4 w-4 rounded accent-(--primary)" />Keep me signed in on this device</label>
+            <label class="flex items-center gap-2.5 text-sm"
+                ><input v-model="form.remember" type="checkbox" class="h-4 w-4 rounded accent-(--primary)" />Keep me signed in on this device</label
+            >
             <button type="submit" class="btn-primary btn-lg mt-2 w-full" :disabled="form.processing">Sign in</button>
         </form>
         <template v-if="isSupported">
-            <div class="my-4 flex items-center gap-3 text-xs text-muted-foreground"><span class="h-px flex-1 bg-border"></span>or<span class="h-px flex-1 bg-border"></span></div>
-            <button type="button" class="btn-secondary btn-lg w-full" :disabled="passkeyLoading" @click="verify()"><Fingerprint class="ic" />{{ passkeyLoading ? 'Waiting for your device…' : 'Sign in with a passkey' }}</button>
+            <div class="my-4 flex items-center gap-3 text-xs text-muted-foreground">
+                <span class="h-px flex-1 bg-border"></span>or<span class="h-px flex-1 bg-border"></span>
+            </div>
+            <button type="button" class="btn-secondary btn-lg w-full" :disabled="passkeyLoading" @click="verify()">
+                <Fingerprint class="ic" />{{ passkeyLoading ? 'Waiting for your device…' : 'Sign in with a passkey' }}
+            </button>
             <p v-if="passkeyMessage" class="err text-center">{{ passkeyMessage }}</p>
         </template>
-        <p class="mt-8 text-center text-sm text-muted-foreground">New to InvoFlow? <Link :href="route('register')" class="font-medium text-primary hover:underline">Create an account</Link></p>
+        <p class="mt-8 text-center text-sm text-muted-foreground">
+            New to InvoFlow? <Link :href="register().url" class="font-medium text-primary hover:underline">Create an account</Link>
+        </p>
     </GuestLayout>
 </template>

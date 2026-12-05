@@ -4,9 +4,15 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * @property-read Membership $pivot The membership row (with role) when loaded through a team/member relation
+ */
 class Team extends Model
 {
     use HasFactory;
@@ -86,47 +92,56 @@ class Team extends Model
         return filled($this->stripe_secret) && filled($this->stripe_webhook_secret);
     }
 
-    public function owner()
+    /** @return BelongsTo<User, $this> */
+    public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function users()
+    /** @return BelongsToMany<User, $this, Membership, 'pivot'> */
+    public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)->withPivot('role')->withTimestamps();
+        return $this->belongsToMany(User::class)->using(Membership::class)->withPivot('role')->withTimestamps();
     }
 
-    public function invitations()
+    /** @return HasMany<TeamInvitation, $this> */
+    public function invitations(): HasMany
     {
         return $this->hasMany(TeamInvitation::class);
     }
 
-    public function invoices()
+    /** @return HasMany<Invoice, $this> */
+    public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);
     }
 
-    public function clients()
+    /** @return HasMany<Client, $this> */
+    public function clients(): HasMany
     {
         return $this->hasMany(Client::class);
     }
 
-    public function estimates()
+    /** @return HasMany<Estimate, $this> */
+    public function estimates(): HasMany
     {
         return $this->hasMany(Estimate::class);
     }
 
-    public function payments()
+    /** @return HasMany<Payment, $this> */
+    public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
     }
 
-    public function products()
+    /** @return HasMany<Product, $this> */
+    public function products(): HasMany
     {
         return $this->hasMany(Product::class);
     }
 
-    public function recurringProfiles()
+    /** @return HasMany<RecurringProfile, $this> */
+    public function recurringProfiles(): HasMany
     {
         return $this->hasMany(RecurringProfile::class);
     }

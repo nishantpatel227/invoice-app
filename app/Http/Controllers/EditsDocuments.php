@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\InvoiceRequest;
 use App\Models\Activity;
 use App\Models\Invoice;
 use App\Models\Team;
@@ -46,7 +47,7 @@ trait EditsDocuments
             ->pluck('invoice_number');
     }
 
-    private function autosaveDocument(Request $request, Invoice $doc)
+    private function autosaveDocument(InvoiceRequest $request, Invoice $doc)
     {
         abort_unless($doc->status === 'draft', 409, 'Only drafts are autosaved.');
 

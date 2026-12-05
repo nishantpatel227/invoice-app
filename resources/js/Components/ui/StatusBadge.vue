@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { statusLabels } from '@/lib/status';
 
 defineProps({ status: { type: String, default: 'draft' } });

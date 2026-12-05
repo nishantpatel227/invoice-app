@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
 import axios from 'axios';
@@ -13,27 +13,57 @@ import { formatMoney } from '@/lib/money';
 import { addDays, formatDate, toISODate, today } from '@/lib/dates';
 import { calculateTotals, num } from '@/lib/totals';
 import { toast } from '@/lib/toast';
+import invoiceRoutes from '@/routes/invoices';
+import estimateRoutes from '@/routes/estimates';
+import clientsRoutes from '@/routes/clients';
+import productsRoutes from '@/routes/products';
+import type { Product } from '@/types';
+import type { EditorProps } from '@/types/documents';
 
-const props = defineProps({
-    kind: { type: String, default: 'invoice' }, // invoice | estimate
-    invoice: { type: Object, default: null },
-    clients: { type: Array, required: true },
-    user: Object,
-    usedNumbers: { type: Array, default: () => [] },
-    nextInvoiceNumber: String,
-    clientId: { type: Number, default: null },
-    products: { type: Array, default: () => [] },
-    taxCodes: { type: Object, default: () => ({}) },
-    taxByProvince: { type: Object, default: () => ({}) },
-    provinces: { type: Object, default: () => ({}) },
-    business: { type: Object, default: null },
-    defaults: { type: Object, default: () => ({}) },
+const props = withDefaults(defineProps<EditorProps & { kind?: 'invoice' | 'estimate' }>(), {
+    kind: 'invoice',
+    invoice: null,
+    usedNumbers: () => [],
+    clientId: null,
+    products: () => [],
+    taxCodes: () => ({}),
+    taxByProvince: () => ({}),
+    provinces: () => ({}),
+    business: null,
+    defaults: () => ({}),
 });
+
+type Item = {
+    id: number | null;
+    description: string;
+    quantity: number | string;
+    rate: number | string;
+    tax_code: string | null;
+    product_id: number | null;
+};
+type SaveState = 'new' | 'dirty' | 'saving' | 'saved' | 'error' | 'local';
+type FormData = {
+    client_id: number | null;
+    from_name: string;
+    invoice_number: string;
+    date: string;
+    due_date: string | null;
+    valid_until: string | null;
+    payment_terms: string;
+    po_number: string;
+    discount: number | string;
+    tax_percent: number | string;
+    shipping: number | string;
+    notes: string;
+    terms: string;
+    status: string;
+    items: Item[];
+};
 
 const isEstimate = computed(() => props.kind === 'estimate');
 const noun = computed(() => (isEstimate.value ? 'estimate' : 'invoice'));
 const Noun = computed(() => (isEstimate.value ? 'Estimate' : 'Invoice'));
-const routes = computed(() => (isEstimate.value ? 'estimates' : 'invoices'));
+const docRoutes = computed(() => (isEstimate.value ? estimateRoutes : invoiceRoutes));
 const isEdit = computed(() => !!props.invoice);
 const isDraft = computed(() => !props.invoice || props.invoice.status === 'draft');
 
@@ -41,13 +71,16 @@ const isDraft = computed(() => !props.invoice || props.invoice.status === 'draft
 const termsDays = Number(props.defaults.terms_days ?? 14);
 const TERMS = [
     { value: '0', label: 'Due on receipt' },
-    ...[7, 14, 30, 45, 60].concat([7, 14, 30, 45, 60].includes(termsDays) || termsDays === 0 ? [] : [termsDays]).sort((a, b) => a - b).map((d) => ({ value: String(d), label: `Net ${d}` })),
+    ...[7, 14, 30, 45, 60]
+        .concat([7, 14, 30, 45, 60].includes(termsDays) || termsDays === 0 ? [] : [termsDays])
+        .sort((a, b) => a - b)
+        .map((d) => ({ value: String(d), label: `Net ${d}` })),
     { value: 'custom', label: 'Custom date' },
 ];
 
 // ---- Tax: each line has its own; new lines get the client's province rate, else the business default ----
 const taxOptions = computed(() => Object.entries(props.taxCodes).map(([value, t]) => ({ value, label: t.label })));
-const provinceCode = (text) => {
+const provinceCode = (text: unknown) => {
     const t = String(text ?? '').trim();
     if (!t) return null;
     const code = t.toUpperCase();
@@ -58,20 +91,29 @@ const client = computed(() => props.clients.find((c) => c.id === form.client_id)
 const defaultTax = computed(() => {
     const c = client.value;
     const code = provinceCode(c?.billing_state);
-    const country = String(c?.billing_country ?? '').trim().toLowerCase();
+    const country = String(c?.billing_country ?? '')
+        .trim()
+        .toLowerCase();
     if (c && country && !['canada', 'ca'].includes(country)) return 'none'; // exports outside Canada are usually zero-rated
     return (code && props.taxByProvince[code]) || props.defaults.tax_code || 'none';
 });
 
-const blankItem = (tax = null) => ({ id: null, description: '', quantity: 1, rate: '', tax_code: tax ?? defaultTax.value, product_id: null });
+const blankItem = (tax: string | null = null): Item => ({
+    id: null,
+    description: '',
+    quantity: 1,
+    rate: '',
+    tax_code: tax ?? defaultTax.value,
+    product_id: null,
+});
 
-function initialState() {
+function initialState(): FormData {
     const inv = props.invoice;
     if (!inv) {
         return {
             client_id: props.clientId,
             from_name: props.defaults.from_name ?? props.user?.name ?? '',
-            invoice_number: props.nextInvoiceNumber,
+            invoice_number: props.nextInvoiceNumber ?? '',
             date: today(),
             due_date: isEstimate.value ? null : toISODate(addDays(today(), termsDays)),
             valid_until: isEstimate.value ? toISODate(addDays(today(), 30)) : null,
@@ -102,12 +144,19 @@ function initialState() {
         terms: inv.terms ?? '',
         status: inv.status,
         items: inv.items?.length
-            ? inv.items.map((i) => ({ id: i.id, description: i.description, quantity: i.quantity, rate: i.rate, tax_code: i.tax_code ?? null, product_id: i.product_id ?? null }))
+            ? inv.items.map((i) => ({
+                  id: i.id ?? null,
+                  description: i.description,
+                  quantity: i.quantity,
+                  rate: i.rate,
+                  tax_code: i.tax_code ?? null,
+                  product_id: i.product_id ?? null,
+              }))
             : [blankItem()],
     };
 }
 
-const form = useForm(initialState());
+const form = useForm<FormData>(initialState());
 // A new document's first line takes the default once the client (and so the province) is known
 if (!props.invoice) form.items[0].tax_code = defaultTax.value;
 
@@ -130,13 +179,18 @@ watch([termsChoice, () => form.date], ([choice]) => {
         form.payment_terms = 'Custom';
         return;
     }
-    form.payment_terms = TERMS.find((t) => t.value === choice).label;
+    form.payment_terms = TERMS.find((t) => t.value === choice)?.label ?? '';
     form.due_date = toISODate(addDays(form.date || today(), Number(choice)));
 });
 
 // ---- Totals (the server works them out again when saving) ----
-const currency = computed(() => (/^[A-Za-z]{3}$/.test(client.value?.currency ?? '') ? client.value.currency.toUpperCase() : props.defaults.currency || 'CAD'));
-const totals = computed(() => calculateTotals(form.items, { discount: form.discount, shipping: form.shipping, taxPercent: legacyTax.value }, props.taxCodes));
+const currency = computed(() => {
+    const code = client.value?.currency ?? '';
+    return /^[A-Za-z]{3}$/.test(code) ? code.toUpperCase() : props.defaults.currency || 'CAD';
+});
+const totals = computed(() =>
+    calculateTotals(form.items, { discount: form.discount, shipping: form.shipping, taxPercent: legacyTax.value }, props.taxCodes),
+);
 
 // ---- Validation shown while typing ----
 const duplicateNumber = computed(() => props.usedNumbers.some((n) => n?.toLowerCase() === form.invoice_number?.trim().toLowerCase()));
@@ -146,16 +200,16 @@ const dueBeforeIssue = computed(() => {
 });
 
 // ---- Line items ----
-const itemsEl = ref(null);
-function focusLine(n) {
+const itemsEl = ref<HTMLElement | null>(null);
+function focusLine(n: number) {
     nextTick(() => itemsEl.value?.querySelectorAll('textarea')[n]?.focus());
 }
 function addItem(focus = true) {
     form.items.push(blankItem());
     if (focus) focusLine(form.items.length - 1);
 }
-function addProduct(product) {
-    const line = {
+function addProduct(product: Product) {
+    const line: Item = {
         id: null,
         description: product.description ? `${product.name}\n${product.description}` : product.name,
         quantity: 1,
@@ -171,9 +225,12 @@ function addProduct(product) {
 const productQuery = ref('');
 const shownProducts = computed(() => {
     const q = productQuery.value.trim().toLowerCase();
-    return (q ? props.products.filter((p) => p.name.toLowerCase().includes(q) || p.description?.toLowerCase().includes(q)) : props.products).slice(0, 30);
+    return (q ? props.products.filter((p) => p.name.toLowerCase().includes(q) || p.description?.toLowerCase().includes(q)) : props.products).slice(
+        0,
+        30,
+    );
 });
-function removeItem(index) {
+function removeItem(index: number) {
     const [removed] = form.items.splice(index, 1);
     if (!form.items.length) form.items.push(blankItem());
     toast('Line removed', {
@@ -183,24 +240,32 @@ function removeItem(index) {
         duration: 6000,
     });
 }
-function grow(e) {
-    const el = e.target ?? e;
+function grow(e: Event | HTMLTextAreaElement) {
+    const el = (e instanceof Event ? e.target : e) as HTMLTextAreaElement;
     el.style.height = 'auto';
     el.style.height = el.scrollHeight + 'px';
 }
 function regrowAll() {
-    itemsEl.value?.querySelectorAll('textarea').forEach(grow);
+    itemsEl.value?.querySelectorAll('textarea').forEach((el) => grow(el));
 }
-let ro;
+let ro: ResizeObserver | undefined;
+let lastWidth = 0;
 onMounted(() => {
     document.fonts?.ready.then(regrowAll);
-    ro = new ResizeObserver(regrowAll);
+    // Lines rewrap when the column gets wider or narrower. Regrowing changes the height, so only react to
+    // width, a frame later, or the observer would keep re-triggering itself.
+    ro = new ResizeObserver(([entry]) => {
+        const width = Math.round(entry.contentRect.width);
+        if (width === lastWidth) return;
+        lastWidth = width;
+        requestAnimationFrame(regrowAll);
+    });
     if (itemsEl.value) ro.observe(itemsEl.value);
     restoreLocalDraft();
 });
 
 // ---- Saving ----
-const payload = (status) => ({
+const payload = (status?: string) => ({
     ...form.data(),
     status: status ?? form.status,
     discount: num(form.discount),
@@ -213,10 +278,10 @@ const payload = (status) => ({
         .map((i) => ({ ...i, quantity: num(i.quantity), rate: num(i.rate), tax_code: i.tax_code || null })),
 });
 
-const saveState = ref(isEdit.value ? 'saved' : 'new'); // new | dirty | saving | saved | error | local
-const savedAt = ref(null);
+const saveState = ref<SaveState>(isEdit.value ? 'saved' : 'new');
+const savedAt = ref<Date | null>(null);
 
-function submit(status) {
+function submit(status?: string) {
     clearTimeout(autosaveTimer);
     form.transform(() => payload(status));
     const opts = {
@@ -227,19 +292,23 @@ function submit(status) {
             nextTick(() => document.querySelector('.field-err, [role=alert]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
         },
     };
-    isEdit.value ? form.put(route(`${routes.value}.update`, props.invoice.id), opts) : form.post(route(`${routes.value}.store`), opts);
+    if (isEdit.value) form.put(docRoutes.value.update(props.invoice!.id).url, opts);
+    else form.post(docRoutes.value.store().url, opts);
 }
 
 // Drafts: saved to the server as you type (edit), or kept in this browser until the first save (new).
 const LOCAL_KEY = computed(() => `invoflow-new-${noun.value}`);
-let autosaveTimer;
+let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
 let lastSaved = JSON.stringify(form.data());
-watch(() => JSON.stringify(form.data()), (now) => {
-    clearTimeout(autosaveTimer);
-    if (now === lastSaved) return;
-    saveState.value = 'dirty';
-    autosaveTimer = setTimeout(autosave, 1200);
-});
+watch(
+    () => JSON.stringify(form.data()),
+    (now) => {
+        clearTimeout(autosaveTimer);
+        if (now === lastSaved) return;
+        saveState.value = 'dirty';
+        autosaveTimer = setTimeout(autosave, 1200);
+    },
+);
 
 async function autosave() {
     if (!isEdit.value) {
@@ -251,11 +320,17 @@ async function autosave() {
 
     saveState.value = 'saving';
     try {
-        const { data } = await axios.put(route(`${routes.value}.autosave`, props.invoice.id), payload('draft'));
+        const { data } = await axios.put<{ items: { id: number }[]; saved_at: string }>(
+            docRoutes.value.autosave(props.invoice!.id).url,
+            payload('draft'),
+        );
         // Lines added since the last save get their new ids (in order), so the next save updates them instead of adding copies
-        const fresh = data.items.map((i) => i.id).filter((id) => !form.items.some((x) => x.id === id)).sort((x, y) => x - y);
+        const fresh = data.items
+            .map((i) => i.id)
+            .filter((id) => !form.items.some((x) => x.id === id))
+            .sort((x, y) => x - y);
         form.items.forEach((item) => {
-            if (!item.id && (item.description.trim() || num(item.rate)) && fresh.length) item.id = fresh.shift();
+            if (!item.id && (item.description.trim() || num(item.rate)) && fresh.length) item.id = fresh.shift() ?? null;
         });
         lastSaved = JSON.stringify(form.data());
         form.clearErrors();
@@ -263,20 +338,29 @@ async function autosave() {
         saveState.value = 'saved';
     } catch (e) {
         saveState.value = 'error';
-        if (e.response?.status === 422) form.setError(Object.fromEntries(Object.entries(e.response.data.errors).map(([k, v]) => [k, v[0]])));
+        if (axios.isAxiosError(e) && e.response?.status === 422)
+            form.setError(Object.fromEntries(Object.entries<string[]>(e.response.data.errors).map(([k, v]) => [k, v[0]])));
     }
 }
 
-const restorable = ref(null);
+type LocalDraft = { at: number; data: FormData };
+const restorable = ref<LocalDraft | null>(null);
 function restoreLocalDraft() {
     if (isEdit.value) return;
     try {
-        const saved = JSON.parse(localStorage.getItem(LOCAL_KEY.value) || 'null');
-        if (saved && Date.now() - saved.at < 7 * 86400000 && saved.data?.items?.some((i) => i.description)) restorable.value = saved;
-    } catch { /* ignore */ }
+        const saved: LocalDraft | null = JSON.parse(localStorage.getItem(LOCAL_KEY.value) || 'null');
+        if (saved && Date.now() - saved.at < 7 * 86400000 && saved.data?.items?.some((i: Item) => i.description)) restorable.value = saved;
+    } catch {
+        /* ignore */
+    }
 }
 function restore() {
-    Object.assign(form, { ...restorable.value.data, invoice_number: form.invoice_number, client_id: form.client_id ?? restorable.value.data.client_id });
+    if (!restorable.value) return;
+    Object.assign(form, {
+        ...restorable.value.data,
+        invoice_number: form.invoice_number,
+        client_id: form.client_id ?? restorable.value.data.client_id,
+    });
     termsChoice.value = TERMS.find((t) => t.label === form.payment_terms)?.value ?? 'custom';
     restorable.value = null;
     nextTick(regrowAll);
@@ -286,17 +370,24 @@ function discardLocal() {
     restorable.value = null;
 }
 
-const saveLabel = computed(() => ({
-    new: 'New draft · not saved yet',
-    dirty: isEdit.value ? (isDraft.value ? 'Unsaved changes' : 'Unsaved changes · save to update') : 'New draft · not saved yet',
-    saving: 'Saving…',
-    saved: savedAt.value ? `Draft saved ${savedAt.value.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' })}` : isDraft.value ? 'Draft · saved automatically' : 'All changes saved',
-    error: 'Couldn’t autosave · check the fields',
-    local: 'Kept in this browser · save to keep it',
-}[saveState.value]));
+const saveLabel = computed(
+    () =>
+        ({
+            new: 'New draft · not saved yet',
+            dirty: isEdit.value ? (isDraft.value ? 'Unsaved changes' : 'Unsaved changes · save to update') : 'New draft · not saved yet',
+            saving: 'Saving…',
+            saved: savedAt.value
+                ? `Draft saved ${savedAt.value.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' })}`
+                : isDraft.value
+                  ? 'Draft · saved automatically'
+                  : 'All changes saved',
+            error: 'Couldn’t autosave · check the fields',
+            local: 'Kept in this browser · save to keep it',
+        })[saveState.value],
+);
 
 // Leaving with unsaved changes
-function beforeUnload(e) {
+function beforeUnload(e: BeforeUnloadEvent) {
     if (['dirty', 'error'].includes(saveState.value) && !(isEdit.value && isDraft.value)) {
         e.preventDefault();
         e.returnValue = '';
@@ -316,12 +407,12 @@ const clientAddress = computed(() => {
     if (!c) return '';
     return [c.billing_address_line1, [c.billing_city, c.billing_state].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
 });
-const title = computed(() => (isEdit.value ? `Edit ${props.invoice.invoice_number}` : `New ${noun.value}`));
+const title = computed(() => (isEdit.value ? `Edit ${props.invoice?.invoice_number}` : `New ${noun.value}`));
 const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'));
 </script>
 
 <template>
-    <AuthenticatedLayout :title="title" :crumbs="[{ label: indexLabel, href: route(`${routes}.index`) }]" wide>
+    <AuthenticatedLayout :title="title" :crumbs="[{ label: indexLabel, href: docRoutes.index().url }]" wide>
         <template #subtitle>
             <span class="inline-flex items-center gap-1.5">
                 <LoaderCircle v-if="saveState === 'saving'" class="ic animate-spin" />
@@ -332,13 +423,25 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
         </template>
         <template #actions>
             <button type="button" class="btn-secondary xl:hidden" @click="preview = true"><Eye class="ic" />Preview</button>
-            <button v-if="isDraft" type="button" class="btn-secondary hidden md:inline-flex" :disabled="form.processing" @click="submit('draft')">Save draft</button>
-            <button v-if="isDraft" type="button" class="btn-primary hidden md:inline-flex" :disabled="form.processing" @click="submit('sent')"><Send class="ic" />Save &amp; mark sent</button>
-            <button v-else type="button" class="btn-primary hidden md:inline-flex" :disabled="form.processing" @click="submit()"><Check class="ic" />Save changes</button>
+            <button v-if="isDraft" type="button" class="btn-secondary hidden md:inline-flex" :disabled="form.processing" @click="submit('draft')">
+                Save draft
+            </button>
+            <button v-if="isDraft" type="button" class="btn-primary hidden md:inline-flex" :disabled="form.processing" @click="submit('sent')">
+                <Send class="ic" />Save &amp; mark sent
+            </button>
+            <button v-else type="button" class="btn-primary hidden md:inline-flex" :disabled="form.processing" @click="submit()">
+                <Check class="ic" />Save changes
+            </button>
         </template>
 
-        <div v-if="restorable" class="rise mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground">
-            <span class="flex-1">You have an unsaved {{ noun }} from {{ new Date(restorable.at).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' }) }}.</span>
+        <div
+            v-if="restorable"
+            class="rise mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
+        >
+            <span class="flex-1"
+                >You have an unsaved {{ noun }} from
+                {{ new Date(restorable.at).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' }) }}.</span
+            >
             <button type="button" class="btn-secondary btn-sm" @click="discardLocal">Discard</button>
             <button type="button" class="btn-primary btn-sm" @click="restore">Restore it</button>
         </div>
@@ -349,18 +452,33 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 <section class="panel rise" style="--i: 1" aria-labelledby="h-bill">
                     <div class="mb-4 flex items-center justify-between gap-3">
                         <h3 id="h-bill" class="text-lg font-semibold">Bill to</h3>
-                        <Link v-if="client" :href="route('clients.edit', client.id)" class="text-sm font-medium text-primary hover:underline">Edit client</Link>
+                        <Link v-if="client" :href="clientsRoutes.edit(client.id).url" class="text-sm font-medium text-primary hover:underline"
+                            >Edit client</Link
+                        >
                     </div>
                     <div v-if="!clients.length" class="soft-brand rounded-lg p-4 text-sm">
-                        You have no clients yet. <Link :href="route('clients.create', { return: 'invoice' })" class="font-medium text-primary underline">Add your first client</Link> and you'll come straight back here.
+                        You have no clients yet.
+                        <Link :href="clientsRoutes.create({ query: { return: 'invoice' } }).url" class="font-medium text-primary underline"
+                            >Add your first client</Link
+                        >
+                        and you'll come straight back here.
                     </div>
                     <template v-else>
                         <ClientPicker v-model="form.client_id" :clients="clients" :invalid="!!form.errors.client_id" />
                         <p v-if="form.errors.client_id" class="err" role="alert">{{ form.errors.client_id }}</p>
                         <dl v-if="client" class="mt-4 grid gap-x-6 gap-y-3 rounded-lg bg-muted/60 p-4 text-sm sm:grid-cols-3">
-                            <div class="min-w-0"><dt class="text-xs text-muted-foreground">Email</dt><dd class="truncate">{{ client.email || '—' }}</dd></div>
-                            <div class="min-w-0"><dt class="text-xs text-muted-foreground">Address</dt><dd class="truncate">{{ clientAddress || '—' }}</dd></div>
-                            <div><dt class="text-xs text-muted-foreground">Currency</dt><dd>{{ currency }}</dd></div>
+                            <div class="min-w-0">
+                                <dt class="text-xs text-muted-foreground">Email</dt>
+                                <dd class="truncate">{{ client.email || '—' }}</dd>
+                            </div>
+                            <div class="min-w-0">
+                                <dt class="text-xs text-muted-foreground">Address</dt>
+                                <dd class="truncate">{{ clientAddress || '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-muted-foreground">Currency</dt>
+                                <dd>{{ currency }}</dd>
+                            </div>
                         </dl>
                     </template>
                 </section>
@@ -371,8 +489,15 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <div>
                             <label for="e-num" class="lbl">{{ Noun }} number</label>
-                            <input id="e-num" v-model="form.invoice_number" class="field num" :class="(duplicateNumber || form.errors.invoice_number) && 'field-err'" />
-                            <p v-if="duplicateNumber" class="err flex items-center gap-1.5" role="alert"><CircleAlert class="ic" />An invoice or estimate already has this number.</p>
+                            <input
+                                id="e-num"
+                                v-model="form.invoice_number"
+                                class="field num"
+                                :class="(duplicateNumber || form.errors.invoice_number) && 'field-err'"
+                            />
+                            <p v-if="duplicateNumber" class="err flex items-center gap-1.5" role="alert">
+                                <CircleAlert class="ic" />An invoice or estimate already has this number.
+                            </p>
                             <p v-else-if="form.errors.invoice_number" class="err" role="alert">{{ form.errors.invoice_number }}</p>
                         </div>
                         <div>
@@ -382,26 +507,48 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         </div>
                         <div v-if="isEstimate" class="lg:col-span-2">
                             <label for="e-valid" class="lbl">Valid until</label>
-                            <input id="e-valid" v-model="form.valid_until" type="date" class="field" :class="(dueBeforeIssue || form.errors.valid_until) && 'field-err'" />
+                            <input
+                                id="e-valid"
+                                v-model="form.valid_until"
+                                type="date"
+                                class="field"
+                                :class="(dueBeforeIssue || form.errors.valid_until) && 'field-err'"
+                            />
                             <p v-if="dueBeforeIssue" class="err" role="alert">Can't be before the issue date.</p>
                             <p v-else-if="form.errors.valid_until" class="err">{{ form.errors.valid_until }}</p>
                         </div>
                         <div v-if="!isEstimate">
                             <label for="e-terms" class="lbl">Payment terms</label>
-                            <SelectField id="e-terms" v-model="termsChoice"><option v-for="t in TERMS" :key="t.value" :value="t.value">{{ t.label }}</option></SelectField>
+                            <SelectField id="e-terms" v-model="termsChoice"
+                                ><option v-for="t in TERMS" :key="t.value" :value="t.value">{{ t.label }}</option></SelectField
+                            >
                         </div>
                         <div v-if="!isEstimate">
                             <label :for="termsChoice === 'custom' ? 'e-due' : undefined" class="lbl">Due date</label>
-                            <input v-if="termsChoice === 'custom'" id="e-due" v-model="form.due_date" type="date" class="field" :class="(dueBeforeIssue || form.errors.due_date) && 'field-err'" />
+                            <input
+                                v-if="termsChoice === 'custom'"
+                                id="e-due"
+                                v-model="form.due_date"
+                                type="date"
+                                class="field"
+                                :class="(dueBeforeIssue || form.errors.due_date) && 'field-err'"
+                            />
                             <div v-else class="flex h-[38px] items-center text-sm font-medium">{{ formatDate(form.due_date) }}</div>
                             <p v-if="dueBeforeIssue" class="err" role="alert">Due date can't be before the issue date.</p>
                             <p v-else-if="form.errors.due_date" class="err">{{ form.errors.due_date }}</p>
                         </div>
                     </div>
                     <details class="group mt-4" :open="!!form.po_number || undefined">
-                        <summary class="flex w-max cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"><ChevronDown class="ic transition-transform group-open:rotate-180" />More options</summary>
+                        <summary
+                            class="flex w-max cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+                        >
+                            <ChevronDown class="ic transition-transform group-open:rotate-180" />More options
+                        </summary>
                         <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                            <div><label for="e-po" class="lbl">PO number <span class="font-normal text-muted-foreground">(optional)</span></label><input id="e-po" v-model="form.po_number" class="field" placeholder="e.g. PO-4471" /></div>
+                            <div>
+                                <label for="e-po" class="lbl">PO number <span class="font-normal text-muted-foreground">(optional)</span></label
+                                ><input id="e-po" v-model="form.po_number" class="field" placeholder="e.g. PO-4471" />
+                            </div>
                             <div><label for="e-from" class="lbl">From</label><input id="e-from" v-model="form.from_name" class="field" /></div>
                         </div>
                     </details>
@@ -414,30 +561,75 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         <span class="hidden text-xs text-muted-foreground md:inline">Enter in Rate adds a line</span>
                     </div>
                     <div v-if="legacyTax" class="mb-3 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                        <Info class="ic mt-0.5 shrink-0" />This {{ noun }} uses one {{ legacyTax }}% tax for everything. Choose a tax on a line to switch to per-line taxes.
+                        <Info class="ic mt-0.5 shrink-0" />This {{ noun }} uses one {{ legacyTax }}% tax for everything. Choose a tax on a line to
+                        switch to per-line taxes.
                     </div>
                     <!-- One row when there's room; numbers under the description when there isn't (container query) -->
                     <div class="@container">
-                        <div class="hidden grid-cols-[minmax(0,1fr)_64px_104px_128px_96px_36px] gap-3 border-b border-border pb-2 text-xs font-medium text-muted-foreground @3xl:grid">
-                            <span>Description</span><span class="text-right">Qty</span><span class="text-right">Rate</span><span>Tax</span><span class="text-right">Amount</span><span></span>
+                        <div
+                            class="hidden grid-cols-[minmax(0,1fr)_64px_104px_128px_96px_36px] gap-3 border-b border-border pb-2 text-xs font-medium text-muted-foreground @3xl:grid"
+                        >
+                            <span>Description</span><span class="text-right">Qty</span><span class="text-right">Rate</span><span>Tax</span
+                            ><span class="text-right">Amount</span><span></span>
                         </div>
                         <div ref="itemsEl" class="divide-y divide-border">
-                            <div v-for="(item, i) in form.items" :key="i" class="grid grid-cols-[1fr_1fr_1fr_36px] items-start gap-x-3 gap-y-2 py-3 @lg:grid-cols-[72px_104px_minmax(0,1fr)_96px_36px] @3xl:grid-cols-[minmax(0,1fr)_64px_104px_128px_96px_36px]">
+                            <div
+                                v-for="(item, i) in form.items"
+                                :key="i"
+                                class="grid grid-cols-[1fr_1fr_1fr_36px] items-start gap-x-3 gap-y-2 py-3 @lg:grid-cols-[72px_104px_minmax(0,1fr)_96px_36px] @3xl:grid-cols-[minmax(0,1fr)_64px_104px_128px_96px_36px]"
+                            >
                                 <div class="col-span-3 @lg:col-span-4 @3xl:col-span-1">
-                                    <textarea v-model="item.description" rows="1" class="field resize-none overflow-hidden" :class="form.errors[`items.${i}.description`] && 'field-err'" placeholder="What did you do?" :aria-label="`Line ${i + 1} description`" @input="grow"></textarea>
+                                    <textarea
+                                        v-model="item.description"
+                                        rows="1"
+                                        class="field resize-none overflow-hidden"
+                                        :class="form.errors[`items.${i}.description`] && 'field-err'"
+                                        placeholder="What did you do?"
+                                        :aria-label="`Line ${i + 1} description`"
+                                        @input="grow"
+                                    ></textarea>
                                     <p v-if="form.errors[`items.${i}.description`]" class="err">Add a description.</p>
                                 </div>
-                                <button type="button" class="btn-icon @3xl:order-last" :aria-label="`Remove line ${i + 1}`" @click="removeItem(i)"><X class="ic" /></button>
-                                <div><span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">Qty</span><input v-model="item.quantity" inputmode="decimal" class="field num text-right" :aria-label="`Line ${i + 1} quantity`" /></div>
-                                <div><span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">Rate</span><input v-model="item.rate" inputmode="decimal" class="field num text-right" placeholder="0.00" :aria-label="`Line ${i + 1} rate`" @keydown.enter.prevent="i === form.items.length - 1 ? addItem() : null" /></div>
+                                <button type="button" class="btn-icon @3xl:order-last" :aria-label="`Remove line ${i + 1}`" @click="removeItem(i)">
+                                    <X class="ic" />
+                                </button>
+                                <div>
+                                    <span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">Qty</span
+                                    ><input
+                                        v-model="item.quantity"
+                                        inputmode="decimal"
+                                        class="field num text-right"
+                                        :aria-label="`Line ${i + 1} quantity`"
+                                    />
+                                </div>
+                                <div>
+                                    <span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">Rate</span
+                                    ><input
+                                        v-model="item.rate"
+                                        inputmode="decimal"
+                                        class="field num text-right"
+                                        placeholder="0.00"
+                                        :aria-label="`Line ${i + 1} rate`"
+                                        @keydown.enter.prevent="i === form.items.length - 1 ? addItem() : null"
+                                    />
+                                </div>
                                 <div class="order-last col-span-3 @lg:order-none @lg:col-span-1">
                                     <span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">Tax</span>
-                                    <SelectField v-model="item.tax_code" :aria-label="`Line ${i + 1} tax`" :class="form.errors[`items.${i}.tax_code`] && 'field-err'">
+                                    <SelectField
+                                        v-model="item.tax_code"
+                                        :aria-label="`Line ${i + 1} tax`"
+                                        :class="form.errors[`items.${i}.tax_code`] && 'field-err'"
+                                    >
                                         <option :value="null" disabled>Choose tax</option>
                                         <option v-for="t in taxOptions" :key="t.value" :value="t.value">{{ t.label }}</option>
                                     </SelectField>
                                 </div>
-                                <div class="text-right"><span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">Amount</span><span class="num flex h-[38px] items-center justify-end text-sm font-medium whitespace-nowrap">{{ formatMoney(num(item.quantity) * num(item.rate), currency) }}</span></div>
+                                <div class="text-right">
+                                    <span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">Amount</span
+                                    ><span class="num flex h-[38px] items-center justify-end text-sm font-medium whitespace-nowrap">{{
+                                        formatMoney(num(item.quantity) * num(item.rate), currency)
+                                    }}</span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -445,37 +637,89 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                     <div class="mt-3 flex flex-wrap items-center gap-2">
                         <button type="button" class="btn-ghost text-primary" @click="addItem()"><Plus class="ic" />Add line</button>
                         <DropdownMenuRoot v-if="products.length" @update:open="(o) => o && (productQuery = '')">
-                            <DropdownMenuTrigger class="btn-ghost"><BookOpen class="ic" />From catalogue<ChevronDown class="ic text-muted-foreground" /></DropdownMenuTrigger>
+                            <DropdownMenuTrigger class="btn-ghost"
+                                ><BookOpen class="ic" />From catalogue<ChevronDown class="ic text-muted-foreground"
+                            /></DropdownMenuTrigger>
                             <DropdownMenuPortal>
                                 <DropdownMenuContent align="start" :side-offset="6" class="menu pop max-h-80 w-80 overflow-y-auto">
-                                    <div v-if="products.length > 8" class="p-1.5"><input v-model="productQuery" class="field h-9" placeholder="Search products and services" aria-label="Search catalogue" @keydown.stop /></div>
+                                    <div v-if="products.length > 8" class="p-1.5">
+                                        <input
+                                            v-model="productQuery"
+                                            class="field h-9"
+                                            placeholder="Search products and services"
+                                            aria-label="Search catalogue"
+                                            @keydown.stop
+                                        />
+                                    </div>
                                     <DropdownMenuItem v-for="p in shownProducts" :key="p.id" class="menu-i items-start" @select="addProduct(p)">
-                                        <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ p.name }}</span><span v-if="p.description" class="block truncate text-xs text-muted-foreground">{{ p.description }}</span></span>
-                                        <span class="num shrink-0 text-xs text-muted-foreground">{{ formatMoney(p.unit_price, currency) }}<template v-if="p.unit"> / {{ p.unit }}</template></span>
+                                        <span class="min-w-0 flex-1"
+                                            ><span class="block truncate font-medium">{{ p.name }}</span
+                                            ><span v-if="p.description" class="block truncate text-xs text-muted-foreground">{{
+                                                p.description
+                                            }}</span></span
+                                        >
+                                        <span class="num shrink-0 text-xs text-muted-foreground"
+                                            >{{ formatMoney(p.unit_price, currency) }}<template v-if="p.unit"> / {{ p.unit }}</template></span
+                                        >
                                     </DropdownMenuItem>
                                     <p v-if="!shownProducts.length" class="px-3 py-2 text-sm text-muted-foreground">Nothing matches.</p>
                                 </DropdownMenuContent>
                             </DropdownMenuPortal>
                         </DropdownMenuRoot>
-                        <Link v-else :href="route('products.index')" class="btn-ghost text-muted-foreground"><BookOpen class="ic" />Save things you sell often</Link>
+                        <Link v-else :href="productsRoutes.index().url" class="btn-ghost text-muted-foreground"
+                            ><BookOpen class="ic" />Save things you sell often</Link
+                        >
                     </div>
                 </section>
 
                 <!-- Notes and totals -->
                 <section class="panel rise grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)]" style="--i: 4" aria-label="Notes and totals">
                     <div class="grid content-start gap-4">
-                        <div><label for="e-notes" class="lbl">Notes <span class="font-normal text-muted-foreground">(shown to client)</span></label><textarea id="e-notes" v-model="form.notes" rows="3" class="field"></textarea></div>
-                        <div><label for="e-tt" class="lbl">Terms</label><textarea id="e-tt" v-model="form.terms" rows="2" class="field" placeholder="e.g. Payment by e-transfer to you@example.com"></textarea></div>
+                        <div>
+                            <label for="e-notes" class="lbl">Notes <span class="font-normal text-muted-foreground">(shown to client)</span></label
+                            ><textarea id="e-notes" v-model="form.notes" rows="3" class="field"></textarea>
+                        </div>
+                        <div>
+                            <label for="e-tt" class="lbl">Terms</label
+                            ><textarea
+                                id="e-tt"
+                                v-model="form.terms"
+                                rows="2"
+                                class="field"
+                                placeholder="e.g. Payment by e-transfer to you@example.com"
+                            ></textarea>
+                        </div>
                     </div>
                     <div class="grid content-start gap-3 text-sm">
-                        <div class="flex items-center justify-between"><span class="text-muted-foreground">Subtotal</span><span class="num font-medium">{{ formatMoney(totals.subtotal, currency) }}</span></div>
-                        <div class="flex items-center justify-between gap-3"><label for="e-disc" class="text-muted-foreground">Discount</label><div class="relative w-28"><input id="e-disc" v-model="form.discount" inputmode="decimal" class="field num pr-7 text-right" /><span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground">%</span></div></div>
-                        <div v-for="t in totals.taxes" :key="t.label" class="flex items-center justify-between"><span class="text-muted-foreground">{{ t.label }}</span><span class="num">{{ formatMoney(t.amount, currency) }}</span></div>
-                        <div v-if="!totals.taxes.length" class="flex items-center justify-between text-xs text-muted-foreground"><span>Tax</span><span class="num">{{ formatMoney(0, currency) }}</span></div>
-                        <div class="flex items-center justify-between gap-3"><label for="e-ship" class="text-muted-foreground">Shipping</label><input id="e-ship" v-model="form.shipping" inputmode="decimal" class="field num w-28 text-right" /></div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-muted-foreground">Subtotal</span
+                            ><span class="num font-medium">{{ formatMoney(totals.subtotal, currency) }}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-3">
+                            <label for="e-disc" class="text-muted-foreground">Discount</label>
+                            <div class="relative w-28">
+                                <input id="e-disc" v-model="form.discount" inputmode="decimal" class="field num pr-7 text-right" /><span
+                                    class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground"
+                                    >%</span
+                                >
+                            </div>
+                        </div>
+                        <div v-for="t in totals.taxes" :key="t.label" class="flex items-center justify-between">
+                            <span class="text-muted-foreground">{{ t.label }}</span><span class="num">{{ formatMoney(t.amount, currency) }}</span>
+                        </div>
+                        <div v-if="!totals.taxes.length" class="flex items-center justify-between text-xs text-muted-foreground">
+                            <span>Tax</span><span class="num">{{ formatMoney(0, currency) }}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-3">
+                            <label for="e-ship" class="text-muted-foreground">Shipping</label
+                            ><input id="e-ship" v-model="form.shipping" inputmode="decimal" class="field num w-28 text-right" />
+                        </div>
                         <div class="mt-1 flex items-end justify-between border-t border-border pt-3">
                             <span class="font-semibold">Total</span>
-                            <span class="text-right"><span class="num block text-2xl font-semibold tracking-tight">{{ formatMoney(totals.total, currency) }}</span><span class="text-xs text-muted-foreground">{{ currency }}</span></span>
+                            <span class="text-right"
+                                ><span class="num block text-2xl font-semibold tracking-tight">{{ formatMoney(totals.total, currency) }}</span
+                                ><span class="text-xs text-muted-foreground">{{ currency }}</span></span
+                            >
                         </div>
                     </div>
                 </section>
@@ -484,8 +728,18 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
             <!-- Live preview (wide screens) -->
             <aside class="rise hidden xl:block" style="--i: 2" aria-label="Live preview">
                 <div class="sticky top-0">
-                    <div class="mb-3 flex items-center justify-between"><span class="text-sm font-medium">Live preview</span><span class="text-xs text-muted-foreground">What your client sees</span></div>
-                    <InvoicePaper :invoice="paperInvoice" :client="client" :totals="totals" :currency="currency" :business="business" :kind="kind" :tax-codes="taxCodes" />
+                    <div class="mb-3 flex items-center justify-between">
+                        <span class="text-sm font-medium">Live preview</span><span class="text-xs text-muted-foreground">What your client sees</span>
+                    </div>
+                    <InvoicePaper
+                        :invoice="paperInvoice"
+                        :client="client"
+                        :totals="totals"
+                        :currency="currency"
+                        :business="business"
+                        :kind="kind"
+                        :tax-codes="taxCodes"
+                    />
                 </div>
             </aside>
         </div>
@@ -493,17 +747,30 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
         <div class="h-20 md:hidden" aria-hidden="true"></div>
 
         <!-- Phone: total + save above the tab bar -->
-        <div class="fixed inset-x-3 bottom-[84px] z-20 flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-2.5 md:hidden" style="box-shadow: var(--shadow-lg)">
+        <div
+            class="fixed inset-x-3 bottom-[84px] z-20 flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-2.5 md:hidden"
+            style="box-shadow: var(--shadow-lg)"
+        >
             <button type="button" class="min-w-0 flex-1 text-left" @click="preview = true">
                 <span class="block text-xs text-muted-foreground">Total · tap to preview</span>
                 <span class="num block truncate text-lg font-semibold">{{ formatMoney(totals.total, currency) }}</span>
             </button>
             <button v-if="isDraft" type="button" class="btn-secondary btn-sm" :disabled="form.processing" @click="submit('draft')">Save</button>
-            <button type="button" class="btn-primary btn-sm" :disabled="form.processing" @click="submit(isDraft ? 'sent' : undefined)"><Send v-if="isDraft" class="ic" />{{ isDraft ? 'Mark sent' : 'Save' }}</button>
+            <button type="button" class="btn-primary btn-sm" :disabled="form.processing" @click="submit(isDraft ? 'sent' : undefined)">
+                <Send v-if="isDraft" class="ic" />{{ isDraft ? 'Mark sent' : 'Save' }}
+            </button>
         </div>
 
         <Modal v-model:open="preview" title="Preview" description="What your client sees" size="max-w-2xl">
-            <InvoicePaper :invoice="paperInvoice" :client="client" :totals="totals" :currency="currency" :business="business" :kind="kind" :tax-codes="taxCodes" />
+            <InvoicePaper
+                :invoice="paperInvoice"
+                :client="client"
+                :totals="totals"
+                :currency="currency"
+                :business="business"
+                :kind="kind"
+                :tax-codes="taxCodes"
+            />
         </Modal>
     </AuthenticatedLayout>
 </template>

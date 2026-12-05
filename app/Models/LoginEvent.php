@@ -6,6 +6,7 @@ use App\Support\UserAgent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LoginEvent extends Model
 {
@@ -21,7 +22,8 @@ class LoginEvent extends Model
 
     protected $fillable = ['user_id', 'email', 'event', 'method', 'ip_address', 'user_agent', 'device_id'];
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }

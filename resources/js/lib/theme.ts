@@ -1,15 +1,16 @@
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 
 // Day / Night / Match device. The first paint is set by a script in app.blade.php.
 const KEY = 'invoflow-theme';
 const mq = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-const pref = ref(readPref());
+const pref = ref<ThemePref>(readPref());
 const deviceDark = ref(mq?.matches ?? false);
-const listeners = new Set();
+export type ThemePref = 'light' | 'dark' | 'system';
+const listeners = new Set<(dark: boolean) => void>();
 
-function readPref() {
+function readPref(): ThemePref {
     try {
-        return localStorage.getItem(KEY) || 'system';
+        return (localStorage.getItem(KEY) as ThemePref | null) || 'system';
     } catch {
         return 'system';
     }
@@ -26,7 +27,7 @@ mq?.addEventListener('change', (e) => {
     if (pref.value === 'system') listeners.forEach((fn) => fn(e.matches));
 });
 
-export const themeOptions = [
+export const themeOptions: { value: ThemePref; label: string; short: string }[] = [
     { value: 'light', label: 'Day', short: 'Day' },
     { value: 'dark', label: 'Night', short: 'Night' },
     { value: 'system', label: 'Match device', short: 'Device' },
@@ -37,7 +38,7 @@ export function useTheme() {
         pref,
         deviceDark,
         mode: computed(() => (pref.value === 'system' ? (deviceDark.value ? 'dark' : 'light') : pref.value)),
-        set(value) {
+        set(value: ThemePref) {
             pref.value = value;
             try {
                 localStorage.setItem(KEY, value);
@@ -47,7 +48,7 @@ export function useTheme() {
             apply();
         },
         /** Called when the device switches while following it. */
-        onDeviceChange(fn) {
+        onDeviceChange(fn: (dark: boolean) => void) {
             listeners.add(fn);
             return () => listeners.delete(fn);
         },

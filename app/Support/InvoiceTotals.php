@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * The money on an invoice, worked out on the server (resources/js/lib/totals.js mirrors it for the live preview).
+ * The money on an invoice, worked out on the server (resources/js/lib/totals.ts mirrors it for the live preview).
  * Discount is a percentage off every line. Each line's tax code adds its parts (GST, PST, HST…), shown separately.
  * Older invoices with an invoice-wide custom rate (tax_percent) and no line codes keep that single rate.
  */

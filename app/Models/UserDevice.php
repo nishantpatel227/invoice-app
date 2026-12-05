@@ -5,8 +5,15 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-/** A browser someone signed in on, tied to it by a long-lived device cookie. */
+/**
+ * A browser someone signed in on, tied to it by a long-lived device cookie.
+ *
+ * @property Carbon|null $last_active_at
+ * @property Carbon|null $signed_out_at
+ */
 class UserDevice extends Model
 {
     use MassPrunable;
@@ -24,7 +31,8 @@ class UserDevice extends Model
         return ['last_active_at' => 'datetime', 'signed_out_at' => 'datetime'];
     }
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }

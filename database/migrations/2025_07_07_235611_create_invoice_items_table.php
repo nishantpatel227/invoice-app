@@ -10,17 +10,17 @@ return new class extends Migration
      * Run the migrations.
      */
     public function up(): void
-            {
-                Schema::create('invoice_items', function (Blueprint $table) {
-                    $table->id();
-                    $table->foreignId('invoice_id')->constrained()->onDelete('cascade');
-                    $table->string('description');
-                    $table->decimal('quantity', 8, 2); // Supports values like 1.5
-                    $table->decimal('rate', 10, 2);
-                    $table->decimal('amount', 10, 2);
-                    $table->timestamps();
-                });
-            }
+    {
+        Schema::create('invoice_items', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('invoice_id')->constrained()->onDelete('cascade');
+            $table->string('description');
+            $table->decimal('quantity', 8, 2); // Supports values like 1.5
+            $table->decimal('rate', 10, 2);
+            $table->decimal('amount', 10, 2);
+            $table->timestamps();
+        });
+    }
 
     /**
      * Reverse the migrations.

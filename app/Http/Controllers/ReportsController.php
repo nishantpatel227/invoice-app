@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Payment;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -185,7 +186,11 @@ class ReportsController extends Controller
         ];
     }
 
-    private function byClient(Collection $invoices, Collection $payments): Collection
+    /**
+     * @param  EloquentCollection<int, Invoice>  $invoices
+     * @param  EloquentCollection<int, Payment>  $payments
+     */
+    private function byClient(EloquentCollection $invoices, EloquentCollection $payments): Collection
     {
         $payments->loadMissing('invoice:id,client_id');
         $open = Invoice::whereIn('client_id', $invoices->pluck('client_id')->filter()->unique())->where('status', 'sent')->get()->groupBy('client_id');

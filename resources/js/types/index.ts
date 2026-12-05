@@ -1,0 +1,174 @@
+// Shapes of what Laravel sends to the pages. Money is a number (dollars), dates are "YYYY-MM-DD" strings.
+
+export type Role = 'owner' | 'accountant' | 'viewer';
+export type InvoiceStatus = 'draft' | 'sent' | 'paid';
+export type EstimateStatus = 'draft' | 'sent' | 'accepted' | 'declined';
+export type DisplayStatus = 'draft' | 'sent' | 'viewed' | 'partial' | 'paid' | 'overdue' | 'accepted' | 'declined' | 'expired' | 'converted';
+
+export interface SharedProps {
+    auth: {
+        user: { id: number; name: string; email: string; email_verified_at: string | null } | null;
+        team: { id: number; name: string; personal_team: boolean; role: Role } | null;
+        teams: { id: number; name: string; role: Role }[];
+        can: { edit: boolean; manageTeam: boolean };
+    };
+    idleMinutes: number | null;
+    overdueCount: number;
+    errors: Record<string, string>;
+    [key: string]: unknown;
+}
+
+export interface Client {
+    id: number;
+    name: string;
+    type?: 'individual' | 'business';
+    company_name?: string | null;
+    contact_person?: string | null;
+    email?: string | null;
+    currency?: string | null;
+    billing_address_line1?: string | null;
+    billing_address_line2?: string | null;
+    billing_city?: string | null;
+    billing_state?: string | null;
+    billing_postal_code?: string | null;
+    billing_country?: string | null;
+    [key: string]: unknown;
+}
+
+export interface LineItem {
+    id?: number | null;
+    description: string;
+    quantity: number | string;
+    rate: number | string;
+    amount?: number;
+    tax_code?: string | null;
+    product_id?: number | null;
+}
+
+export interface TaxLine {
+    label: string;
+    name?: string;
+    rate?: number;
+    amount: number;
+}
+
+export interface TaxCode {
+    label: string;
+    parts: [string, number][];
+}
+export type TaxCodes = Record<string, TaxCode>;
+
+export interface Invoice {
+    id: number;
+    invoice_number: string;
+    client_id: number | null;
+    client?: Client | null;
+    from_name?: string | null;
+    date: string | null;
+    due_date: string | null;
+    valid_until?: string | null;
+    payment_terms?: string | null;
+    po_number?: string | null;
+    status: InvoiceStatus | EstimateStatus;
+    display_status: DisplayStatus;
+    subtotal: number;
+    discount: number;
+    shipping: number;
+    tax_percent: number;
+    tax_total: number;
+    tax_breakdown: TaxLine[] | null;
+    total: number;
+    amount_paid: number;
+    balance: number;
+    currency: string;
+    notes?: string | null;
+    terms?: string | null;
+    viewed_at?: string | null;
+    paid_at?: string | null;
+    items: LineItem[];
+    estimate?: { id: number; invoice_number: string } | null;
+    converted_invoice?: { id: number; invoice_number: string } | null;
+}
+
+export interface Payment {
+    id: number;
+    amount: number;
+    paid_at: string;
+    method: string;
+    reference?: string | null;
+    notes?: string | null;
+}
+
+export interface Product {
+    id: number;
+    name: string;
+    description: string | null;
+    unit_price: number;
+    unit: string | null;
+    tax_code: string | null;
+    is_active?: boolean;
+}
+
+export interface Business {
+    name: string;
+    email?: string | null;
+    phone?: string | null;
+    website?: string | null;
+    address: string[];
+    tax_number?: string | null;
+    logo_url?: string | null;
+}
+
+export interface EmailDefaults {
+    to: string | null;
+    subject: string;
+    message: string;
+    reminder_subject: string;
+    reminder_message: string;
+}
+
+export interface RecurringSchedule {
+    id: number;
+    name: string | null;
+    frequency: string;
+    next_run_on: string;
+    ends_on: string | null;
+    auto_send: boolean;
+    is_active: boolean;
+}
+
+export interface Totals {
+    subtotal: number;
+    discount: number;
+    taxes: TaxLine[];
+    taxTotal: number;
+    shipping: number;
+    total: number;
+    lines?: number[];
+}
+
+export interface Paginated<T> {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    links: { url: string | null; label: string; active: boolean }[];
+    prev_page_url: string | null;
+    next_page_url: string | null;
+}
+
+export interface HistoryEntry {
+    id: number;
+    who: string;
+    is_you: boolean;
+    external: 'client' | 'automatic' | null;
+    text: string;
+    kind: string;
+    type: string;
+    changes: { label: string; kind: 'money' | 'date' | 'text'; from: unknown; to: unknown; currency?: string | null }[];
+    link: string | null;
+    at: string;
+}

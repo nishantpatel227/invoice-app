@@ -78,7 +78,7 @@ class PortalController extends Controller
     public function pay(string $token, StripeCheckout $stripe)
     {
         $doc = $this->find($token);
-        abort_unless($doc instanceof Invoice && ! $doc instanceof Estimate && $doc->status === 'sent' && $doc->balance > 0 && $doc->team->acceptsOnlinePayments(), 404);
+        abort_unless(! $doc instanceof Estimate && $doc->status === 'sent' && $doc->balance > 0 && $doc->team->acceptsOnlinePayments(), 404);
 
         try {
             return Inertia::location($stripe->createSession($doc));
@@ -116,7 +116,7 @@ class PortalController extends Controller
         $class = $type === 'estimate' ? Estimate::class : Invoice::class;
 
         $doc = $class::with(['items', 'client', 'team', 'payments'])->where('public_token', $token)->where('status', '!=', 'draft')->first();
-        abort_unless($doc, 404);
+        abort_unless($doc !== null, 404);
 
         return $doc;
     }

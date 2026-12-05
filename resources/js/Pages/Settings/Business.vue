@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { BellRing, Building2, CreditCard, Hash, ImageUp, Mail, Plus, Receipt, Trash2, X } from 'lucide-vue-next';
@@ -7,61 +7,129 @@ import Field from '@/Components/ui/Field.vue';
 import SelectField from '@/Components/ui/SelectField.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import CopyLink from '@/Components/documents/CopyLink.vue';
+import type { TaxCodes } from '@/types';
+import businessRoutes from '@/routes/business';
 
-const props = defineProps({ business: Object, nextNumbers: Object, webhookUrl: String, provinces: Object, taxCodes: Object, canManage: Boolean });
+interface BusinessSettings {
+    name: string;
+    business_email: string | null;
+    phone: string | null;
+    website: string | null;
+    address_line1: string | null;
+    address_line2: string | null;
+    city: string | null;
+    province: string | null;
+    postal_code: string | null;
+    country: string | null;
+    tax_number: string | null;
+    default_currency: string | null;
+    default_terms_days: number | null;
+    default_tax_code: string | null;
+    default_notes: string | null;
+    default_terms: string | null;
+    invoice_prefix: string | null;
+    estimate_prefix: string | null;
+    number_padding: number | null;
+    reminders_enabled: boolean | null;
+    reminder_days: number[] | null;
+    email_subject: string | null;
+    email_message: string | null;
+    logo_url: string | null;
+    stripe_connected: boolean;
+    stripe_webhook_set: boolean;
+}
+
+const props = defineProps<{
+    business: BusinessSettings;
+    nextNumbers: { invoice: string; estimate: string };
+    webhookUrl: string;
+    provinces: Record<string, string>;
+    taxCodes: TaxCodes;
+    canManage?: boolean;
+}>();
 
 const b = props.business;
 const form = useForm({
-    name: b.name, business_email: b.business_email ?? '', phone: b.phone ?? '', website: b.website ?? '',
-    address_line1: b.address_line1 ?? '', address_line2: b.address_line2 ?? '', city: b.city ?? '', province: b.province ?? '',
-    postal_code: b.postal_code ?? '', country: b.country ?? 'Canada', tax_number: b.tax_number ?? '',
-    default_currency: b.default_currency ?? 'CAD', default_terms_days: b.default_terms_days ?? 14, default_tax_code: b.default_tax_code ?? null,
-    default_notes: b.default_notes ?? '', default_terms: b.default_terms ?? '',
-    invoice_prefix: b.invoice_prefix ?? 'INV-', estimate_prefix: b.estimate_prefix ?? 'EST-', number_padding: b.number_padding ?? 5,
-    reminders_enabled: !!b.reminders_enabled, reminder_days: [...(b.reminder_days ?? [3, 10, 30])],
-    email_subject: b.email_subject ?? '', email_message: b.email_message ?? '',
+    name: b.name,
+    business_email: b.business_email ?? '',
+    phone: b.phone ?? '',
+    website: b.website ?? '',
+    address_line1: b.address_line1 ?? '',
+    address_line2: b.address_line2 ?? '',
+    city: b.city ?? '',
+    province: b.province ?? '',
+    postal_code: b.postal_code ?? '',
+    country: b.country ?? 'Canada',
+    tax_number: b.tax_number ?? '',
+    default_currency: b.default_currency ?? 'CAD',
+    default_terms_days: b.default_terms_days ?? 14,
+    default_tax_code: (b.default_tax_code ?? null) as string | null,
+    default_notes: b.default_notes ?? '',
+    default_terms: b.default_terms ?? '',
+    invoice_prefix: b.invoice_prefix ?? 'INV-',
+    estimate_prefix: b.estimate_prefix ?? 'EST-',
+    number_padding: b.number_padding ?? 5,
+    reminders_enabled: !!b.reminders_enabled,
+    reminder_days: [...(b.reminder_days ?? [3, 10, 30])],
+    email_subject: b.email_subject ?? '',
+    email_message: b.email_message ?? '',
 });
-const save = () => form.put(route('business.update'), { preserveScroll: true });
+const save = () => form.put(businessRoutes.update().url, { preserveScroll: true });
 
 // Number preview as you type
-const preview = (prefix) => prefix.replace('{YYYY}', new Date().getFullYear()) + '1'.padStart(Number(form.number_padding) || 1, '0');
+const preview = (prefix: string) => prefix.replace('{YYYY}', String(new Date().getFullYear())) + '1'.padStart(Number(form.number_padding) || 1, '0');
 
 // Reminder steps
 const newDay = ref('');
 function addDay() {
     const d = parseInt(newDay.value, 10);
-    if (d > 0 && d <= 365 && !form.reminder_days.includes(d) && form.reminder_days.length < 5) form.reminder_days = [...form.reminder_days, d].sort((x, y) => x - y);
+    if (d > 0 && d <= 365 && !form.reminder_days.includes(d) && form.reminder_days.length < 5)
+        form.reminder_days = [...form.reminder_days, d].sort((x, y) => x - y);
     newDay.value = '';
 }
 
 // Logo
-const logoInput = ref(null);
-const logoForm = useForm({ logo: null });
-function uploadLogo(e) {
-    logoForm.logo = e.target.files[0];
-    logoForm.post(route('business.logo'), { preserveScroll: true, forceFormData: true, onFinish: () => (e.target.value = '') });
+const logoInput = ref<HTMLInputElement | null>(null);
+const logoForm = useForm<{ logo: File | null }>({ logo: null });
+function uploadLogo(e: Event) {
+    const input = e.target as HTMLInputElement;
+    logoForm.logo = input.files?.[0] ?? null;
+    logoForm.post(businessRoutes.logo().url, { preserveScroll: true, forceFormData: true, onFinish: () => (input.value = '') });
 }
-const removeLogo = () => router.delete(route('business.logo.destroy'), { preserveScroll: true });
+const removeLogo = () => router.delete(businessRoutes.logo.destroy().url, { preserveScroll: true });
 
 // Stripe
 const stripe = useForm({ stripe_secret: '', stripe_webhook_secret: '' });
-const saveStripe = () => stripe.put(route('business.stripe'), { preserveScroll: true, onSuccess: () => stripe.reset() });
+const saveStripe = () => stripe.put(businessRoutes.stripe().url, { preserveScroll: true, onSuccess: () => stripe.reset() });
 const disconnecting = ref(false);
-const disconnect = () => router.put(route('business.stripe'), { disconnect: true }, { preserveScroll: true, onFinish: () => (disconnecting.value = false) });
+const disconnect = () =>
+    router.put(businessRoutes.stripe().url, { disconnect: true }, { preserveScroll: true, onFinish: () => (disconnecting.value = false) });
 
 const placeholders = ['{client}', '{number}', '{amount}', '{due}', '{business}', '{type}'];
 const isCanada = computed(() => !form.country || form.country.trim().toLowerCase() === 'canada');
 </script>
 
 <template>
-    <AuthenticatedLayout title="Business settings" :crumbs="[{ label: 'Settings' }]" :subtitle="canManage ? 'What appears on your invoices and emails, and how numbers, taxes and reminders work.' : 'Only the team owner can change these.'">
-        <template v-if="canManage" #actions><button type="button" class="btn-primary" :disabled="form.processing || !form.isDirty" @click="save">Save changes</button></template>
+    <AuthenticatedLayout
+        title="Business settings"
+        :crumbs="[{ label: 'Settings' }]"
+        :subtitle="
+            canManage
+                ? 'What appears on your invoices and emails, and how numbers, taxes and reminders work.'
+                : 'Only the team owner can change these.'
+        "
+    >
+        <template v-if="canManage" #actions
+            ><button type="button" class="btn-primary" :disabled="form.processing || !form.isDirty" @click="save">Save changes</button></template
+        >
 
         <form class="grid max-w-4xl gap-5" @submit.prevent="save">
             <fieldset :disabled="!canManage" class="contents">
                 <!-- Business -->
                 <section class="panel rise" style="--i: 1" aria-labelledby="h-biz">
-                    <h3 id="h-biz" class="flex items-center gap-2 text-lg font-semibold"><Building2 class="h-5 w-5 text-muted-foreground" />Your business</h3>
+                    <h3 id="h-biz" class="flex items-center gap-2 text-lg font-semibold">
+                        <Building2 class="h-5 w-5 text-muted-foreground" />Your business
+                    </h3>
                     <p class="mb-5 text-sm text-muted-foreground">Shown at the top of every invoice, estimate and PDF.</p>
                     <div class="mb-5 flex flex-wrap items-center gap-4">
                         <div class="grid h-20 w-40 place-items-center overflow-hidden rounded-xl border border-dashed border-border bg-muted/40">
@@ -70,8 +138,12 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                         </div>
                         <div v-if="canManage" class="grid gap-2">
                             <div class="flex gap-2">
-                                <button type="button" class="btn-secondary btn-sm" :disabled="logoForm.processing" @click="logoInput.click()"><ImageUp class="ic" />{{ business.logo_url ? 'Change logo' : 'Upload logo' }}</button>
-                                <button v-if="business.logo_url" type="button" class="btn-ghost btn-sm text-muted-foreground" @click="removeLogo"><Trash2 class="ic" />Remove</button>
+                                <button type="button" class="btn-secondary btn-sm" :disabled="logoForm.processing" @click="logoInput?.click()">
+                                    <ImageUp class="ic" />{{ business.logo_url ? 'Change logo' : 'Upload logo' }}
+                                </button>
+                                <button v-if="business.logo_url" type="button" class="btn-ghost btn-sm text-muted-foreground" @click="removeLogo">
+                                    <Trash2 class="ic" />Remove
+                                </button>
                             </div>
                             <p class="hint">PNG, JPG or WebP, up to 2 MB. A wide logo on a transparent background looks best.</p>
                             <p v-if="logoForm.errors.logo" class="err" role="alert">{{ logoForm.errors.logo }}</p>
@@ -79,73 +151,194 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                         </div>
                     </div>
                     <div class="grid gap-4 sm:grid-cols-2">
-                        <Field label="Business name" for="b-name" :error="form.errors.name" class="sm:col-span-2"><input id="b-name" v-model="form.name" class="field" required autocomplete="organization" /></Field>
-                        <Field label="Email for replies" for="b-email" :error="form.errors.business_email" hint="Client replies to invoice emails go here."><input id="b-email" v-model="form.business_email" type="email" class="field" autocomplete="email" /></Field>
-                        <Field label="Phone" for="b-phone" optional :error="form.errors.phone"><input id="b-phone" v-model="form.phone" class="field" autocomplete="tel" /></Field>
-                        <Field label="Website" for="b-web" optional :error="form.errors.website" class="sm:col-span-2"><input id="b-web" v-model="form.website" class="field" placeholder="example.com" /></Field>
-                        <Field label="Address" for="b-a1" :error="form.errors.address_line1" class="sm:col-span-2"><input id="b-a1" v-model="form.address_line1" class="field" autocomplete="address-line1" /></Field>
-                        <Field for="b-a2" :error="form.errors.address_line2" class="sm:col-span-2"><input id="b-a2" v-model="form.address_line2" class="field" placeholder="Suite, unit (optional)" aria-label="Address line 2" autocomplete="address-line2" /></Field>
-                        <Field label="City" for="b-city" :error="form.errors.city"><input id="b-city" v-model="form.city" class="field" autocomplete="address-level2" /></Field>
+                        <Field label="Business name" for="b-name" :error="form.errors.name" class="sm:col-span-2"
+                            ><input id="b-name" v-model="form.name" class="field" required autocomplete="organization"
+                        /></Field>
+                        <Field
+                            label="Email for replies"
+                            for="b-email"
+                            :error="form.errors.business_email"
+                            hint="Client replies to invoice emails go here."
+                            ><input id="b-email" v-model="form.business_email" type="email" class="field" autocomplete="email"
+                        /></Field>
+                        <Field label="Phone" for="b-phone" optional :error="form.errors.phone"
+                            ><input id="b-phone" v-model="form.phone" class="field" autocomplete="tel"
+                        /></Field>
+                        <Field label="Website" for="b-web" optional :error="form.errors.website" class="sm:col-span-2"
+                            ><input id="b-web" v-model="form.website" class="field" placeholder="example.com"
+                        /></Field>
+                        <Field label="Address" for="b-a1" :error="form.errors.address_line1" class="sm:col-span-2"
+                            ><input id="b-a1" v-model="form.address_line1" class="field" autocomplete="address-line1"
+                        /></Field>
+                        <Field for="b-a2" :error="form.errors.address_line2" class="sm:col-span-2"
+                            ><input
+                                id="b-a2"
+                                v-model="form.address_line2"
+                                class="field"
+                                placeholder="Suite, unit (optional)"
+                                aria-label="Address line 2"
+                                autocomplete="address-line2"
+                        /></Field>
+                        <Field label="City" for="b-city" :error="form.errors.city"
+                            ><input id="b-city" v-model="form.city" class="field" autocomplete="address-level2"
+                        /></Field>
                         <Field :label="isCanada ? 'Province' : 'Province or state'" for="b-prov" :error="form.errors.province">
-                            <SelectField v-if="isCanada" id="b-prov" v-model="form.province"><option value="">Choose…</option><option v-for="(name, code) in provinces" :key="code" :value="code">{{ name }}</option></SelectField>
+                            <SelectField v-if="isCanada" id="b-prov" v-model="form.province"
+                                ><option value="">Choose…</option>
+                                <option v-for="(name, code) in provinces" :key="code" :value="code">{{ name }}</option></SelectField
+                            >
                             <input v-else id="b-prov" v-model="form.province" class="field" />
                         </Field>
-                        <Field label="Postal code" for="b-postal" :error="form.errors.postal_code"><input id="b-postal" v-model="form.postal_code" class="field" autocomplete="postal-code" /></Field>
-                        <Field label="Country" for="b-country" :error="form.errors.country"><input id="b-country" v-model="form.country" class="field" autocomplete="country-name" /></Field>
-                        <Field label="GST/HST number" for="b-tax" optional :error="form.errors.tax_number" hint="Printed on invoices. Required in Canada once you charge GST/HST." class="sm:col-span-2"><input id="b-tax" v-model="form.tax_number" class="field num" placeholder="123456789 RT0001" /></Field>
+                        <Field label="Postal code" for="b-postal" :error="form.errors.postal_code"
+                            ><input id="b-postal" v-model="form.postal_code" class="field" autocomplete="postal-code"
+                        /></Field>
+                        <Field label="Country" for="b-country" :error="form.errors.country"
+                            ><input id="b-country" v-model="form.country" class="field" autocomplete="country-name"
+                        /></Field>
+                        <Field
+                            label="GST/HST number"
+                            for="b-tax"
+                            optional
+                            :error="form.errors.tax_number"
+                            hint="Printed on invoices. Required in Canada once you charge GST/HST."
+                            class="sm:col-span-2"
+                            ><input id="b-tax" v-model="form.tax_number" class="field num" placeholder="123456789 RT0001"
+                        /></Field>
                     </div>
                 </section>
 
                 <!-- Defaults -->
                 <section class="panel rise" style="--i: 2" aria-labelledby="h-def">
-                    <h3 id="h-def" class="flex items-center gap-2 text-lg font-semibold"><Receipt class="h-5 w-5 text-muted-foreground" />New invoice defaults</h3>
+                    <h3 id="h-def" class="flex items-center gap-2 text-lg font-semibold">
+                        <Receipt class="h-5 w-5 text-muted-foreground" />New invoice defaults
+                    </h3>
                     <p class="mb-5 text-sm text-muted-foreground">Filled in for you on each new invoice. You can still change them per invoice.</p>
                     <div class="grid gap-4 sm:grid-cols-3">
-                        <Field label="Currency" for="d-cur" :error="form.errors.default_currency"><input id="d-cur" v-model="form.default_currency" class="field uppercase" maxlength="3" /></Field>
+                        <Field label="Currency" for="d-cur" :error="form.errors.default_currency"
+                            ><input id="d-cur" v-model="form.default_currency" class="field uppercase" maxlength="3"
+                        /></Field>
                         <Field label="Payment due" for="d-terms" :error="form.errors.default_terms_days">
-                            <div class="relative"><input id="d-terms" v-model="form.default_terms_days" type="number" min="0" max="365" class="field num pr-24" /><span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground">days after</span></div>
+                            <div class="relative">
+                                <input id="d-terms" v-model="form.default_terms_days" type="number" min="0" max="365" class="field num pr-24" /><span
+                                    class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground"
+                                    >days after</span
+                                >
+                            </div>
                         </Field>
                         <Field label="Tax" for="d-tax" :error="form.errors.default_tax_code" hint="Used when the client has no province.">
-                            <SelectField id="d-tax" v-model="form.default_tax_code"><option :value="null">From my province</option><option v-for="(t, k) in taxCodes" :key="k" :value="k">{{ t.label }}</option></SelectField>
+                            <SelectField id="d-tax" v-model="form.default_tax_code"
+                                ><option :value="null">From my province</option>
+                                <option v-for="(t, k) in taxCodes" :key="k" :value="k">{{ t.label }}</option></SelectField
+                            >
                         </Field>
-                        <Field label="Notes" for="d-notes" :error="form.errors.default_notes" class="sm:col-span-3"><textarea id="d-notes" v-model="form.default_notes" rows="2" class="field" placeholder="Thank you for your business!"></textarea></Field>
-                        <Field label="Terms" for="d-tt" :error="form.errors.default_terms" class="sm:col-span-3"><textarea id="d-tt" v-model="form.default_terms" rows="2" class="field" placeholder="e.g. Pay by Interac e-Transfer to billing@example.com"></textarea></Field>
+                        <Field label="Notes" for="d-notes" :error="form.errors.default_notes" class="sm:col-span-3">
+                            <textarea
+                                id="d-notes"
+                                v-model="form.default_notes"
+                                rows="2"
+                                class="field"
+                                placeholder="Thank you for your business!"
+                            ></textarea>
+                        </Field>
+                        <Field label="Terms" for="d-tt" :error="form.errors.default_terms" class="sm:col-span-3">
+                            <textarea
+                                id="d-tt"
+                                v-model="form.default_terms"
+                                rows="2"
+                                class="field"
+                                placeholder="e.g. Pay by Interac e-Transfer to billing@example.com"
+                            ></textarea>
+                        </Field>
                     </div>
                 </section>
 
                 <!-- Numbering -->
                 <section class="panel rise" style="--i: 3" aria-labelledby="h-num">
                     <h3 id="h-num" class="flex items-center gap-2 text-lg font-semibold"><Hash class="h-5 w-5 text-muted-foreground" />Numbering</h3>
-                    <p class="mb-5 text-sm text-muted-foreground">Add <code class="rounded bg-muted px-1">{YYYY}</code> to start each year’s numbers with the year.</p>
+                    <p class="mb-5 text-sm text-muted-foreground">
+                        Add <code class="rounded bg-muted px-1">{YYYY}</code> to start each year’s numbers with the year.
+                    </p>
                     <div class="grid gap-4 sm:grid-cols-3">
-                        <Field label="Invoice prefix" for="n-inv" :error="form.errors.invoice_prefix" :hint="`Next: ${nextNumbers.invoice} · format ${preview(form.invoice_prefix)}`"><input id="n-inv" v-model="form.invoice_prefix" class="field num" /></Field>
-                        <Field label="Estimate prefix" for="n-est" :error="form.errors.estimate_prefix" :hint="`Next: ${nextNumbers.estimate}`"><input id="n-est" v-model="form.estimate_prefix" class="field num" /></Field>
-                        <Field label="Digits" for="n-pad" :error="form.errors.number_padding"><input id="n-pad" v-model="form.number_padding" type="number" min="1" max="8" class="field num" /></Field>
+                        <Field
+                            label="Invoice prefix"
+                            for="n-inv"
+                            :error="form.errors.invoice_prefix"
+                            :hint="`Next: ${nextNumbers.invoice} · format ${preview(form.invoice_prefix)}`"
+                            ><input id="n-inv" v-model="form.invoice_prefix" class="field num"
+                        /></Field>
+                        <Field label="Estimate prefix" for="n-est" :error="form.errors.estimate_prefix" :hint="`Next: ${nextNumbers.estimate}`"
+                            ><input id="n-est" v-model="form.estimate_prefix" class="field num"
+                        /></Field>
+                        <Field label="Digits" for="n-pad" :error="form.errors.number_padding"
+                            ><input id="n-pad" v-model="form.number_padding" type="number" min="1" max="8" class="field num"
+                        /></Field>
                     </div>
                 </section>
 
                 <!-- Email -->
                 <section class="panel rise" style="--i: 4" aria-labelledby="h-mail">
-                    <h3 id="h-mail" class="flex items-center gap-2 text-lg font-semibold"><Mail class="h-5 w-5 text-muted-foreground" />Invoice email</h3>
-                    <p class="mb-5 text-sm text-muted-foreground">The starting text when you email an invoice or estimate. Leave empty for ours. These fill in for you: <span v-for="p in placeholders" :key="p" class="mr-1 inline-block rounded bg-muted px-1 font-mono text-xs">{{ p }}</span></p>
+                    <h3 id="h-mail" class="flex items-center gap-2 text-lg font-semibold">
+                        <Mail class="h-5 w-5 text-muted-foreground" />Invoice email
+                    </h3>
+                    <p class="mb-5 text-sm text-muted-foreground">
+                        The starting text when you email an invoice or estimate. Leave empty for ours. These fill in for you:
+                        <span v-for="p in placeholders" :key="p" class="mr-1 inline-block rounded bg-muted px-1 font-mono text-xs">{{ p }}</span>
+                    </p>
                     <div class="grid gap-4">
-                        <Field label="Subject" for="m-sub" :error="form.errors.email_subject"><input id="m-sub" v-model="form.email_subject" class="field" placeholder="{type} {number} from {business}" /></Field>
-                        <Field label="Message" for="m-msg" :error="form.errors.email_message"><textarea id="m-msg" v-model="form.email_message" rows="5" class="field" placeholder="Hi {client},&#10;&#10;Here is {type} {number} for {amount}{due}.&#10;&#10;Thank you,&#10;{business}"></textarea></Field>
+                        <Field label="Subject" for="m-sub" :error="form.errors.email_subject"
+                            ><input id="m-sub" v-model="form.email_subject" class="field" placeholder="{type} {number} from {business}"
+                        /></Field>
+                        <Field label="Message" for="m-msg" :error="form.errors.email_message">
+                            <textarea
+                                id="m-msg"
+                                v-model="form.email_message"
+                                rows="5"
+                                class="field"
+                                placeholder="Hi {client},&#10;&#10;Here is {type} {number} for {amount}{due}.&#10;&#10;Thank you,&#10;{business}"
+                            ></textarea>
+                        </Field>
                     </div>
                 </section>
 
                 <!-- Reminders -->
                 <section class="panel rise" style="--i: 5" aria-labelledby="h-rem">
-                    <h3 id="h-rem" class="flex items-center gap-2 text-lg font-semibold"><BellRing class="h-5 w-5 text-muted-foreground" />Overdue reminders</h3>
-                    <p class="mb-4 text-sm text-muted-foreground">We email the client a polite reminder when an invoice is this many days late. Each one goes once.</p>
-                    <label class="mb-4 flex items-center gap-2 text-sm font-medium"><input v-model="form.reminders_enabled" type="checkbox" class="check" />Send reminders automatically</label>
+                    <h3 id="h-rem" class="flex items-center gap-2 text-lg font-semibold">
+                        <BellRing class="h-5 w-5 text-muted-foreground" />Overdue reminders
+                    </h3>
+                    <p class="mb-4 text-sm text-muted-foreground">
+                        We email the client a polite reminder when an invoice is this many days late. Each one goes once.
+                    </p>
+                    <label class="mb-4 flex items-center gap-2 text-sm font-medium"
+                        ><input v-model="form.reminders_enabled" type="checkbox" class="check" />Send reminders automatically</label
+                    >
                     <div class="flex flex-wrap items-center gap-2" :class="!form.reminders_enabled && 'opacity-50'">
-                        <span v-for="d in form.reminder_days" :key="d" class="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 py-1 pr-1 pl-3 text-sm">
+                        <span
+                            v-for="d in form.reminder_days"
+                            :key="d"
+                            class="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 py-1 pr-1 pl-3 text-sm"
+                        >
                             {{ d }} {{ d === 1 ? 'day' : 'days' }} late
-                            <button v-if="canManage" type="button" class="btn-icon h-6 w-6" :aria-label="`Remove ${d} days`" @click="form.reminder_days = form.reminder_days.filter((x) => x !== d)"><X class="h-3.5 w-3.5" /></button>
+                            <button
+                                v-if="canManage"
+                                type="button"
+                                class="btn-icon h-6 w-6"
+                                :aria-label="`Remove ${d} days`"
+                                @click="form.reminder_days = form.reminder_days.filter((x) => x !== d)"
+                            >
+                                <X class="h-3.5 w-3.5" />
+                            </button>
                         </span>
                         <span v-if="canManage && form.reminder_days.length < 5" class="inline-flex items-center gap-1">
-                            <input v-model="newDay" type="number" min="1" max="365" class="field h-8 w-20 num" placeholder="days" aria-label="Days late" @keydown.enter.prevent="addDay" />
+                            <input
+                                v-model="newDay"
+                                type="number"
+                                min="1"
+                                max="365"
+                                class="field num h-8 w-20"
+                                placeholder="days"
+                                aria-label="Days late"
+                                @keydown.enter.prevent="addDay"
+                            />
                             <button type="button" class="btn-ghost btn-sm" @click="addDay"><Plus class="ic" />Add</button>
                         </span>
                     </div>
@@ -153,35 +346,85 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 </section>
             </fieldset>
 
-            <div v-if="canManage" class="flex justify-end"><button type="submit" class="btn-primary" :disabled="form.processing || !form.isDirty">Save changes</button></div>
+            <div v-if="canManage" class="flex justify-end">
+                <button type="submit" class="btn-primary" :disabled="form.processing || !form.isDirty">Save changes</button>
+            </div>
         </form>
 
         <!-- Online payments: separate form, keys are never shown again -->
         <section class="panel rise mt-5 max-w-4xl" style="--i: 6" aria-labelledby="h-stripe">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h3 id="h-stripe" class="flex items-center gap-2 text-lg font-semibold"><CreditCard class="h-5 w-5 text-muted-foreground" />Online payments</h3>
-                    <p class="text-sm text-muted-foreground">Connect your own Stripe account and clients get a “Pay now” button on every invoice. Money goes straight to you.</p>
+                    <h3 id="h-stripe" class="flex items-center gap-2 text-lg font-semibold">
+                        <CreditCard class="h-5 w-5 text-muted-foreground" />Online payments
+                    </h3>
+                    <p class="text-sm text-muted-foreground">
+                        Connect your own Stripe account and clients get a “Pay now” button on every invoice. Money goes straight to you.
+                    </p>
                 </div>
-                <span class="badge" :class="business.stripe_connected ? 'b-paid' : 'b-draft'">{{ business.stripe_connected ? 'Connected' : 'Not connected' }}</span>
+                <span class="badge" :class="business.stripe_connected ? 'b-paid' : 'b-draft'">{{
+                    business.stripe_connected ? 'Connected' : 'Not connected'
+                }}</span>
             </div>
             <template v-if="canManage">
                 <ol class="mt-4 grid list-decimal gap-1.5 pl-5 text-sm text-muted-foreground">
                     <li>In Stripe, open Developers › API keys and copy the <b class="font-medium text-foreground">secret key</b>.</li>
-                    <li>Under Developers › Webhooks, add an endpoint with the address below, for the event <code class="rounded bg-muted px-1 text-xs">checkout.session.completed</code>, and copy its <b class="font-medium text-foreground">signing secret</b>.</li>
+                    <li>
+                        Under Developers › Webhooks, add an endpoint with the address below, for the event
+                        <code class="rounded bg-muted px-1 text-xs">checkout.session.completed</code>, and copy its
+                        <b class="font-medium text-foreground">signing secret</b>.
+                    </li>
                 </ol>
                 <div class="mt-4"><CopyLink :url="webhookUrl" label="Webhook address" /></div>
                 <form class="mt-4 grid gap-4 sm:grid-cols-2" @submit.prevent="saveStripe">
-                    <Field label="Secret key" for="s-key" :error="stripe.errors.stripe_secret" :hint="business.stripe_connected ? 'Saved. Paste a new one to replace it.' : 'Starts with sk_live_ or sk_test_'"><input id="s-key" v-model="stripe.stripe_secret" type="password" class="field num" autocomplete="off" :placeholder="business.stripe_connected ? '••••••••••••' : 'sk_live_…'" /></Field>
-                    <Field label="Webhook signing secret" for="s-wh" :error="stripe.errors.stripe_webhook_secret" :hint="business.stripe_webhook_set ? 'Saved. Paste a new one to replace it.' : 'Starts with whsec_'"><input id="s-wh" v-model="stripe.stripe_webhook_secret" type="password" class="field num" autocomplete="off" :placeholder="business.stripe_webhook_set ? '••••••••••••' : 'whsec_…'" /></Field>
+                    <Field
+                        label="Secret key"
+                        for="s-key"
+                        :error="stripe.errors.stripe_secret"
+                        :hint="business.stripe_connected ? 'Saved. Paste a new one to replace it.' : 'Starts with sk_live_ or sk_test_'"
+                        ><input
+                            id="s-key"
+                            v-model="stripe.stripe_secret"
+                            type="password"
+                            class="field num"
+                            autocomplete="off"
+                            :placeholder="business.stripe_connected ? '••••••••••••' : 'sk_live_…'"
+                    /></Field>
+                    <Field
+                        label="Webhook signing secret"
+                        for="s-wh"
+                        :error="stripe.errors.stripe_webhook_secret"
+                        :hint="business.stripe_webhook_set ? 'Saved. Paste a new one to replace it.' : 'Starts with whsec_'"
+                        ><input
+                            id="s-wh"
+                            v-model="stripe.stripe_webhook_secret"
+                            type="password"
+                            class="field num"
+                            autocomplete="off"
+                            :placeholder="business.stripe_webhook_set ? '••••••••••••' : 'whsec_…'"
+                    /></Field>
                     <div class="flex flex-wrap justify-end gap-3 sm:col-span-2">
-                        <button v-if="business.stripe_connected" type="button" class="btn-ghost text-destructive" @click="disconnecting = true">Turn off online payments</button>
-                        <button type="submit" class="btn-primary" :disabled="stripe.processing || !(stripe.stripe_secret || stripe.stripe_webhook_secret)">Save keys</button>
+                        <button v-if="business.stripe_connected" type="button" class="btn-ghost text-destructive" @click="disconnecting = true">
+                            Turn off online payments
+                        </button>
+                        <button
+                            type="submit"
+                            class="btn-primary"
+                            :disabled="stripe.processing || !(stripe.stripe_secret || stripe.stripe_webhook_secret)"
+                        >
+                            Save keys
+                        </button>
                     </div>
                 </form>
             </template>
         </section>
 
-        <ConfirmDialog v-model:open="disconnecting" title="Turn off online payments?" description="The Pay now button disappears from invoices. Your keys are deleted; payments already received stay recorded." confirm-label="Turn off" @confirm="disconnect" />
+        <ConfirmDialog
+            v-model:open="disconnecting"
+            title="Turn off online payments?"
+            description="The Pay now button disappears from invoices. Your keys are deleted; payments already received stay recorded."
+            confirm-label="Turn off"
+            @confirm="disconnect"
+        />
     </AuthenticatedLayout>
 </template>

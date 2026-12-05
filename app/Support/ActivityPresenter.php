@@ -88,7 +88,7 @@ class ActivityPresenter
         return [
             'id' => $a->id,
             // Clients (portal, online payment) and the app itself (automatic reminders) aren't users
-            'who' => $a->causer?->name ?? data_get($a->properties, 'actor') ?? 'Someone',
+            'who' => $a->causer?->getAttribute('name') ?? data_get($a->properties, 'actor') ?? 'Someone',
             // "client" (portal, online payment) or "automatic" (reminders, recurring); null for people on the team
             'external' => $a->causer || data_get($a->properties, 'actor') === null ? null
                 : (data_get($a->properties, 'actor') === config('app.name') ? 'automatic' : 'client'),

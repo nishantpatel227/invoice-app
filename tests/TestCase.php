@@ -10,7 +10,10 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        // Pages render without a built front end (npm run build isn't needed to run the tests)
-        $this->withoutVite();
+        // Pages render without a built front end (npm run build isn't needed to run the tests).
+        // Browser tests (tests/Browser) drive the real pages, so they use the build.
+        if (! str_contains(static::class, '\\Browser\\')) {
+            $this->withoutVite();
+        }
     }
 }

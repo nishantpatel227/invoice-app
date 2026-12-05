@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Deferred, Link, router, usePage } from '@inertiajs/vue3';
 import { ArrowRight, FileText, User, Users } from 'lucide-vue-next';
@@ -10,23 +10,34 @@ import { formatMoney, formatWhole } from '@/lib/money';
 import { formatDate } from '@/lib/dates';
 import { plural } from '@/lib/utils';
 import { useCan } from '@/lib/can';
+import { dashboard } from '@/routes';
+import clientsRoutes from '@/routes/clients';
+import invoicesRoutes from '@/routes/invoices';
+import profileRoutes from '@/routes/profile';
+import type { Invoice } from '@/types';
+import type { AttentionRow, ChartBucket, Kpi, TopClient } from '@/types/dashboard';
 
 const can = useCan();
-const props = defineProps({
-    period: String,
-    range: Object,
-    hasInvoices: Boolean,
-    hasClients: Boolean,
-    hasBusinessName: Boolean,
-    kpis: Object,
-    attention: Array,
-    recent: Array,
-    chart: Array,
-    topClients: Array,
-});
+const props = defineProps<{
+    period: string;
+    range: { from: string; to: string; label: string };
+    hasInvoices: boolean;
+    hasClients: boolean;
+    hasBusinessName: boolean;
+    kpis: {
+        collected: Kpi;
+        outstanding: Kpi;
+        overdue: Kpi & { count: number };
+        issued: Kpi;
+    };
+    attention: AttentionRow[];
+    recent: Invoice[];
+    chart?: ChartBucket[];
+    topClients?: TopClient[];
+}>();
 
 const user = computed(() => usePage().props.auth.user);
-const firstName = computed(() => user.value.name.split(' ')[0]);
+const firstName = computed(() => (user.value?.name ?? '').split(' ')[0]);
 const greeting = computed(() => {
     const h = new Date().getHours();
     return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
@@ -41,17 +52,17 @@ const periods = [
 const custom = ref({ from: props.range.from, to: props.range.to });
 const showCustom = ref(props.period === 'custom');
 
-function setPeriod(value) {
+function setPeriod(value: string) {
     showCustom.value = value === 'custom';
     if (value === 'custom') return;
-    router.get(route('dashboard'), { period: value }, { preserveState: true, preserveScroll: true });
+    router.get(dashboard().url, { period: value }, { preserveState: true, preserveScroll: true });
 }
 function applyCustom() {
     if (!custom.value.from || !custom.value.to) return;
-    router.get(route('dashboard'), { period: 'custom', from: custom.value.from, to: custom.value.to }, { preserveState: true, preserveScroll: true });
+    router.get(dashboard().url, { period: 'custom', from: custom.value.from, to: custom.value.to }, { preserveState: true, preserveScroll: true });
 }
 
-function delta(k) {
+function delta(k: Kpi) {
     if (k.previous === undefined) return null;
     if (!k.previous) return k.value ? { text: 'New', up: true } : null;
     const pct = Math.round(((k.value - k.previous) / k.previous) * 100);
@@ -59,12 +70,48 @@ function delta(k) {
 }
 
 const cards = computed(() => [
-    { key: 'collected', label: 'Collected', value: props.kpis.collected.value, money: true, delta: delta(props.kpis.collected), good: 'up', sub: 'vs previous period', href: route('invoices.index', { status: 'paid' }) },
-    { key: 'outstanding', label: 'Outstanding', value: props.kpis.outstanding.value, money: true, delta: delta(props.kpis.outstanding), good: null, sub: 'vs previous period', href: route('invoices.index', { status: 'sent' }) },
-    { key: 'overdue', label: 'Overdue', value: props.kpis.overdue.value, money: true, delta: null, danger: props.kpis.overdue.count > 0, sub: props.kpis.overdue.count ? plural(props.kpis.overdue.count, 'invoice') + ' right now' : 'Nothing overdue', href: route('invoices.index', { status: 'overdue' }) },
-    { key: 'issued', label: 'Invoices issued', value: props.kpis.issued.value, money: false, delta: delta(props.kpis.issued), good: 'up', sub: 'vs previous period', href: route('invoices.index') },
+    {
+        key: 'collected',
+        label: 'Collected',
+        value: props.kpis.collected.value,
+        money: true,
+        delta: delta(props.kpis.collected),
+        good: 'up',
+        sub: 'vs previous period',
+        href: invoicesRoutes.index({ query: { status: 'paid' } }).url,
+    },
+    {
+        key: 'outstanding',
+        label: 'Outstanding',
+        value: props.kpis.outstanding.value,
+        money: true,
+        delta: delta(props.kpis.outstanding),
+        good: null,
+        sub: 'vs previous period',
+        href: invoicesRoutes.index({ query: { status: 'sent' } }).url,
+    },
+    {
+        key: 'overdue',
+        label: 'Overdue',
+        value: props.kpis.overdue.value,
+        money: true,
+        delta: null,
+        danger: props.kpis.overdue.count > 0,
+        sub: props.kpis.overdue.count ? plural(props.kpis.overdue.count, 'invoice') + ' right now' : 'Nothing overdue',
+        href: invoicesRoutes.index({ query: { status: 'overdue' } }).url,
+    },
+    {
+        key: 'issued',
+        label: 'Invoices issued',
+        value: props.kpis.issued.value,
+        money: false,
+        delta: delta(props.kpis.issued),
+        good: 'up',
+        sub: 'vs previous period',
+        href: invoicesRoutes.index().url,
+    },
 ]);
-const tone = (c) => {
+const tone = (c: { delta: { up: boolean } | null; good?: string | null }) => {
     if (!c.delta || c.good === null) return 'text-muted-foreground';
     return c.delta.up ? 'text-(--paid-fg)' : 'text-(--overdue-fg)';
 };
@@ -73,16 +120,37 @@ const overdueCount = computed(() => props.attention.filter((a) => a.tone === 'ov
 const chartTotal = computed(() => (props.chart ?? []).reduce((s, d) => s + d.collected, 0));
 const topMax = computed(() => Math.max(1, ...(props.topClients ?? []).map((c) => c.total)));
 
-const sending = ref(null);
-function markSent(row) {
+const sending = ref<number | null>(null);
+function markSent(row: AttentionRow) {
     sending.value = row.id;
-    router.put(route('invoices.updateStatus', row.id), { status: 'sent' }, { preserveScroll: true, onFinish: () => (sending.value = null) });
+    router.put(invoicesRoutes.updateStatus(row.id).url, { status: 'sent' }, { preserveScroll: true, onFinish: () => (sending.value = null) });
 }
 
 const steps = computed(() => [
-    { icon: User, title: 'Add your business details', text: 'Your name appears on every invoice you send.', cta: 'Add details', href: route('profile.edit'), done: props.hasBusinessName },
-    { icon: Users, title: 'Add your first client', text: 'Save their email and address once; reuse them on every invoice.', cta: 'Add client', href: route('clients.create'), done: props.hasClients },
-    { icon: FileText, title: 'Create and send an invoice', text: 'Pick the client, add what you did, and send. We keep a PDF copy.', cta: 'New invoice', href: route('invoices.create'), done: props.hasInvoices },
+    {
+        icon: User,
+        title: 'Add your business details',
+        text: 'Your name appears on every invoice you send.',
+        cta: 'Add details',
+        href: profileRoutes.edit().url,
+        done: props.hasBusinessName,
+    },
+    {
+        icon: Users,
+        title: 'Add your first client',
+        text: 'Save their email and address once; reuse them on every invoice.',
+        cta: 'Add client',
+        href: clientsRoutes.create().url,
+        done: props.hasClients,
+    },
+    {
+        icon: FileText,
+        title: 'Create and send an invoice',
+        text: 'Pick the client, add what you did, and send. We keep a PDF copy.',
+        cta: 'New invoice',
+        href: invoicesRoutes.create().url,
+        done: props.hasInvoices,
+    },
 ]);
 </script>
 
@@ -99,7 +167,11 @@ const steps = computed(() => [
             </section>
             <ol class="mt-5 grid gap-4">
                 <li v-for="(s, i) in steps" :key="s.title" class="panel lift rise flex flex-wrap items-center gap-4" :style="{ '--i': i + 2 }">
-                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl" :class="s.done ? 'bg-(--paid-bg) text-(--paid-fg)' : 'bg-primary-soft text-primary-soft-foreground'"><component :is="s.icon" class="h-5 w-5" /></span>
+                    <span
+                        class="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
+                        :class="s.done ? 'bg-(--paid-bg) text-(--paid-fg)' : 'bg-primary-soft text-primary-soft-foreground'"
+                        ><component :is="s.icon" class="h-5 w-5"
+                    /></span>
                     <div class="min-w-0 flex-1">
                         <div class="text-xs font-medium text-muted-foreground">Step {{ i + 1 }} of 3{{ s.done ? ' · done' : '' }}</div>
                         <div class="font-semibold">{{ s.title }}</div>
@@ -114,10 +186,22 @@ const steps = computed(() => [
             <!-- Period -->
             <div class="rise mb-5 flex flex-wrap items-center justify-between gap-3" style="--i: 1">
                 <div class="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-muted p-1 text-sm" role="tablist" aria-label="Period">
-                    <button v-for="p in periods" :key="p.value" type="button" role="tab" :aria-selected="(showCustom ? 'custom' : period) === p.value"
+                    <button
+                        v-for="p in periods"
+                        :key="p.value"
+                        type="button"
+                        role="tab"
+                        :aria-selected="(showCustom ? 'custom' : period) === p.value"
                         class="rounded-lg px-3 py-1.5 whitespace-nowrap transition-colors"
-                        :class="(showCustom ? 'custom' : period) === p.value ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'"
-                        @click="setPeriod(p.value)">{{ p.label }}</button>
+                        :class="
+                            (showCustom ? 'custom' : period) === p.value
+                                ? 'bg-card font-medium shadow-sm'
+                                : 'text-muted-foreground hover:text-foreground'
+                        "
+                        @click="setPeriod(p.value)"
+                    >
+                        {{ p.label }}
+                    </button>
                 </div>
                 <div v-if="showCustom" class="flex flex-wrap items-center gap-2 text-sm">
                     <input v-model="custom.from" type="date" class="field w-auto" aria-label="From" @change="applyCustom" />
@@ -130,7 +214,9 @@ const steps = computed(() => [
             <!-- KPIs -->
             <div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
                 <Link v-for="(c, i) in cards" :key="c.key" :href="c.href" class="panel lift rise block" :style="{ '--i': i + 2 }">
-                    <div class="flex items-center justify-between text-sm text-muted-foreground">{{ c.label }}<span v-if="c.danger" class="h-2 w-2 rounded-full bg-(--overdue-fg)"></span></div>
+                    <div class="flex items-center justify-between text-sm text-muted-foreground">
+                        {{ c.label }}<span v-if="c.danger" class="h-2 w-2 rounded-full bg-(--overdue-fg)"></span>
+                    </div>
                     <div class="num mt-1 truncate text-xl font-semibold tracking-tight md:text-2xl" :class="c.danger && 'text-(--overdue-fg)'">
                         <CountUp :value="c.value" :format="c.money ? formatWhole : undefined" :delay="i * 60" />
                     </div>
@@ -147,7 +233,9 @@ const steps = computed(() => [
                     <div class="mb-1 flex flex-wrap items-start justify-between gap-3">
                         <div>
                             <h3 id="h-chart" class="text-lg font-semibold">Money in</h3>
-                            <p class="text-sm text-muted-foreground"><Deferred data="chart"><template #fallback>Loading…</template>{{ formatWhole(chartTotal) }} collected</Deferred></p>
+                            <p class="text-sm text-muted-foreground">
+                                <Deferred data="chart"><template #fallback>Loading…</template>{{ formatWhole(chartTotal) }} collected</Deferred>
+                            </p>
                         </div>
                         <div class="flex gap-4 text-xs text-muted-foreground">
                             <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-primary"></i>Collected</span>
@@ -156,7 +244,7 @@ const steps = computed(() => [
                     </div>
                     <Deferred data="chart">
                         <template #fallback><div class="skel mt-3 h-64"></div></template>
-                        <MoneyChart :data="chart" class="mt-3" />
+                        <MoneyChart :data="chart ?? []" class="mt-3" />
                     </Deferred>
                 </section>
 
@@ -164,25 +252,42 @@ const steps = computed(() => [
                 <section class="panel rise flex flex-col" style="--i: 7" aria-labelledby="h-att">
                     <div class="mb-3 flex items-center justify-between gap-3">
                         <h3 id="h-att" class="text-lg font-semibold">Needs attention</h3>
-                        <span v-if="overdueCount" class="rounded-full bg-(--overdue-bg) px-2 py-0.5 text-xs font-medium text-(--overdue-fg)">{{ overdueCount }} overdue</span>
+                        <span v-if="overdueCount" class="rounded-full bg-(--overdue-bg) px-2 py-0.5 text-xs font-medium text-(--overdue-fg)"
+                            >{{ overdueCount }} overdue</span
+                        >
                     </div>
                     <ul v-if="attention.length" class="-mx-2 grid gap-1">
                         <li v-for="(a, i) in attention" :key="a.id" class="rise" :style="{ '--i': 8 + i }">
                             <div class="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted">
                                 <span class="h-9 w-1 shrink-0 rounded-full" :style="{ background: `var(--${a.tone}-fg)` }"></span>
-                                <Link :href="route('invoices.show', a.id)" class="min-w-0 flex-1">
+                                <Link :href="invoicesRoutes.show(a.id).url" class="min-w-0 flex-1">
                                     <b class="block truncate text-sm font-medium">{{ a.client }}</b>
-                                    <div class="truncate text-xs"><span class="text-muted-foreground">{{ a.number }} · </span><span :style="{ color: `var(--${a.tone}-fg)` }">{{ a.label }}</span></div>
+                                    <div class="truncate text-xs">
+                                        <span class="text-muted-foreground">{{ a.number }} · </span
+                                        ><span :style="{ color: `var(--${a.tone}-fg)` }">{{ a.label }}</span>
+                                    </div>
                                 </Link>
                                 <div class="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-3">
                                     <span class="num text-sm font-medium">{{ formatMoney(a.total, a.currency) }}</span>
-                                    <button v-if="a.action === 'send' && can.edit" type="button" class="btn-secondary btn-sm" :disabled="sending === a.id" @click="markSent(a)">Mark sent</button>
-                                    <Link v-else :href="route('invoices.show', a.id)" class="btn-secondary btn-sm">{{ a.action === 'remind' ? 'Follow up' : 'View' }}</Link>
+                                    <button
+                                        v-if="a.action === 'send' && can.edit"
+                                        type="button"
+                                        class="btn-secondary btn-sm"
+                                        :disabled="sending === a.id"
+                                        @click="markSent(a)"
+                                    >
+                                        Mark sent
+                                    </button>
+                                    <Link v-else :href="invoicesRoutes.show(a.id).url" class="btn-secondary btn-sm">{{
+                                        a.action === 'remind' ? 'Follow up' : 'View'
+                                    }}</Link>
                                 </div>
                             </div>
                         </li>
                     </ul>
-                    <div v-else class="soft-brand grid flex-1 place-items-center rounded-lg p-6 text-center text-sm text-muted-foreground">All caught up. Nothing is overdue or waiting to be sent.</div>
+                    <div v-else class="soft-brand grid flex-1 place-items-center rounded-lg p-6 text-center text-sm text-muted-foreground">
+                        All caught up. Nothing is overdue or waiting to be sent.
+                    </div>
                 </section>
             </div>
 
@@ -191,19 +296,34 @@ const steps = computed(() => [
                 <section class="panel rise p-0" style="--i: 8" aria-labelledby="h-rec">
                     <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
                         <h3 id="h-rec" class="text-lg font-semibold">Recent invoices</h3>
-                        <Link :href="route('invoices.index')" class="text-sm font-medium text-primary hover:underline">View all</Link>
+                        <Link :href="invoicesRoutes.index().url" class="text-sm font-medium text-primary hover:underline">View all</Link>
                     </div>
                     <div class="hidden overflow-x-auto md:block">
                         <table class="w-full text-sm">
                             <thead class="bg-muted/60 text-left text-xs text-muted-foreground">
-                                <tr><th class="px-5 py-2.5 font-medium">Invoice</th><th class="px-2 py-2.5 font-medium">Client</th><th class="px-2 py-2.5 font-medium">Status</th><th class="px-2 py-2.5 font-medium">Due</th><th class="px-5 py-2.5 text-right font-medium">Amount</th></tr>
+                                <tr>
+                                    <th class="px-5 py-2.5 font-medium">Invoice</th>
+                                    <th class="px-2 py-2.5 font-medium">Client</th>
+                                    <th class="px-2 py-2.5 font-medium">Status</th>
+                                    <th class="px-2 py-2.5 font-medium">Due</th>
+                                    <th class="px-5 py-2.5 text-right font-medium">Amount</th>
+                                </tr>
                             </thead>
                             <tbody class="divide-y divide-border">
-                                <tr v-for="r in recent" :key="r.id" class="cursor-pointer transition-colors hover:bg-muted/60" @click="router.visit(route('invoices.show', r.id))">
-                                    <td class="px-5 py-3 font-medium"><Link :href="route('invoices.show', r.id)" @click.stop>{{ r.invoice_number }}</Link></td>
+                                <tr
+                                    v-for="r in recent"
+                                    :key="r.id"
+                                    class="cursor-pointer transition-colors hover:bg-muted/60"
+                                    @click="router.visit(invoicesRoutes.show(r.id).url)"
+                                >
+                                    <td class="px-5 py-3 font-medium">
+                                        <Link :href="invoicesRoutes.show(r.id).url" @click.stop>{{ r.invoice_number }}</Link>
+                                    </td>
                                     <td class="max-w-48 truncate px-2 py-3">{{ r.client?.name ?? '—' }}</td>
                                     <td class="px-2 py-3"><StatusBadge :status="r.display_status" /></td>
-                                    <td class="px-2 py-3 whitespace-nowrap text-muted-foreground">{{ formatDate(r.due_date, { month: 'short', day: 'numeric' }) }}</td>
+                                    <td class="px-2 py-3 whitespace-nowrap text-muted-foreground">
+                                        {{ formatDate(r.due_date, { month: 'short', day: 'numeric' }) }}
+                                    </td>
                                     <td class="num px-5 py-3 text-right font-medium whitespace-nowrap">{{ formatMoney(r.total, r.currency) }}</td>
                                 </tr>
                             </tbody>
@@ -211,9 +331,21 @@ const steps = computed(() => [
                     </div>
                     <ul class="divide-y divide-border md:hidden">
                         <li v-for="r in recent" :key="r.id">
-                            <Link :href="route('invoices.show', r.id)" class="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-muted/60">
-                                <div class="min-w-0"><div class="truncate text-sm font-medium">{{ r.client?.name ?? '—' }}</div><div class="text-xs text-muted-foreground">{{ r.invoice_number }} · due {{ formatDate(r.due_date, { month: 'short', day: 'numeric' }) }}</div></div>
-                                <div class="grid shrink-0 justify-items-end gap-1"><span class="num text-sm font-medium">{{ formatMoney(r.total, r.currency) }}</span><StatusBadge :status="r.display_status" /></div>
+                            <Link
+                                :href="invoicesRoutes.show(r.id).url"
+                                class="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-muted/60"
+                            >
+                                <div class="min-w-0">
+                                    <div class="truncate text-sm font-medium">{{ r.client?.name ?? '—' }}</div>
+                                    <div class="text-xs text-muted-foreground">
+                                        {{ r.invoice_number }} · due {{ formatDate(r.due_date, { month: 'short', day: 'numeric' }) }}
+                                    </div>
+                                </div>
+                                <div class="grid shrink-0 justify-items-end gap-1">
+                                    <span class="num text-sm font-medium">{{ formatMoney(r.total, r.currency) }}</span><StatusBadge
+                                        :status="r.display_status"
+                                    />
+                                </div>
                             </Link>
                         </li>
                     </ul>
@@ -221,13 +353,32 @@ const steps = computed(() => [
 
                 <!-- Top clients -->
                 <section class="panel rise" style="--i: 9" aria-labelledby="h-top">
-                    <div class="mb-4 flex items-center justify-between gap-3"><h3 id="h-top" class="text-lg font-semibold">Top clients</h3><span class="text-xs text-muted-foreground">Collected this period</span></div>
+                    <div class="mb-4 flex items-center justify-between gap-3">
+                        <h3 id="h-top" class="text-lg font-semibold">Top clients</h3>
+                        <span class="text-xs text-muted-foreground">Collected this period</span>
+                    </div>
                     <Deferred data="topClients">
-                        <template #fallback><div class="grid gap-4"><div v-for="n in 4" :key="n" class="skel h-8"></div></div></template>
-                        <ul v-if="topClients.length" class="grid gap-4">
+                        <template #fallback
+                            ><div class="grid gap-4"><div v-for="n in 4" :key="n" class="skel h-8"></div></div
+                        ></template>
+                        <ul v-if="topClients?.length" class="grid gap-4">
                             <li v-for="(c, i) in topClients" :key="c.id">
-                                <div class="mb-1.5 flex justify-between gap-3 text-sm"><Link :href="route('clients.show', c.id)" class="truncate hover:underline">{{ c.name }}</Link><span class="num shrink-0 font-medium">{{ formatWhole(c.total) }}</span></div>
-                                <div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full origin-left rounded-full" :style="{ width: (c.total / topMax) * 100 + '%', background: 'var(--gradient-brand)', animation: `growx .7s var(--ease-out) ${0.4 + i * 0.07}s both` }"></div></div>
+                                <div class="mb-1.5 flex justify-between gap-3 text-sm">
+                                    <Link :href="clientsRoutes.show(c.id).url" class="truncate hover:underline">{{ c.name }}</Link><span
+                                        class="num shrink-0 font-medium"
+                                        >{{ formatWhole(c.total) }}</span
+                                    >
+                                </div>
+                                <div class="h-2 overflow-hidden rounded-full bg-muted">
+                                    <div
+                                        class="h-full origin-left rounded-full"
+                                        :style="{
+                                            width: (c.total / topMax) * 100 + '%',
+                                            background: 'var(--gradient-brand)',
+                                            animation: `growx .7s var(--ease-out) ${0.4 + i * 0.07}s both`,
+                                        }"
+                                    ></div>
+                                </div>
                             </li>
                         </ul>
                         <p v-else class="text-sm text-muted-foreground">No payments in this period yet.</p>

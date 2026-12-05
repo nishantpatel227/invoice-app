@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription, DialogClose } from 'reka-ui';
 import { X } from 'lucide-vue-next';
 

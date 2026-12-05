@@ -3,11 +3,18 @@
 namespace App\Models;
 
 use Carbon\CarbonImmutable;
+use Database\Factories\RecurringProfileFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** Makes the same invoice on a schedule (weekly, monthly, quarterly, yearly), and can email it. */
 class RecurringProfile extends Model
 {
+    /** @use HasFactory<RecurringProfileFactory> */
+    use HasFactory;
+
     public const FREQUENCIES = ['week' => 'Every week', 'month' => 'Every month', 'quarter' => 'Every 3 months', 'year' => 'Every year'];
 
     protected $fillable = ['team_id', 'client_id', 'user_id', 'name', 'template', 'frequency', 'next_run_on', 'ends_on', 'auto_send', 'is_active'];
@@ -20,27 +27,32 @@ class RecurringProfile extends Model
         'is_active' => 'boolean',
     ];
 
-    public function client()
+    /** @return BelongsTo<Client, $this> */
+    public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class)->withTrashed();
     }
 
-    public function team()
+    /** @return BelongsTo<Team, $this> */
+    public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class);
     }
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function invoices()
+    /** @return HasMany<Invoice, $this> */
+    public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);
     }
 
-    public function lastInvoice()
+    /** @return BelongsTo<Invoice, $this> */
+    public function lastInvoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class, 'last_invoice_id');
     }

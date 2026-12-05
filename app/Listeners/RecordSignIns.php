@@ -38,6 +38,9 @@ class RecordSignIns
         }
 
         $user = $event->user;
+        if (! $user instanceof User) {
+            return;
+        }
         $deviceId = Devices::id($request);
         $device = $user->devices()->firstOrNew(['device_id' => $deviceId]);
         $isNewDevice = ! $device->exists;
@@ -65,7 +68,7 @@ class RecordSignIns
     public function failed(Failed $event): void
     {
         $email = $event->credentials['email'] ?? null;
-        $user = $event->user ?? ($email ? User::where('email', $email)->first() : null);
+        $user = $event->user instanceof User ? $event->user : ($email ? User::where('email', $email)->first() : null);
 
         $this->record('failed', $user, $email);
     }

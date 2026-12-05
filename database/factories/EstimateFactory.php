@@ -13,7 +13,7 @@ class EstimateFactory extends InvoiceFactory
     {
         return [
             ...parent::definition(),
-            'invoice_number' => 'EST-'.str_pad($this->faker->unique()->numberBetween(1, 99999), 5, '0', STR_PAD_LEFT),
+            'invoice_number' => 'EST-'.str_pad((string) $this->faker->unique()->numberBetween(1, 99999), 5, '0', STR_PAD_LEFT),
             'status' => 'draft',
             'due_date' => null,
             'valid_until' => now()->addDays(30)->toDateString(),

@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Prunable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 use Spatie\Activitylog\LogOptions;
@@ -91,12 +93,17 @@ class Invoice extends Model
 
     // ---- What people see ----
 
+    /** @return Attribute<float, never> */
     protected function balance(): Attribute
     {
         return Attribute::get(fn () => round(max(0, (float) $this->total - (float) $this->amount_paid), 2));
     }
 
-    /** paid › overdue › partly paid › viewed › sent › draft. */
+    /**
+     * paid › overdue › partly paid › viewed › sent › draft.
+     *
+     * @return Attribute<string, never>
+     */
     protected function displayStatus(): Attribute
     {
         return Attribute::get(function () {
@@ -124,7 +131,7 @@ class Invoice extends Model
     public function scopeDisplayStatus(Builder $query, ?string $status): Builder
     {
         return match ($status) {
-            'overdue' => $query->overdue(),
+            'overdue' => $this->scopeOverdue($query),
             'sent' => $query->where('status', 'sent')->where(fn ($q) => $q->whereNull('due_date')->orWhereDate('due_date', '>=', today())),
             'partial' => $query->where('status', 'sent')->where('amount_paid', '>', 0),
             'unpaid' => $query->where('status', 'sent'),
@@ -150,33 +157,39 @@ class Invoice extends Model
 
     // ---- Relations ----
 
-    public function team()
+    /** @return BelongsTo<Team, $this> */
+    public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class);
     }
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function items()
+    /** @return HasMany<InvoiceItem, $this> */
+    public function items(): HasMany
     {
         return $this->hasMany(InvoiceItem::class, 'invoice_id')->orderBy('id');
     }
 
-    public function client()
+    /** @return BelongsTo<Client, $this> */
+    public function client(): BelongsTo
     {
         // Still shows the client's name when the client is in the trash
         return $this->belongsTo(Client::class)->withTrashed();
     }
 
-    public function payments()
+    /** @return HasMany<Payment, $this> */
+    public function payments(): HasMany
     {
         return $this->hasMany(Payment::class, 'invoice_id')->orderBy('paid_at')->orderBy('id');
     }
 
-    public function estimate()
+    /** @return BelongsTo<Estimate, $this> */
+    public function estimate(): BelongsTo
     {
         return $this->belongsTo(Estimate::class, 'estimate_id');
     }

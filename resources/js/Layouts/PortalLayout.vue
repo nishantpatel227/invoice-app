@@ -1,10 +1,11 @@
-<script setup>
+<script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import Toaster from '@/Components/ui/Toaster.vue';
 import InvoFlowMark from '@/Components/InvoFlowMark.vue';
+import type { Business } from '@/types';
 
 // What clients see: the business's name and logo, never the app's navigation.
-defineProps({ title: { type: String, required: true }, business: { type: Object, required: true } });
+defineProps<{ title: string; business: Business }>();
 </script>
 
 <template>
@@ -13,10 +14,14 @@ defineProps({ title: { type: String, required: true }, business: { type: Object,
         <header class="border-b border-border bg-card">
             <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-4 sm:px-6">
                 <img v-if="business.logo_url" :src="business.logo_url" :alt="business.name" class="h-9 max-w-40 object-contain" />
-                <span v-else class="grid h-9 w-9 place-items-center rounded-xl bg-primary text-sm font-semibold text-primary-foreground">{{ business.name?.charAt(0) }}</span>
+                <span v-else class="grid h-9 w-9 place-items-center rounded-xl bg-primary text-sm font-semibold text-primary-foreground">{{
+                    business.name?.charAt(0)
+                }}</span>
                 <div class="min-w-0">
                     <div class="truncate font-semibold">{{ business.name }}</div>
-                    <div v-if="business.email || business.phone" class="truncate text-xs text-muted-foreground">{{ [business.email, business.phone].filter(Boolean).join(' · ') }}</div>
+                    <div v-if="business.email || business.phone" class="truncate text-xs text-muted-foreground">
+                        {{ [business.email, business.phone].filter(Boolean).join(' · ') }}
+                    </div>
                 </div>
             </div>
         </header>

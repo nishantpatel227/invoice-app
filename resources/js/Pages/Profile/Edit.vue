@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import { KeyRound, Link2, Shield, Trash2 } from 'lucide-vue-next';
@@ -9,27 +9,31 @@ import SignInHistory from '@/Components/profile/SignInHistory.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Field from '@/Components/ui/Field.vue';
 import Modal from '@/Components/ui/Modal.vue';
+import type { LoginEvent, Passkey, SocialAccount, SocialProvider, UserDevice } from '@/types/account';
 import { toast } from '@/lib/toast';
+import profileRoutes from '@/routes/profile';
+import socialRoutes from '@/routes/social';
+import userPasswordRoutes from '@/routes/user-password';
 
-defineProps({
-    mustVerifyEmail: Boolean,
-    status: String,
-    twoFactor: Object,
-    passkeys: Array,
-    socialAccounts: Array,
-    socialProviders: Array,
-    devices: Array,
-    signIns: Array,
-});
+defineProps<{
+    mustVerifyEmail?: boolean;
+    status?: string | null;
+    twoFactor: { enabled: boolean; pending: boolean };
+    passkeys: Passkey[];
+    socialAccounts: SocialAccount[];
+    socialProviders: SocialProvider[];
+    devices: UserDevice[];
+    signIns: LoginEvent[];
+}>();
 
-const user = usePage().props.auth.user;
+const user = usePage().props.auth.user!;
 const profile = useForm({ name: user.name, email: user.email });
 const password = useForm({ current_password: '', password: '', password_confirmation: '' });
 const del = useForm({ password: '' });
 const deleting = ref(false);
 
 function savePassword() {
-    password.put(route('user-password.update'), {
+    password.put(userPasswordRoutes.update().url, {
         errorBag: 'updatePassword',
         preserveScroll: true,
         onSuccess: () => {
@@ -40,7 +44,7 @@ function savePassword() {
     });
 }
 function deleteAccount() {
-    del.delete(route('profile.destroy'), { preserveScroll: true, onFinish: () => del.reset() });
+    del.delete(profileRoutes.destroy().url, { preserveScroll: true, onFinish: () => del.reset() });
 }
 </script>
 
@@ -50,10 +54,24 @@ function deleteAccount() {
             <section class="panel rise" style="--i: 1" aria-labelledby="h-prof">
                 <h3 id="h-prof" class="text-lg font-semibold">Profile</h3>
                 <p class="mb-4 text-sm text-muted-foreground">Your name appears as “From” on new invoices.</p>
-                <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="profile.patch(route('profile.update'), { preserveScroll: true })">
-                    <Field label="Name or business name" for="p-name" :error="profile.errors.name"><input id="p-name" v-model="profile.name" class="field" required autocomplete="name" /></Field>
-                    <Field label="Email" for="p-email" :error="profile.errors.email" :hint="mustVerifyEmail && !user.email_verified_at ? 'Not verified yet. Check your inbox for the link.' : 'Changing it means verifying the new address.'"><input id="p-email" v-model="profile.email" type="email" class="field" required autocomplete="username" /></Field>
-                    <div class="sm:col-span-2"><button type="submit" class="btn-primary" :disabled="profile.processing || !profile.isDirty">Save profile</button></div>
+                <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="profile.patch(profileRoutes.update().url, { preserveScroll: true })">
+                    <Field label="Name or business name" for="p-name" :error="profile.errors.name"
+                        ><input id="p-name" v-model="profile.name" class="field" required autocomplete="name"
+                    /></Field>
+                    <Field
+                        label="Email"
+                        for="p-email"
+                        :error="profile.errors.email"
+                        :hint="
+                            mustVerifyEmail && !user.email_verified_at
+                                ? 'Not verified yet. Check your inbox for the link.'
+                                : 'Changing it means verifying the new address.'
+                        "
+                        ><input id="p-email" v-model="profile.email" type="email" class="field" required autocomplete="username"
+                    /></Field>
+                    <div class="sm:col-span-2">
+                        <button type="submit" class="btn-primary" :disabled="profile.processing || !profile.isDirty">Save profile</button>
+                    </div>
                 </form>
             </section>
 
@@ -61,29 +79,65 @@ function deleteAccount() {
                 <h3 id="h-pw" class="flex items-center gap-2 text-lg font-semibold"><KeyRound class="h-5 w-5 text-muted-foreground" />Password</h3>
                 <p class="mb-4 text-sm text-muted-foreground">Use a long password you don't use anywhere else.</p>
                 <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="savePassword">
-                    <Field label="Current password" for="pw-cur" :error="password.errors.current_password" class="sm:col-span-2"><input id="pw-cur" v-model="password.current_password" type="password" class="field sm:max-w-[calc(50%-8px)]" autocomplete="current-password" /></Field>
-                    <Field label="New password" for="pw-new" :error="password.errors.password"><input id="pw-new" v-model="password.password" type="password" class="field" autocomplete="new-password" /></Field>
-                    <Field label="Confirm new password" for="pw-conf" :error="password.errors.password_confirmation"><input id="pw-conf" v-model="password.password_confirmation" type="password" class="field" autocomplete="new-password" /></Field>
-                    <div class="sm:col-span-2"><button type="submit" class="btn-primary" :disabled="password.processing">Change password</button></div>
+                    <Field label="Current password" for="pw-cur" :error="password.errors.current_password" class="sm:col-span-2"
+                        ><input
+                            id="pw-cur"
+                            v-model="password.current_password"
+                            type="password"
+                            class="field sm:max-w-[calc(50%-8px)]"
+                            autocomplete="current-password"
+                    /></Field>
+                    <Field label="New password" for="pw-new" :error="password.errors.password"
+                        ><input id="pw-new" v-model="password.password" type="password" class="field" autocomplete="new-password"
+                    /></Field>
+                    <Field label="Confirm new password" for="pw-conf" :error="password.errors.password_confirmation"
+                        ><input id="pw-conf" v-model="password.password_confirmation" type="password" class="field" autocomplete="new-password"
+                    /></Field>
+                    <div class="sm:col-span-2">
+                        <button type="submit" class="btn-primary" :disabled="password.processing">Change password</button>
+                    </div>
                 </form>
             </section>
 
             <section id="security" class="panel rise scroll-mt-6" style="--i: 3" aria-labelledby="h-sec">
-                <h3 id="h-sec" class="flex items-center gap-2 text-lg font-semibold"><Shield class="h-5 w-5 text-muted-foreground" />Security &amp; sessions</h3>
+                <h3 id="h-sec" class="flex items-center gap-2 text-lg font-semibold">
+                    <Shield class="h-5 w-5 text-muted-foreground" />Security &amp; sessions
+                </h3>
                 <p class="mt-1 mb-4 text-sm text-muted-foreground">Extra protection for your account and your clients' details.</p>
                 <div class="grid gap-3">
                     <TwoFactorCard :enabled="twoFactor.enabled" :pending="twoFactor.pending" />
                     <PasskeysCard :passkeys="passkeys" />
                     <div v-if="socialProviders.length || socialAccounts.length" class="rounded-xl border border-border p-4">
                         <div class="flex items-start gap-4">
-                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"><Link2 class="h-5 w-5" /></span>
-                            <div class="min-w-0 flex-1"><div class="font-medium">Connected accounts</div><p class="text-sm text-muted-foreground">Sign in with Google or Microsoft.</p></div>
+                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"
+                                ><Link2 class="h-5 w-5"
+                            /></span>
+                            <div class="min-w-0 flex-1">
+                                <div class="font-medium">Connected accounts</div>
+                                <p class="text-sm text-muted-foreground">Sign in with Google or Microsoft.</p>
+                            </div>
                         </div>
                         <ul class="mt-4 divide-y divide-border rounded-lg border border-border text-sm">
                             <li v-for="p in socialProviders" :key="p.key" class="flex items-center justify-between gap-3 px-4 py-3">
-                                <span><b class="font-medium">{{ p.label }}</b> <span v-if="socialAccounts.find((a) => a.provider === p.key)" class="text-muted-foreground">· {{ socialAccounts.find((a) => a.provider === p.key).email }}</span></span>
-                                <button v-if="socialAccounts.find((a) => a.provider === p.key)" type="button" class="btn-secondary btn-sm" @click="router.delete(route('profile.social.destroy', socialAccounts.find((a) => a.provider === p.key).id), { preserveScroll: true })">Disconnect</button>
-                                <a v-else :href="route('social.redirect', p.key)" class="btn-secondary btn-sm">Connect</a>
+                                <span
+                                    ><b class="font-medium">{{ p.label }}</b>
+                                    <span v-if="socialAccounts.find((a) => a.provider === p.key)" class="text-muted-foreground"
+                                        >· {{ socialAccounts.find((a) => a.provider === p.key)?.email }}</span
+                                    ></span
+                                >
+                                <button
+                                    v-if="socialAccounts.find((a) => a.provider === p.key)"
+                                    type="button"
+                                    class="btn-secondary btn-sm"
+                                    @click="
+                                        router.delete(profileRoutes.social.destroy(socialAccounts.find((a) => a.provider === p.key)!.id).url, {
+                                            preserveScroll: true,
+                                        })
+                                    "
+                                >
+                                    Disconnect
+                                </button>
+                                <a v-else :href="socialRoutes.redirect(p.key).url" class="btn-secondary btn-sm">Connect</a>
                             </li>
                         </ul>
                     </div>
@@ -94,15 +148,23 @@ function deleteAccount() {
 
             <section class="panel rise border-destructive/30" style="--i: 4" aria-labelledby="h-del">
                 <h3 id="h-del" class="flex items-center gap-2 text-lg font-semibold text-destructive"><Trash2 class="h-5 w-5" />Delete account</h3>
-                <p class="mt-1 mb-4 text-sm text-muted-foreground">Removes your account and the teams you own, with their clients and invoices. Teams you were invited to keep their invoices. Download any PDFs you need first.</p>
+                <p class="mt-1 mb-4 text-sm text-muted-foreground">
+                    Removes your account and the teams you own, with their clients and invoices. Teams you were invited to keep their invoices.
+                    Download any PDFs you need first.
+                </p>
                 <button type="button" class="btn-danger" @click="deleting = true">Delete account</button>
             </section>
         </div>
 
         <Modal v-model:open="deleting" title="Delete your account?" description="Everything is removed for good. Enter your password to confirm.">
             <form class="grid gap-4" @submit.prevent="deleteAccount">
-                <Field label="Password" for="del-pw" :error="del.errors.password"><input id="del-pw" v-model="del.password" type="password" class="field" autocomplete="current-password" /></Field>
-                <div class="flex justify-end gap-3"><button type="button" class="btn-secondary" @click="deleting = false">Cancel</button><button type="submit" class="btn-danger" :disabled="del.processing">Delete account</button></div>
+                <Field label="Password" for="del-pw" :error="del.errors.password"
+                    ><input id="del-pw" v-model="del.password" type="password" class="field" autocomplete="current-password"
+                /></Field>
+                <div class="flex justify-end gap-3">
+                    <button type="button" class="btn-secondary" @click="deleting = false">Cancel</button
+                    ><button type="submit" class="btn-danger" :disabled="del.processing">Delete account</button>
+                </div>
             </form>
         </Modal>
     </AuthenticatedLayout>

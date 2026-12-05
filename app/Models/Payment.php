@@ -2,11 +2,17 @@
 
 namespace App\Models;
 
+use Database\Factories\PaymentFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Money received against an invoice. Several make a partial payment; enough of them mark it paid. */
 class Payment extends Model
 {
+    /** @use HasFactory<PaymentFactory> */
+    use HasFactory;
+
     public const METHODS = [
         'etransfer' => 'Interac e-Transfer', 'cheque' => 'Cheque', 'cash' => 'Cash', 'card' => 'Card',
         'bank' => 'Bank transfer', 'stripe' => 'Card (online)', 'other' => 'Other',
@@ -22,12 +28,14 @@ class Payment extends Model
         static::deleted(fn (Payment $p) => $p->invoice?->refreshPayments());
     }
 
-    public function invoice()
+    /** @return BelongsTo<Invoice, $this> */
+    public function invoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class)->withTrashed();
     }
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }

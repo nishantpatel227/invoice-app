@@ -4,12 +4,18 @@ namespace App\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\PasskeyAuthenticatable;
 
+/**
+ * @property-read Membership $pivot The membership row (with role) when loaded through a team/member relation
+ */
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
@@ -67,37 +73,52 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         ];
     }
 
-    /** Invoices of the team the user has open. */
-    public function invoices()
+    /**
+     * Invoices of the team the user has open.
+     *
+     * @return HasMany<Invoice, $this>
+     */
+    public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class, 'team_id', 'current_team_id');
     }
 
-    /** Clients of the team the user has open. */
-    public function clients()
+    /**
+     * Clients of the team the user has open.
+     *
+     * @return HasMany<Client, $this>
+     */
+    public function clients(): HasMany
     {
         return $this->hasMany(Client::class, 'team_id', 'current_team_id');
     }
 
-    /** Estimates of the team the user has open. */
-    public function estimates()
+    /**
+     * Estimates of the team the user has open.
+     *
+     * @return HasMany<Estimate, $this>
+     */
+    public function estimates(): HasMany
     {
         return $this->hasMany(Estimate::class, 'team_id', 'current_team_id');
     }
 
-    public function currentTeam()
+    /** @return BelongsTo<Team, $this> */
+    public function currentTeam(): BelongsTo
     {
         return $this->belongsTo(Team::class, 'current_team_id');
     }
 
-    public function ownedTeams()
+    /** @return HasMany<Team, $this> */
+    public function ownedTeams(): HasMany
     {
         return $this->hasMany(Team::class);
     }
 
-    public function teams()
+    /** @return BelongsToMany<Team, $this, Membership, 'pivot'> */
+    public function teams(): BelongsToMany
     {
-        return $this->belongsToMany(Team::class)->withPivot('role')->withTimestamps();
+        return $this->belongsToMany(Team::class)->using(Membership::class)->withPivot('role')->withTimestamps();
     }
 
     public function personalTeam(): ?Team
@@ -142,12 +163,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $team !== null && $team->user_id === $this->id;
     }
 
-    public function loginEvents()
+    /** @return HasMany<LoginEvent, $this> */
+    public function loginEvents(): HasMany
     {
         return $this->hasMany(LoginEvent::class);
     }
 
-    public function devices()
+    /** @return HasMany<UserDevice, $this> */
+    public function devices(): HasMany
     {
         return $this->hasMany(UserDevice::class);
     }
@@ -168,7 +191,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         $this->forceFill(['preferences' => $prefs])->saveQuietly();
     }
 
-    public function socialAccounts()
+    /** @return HasMany<SocialAccount, $this> */
+    public function socialAccounts(): HasMany
     {
         return $this->hasMany(SocialAccount::class);
     }

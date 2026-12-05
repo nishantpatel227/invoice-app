@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import Field from '@/Components/ui/Field.vue';
@@ -13,9 +13,13 @@ const emit = defineEmits(['submit']);
 
 const ADDRESS = ['address_line1', 'address_line2', 'city', 'state', 'postal_code', 'country'];
 const sameAsBilling = ref(ADDRESS.every((k) => (props.form[`shipping_${k}`] || '') === (props.form[`billing_${k}`] || '')));
-watch([sameAsBilling, () => ADDRESS.map((k) => props.form[`billing_${k}`])], () => {
-    if (sameAsBilling.value) ADDRESS.forEach((k) => (props.form[`shipping_${k}`] = props.form[`billing_${k}`]));
-}, { immediate: true });
+watch(
+    [sameAsBilling, () => ADDRESS.map((k) => props.form[`billing_${k}`])],
+    () => {
+        if (sameAsBilling.value) ADDRESS.forEach((k) => (props.form[`shipping_${k}`] = props.form[`billing_${k}`]));
+    },
+    { immediate: true },
+);
 
 const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
 </script>
@@ -25,42 +29,83 @@ const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
         <section class="panel rise" style="--i: 1">
             <h3 class="mb-4 text-lg font-semibold">Client</h3>
             <div class="mb-4 grid w-max grid-cols-2 gap-1 rounded-xl bg-muted p-1 text-sm" role="radiogroup" aria-label="Client type">
-                <button v-for="t in [['individual', 'Person'], ['business', 'Business']]" :key="t[0]" type="button" role="radio" :aria-checked="form.type === t[0]" class="rounded-lg px-4 py-1.5" :class="form.type === t[0] ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground'" @click="form.type = t[0]">{{ t[1] }}</button>
+                <button
+                    v-for="t in [
+                        ['individual', 'Person'],
+                        ['business', 'Business'],
+                    ]"
+                    :key="t[0]"
+                    type="button"
+                    role="radio"
+                    :aria-checked="form.type === t[0]"
+                    class="rounded-lg px-4 py-1.5"
+                    :class="form.type === t[0] ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground'"
+                    @click="form.type = t[0]"
+                >
+                    {{ t[1] }}
+                </button>
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
-                <Field label="Name" for="c-name" :error="form.errors.name"><input id="c-name" v-model="form.name" class="field" :class="form.errors.name && 'field-err'" required autofocus /></Field>
-                <Field v-if="form.type === 'business'" label="Company name" for="c-company" optional :error="form.errors.company_name"><input id="c-company" v-model="form.company_name" class="field" /></Field>
-                <Field v-if="form.type === 'business'" label="Contact person" for="c-contact" optional :error="form.errors.contact_person"><input id="c-contact" v-model="form.contact_person" class="field" /></Field>
-                <Field label="Email" for="c-email" hint="Invoices are sent here." :error="form.errors.email"><input id="c-email" v-model="form.email" type="email" class="field" :class="form.errors.email && 'field-err'" /></Field>
+                <Field label="Name" for="c-name" :error="form.errors.name"
+                    ><input id="c-name" v-model="form.name" class="field" :class="form.errors.name && 'field-err'" required autofocus
+                /></Field>
+                <Field v-if="form.type === 'business'" label="Company name" for="c-company" optional :error="form.errors.company_name"
+                    ><input id="c-company" v-model="form.company_name" class="field"
+                /></Field>
+                <Field v-if="form.type === 'business'" label="Contact person" for="c-contact" optional :error="form.errors.contact_person"
+                    ><input id="c-contact" v-model="form.contact_person" class="field"
+                /></Field>
+                <Field label="Email" for="c-email" hint="Invoices are sent here." :error="form.errors.email"
+                    ><input id="c-email" v-model="form.email" type="email" class="field" :class="form.errors.email && 'field-err'"
+                /></Field>
                 <Field label="Phone" for="c-phone" optional :error="form.errors.phone_business || form.errors.phone_personal">
                     <div class="flex gap-2">
                         <input v-if="form.type === 'business'" id="c-phone" v-model="form.phone_business" type="tel" class="field" />
                         <input v-else id="c-phone" v-model="form.phone_personal" type="tel" class="field" />
-                        <input v-if="form.type === 'business'" v-model="form.phone_extension" class="field w-24" placeholder="Ext." aria-label="Extension" />
+                        <input
+                            v-if="form.type === 'business'"
+                            v-model="form.phone_extension"
+                            class="field w-24"
+                            placeholder="Ext."
+                            aria-label="Extension"
+                        />
                     </div>
                 </Field>
                 <Field label="Currency" for="c-cur" hint="Invoices for this client use it." :error="form.errors.currency">
-                    <SelectField id="c-cur" v-model="form.currency"><option value="">CAD (default)</option><option v-for="c in currencies" :key="c" :value="c">{{ c }}</option></SelectField>
+                    <SelectField id="c-cur" v-model="form.currency"
+                        ><option value="">CAD (default)</option>
+                        <option v-for="c in currencies" :key="c" :value="c">{{ c }}</option></SelectField
+                    >
                 </Field>
-                <Field label="Tax number" for="c-tax" optional :error="form.errors.tax_number"><input id="c-tax" v-model="form.tax_number" class="field" placeholder="e.g. GST/HST number" /></Field>
+                <Field label="Tax number" for="c-tax" optional :error="form.errors.tax_number"
+                    ><input id="c-tax" v-model="form.tax_number" class="field" placeholder="e.g. GST/HST number"
+                /></Field>
             </div>
         </section>
 
         <section class="panel rise" style="--i: 2">
             <h3 class="mb-4 text-lg font-semibold">Billing address</h3>
             <div class="grid gap-4 sm:grid-cols-2">
-                <Field label="Address" for="b-1" class="sm:col-span-2"><input id="b-1" v-model="form.billing_address_line1" class="field" autocomplete="address-line1" /></Field>
-                <Field label="Address line 2" for="b-2" optional class="sm:col-span-2"><input id="b-2" v-model="form.billing_address_line2" class="field" autocomplete="address-line2" /></Field>
+                <Field label="Address" for="b-1" class="sm:col-span-2"
+                    ><input id="b-1" v-model="form.billing_address_line1" class="field" autocomplete="address-line1"
+                /></Field>
+                <Field label="Address line 2" for="b-2" optional class="sm:col-span-2"
+                    ><input id="b-2" v-model="form.billing_address_line2" class="field" autocomplete="address-line2"
+                /></Field>
                 <Field label="City" for="b-city"><input id="b-city" v-model="form.billing_city" class="field" /></Field>
                 <Field label="Province or state" for="b-state"><input id="b-state" v-model="form.billing_state" class="field" /></Field>
                 <Field label="Postal code" for="b-zip"><input id="b-zip" v-model="form.billing_postal_code" class="field" /></Field>
                 <Field label="Country" for="b-country"><input id="b-country" v-model="form.billing_country" class="field" /></Field>
             </div>
-            <label class="mt-5 flex items-center gap-3 text-sm"><input v-model="sameAsBilling" type="checkbox" class="h-4 w-4 rounded accent-(--primary)" />Shipping address is the same</label>
+            <label class="mt-5 flex items-center gap-3 text-sm"
+                ><input v-model="sameAsBilling" type="checkbox" class="h-4 w-4 rounded accent-(--primary)" />Shipping address is the same</label
+            >
             <div v-if="!sameAsBilling" class="mt-4 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
                 <h4 class="font-medium sm:col-span-2">Shipping address</h4>
                 <Field label="Address" for="s-1" class="sm:col-span-2"><input id="s-1" v-model="form.shipping_address_line1" class="field" /></Field>
-                <Field label="Address line 2" for="s-2" optional class="sm:col-span-2"><input id="s-2" v-model="form.shipping_address_line2" class="field" /></Field>
+                <Field label="Address line 2" for="s-2" optional class="sm:col-span-2"
+                    ><input id="s-2" v-model="form.shipping_address_line2" class="field"
+                /></Field>
                 <Field label="City" for="s-city"><input id="s-city" v-model="form.shipping_city" class="field" /></Field>
                 <Field label="Province or state" for="s-state"><input id="s-state" v-model="form.shipping_state" class="field" /></Field>
                 <Field label="Postal code" for="s-zip"><input id="s-zip" v-model="form.shipping_postal_code" class="field" /></Field>
@@ -70,10 +115,28 @@ const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
 
         <section class="panel rise" style="--i: 3">
             <h3 class="mb-4 text-lg font-semibold">More</h3>
-            <Field label="Private notes" for="c-notes" hint="Only you see these." :error="form.errors.notes"><textarea id="c-notes" v-model="form.notes" rows="3" class="field"></textarea></Field>
+            <Field label="Private notes" for="c-notes" hint="Only you see these." :error="form.errors.notes">
+                <textarea id="c-notes" v-model="form.notes" rows="3" class="field"></textarea>
+            </Field>
             <div class="mt-4 grid gap-3">
-                <label class="flex items-center justify-between gap-4 text-sm"><span>Email invoices to this client</span><button type="button" role="switch" class="sw" :aria-checked="!!form.receive_email" @click="form.receive_email = !form.receive_email"><span class="sr-only">Email invoices</span></button></label>
-                <label class="flex items-center justify-between gap-4 text-sm"><span>Active client</span><button type="button" role="switch" class="sw" :aria-checked="!!form.is_active" @click="form.is_active = !form.is_active"><span class="sr-only">Active</span></button></label>
+                <label class="flex items-center justify-between gap-4 text-sm"
+                    ><span>Email invoices to this client</span
+                    ><button
+                        type="button"
+                        role="switch"
+                        class="sw"
+                        :aria-checked="!!form.receive_email"
+                        @click="form.receive_email = !form.receive_email"
+                    >
+                        <span class="sr-only">Email invoices</span>
+                    </button></label
+                >
+                <label class="flex items-center justify-between gap-4 text-sm"
+                    ><span>Active client</span
+                    ><button type="button" role="switch" class="sw" :aria-checked="!!form.is_active" @click="form.is_active = !form.is_active">
+                        <span class="sr-only">Active</span>
+                    </button></label
+                >
             </div>
         </section>
 

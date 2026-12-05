@@ -1,8 +1,24 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Deferred, Link, router } from '@inertiajs/vue3';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
-import { BellRing, CircleCheck, Download, Ellipsis, FileText, History, Mail, Pencil, Plus, Repeat, Send, Trash2, Undo2, Wallet, X } from 'lucide-vue-next';
+import {
+    BellRing,
+    CircleCheck,
+    Download,
+    Ellipsis,
+    FileText,
+    History,
+    Mail,
+    Pencil,
+    Plus,
+    Repeat,
+    Send,
+    Trash2,
+    Undo2,
+    Wallet,
+    X,
+} from 'lucide-vue-next';
 import ActivityTimeline from '@/Components/activity/ActivityTimeline.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
@@ -15,29 +31,37 @@ import RecurringModal from '@/Components/documents/RecurringModal.vue';
 import { formatMoney } from '@/lib/money';
 import { daysFromToday, formatDate } from '@/lib/dates';
 import { useCan } from '@/lib/can';
+import clientsRoutes from '@/routes/clients';
+import estimatesRoutes from '@/routes/estimates';
+import invoicesRoutes from '@/routes/invoices';
+import paymentsRoutes from '@/routes/payments';
+import recurringRoutes from '@/routes/recurring';
+import type { Business, EmailDefaults, HistoryEntry, Invoice, InvoiceStatus, Payment, RecurringSchedule, TaxCodes, TaxLine, Totals } from '@/types';
 
 const can = useCan();
-const props = defineProps({
-    invoice: Object,
-    business: Object,
-    payments: Array,
-    paymentMethods: Object,
-    portalUrl: String,
-    emailDefaults: Object,
-    recurring: Object,
-    frequencies: Object,
-    taxCodes: Object,
-    history: Array,
-});
+const props = defineProps<{
+    invoice: Invoice;
+    business: Business | null;
+    payments: Payment[];
+    paymentMethods: Record<string, string>;
+    portalUrl: string | null;
+    emailDefaults: EmailDefaults;
+    recurring: RecurringSchedule | null;
+    frequencies: Record<string, string>;
+    taxCodes: TaxCodes;
+    history?: HistoryEntry[];
+}>();
 
 const inv = computed(() => props.invoice);
 const status = computed(() => inv.value.display_status);
 const isOpen = computed(() => inv.value.status === 'sent');
-const totals = computed(() => {
+const totals = computed<Totals>(() => {
     const subtotal = Number(inv.value.subtotal) || inv.value.items.reduce((s, i) => s + Number(i.amount), 0);
-    const taxes = inv.value.tax_breakdown?.length
+    const taxes: TaxLine[] = inv.value.tax_breakdown?.length
         ? inv.value.tax_breakdown
-        : inv.value.tax_percent > 0 ? [{ label: `Tax ${inv.value.tax_percent}%`, amount: Number(inv.value.tax_total) }] : [];
+        : inv.value.tax_percent > 0
+          ? [{ label: `Tax ${inv.value.tax_percent}%`, amount: Number(inv.value.tax_total) }]
+          : [];
     return {
         subtotal,
         discount: Math.round(subtotal * (inv.value.discount || 0)) / 100,
@@ -60,9 +84,9 @@ const dueText = computed(() => {
 });
 
 const busy = ref(false);
-function setStatus(value) {
+function setStatus(value: InvoiceStatus) {
     busy.value = true;
-    router.put(route('invoices.updateStatus', inv.value.id), { status: value }, { preserveScroll: true, onFinish: () => (busy.value = false) });
+    router.put(invoicesRoutes.updateStatus(inv.value.id).url, { status: value }, { preserveScroll: true, onFinish: () => (busy.value = false) });
 }
 
 const sending = ref(false);
@@ -72,37 +96,68 @@ const scheduling = ref(false);
 const confirmDelete = ref(false);
 function destroy() {
     busy.value = true;
-    router.delete(route('invoices.destroy', inv.value.id), { onFinish: () => (busy.value = false) });
+    router.delete(invoicesRoutes.destroy(inv.value.id).url, { onFinish: () => (busy.value = false) });
 }
-const removingPayment = ref(null);
+const removingPayment = ref<Payment | null>(null);
 const removingOpen = computed({ get: () => !!removingPayment.value, set: (v) => !v && (removingPayment.value = null) });
 function removePayment() {
-    router.delete(route('payments.destroy', [inv.value.id, removingPayment.value.id]), { preserveScroll: true, onFinish: () => (removingPayment.value = null) });
+    router.delete(paymentsRoutes.destroy([inv.value.id, removingPayment.value!.id]).url, {
+        preserveScroll: true,
+        onFinish: () => (removingPayment.value = null),
+    });
 }
 </script>
 
 <template>
-    <AuthenticatedLayout :title="inv.invoice_number" :crumbs="[{ label: 'Invoices', href: route('invoices.index') }]" wide>
+    <AuthenticatedLayout :title="inv.invoice_number" :crumbs="[{ label: 'Invoices', href: invoicesRoutes.index().url }]" wide>
         <template #subtitle>{{ inv.client?.name ?? 'No client' }} · {{ formatMoney(inv.total, inv.currency) }}</template>
         <template #actions>
-            <a :href="route('invoices.download', inv.id)" target="_blank" class="btn-secondary"><Download class="ic" /><span class="hidden sm:inline">PDF</span></a>
-            <Link v-if="can.edit" :href="route('invoices.edit', inv.id)" class="btn-secondary"><Pencil class="ic" /><span class="hidden sm:inline">Edit</span></Link>
-            <button v-if="can.edit && inv.status === 'draft'" type="button" class="btn-primary" @click="sending = true"><Send class="ic" />Send</button>
-            <button v-else-if="can.edit && status === 'overdue'" type="button" class="btn-primary" @click="reminding = true"><BellRing class="ic" />Send reminder</button>
-            <button v-else-if="can.edit && isOpen" type="button" class="btn-primary" @click="paying = true"><Wallet class="ic" />Record payment</button>
+            <a :href="invoicesRoutes.download(inv.id).url" target="_blank" class="btn-secondary"
+                ><Download class="ic" /><span class="hidden sm:inline">PDF</span></a
+            >
+            <Link v-if="can.edit" :href="invoicesRoutes.edit(inv.id).url" class="btn-secondary"
+                ><Pencil class="ic" /><span class="hidden sm:inline">Edit</span></Link
+            >
+            <button v-if="can.edit && inv.status === 'draft'" type="button" class="btn-primary" @click="sending = true">
+                <Send class="ic" />Send
+            </button>
+            <button v-else-if="can.edit && status === 'overdue'" type="button" class="btn-primary" @click="reminding = true">
+                <BellRing class="ic" />Send reminder
+            </button>
+            <button v-else-if="can.edit && isOpen" type="button" class="btn-primary" @click="paying = true">
+                <Wallet class="ic" />Record payment
+            </button>
             <DropdownMenuRoot v-if="can.edit">
-                <DropdownMenuTrigger class="btn-icon border border-border bg-card" aria-label="More actions"><Ellipsis class="ic" /></DropdownMenuTrigger>
+                <DropdownMenuTrigger class="btn-icon border border-border bg-card" aria-label="More actions"
+                    ><Ellipsis class="ic"
+                /></DropdownMenuTrigger>
                 <DropdownMenuPortal>
                     <DropdownMenuContent align="end" :side-offset="8" class="menu pop w-60">
-                        <DropdownMenuItem v-if="inv.status === 'draft'" class="menu-i" @select="setStatus('sent')"><CircleCheck class="ic text-muted-foreground" />Mark sent without emailing</DropdownMenuItem>
-                        <DropdownMenuItem v-if="inv.status !== 'draft'" class="menu-i" @select="sending = true"><Mail class="ic text-muted-foreground" />Email again</DropdownMenuItem>
-                        <DropdownMenuItem v-if="isOpen && status !== 'overdue'" class="menu-i" @select="reminding = true"><BellRing class="ic text-muted-foreground" />Send a reminder</DropdownMenuItem>
-                        <DropdownMenuItem v-if="status === 'overdue'" class="menu-i" @select="paying = true"><Wallet class="ic text-muted-foreground" />Record payment</DropdownMenuItem>
-                        <DropdownMenuItem v-if="isOpen" class="menu-i" @select="setStatus('paid')"><CircleCheck class="ic text-muted-foreground" />Mark paid in full</DropdownMenuItem>
-                        <DropdownMenuItem class="menu-i" @select="scheduling = true"><Repeat class="ic text-muted-foreground" />{{ recurring ? 'Recurring schedule' : 'Make recurring' }}</DropdownMenuItem>
-                        <DropdownMenuItem v-if="inv.status === 'sent' && !payments.length" class="menu-i" @select="setStatus('draft')"><Undo2 class="ic text-muted-foreground" />Back to draft</DropdownMenuItem>
+                        <DropdownMenuItem v-if="inv.status === 'draft'" class="menu-i" @select="setStatus('sent')"
+                            ><CircleCheck class="ic text-muted-foreground" />Mark sent without emailing</DropdownMenuItem
+                        >
+                        <DropdownMenuItem v-if="inv.status !== 'draft'" class="menu-i" @select="sending = true"
+                            ><Mail class="ic text-muted-foreground" />Email again</DropdownMenuItem
+                        >
+                        <DropdownMenuItem v-if="isOpen && status !== 'overdue'" class="menu-i" @select="reminding = true"
+                            ><BellRing class="ic text-muted-foreground" />Send a reminder</DropdownMenuItem
+                        >
+                        <DropdownMenuItem v-if="status === 'overdue'" class="menu-i" @select="paying = true"
+                            ><Wallet class="ic text-muted-foreground" />Record payment</DropdownMenuItem
+                        >
+                        <DropdownMenuItem v-if="isOpen" class="menu-i" @select="setStatus('paid')"
+                            ><CircleCheck class="ic text-muted-foreground" />Mark paid in full</DropdownMenuItem
+                        >
+                        <DropdownMenuItem class="menu-i" @select="scheduling = true"
+                            ><Repeat class="ic text-muted-foreground" />{{ recurring ? 'Recurring schedule' : 'Make recurring' }}</DropdownMenuItem
+                        >
+                        <DropdownMenuItem v-if="inv.status === 'sent' && !payments.length" class="menu-i" @select="setStatus('draft')"
+                            ><Undo2 class="ic text-muted-foreground" />Back to draft</DropdownMenuItem
+                        >
                         <DropdownMenuSeparator class="my-1 h-px bg-border" />
-                        <DropdownMenuItem class="menu-i text-destructive" @select="confirmDelete = true"><Trash2 class="ic" />Delete</DropdownMenuItem>
+                        <DropdownMenuItem class="menu-i text-destructive" @select="confirmDelete = true"
+                            ><Trash2 class="ic" />Delete</DropdownMenuItem
+                        >
                     </DropdownMenuContent>
                 </DropdownMenuPortal>
             </DropdownMenuRoot>
@@ -110,34 +165,75 @@ function removePayment() {
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div class="rise" style="--i: 1">
-                <InvoicePaper :invoice="paper" :client="inv.client" :totals="totals" :currency="inv.currency" :business="business" :tax-codes="taxCodes" :payments="payments" :status="status" />
+                <InvoicePaper
+                    :invoice="paper"
+                    :client="inv.client"
+                    :totals="totals"
+                    :currency="inv.currency"
+                    :business="business"
+                    :tax-codes="taxCodes"
+                    :payments="payments"
+                    :status="status"
+                />
             </div>
             <aside class="grid content-start gap-4">
                 <!-- Money -->
                 <section class="panel rise" style="--i: 2">
-                    <div class="flex items-center justify-between"><span class="text-sm text-muted-foreground">{{ isOpen && inv.amount_paid > 0 ? 'Still owed' : status === 'paid' ? 'Total' : 'Amount due' }}</span><StatusBadge :status="status" /></div>
-                    <div class="num mt-3 text-3xl font-semibold tracking-tight">{{ formatMoney(status === 'paid' ? inv.total : inv.balance, inv.currency) }}</div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-muted-foreground">{{
+                            isOpen && inv.amount_paid > 0 ? 'Still owed' : status === 'paid' ? 'Total' : 'Amount due'
+                        }}</span><StatusBadge :status="status" />
+                    </div>
+                    <div class="num mt-3 text-3xl font-semibold tracking-tight">
+                        {{ formatMoney(status === 'paid' ? inv.total : inv.balance, inv.currency) }}
+                    </div>
                     <p class="mt-1 text-sm" :class="status === 'overdue' ? 'text-(--overdue-fg)' : 'text-muted-foreground'">{{ dueText }}</p>
                     <div v-if="inv.amount_paid > 0 && status !== 'paid'" class="mt-4">
-                        <div class="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" :aria-valuenow="paidPct" aria-valuemin="0" aria-valuemax="100" :aria-label="`${paidPct}% paid`"><div class="h-full rounded-full bg-(--paid-fg)" :style="{ width: paidPct + '%' }"></div></div>
-                        <p class="mt-1.5 text-xs text-muted-foreground">{{ formatMoney(inv.amount_paid, inv.currency) }} of {{ formatMoney(inv.total, inv.currency) }} paid</p>
+                        <div
+                            class="h-2 overflow-hidden rounded-full bg-muted"
+                            role="progressbar"
+                            :aria-valuenow="paidPct"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            :aria-label="`${paidPct}% paid`"
+                        >
+                            <div class="h-full rounded-full bg-(--paid-fg)" :style="{ width: paidPct + '%' }"></div>
+                        </div>
+                        <p class="mt-1.5 text-xs text-muted-foreground">
+                            {{ formatMoney(inv.amount_paid, inv.currency) }} of {{ formatMoney(inv.total, inv.currency) }} paid
+                        </p>
                     </div>
-                    <div v-if="portalUrl" class="mt-4 border-t border-border pt-4"><CopyLink :url="portalUrl" label="Link for your client to view and pay" /></div>
+                    <div v-if="portalUrl" class="mt-4 border-t border-border pt-4">
+                        <CopyLink :url="portalUrl" label="Link for your client to view and pay" />
+                    </div>
                 </section>
 
                 <!-- Payments -->
                 <section v-if="inv.status !== 'draft'" class="panel rise" style="--i: 3" aria-labelledby="h-pay">
                     <div class="mb-3 flex items-center justify-between">
                         <h3 id="h-pay" class="flex items-center gap-2 font-semibold"><Wallet class="h-4 w-4 text-muted-foreground" />Payments</h3>
-                        <button v-if="can.edit && isOpen" type="button" class="btn-ghost btn-sm text-primary" @click="paying = true"><Plus class="ic" />Add</button>
+                        <button v-if="can.edit && isOpen" type="button" class="btn-ghost btn-sm text-primary" @click="paying = true">
+                            <Plus class="ic" />Add
+                        </button>
                     </div>
                     <ul v-if="payments.length" class="divide-y divide-border text-sm">
                         <li v-for="p in payments" :key="p.id" class="flex items-center gap-3 py-2.5">
                             <div class="min-w-0 flex-1">
                                 <div class="num font-medium">{{ formatMoney(p.amount, inv.currency) }}</div>
-                                <div class="truncate text-xs text-muted-foreground">{{ formatDate(p.paid_at) }} · {{ paymentMethods[p.method] ?? p.method }}<template v-if="p.reference"> · {{ p.reference }}</template></div>
+                                <div class="truncate text-xs text-muted-foreground">
+                                    {{ formatDate(p.paid_at) }} · {{ paymentMethods[p.method] ?? p.method
+                                    }}<template v-if="p.reference"> · {{ p.reference }}</template>
+                                </div>
                             </div>
-                            <button v-if="can.edit && p.method !== 'stripe'" type="button" class="btn-icon h-8 w-8 text-muted-foreground hover:text-destructive" :aria-label="`Remove payment of ${formatMoney(p.amount, inv.currency)}`" @click="removingPayment = p"><X class="ic" /></button>
+                            <button
+                                v-if="can.edit && p.method !== 'stripe'"
+                                type="button"
+                                class="btn-icon h-8 w-8 text-muted-foreground hover:text-destructive"
+                                :aria-label="`Remove payment of ${formatMoney(p.amount, inv.currency)}`"
+                                @click="removingPayment = p"
+                            >
+                                <X class="ic" />
+                            </button>
                         </li>
                     </ul>
                     <p v-else class="text-sm text-muted-foreground">No payments yet. Record part or all of it when the money comes in.</p>
@@ -146,27 +242,78 @@ function removePayment() {
                 <!-- Details -->
                 <section class="panel rise text-sm" style="--i: 4">
                     <dl class="grid gap-3">
-                        <div class="flex justify-between gap-3"><dt class="text-muted-foreground">Client</dt><dd class="truncate"><Link v-if="inv.client" :href="route('clients.show', inv.client.id)" class="font-medium text-primary hover:underline">{{ inv.client.name }}</Link><span v-else>—</span></dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-muted-foreground">Issued</dt><dd>{{ formatDate(inv.date) }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-muted-foreground">Due</dt><dd>{{ formatDate(inv.due_date) }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-muted-foreground">Terms</dt><dd>{{ inv.payment_terms || '—' }}</dd></div>
-                        <div v-if="inv.po_number" class="flex justify-between gap-3"><dt class="text-muted-foreground">PO</dt><dd>{{ inv.po_number }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-muted-foreground">Currency</dt><dd>{{ inv.currency }}</dd></div>
-                        <div v-if="inv.viewed_at" class="flex justify-between gap-3"><dt class="text-muted-foreground">Client viewed</dt><dd>{{ formatDate(inv.viewed_at.slice(0, 10)) }}</dd></div>
-                        <div v-if="inv.estimate" class="flex justify-between gap-3"><dt class="text-muted-foreground">From estimate</dt><dd><Link :href="route('estimates.show', inv.estimate.id)" class="inline-flex items-center gap-1 font-medium text-primary hover:underline"><FileText class="h-3.5 w-3.5" />{{ inv.estimate.invoice_number }}</Link></dd></div>
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-muted-foreground">Client</dt>
+                            <dd class="truncate">
+                                <Link
+                                    v-if="inv.client"
+                                    :href="clientsRoutes.show(inv.client.id).url"
+                                    class="font-medium text-primary hover:underline"
+                                    >{{ inv.client.name }}</Link><span v-else>—</span>
+                            </dd>
+                        </div>
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-muted-foreground">Issued</dt>
+                            <dd>{{ formatDate(inv.date) }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-muted-foreground">Due</dt>
+                            <dd>{{ formatDate(inv.due_date) }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-muted-foreground">Terms</dt>
+                            <dd>{{ inv.payment_terms || '—' }}</dd>
+                        </div>
+                        <div v-if="inv.po_number" class="flex justify-between gap-3">
+                            <dt class="text-muted-foreground">PO</dt>
+                            <dd>{{ inv.po_number }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-muted-foreground">Currency</dt>
+                            <dd>{{ inv.currency }}</dd>
+                        </div>
+                        <div v-if="inv.viewed_at" class="flex justify-between gap-3">
+                            <dt class="text-muted-foreground">Client viewed</dt>
+                            <dd>{{ formatDate(inv.viewed_at.slice(0, 10)) }}</dd>
+                        </div>
+                        <div v-if="inv.estimate" class="flex justify-between gap-3">
+                            <dt class="text-muted-foreground">From estimate</dt>
+                            <dd>
+                                <Link
+                                    :href="estimatesRoutes.show(inv.estimate.id).url"
+                                    class="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                                    ><FileText class="h-3.5 w-3.5" />{{ inv.estimate.invoice_number }}</Link
+                                >
+                            </dd>
+                        </div>
                         <div v-if="recurring" class="flex justify-between gap-3">
                             <dt class="text-muted-foreground">Repeats</dt>
-                            <dd class="text-right"><Link :href="route('recurring.index')" class="font-medium text-primary hover:underline">{{ frequencies[recurring.frequency] }}</Link><span class="block text-xs text-muted-foreground">{{ recurring.is_active ? `Next ${formatDate(recurring.next_run_on)}` : 'Paused' }}</span></dd>
+                            <dd class="text-right">
+                                <Link :href="recurringRoutes.index().url" class="font-medium text-primary hover:underline">{{
+                                    frequencies[recurring.frequency]
+                                }}</Link><span class="block text-xs text-muted-foreground">{{
+                                    recurring.is_active ? `Next ${formatDate(recurring.next_run_on)}` : 'Paused'
+                                }}</span>
+                            </dd>
                         </div>
                     </dl>
                 </section>
 
                 <!-- History -->
                 <section class="panel rise" style="--i: 5" aria-labelledby="h-history">
-                    <h3 id="h-history" class="mb-4 flex items-center gap-2 font-semibold"><History class="h-4 w-4 text-muted-foreground" />Timeline</h3>
+                    <h3 id="h-history" class="mb-4 flex items-center gap-2 font-semibold">
+                        <History class="h-4 w-4 text-muted-foreground" />Timeline
+                    </h3>
                     <Deferred data="history">
                         <template #fallback>
-                            <div class="grid gap-4"><div v-for="n in 3" :key="n" class="flex gap-3"><span class="skel h-8 w-8 rounded-full"></span><span class="grid flex-1 gap-1.5 pt-1"><span class="skel h-3 w-4/5"></span><span class="skel h-3 w-1/3"></span></span></div></div>
+                            <div class="grid gap-4">
+                                <div v-for="n in 3" :key="n" class="flex gap-3">
+                                    <span class="skel h-8 w-8 rounded-full"></span
+                                    ><span class="grid flex-1 gap-1.5 pt-1"
+                                        ><span class="skel h-3 w-4/5"></span><span class="skel h-3 w-1/3"></span
+                                    ></span>
+                                </div>
+                            </div>
                         </template>
                         <ActivityTimeline v-if="history?.length" :entries="history" />
                         <p v-else class="text-sm text-muted-foreground">When it’s sent, viewed and paid, it shows here.</p>
@@ -175,11 +322,28 @@ function removePayment() {
             </aside>
         </div>
 
-        <SendDocumentModal v-model:open="sending" :url="route('invoices.send', inv.id)" :defaults="emailDefaults" />
-        <SendDocumentModal v-model:open="reminding" :url="route('invoices.send', inv.id)" :defaults="emailDefaults" reminder />
+        <SendDocumentModal v-model:open="sending" :url="invoicesRoutes.send(inv.id).url" :defaults="emailDefaults" />
+        <SendDocumentModal v-model:open="reminding" :url="invoicesRoutes.send(inv.id).url" :defaults="emailDefaults" reminder />
         <RecordPaymentModal v-model:open="paying" :invoice="inv" :methods="paymentMethods" />
         <RecurringModal v-model:open="scheduling" :invoice="inv" :profile="recurring" :frequencies="frequencies" />
-        <ConfirmDialog v-model:open="removingOpen" title="Remove this payment?" :description="removingPayment ? `${formatMoney(removingPayment.amount, inv.currency)} from ${formatDate(removingPayment.paid_at)} comes off ${inv.invoice_number}, and what’s owed goes back up.` : ''" confirm-label="Remove payment" @confirm="removePayment" />
-        <ConfirmDialog v-model:open="confirmDelete" :title="`Delete ${inv.invoice_number}?`" description="It goes to the trash for 30 days, where you can restore it." confirm-label="Move to trash" :busy="busy" @confirm="destroy" />
+        <ConfirmDialog
+            v-model:open="removingOpen"
+            title="Remove this payment?"
+            :description="
+                removingPayment
+                    ? `${formatMoney(removingPayment.amount, inv.currency)} from ${formatDate(removingPayment.paid_at)} comes off ${inv.invoice_number}, and what’s owed goes back up.`
+                    : ''
+            "
+            confirm-label="Remove payment"
+            @confirm="removePayment"
+        />
+        <ConfirmDialog
+            v-model:open="confirmDelete"
+            :title="`Delete ${inv.invoice_number}?`"
+            description="It goes to the trash for 30 days, where you can restore it."
+            confirm-label="Move to trash"
+            :busy="busy"
+            @confirm="destroy"
+        />
     </AuthenticatedLayout>
 </template>

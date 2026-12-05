@@ -1,4 +1,4 @@
-export const statusLabels = {
+export const statusLabels: Record<string, string> = {
     draft: 'Draft',
     sent: 'Sent',
     viewed: 'Viewed',

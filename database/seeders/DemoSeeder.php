@@ -142,9 +142,8 @@ class DemoSeeder extends Seeder
         $log = function (User $who, $subject, string $event, string $ago, array $props = [], ?string $description = null) use ($at) {
             $entry = activity($subject instanceof Invoice ? 'invoice' : ($subject instanceof Client ? 'client' : 'team'))
                 ->performedOn($subject)->causedBy($who)->event($event)->withProperties($props)
-                ->tap(fn ($a) => $a->team_id = $who->current_team_id)
+                ->tap(fn ($a) => $a->forceFill(['team_id' => $who->current_team_id, 'created_at' => $at($ago), 'updated_at' => $at($ago)]))
                 ->log($description ?? $event);
-            $entry->forceFill(['created_at' => $at($ago), 'updated_at' => $at($ago)])->save();
         };
 
         [$newest, $second, $third, $fourth] = [$invoices[0], $invoices[1], $invoices[2], $invoices[3]];
@@ -157,9 +156,9 @@ class DemoSeeder extends Seeder
         $log($user, $second, 'created', '1 day', ['attributes' => ['invoice_number' => $second->invoice_number, 'status' => 'draft']]);
         $log($user, $second, 'updated', '23 hours', ['attributes' => ['status' => 'sent'], 'old' => ['status' => 'draft']]);
         $log($user, $second, 'emailed', '23 hours', ['to' => $second->client?->email], "emailed {$second->invoice_number} to {$second->client?->email}");
-        $viewed = activity('invoice')->performedOn($second)->event('viewed')->withProperties(['actor' => $second->client?->name])
-            ->tap(fn ($a) => $a->team_id = $user->current_team_id)->log("viewed {$second->invoice_number}");
-        $viewed->forceFill(['created_at' => $at('20 hours'), 'updated_at' => $at('20 hours')])->save();
+        activity('invoice')->performedOn($second)->event('viewed')->withProperties(['actor' => $second->client?->name])
+            ->tap(fn ($a) => $a->forceFill(['team_id' => $user->current_team_id, 'created_at' => $at('20 hours'), 'updated_at' => $at('20 hours')]))
+            ->log("viewed {$second->invoice_number}");
         $second->forceFill(['viewed_at' => $at('20 hours')])->saveQuietly();
         if ($partial = Invoice::where('team_id', $user->current_team_id)->where('status', 'sent')->where('amount_paid', '>', 0)->first()) {
             $log($sam, $partial, 'payment', '6 hours', [], 'recorded a payment of '.Money::format($partial->amount_paid, $partial->currency).' on '.$partial->invoice_number);

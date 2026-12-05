@@ -24,7 +24,7 @@ class InvoiceFactory extends Factory
             'team_id' => fn (array $attributes) => User::find($attributes['user_id'])?->current_team_id,
             'from_name' => $this->faker->company,
             'to_name' => $this->faker->name,
-            'invoice_number' => 'INV-'.str_pad($this->faker->unique()->numberBetween(1, 99999), 5, '0', STR_PAD_LEFT),
+            'invoice_number' => 'INV-'.str_pad((string) $this->faker->unique()->numberBetween(1, 99999), 5, '0', STR_PAD_LEFT),
             'date' => $this->faker->date(),
             'due_date' => $this->faker->date(),
             'subtotal' => $this->faker->randomFloat(2, 100, 1000),

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { CircleCheck } from 'lucide-vue-next';
 import InvoFlowLogo from '@/Components/InvoFlowLogo.vue';
@@ -14,11 +14,26 @@ defineProps({ title: { type: String, required: true }, subtitle: String });
         <aside class="glass-brand relative hidden overflow-hidden p-12 lg:flex lg:flex-col">
             <div class="hdr-glow"></div>
             <div class="absolute -right-24 -bottom-24 h-96 w-96 rounded-full bg-white/10 blur-3xl"></div>
-            <Link href="/" class="relative w-max rounded-xl bg-white px-3 py-2 text-slate-900" aria-label="InvoFlow home"><InvoFlowLogo class="h-7 w-auto" /></Link>
+            <Link href="/" class="relative w-max rounded-xl bg-white px-3 py-2 text-slate-900" aria-label="InvoFlow home"
+                ><InvoFlowLogo class="h-7 w-auto"
+            /></Link>
             <div class="relative mt-auto max-w-md">
-                <h2 class="rise text-4xl leading-tight font-semibold tracking-tight" style="--i: 1">Invoices out the door in minutes. Paid on time.</h2>
+                <h2 class="rise text-4xl leading-tight font-semibold tracking-tight" style="--i: 1">
+                    Invoices out the door in minutes. Paid on time.
+                </h2>
                 <ul class="mt-8 grid gap-4 text-white/90">
-                    <li v-for="(t, i) in ['A live preview while you type, saved as you go', 'See what’s overdue the moment you sign in', 'Canadian taxes and every currency your clients use']" :key="t" class="rise flex items-start gap-3" :style="{ '--i': i + 2 }"><CircleCheck class="mt-0.5 h-5 w-5 shrink-0 text-sky-200" />{{ t }}</li>
+                    <li
+                        v-for="(t, i) in [
+                            'A live preview while you type, saved as you go',
+                            'See what’s overdue the moment you sign in',
+                            'Canadian taxes and every currency your clients use',
+                        ]"
+                        :key="t"
+                        class="rise flex items-start gap-3"
+                        :style="{ '--i': i + 2 }"
+                    >
+                        <CircleCheck class="mt-0.5 h-5 w-5 shrink-0 text-sky-200" />{{ t }}
+                    </li>
                 </ul>
             </div>
             <p class="relative mt-12 text-sm text-white/60">Built for freelancers and solo businesses.</p>
