@@ -63,6 +63,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'preferences' => 'array',
         ];
     }
 
@@ -133,6 +134,32 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function ownsTeam(?Team $team): bool
     {
         return $team !== null && $team->user_id === $this->id;
+    }
+
+    public function loginEvents()
+    {
+        return $this->hasMany(LoginEvent::class);
+    }
+
+    public function devices()
+    {
+        return $this->hasMany(UserDevice::class);
+    }
+
+    /** A remembered setting, e.g. preference('filters.invoices'). */
+    public function preference(string $key, mixed $default = null): mixed
+    {
+        return data_get($this->preferences ?? [], $key, $default);
+    }
+
+    public function rememberPreference(string $key, mixed $value): void
+    {
+        $prefs = $this->preferences ?? [];
+        if (data_get($prefs, $key) === $value) {
+            return;
+        }
+        data_set($prefs, $key, $value);
+        $this->forceFill(['preferences' => $prefs])->saveQuietly();
     }
 
     public function socialAccounts()

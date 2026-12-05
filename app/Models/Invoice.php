@@ -6,10 +6,38 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Invoice extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity, Prunable, SoftDeletes;
+
+    /** Days a deleted invoice stays in the trash. */
+    public const TRASH_DAYS = 30;
+
+    /** What the history shows: the fields people care about, only when they change. */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('invoice')
+            ->logOnly(['invoice_number', 'status', 'total', 'client_id', 'date', 'due_date', 'currency'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
+    }
+
+    /** Emptied from the trash after TRASH_DAYS (php artisan model:prune, scheduled daily). */
+    public function prunable(): Builder
+    {
+        return static::onlyTrashed()->where('deleted_at', '<=', now()->subDays(self::TRASH_DAYS));
+    }
+
+    protected function pruning(): void
+    {
+        $this->items()->delete();
+    }
 
     protected $fillable = [
         'team_id',
@@ -107,7 +135,8 @@ class Invoice extends Model
 
     public function client()
     {
-        return $this->belongsTo(Client::class);
+        // Still shows the client's name when the client is in the trash
+        return $this->belongsTo(Client::class)->withTrashed();
     }
 
     /**
@@ -116,7 +145,7 @@ class Invoice extends Model
      */
     public static function nextNumberFor(?int $teamId): string
     {
-        $highest = static::where('team_id', $teamId)
+        $highest = static::withTrashed()->where('team_id', $teamId)
             ->pluck('invoice_number')
             ->map(fn ($number) => preg_match('/^INV-(\d+)$/', (string) $number, $m) ? (int) $m[1] : 0)
             ->max() ?? 0;

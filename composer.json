@@ -15,6 +15,7 @@
         "laravel/socialite": "^5.33",
         "laravel/tinker": "^3.0",
         "socialiteproviders/microsoft": "^4.10",
+        "spatie/laravel-activitylog": "^4.12",
         "tightenco/ziggy": "^2.0"
     },
     "require-dev": {

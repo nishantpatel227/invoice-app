@@ -55,7 +55,7 @@ class ListsAndDashboardTest extends TestCase
                 ->where('counts.overdue', 1)
                 ->where('counts.draft', 1));
 
-        $this->actingAs($user)->get(route('invoices.index', ['q' => '00102']))
+        $this->actingAs($user)->get(route('invoices.index', ['q' => '00102', 'status' => 'all']))
             ->assertInertia(fn ($page) => $page->has('invoices.data', 1)->where('invoices.data.0.invoice_number', 'INV-00102'));
 
         $this->actingAs($user)->get(route('invoices.index', ['client' => $late->client_id]))
@@ -83,8 +83,8 @@ class ListsAndDashboardTest extends TestCase
         $this->assertSame('draft', $theirs->fresh()->status);
 
         $this->actingAs($user)->post(route('invoices.bulk'), ['action' => 'delete', 'ids' => [$mine->id, $theirs->id]]);
-        $this->assertModelMissing($mine);
-        $this->assertModelExists($theirs);
+        $this->assertSoftDeleted($mine);
+        $this->assertNotSoftDeleted($theirs);
     }
 
     public function test_drafts_autosave_as_json_and_sent_invoices_do_not(): void

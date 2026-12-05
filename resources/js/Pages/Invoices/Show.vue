@@ -1,8 +1,9 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
+import { Deferred, Link, router } from '@inertiajs/vue3';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
-import { CircleCheck, Download, Ellipsis, Pencil, Send, Trash2, Undo2 } from 'lucide-vue-next';
+import { CircleCheck, Download, Ellipsis, History, Pencil, Send, Trash2, Undo2 } from 'lucide-vue-next';
+import ActivityTimeline from '@/Components/activity/ActivityTimeline.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
 import StatusBadge from '@/Components/ui/StatusBadge.vue';
@@ -12,7 +13,7 @@ import { daysFromToday, formatDate } from '@/lib/dates';
 import { useCan } from '@/lib/can';
 
 const can = useCan();
-const props = defineProps({ invoice: Object });
+const props = defineProps({ invoice: Object, history: Array });
 
 const status = computed(() => props.invoice.display_status);
 const subtotal = computed(() => props.invoice.items.reduce((s, i) => s + Number(i.amount), 0));
@@ -83,9 +84,19 @@ function destroy() {
                         <div class="flex justify-between gap-3"><dt class="text-muted-foreground">Currency</dt><dd>{{ invoice.currency }}</dd></div>
                     </dl>
                 </section>
+                <section class="panel rise" style="--i: 4" aria-labelledby="h-history">
+                    <h3 id="h-history" class="mb-4 flex items-center gap-2 font-semibold"><History class="h-4 w-4 text-muted-foreground" />History</h3>
+                    <Deferred data="history">
+                        <template #fallback>
+                            <div class="grid gap-4"><div v-for="n in 3" :key="n" class="flex gap-3"><span class="skel h-8 w-8 rounded-full"></span><span class="grid flex-1 gap-1.5 pt-1"><span class="skel h-3 w-4/5"></span><span class="skel h-3 w-1/3"></span></span></div></div>
+                        </template>
+                        <ActivityTimeline v-if="history?.length" :entries="history" />
+                        <p v-else class="text-sm text-muted-foreground">Changes to this invoice will show here, with who made them.</p>
+                    </Deferred>
+                </section>
             </aside>
         </div>
 
-        <ConfirmDialog v-model:open="confirmDelete" :title="`Delete ${invoice.invoice_number}?`" description="The invoice and its line items are removed for good. This can't be undone." :busy="busy" @confirm="destroy" />
+        <ConfirmDialog v-model:open="confirmDelete" :title="`Delete ${invoice.invoice_number}?`" description="It goes to the trash for 30 days, where you can restore it." confirm-label="Move to trash" :busy="busy" @confirm="destroy" />
     </AuthenticatedLayout>
 </template>

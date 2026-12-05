@@ -1,12 +1,17 @@
 <?php
 
+use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\Auth\SocialLoginController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\TrashController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -33,6 +38,16 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::delete('/profile/social/{account}', [ProfileController::class, 'disconnectSocial'])->name('profile.social.destroy');
+    Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
+    Route::post('/devices/sign-out-others', [DeviceController::class, 'destroyOthers'])->middleware('throttle:6,1')->name('devices.destroy-others');
+    Route::post('/session/ping', fn () => response()->noContent())->name('session.ping');
+    Route::post('/session/expire', function (Request $request) {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->with('status', 'You were signed out after '.config('session.lifetime').' minutes without activity. Sign in again to carry on.');
+    })->name('session.expire');
 
     // Command palette
     Route::get('/search', SearchController::class)->name('search');
@@ -60,5 +75,12 @@ Route::middleware('auth')->group(function () {
     // Clients
     Route::post('/clients/bulk', [ClientController::class, 'bulk'])->name('clients.bulk');
     Route::resource('clients', ClientController::class);
+
+    Route::get('/activity', [ActivityController::class, 'index'])->name('activity.index');
+
+    // Trash: deleted invoices and clients, restorable for 30 days
+    Route::get('/trash', [TrashController::class, 'index'])->name('trash.index');
+    Route::post('/trash/restore', [TrashController::class, 'restore'])->name('trash.restore');
+    Route::delete('/trash', [TrashController::class, 'destroy'])->name('trash.destroy');
 
 });

@@ -178,6 +178,6 @@ function clearFilters() {
             </section>
         </template>
 
-        <ConfirmDialog v-model:open="confirm.open" :title="`Delete ${confirm.label}?`" description="Deleted invoices and their line items are removed for good. This can't be undone." :busy="busy" @confirm="bulk('delete', confirm.ids)" />
+        <ConfirmDialog v-model:open="confirm.open" :title="`Delete ${confirm.label}?`" description="They go to the trash for 30 days, where you can restore them." confirm-label="Move to trash" :busy="busy" @confirm="bulk('delete', confirm.ids)" />
     </AuthenticatedLayout>
 </template>

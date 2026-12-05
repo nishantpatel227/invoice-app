@@ -12,7 +12,12 @@ const appName = import.meta.env.VITE_APP_NAME || 'InvoFlow';
 // Server toasts: Controller::toast() sends Inertia flash data
 router.on('flash', (event) => {
     const t = event.detail.flash?.toast;
-    if (t?.message) toast(t.message, { type: t.type ?? 'success' });
+    if (!t?.message) return;
+    const action = t.action && {
+        label: t.action.label,
+        run: () => router.visit(t.action.url, { method: t.action.method ?? 'get', data: t.action.data ?? {}, preserveScroll: true }),
+    };
+    toast(t.message, { type: t.type ?? 'success', action, duration: action ? 8000 : undefined });
 });
 
 createInertiaApp({

@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
-import { Check, ChevronDown, ChevronRight, CircleAlert, Eye, FileText, LayoutDashboard, LogOut, PanelLeft, Plus, Search, Shield, User, Users, UsersRound, X, Sun, Moon, Monitor } from 'lucide-vue-next';
+import { Check, ChevronDown, ChevronRight, CircleAlert, Eye, FileText, History, Trash2, LayoutDashboard, LogOut, PanelLeft, Plus, Search, Shield, User, Users, UsersRound, X, Sun, Moon, Monitor } from 'lucide-vue-next';
 import InvoFlowLogo from '@/Components/InvoFlowLogo.vue';
 import InvoFlowMark from '@/Components/InvoFlowMark.vue';
 import Avatar from '@/Components/ui/Avatar.vue';
@@ -11,6 +11,7 @@ import CommandPalette from '@/Components/ui/CommandPalette.vue';
 import ThemeMenu from '@/Components/ui/ThemeMenu.vue';
 import ConfirmPasswordModal from '@/Components/ui/ConfirmPasswordModal.vue';
 import TeamSwitcher from '@/Components/team/TeamSwitcher.vue';
+import IdleTimeout from '@/Components/ui/IdleTimeout.vue';
 import { roleLabels, useCan } from '@/lib/can';
 import { initials } from '@/lib/utils';
 import { themeOptions, useTheme } from '@/lib/theme';
@@ -39,6 +40,10 @@ const nav = [
     { label: 'Invoices', short: 'Invoices', route: 'invoices.index', match: 'invoices.*', icon: FileText, badge: true },
     { label: 'Clients', short: 'Clients', route: 'clients.index', match: 'clients.*', icon: Users },
     { label: 'Team', short: 'Team', route: 'team.show', match: 'team.*', icon: UsersRound },
+];
+const more = [
+    { label: 'Activity', route: 'activity.index', match: 'activity.*', icon: History },
+    { label: 'Trash', route: 'trash.index', match: 'trash.*', icon: Trash2 },
 ];
 const isOn = (item) => route().current(item.match);
 
@@ -106,6 +111,11 @@ function resend() {
                         <span>{{ item.label }}</span>
                         <span v-if="item.badge && overdue" class="ml-auto rounded-full bg-(--overdue-bg) px-2 text-xs font-medium text-(--overdue-fg)">{{ overdue }} overdue</span>
                     </template>
+                </Link>
+                <div class="mx-2 my-2 h-px bg-border" role="separator"></div>
+                <Link v-for="(item, i) in more" :key="item.route" :href="route(item.route)" class="nav-i rise" :class="[{ on: isOn(item) }, rail && 'justify-center px-0']" :style="{ '--i': nav.length + i + 1 }" :title="rail ? item.label : undefined" :aria-current="isOn(item) ? 'page' : undefined">
+                    <component :is="item.icon" class="ic" />
+                    <span v-if="!rail">{{ item.label }}</span>
                 </Link>
             </nav>
             <div class="mt-auto border-t border-border p-3">
@@ -212,6 +222,7 @@ function resend() {
                             <Check v-if="t.id === team?.id" class="ic text-primary" />
                         </button>
                         <Link :href="route('team.show')" class="flex items-center gap-3 border-t border-border px-4 py-3.5 text-sm transition-colors hover:bg-muted"><UsersRound class="ic text-muted-foreground" /><span class="flex-1">Team &amp; people</span><ChevronRight class="ic text-muted-foreground" /></Link>
+                        <Link v-for="item in more" :key="item.route" :href="route(item.route)" class="flex items-center gap-3 border-t border-border px-4 py-3.5 text-sm transition-colors hover:bg-muted"><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span><ChevronRight class="ic text-muted-foreground" /></Link>
                     </div>
                 </template>
                 <div class="overflow-hidden rounded-xl border border-border">
@@ -231,6 +242,7 @@ function resend() {
 
         <CommandPalette v-model:open="palette" />
         <ConfirmPasswordModal />
+        <IdleTimeout />
         <Toaster />
     </div>
 </template>

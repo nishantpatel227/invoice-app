@@ -28,7 +28,7 @@ function destroy() {
 <template>
     <AuthenticatedLayout :title="client.name" :crumbs="[{ label: 'Clients', href: route('clients.index') }]" :subtitle="client.company_name || (client.type === 'business' ? 'Business' : 'Person')">
         <template #actions>
-            <button type="button" class="btn-icon border border-border bg-card text-destructive" aria-label="Delete client" @click="confirmOpen = true"><Trash2 class="ic" /></button>
+            <button v-if="can.edit" type="button" class="btn-icon border border-border bg-card text-destructive" aria-label="Delete client" @click="confirmOpen = true"><Trash2 class="ic" /></button>
             <Link v-if="can.edit" :href="route('clients.edit', client.id)" class="btn-secondary"><Pencil class="ic" />Edit</Link>
             <Link v-if="can.edit" :href="route('invoices.create', { client: client.id })" class="btn-primary"><Plus class="ic" />New invoice</Link>
         </template>
@@ -68,6 +68,6 @@ function destroy() {
             </section>
         </div>
 
-        <ConfirmDialog v-model:open="confirmOpen" :title="`Delete ${client.name}?`" description="Their invoices are kept, but won't be linked to a client any more. This can't be undone." :busy="busy" @confirm="destroy" />
+        <ConfirmDialog v-model:open="confirmOpen" :title="`Delete ${client.name}?`" description="They go to the trash for 30 days, where you can restore them. Their invoices are kept." confirm-label="Move to trash" :busy="busy" @confirm="destroy" />
     </AuthenticatedLayout>
 </template>
