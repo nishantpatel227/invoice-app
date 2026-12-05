@@ -7,7 +7,6 @@ import {
     AlertDialogTitle,
     AlertDialogDescription,
     AlertDialogCancel,
-    AlertDialogAction,
 } from 'reka-ui';
 
 // Every destructive action goes through this: nothing is deleted on one click.
@@ -20,6 +19,13 @@ defineProps({
     busy: Boolean,
 });
 const emit = defineEmits(['confirm']);
+
+// Tell the page first, then close. (reka-ui's AlertDialogAction closes on the same click, sometimes
+// before the page's handler runs; pages that clear their "what to delete" state on close then sent nothing.)
+function confirm() {
+    emit('confirm');
+    open.value = false;
+}
 </script>
 
 <template>
@@ -35,9 +41,7 @@ const emit = defineEmits(['confirm']);
                 <slot />
                 <div class="mt-6 flex justify-end gap-3">
                     <AlertDialogCancel class="btn-secondary">Cancel</AlertDialogCancel>
-                    <AlertDialogAction :class="danger ? 'btn-danger' : 'btn-primary'" :disabled="busy" @click.prevent="emit('confirm')">{{
-                        confirmLabel
-                    }}</AlertDialogAction>
+                    <button type="button" :class="danger ? 'btn-danger' : 'btn-primary'" :disabled="busy" @click="confirm">{{ confirmLabel }}</button>
                 </div>
             </AlertDialogContent>
         </AlertDialogPortal>
