@@ -1,0 +1,47 @@
+import type { Business, Client, Invoice, LineItem, Product, TaxCodes } from '@/types';
+
+export interface EditorDefaults {
+    from_name?: string;
+    currency?: string;
+    terms_days?: number;
+    tax_code?: string;
+    notes?: string;
+    terms?: string;
+}
+
+export interface EditorUser {
+    id: number;
+    name: string;
+    email: string;
+}
+
+/** What the invoice and estimate Create/Edit pages receive (see EditsDocuments::editorProps). */
+export interface EditorProps {
+    invoice?: Invoice | null;
+    user?: EditorUser;
+    clients: Client[];
+    usedNumbers?: string[];
+    nextInvoiceNumber?: string;
+    clientId?: number | null;
+    products?: Product[];
+    taxCodes?: TaxCodes;
+    taxByProvince?: Record<string, string>;
+    provinces?: Record<string, string>;
+    business?: Business | null;
+    defaults?: EditorDefaults;
+}
+
+/** The fields InvoicePaper draws; a saved Invoice or the editor's form both fit. */
+export interface PaperInvoice {
+    from_name?: string | null;
+    invoice_number: string;
+    date: string | null;
+    due_date?: string | null;
+    valid_until?: string | null;
+    terms_label?: string | null;
+    po_number?: string | null;
+    notes?: string | null;
+    terms?: string | null;
+    status: string;
+    items: Pick<LineItem, 'description' | 'quantity' | 'rate' | 'tax_code'>[];
+}

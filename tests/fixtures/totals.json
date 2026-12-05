@@ -1,0 +1,345 @@
+{
+    "_comment": "Shared by tests\/Unit\/InvoiceTotalsTest.php and resources\/js\/lib\/__tests__\/totals.test.ts so the server and the live preview agree. taxCodes must match config\/taxes.php.",
+    "taxCodes": {
+        "none": {
+            "label": "No tax",
+            "parts": []
+        },
+        "gst": {
+            "label": "GST 5%",
+            "parts": [
+                [
+                    "GST",
+                    5
+                ]
+            ]
+        },
+        "hst13": {
+            "label": "HST 13% (ON)",
+            "parts": [
+                [
+                    "HST",
+                    13
+                ]
+            ]
+        },
+        "hst14": {
+            "label": "HST 14% (NS)",
+            "parts": [
+                [
+                    "HST",
+                    14
+                ]
+            ]
+        },
+        "hst15": {
+            "label": "HST 15% (NB, NL, PE)",
+            "parts": [
+                [
+                    "HST",
+                    15
+                ]
+            ]
+        },
+        "gst_qst": {
+            "label": "GST 5% + QST 9.975% (QC)",
+            "parts": [
+                [
+                    "GST",
+                    5
+                ],
+                [
+                    "QST",
+                    9.975
+                ]
+            ]
+        },
+        "gst_pst_bc": {
+            "label": "GST 5% + PST 7% (BC)",
+            "parts": [
+                [
+                    "GST",
+                    5
+                ],
+                [
+                    "PST",
+                    7
+                ]
+            ]
+        },
+        "gst_pst_sk": {
+            "label": "GST 5% + PST 6% (SK)",
+            "parts": [
+                [
+                    "GST",
+                    5
+                ],
+                [
+                    "PST",
+                    6
+                ]
+            ]
+        },
+        "gst_rst_mb": {
+            "label": "GST 5% + RST 7% (MB)",
+            "parts": [
+                [
+                    "GST",
+                    5
+                ],
+                [
+                    "RST",
+                    7
+                ]
+            ]
+        }
+    },
+    "cases": [
+        {
+            "name": "empty invoice",
+            "items": [],
+            "discount": 0,
+            "shipping": 0,
+            "taxPercent": 0,
+            "expected": {
+                "subtotal": 0.0,
+                "discount": 0.0,
+                "taxes": [],
+                "taxTotal": 0.0,
+                "shipping": 0.0,
+                "total": 0.0,
+                "lines": []
+            }
+        },
+        {
+            "name": "no tax, rounding per line",
+            "items": [
+                {
+                    "quantity": 3,
+                    "rate": 33.333,
+                    "tax_code": null
+                },
+                {
+                    "quantity": 1.5,
+                    "rate": 19.99,
+                    "tax_code": null
+                }
+            ],
+            "discount": 0,
+            "shipping": 0,
+            "taxPercent": 0,
+            "expected": {
+                "subtotal": 129.99,
+                "discount": 0.0,
+                "taxes": [],
+                "taxTotal": 0.0,
+                "shipping": 0.0,
+                "total": 129.99,
+                "lines": [
+                    100.0,
+                    29.99
+                ]
+            }
+        },
+        {
+            "name": "Ontario HST",
+            "items": [
+                {
+                    "quantity": 10,
+                    "rate": 125,
+                    "tax_code": "hst13"
+                }
+            ],
+            "discount": 0,
+            "shipping": 0,
+            "taxPercent": 0,
+            "expected": {
+                "subtotal": 1250.0,
+                "discount": 0.0,
+                "taxes": [
+                    {
+                        "label": "HST 13%",
+                        "amount": 162.5
+                    }
+                ],
+                "taxTotal": 162.5,
+                "shipping": 0.0,
+                "total": 1412.5,
+                "lines": [
+                    1250.0
+                ]
+            }
+        },
+        {
+            "name": "Quebec GST + QST with discount and shipping",
+            "items": [
+                {
+                    "quantity": 12.5,
+                    "rate": 95,
+                    "tax_code": "gst_qst"
+                },
+                {
+                    "quantity": 1,
+                    "rate": 49.99,
+                    "tax_code": "gst_qst"
+                }
+            ],
+            "discount": 10,
+            "shipping": 15,
+            "taxPercent": 0,
+            "expected": {
+                "subtotal": 1237.49,
+                "discount": 123.75,
+                "taxes": [
+                    {
+                        "label": "GST 5%",
+                        "amount": 55.69
+                    },
+                    {
+                        "label": "QST 9.975%",
+                        "amount": 111.1
+                    }
+                ],
+                "taxTotal": 166.79,
+                "shipping": 15.0,
+                "total": 1295.53,
+                "lines": [
+                    1187.5,
+                    49.99
+                ]
+            }
+        },
+        {
+            "name": "mixed codes merge shared GST",
+            "items": [
+                {
+                    "quantity": 2,
+                    "rate": 400,
+                    "tax_code": "gst_pst_bc"
+                },
+                {
+                    "quantity": 1,
+                    "rate": 250,
+                    "tax_code": "gst"
+                },
+                {
+                    "quantity": 1,
+                    "rate": 80,
+                    "tax_code": "none"
+                }
+            ],
+            "discount": 5,
+            "shipping": 0,
+            "taxPercent": 0,
+            "expected": {
+                "subtotal": 1130.0,
+                "discount": 56.5,
+                "taxes": [
+                    {
+                        "label": "GST 5%",
+                        "amount": 49.88
+                    },
+                    {
+                        "label": "PST 7%",
+                        "amount": 53.2
+                    }
+                ],
+                "taxTotal": 103.08,
+                "shipping": 0.0,
+                "total": 1176.58,
+                "lines": [
+                    800.0,
+                    250.0,
+                    80.0
+                ]
+            }
+        },
+        {
+            "name": "legacy invoice-wide rate",
+            "items": [
+                {
+                    "quantity": 4,
+                    "rate": 75.5,
+                    "tax_code": null
+                }
+            ],
+            "discount": 12.5,
+            "shipping": 9.99,
+            "taxPercent": 7.25,
+            "expected": {
+                "subtotal": 302.0,
+                "discount": 37.75,
+                "taxes": [
+                    {
+                        "label": "Tax 7.25%",
+                        "amount": 19.16
+                    }
+                ],
+                "taxTotal": 19.16,
+                "shipping": 9.99,
+                "total": 293.4,
+                "lines": [
+                    302.0
+                ]
+            }
+        },
+        {
+            "name": "line codes win over legacy rate",
+            "items": [
+                {
+                    "quantity": 1,
+                    "rate": 100,
+                    "tax_code": "hst15"
+                }
+            ],
+            "discount": 0,
+            "shipping": 0,
+            "taxPercent": 8,
+            "expected": {
+                "subtotal": 100.0,
+                "discount": 0.0,
+                "taxes": [
+                    {
+                        "label": "HST 15%",
+                        "amount": 15.0
+                    }
+                ],
+                "taxTotal": 15.0,
+                "shipping": 0.0,
+                "total": 115.0,
+                "lines": [
+                    100.0
+                ]
+            }
+        },
+        {
+            "name": "discount over 100 is capped, negative shipping ignored",
+            "items": [
+                {
+                    "quantity": 1,
+                    "rate": 500,
+                    "tax_code": "gst"
+                }
+            ],
+            "discount": 150,
+            "shipping": -20,
+            "taxPercent": 0,
+            "expected": {
+                "subtotal": 500.0,
+                "discount": 500.0,
+                "taxes": [
+                    {
+                        "label": "GST 5%",
+                        "amount": 0.0
+                    }
+                ],
+                "taxTotal": 0.0,
+                "shipping": 0.0,
+                "total": 0.0,
+                "lines": [
+                    500.0
+                ]
+            }
+        }
+    ]
+}

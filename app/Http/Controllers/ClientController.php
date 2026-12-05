@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ClientRequest;
 use App\Models\Client;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
@@ -14,17 +15,19 @@ class ClientController extends Controller
 
     public function index(Request $request)
     {
+        $saved = $this->rememberFilters($request, 'clients', ['sort', 'dir']);
         $filters = [
             'q' => (string) $request->query('q', ''),
-            'sort' => in_array($request->query('sort'), self::SORTS, true) ? $request->query('sort') : 'name',
-            'dir' => $request->query('dir') === 'desc' ? 'desc' : 'asc',
+            'sort' => in_array($saved['sort'] ?? null, self::SORTS, true) ? $saved['sort'] : 'name',
+            'dir' => ($saved['dir'] ?? null) === 'desc' ? 'desc' : 'asc',
         ];
 
         $clients = $request->user()->clients()
             ->search($filters['q'])
             ->withCount('invoices')
-            ->withSum(['invoices as outstanding' => fn ($q) => $q->where('status', 'sent')], 'total')
-            ->withSum(['invoices as collected' => fn ($q) => $q->where('status', 'paid')], 'total')
+            // Owed = what's left on sent invoices; collected = every payment, partial ones too
+            ->withSum(['invoices as outstanding' => fn ($q) => $q->where('status', 'sent')], DB::raw('total - amount_paid'))
+            ->withSum('invoices as collected', 'amount_paid')
             ->withCount(['invoices as overdue_count' => fn ($q) => $q->overdue()])
             ->orderBy($filters['sort'], $filters['dir'])
             ->orderBy('id')
@@ -53,6 +56,8 @@ class ClientController extends Controller
 
     public function create(Request $request)
     {
+        Gate::authorize('create', Client::class);
+
         return Inertia::render('Clients/Create', [
             'returnTo' => $request->query('return') === 'invoice' ? 'invoice' : null,
         ]);
@@ -60,7 +65,7 @@ class ClientController extends Controller
 
     public function store(ClientRequest $request)
     {
-        $client = Client::create([...$request->validated(), 'user_id' => $request->user()->id]);
+        $client = Client::create([...$request->validated(), 'user_id' => $request->user()->id, 'team_id' => $request->user()->current_team_id]);
         $this->toast("{$client->name} added.");
 
         // Came from the invoice editor's "New client": go back with the client chosen
@@ -80,8 +85,8 @@ class ClientController extends Controller
         return Inertia::render('Clients/Show', [
             'client' => $client,
             'stats' => [
-                'outstanding' => (float) (clone $invoices)->where('status', 'sent')->sum('total'),
-                'collected' => (float) (clone $invoices)->where('status', 'paid')->sum('total'),
+                'outstanding' => round((float) (clone $invoices)->where('status', 'sent')->sum(DB::raw('total - amount_paid')), 2),
+                'collected' => round((float) (clone $invoices)->sum('amount_paid'), 2),
                 'overdue' => (clone $invoices)->overdue()->count(),
                 'count' => (clone $invoices)->count(),
             ],
@@ -110,7 +115,7 @@ class ClientController extends Controller
         Gate::authorize('delete', $client);
 
         $client->delete();
-        $this->toast("{$client->name} deleted. Their invoices are kept.");
+        $this->toast("{$client->name} moved to the trash. Their invoices are kept.", 'success', $this->undoTrash('client', [$client->id]));
 
         return redirect()->route('clients.index');
     }
@@ -123,8 +128,12 @@ class ClientController extends Controller
             'ids.*' => 'integer',
         ]);
 
-        $count = $request->user()->clients()->whereIn('id', $data['ids'])->delete();
-        $this->toast($count.' '.str('client')->plural($count).' deleted. Their invoices are kept.');
+        Gate::authorize('create', Client::class);
+
+        $clients = $request->user()->clients()->whereIn('id', $data['ids'])->get();
+        $clients->each->delete();
+        $count = $clients->count();
+        $this->toast($count.' '.str('client')->plural($count).' moved to the trash. Their invoices are kept.', 'success', $this->undoTrash('client', $clients->modelKeys()));
 
         return back();
     }

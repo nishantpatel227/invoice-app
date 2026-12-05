@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 // Label + control + hint/error, so every form field looks and reads the same.
 defineProps({
     label: String,

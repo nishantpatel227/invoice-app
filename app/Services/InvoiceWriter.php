@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Client;
+use App\Models\Estimate;
+use App\Models\Invoice;
+use App\Models\User;
+use App\Support\InvoiceTotals;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+
+/** Saves an invoice or estimate with its lines. Totals and tax are always worked out here, never trusted from the browser. */
+class InvoiceWriter
+{
+    private const FIELDS = [
+        'from_name', 'client_id', 'invoice_number', 'date', 'due_date', 'valid_until', 'payment_terms',
+        'po_number', 'discount', 'shipping', 'notes', 'terms', 'status',
+    ];
+
+    /** @param  class-string<Invoice>  $class */
+    public function create(string $class, User $user, array $data): Invoice
+    {
+        return DB::transaction(function () use ($class, $user, $data) {
+            $doc = new $class(['team_id' => $user->current_team_id, 'user_id' => $user->id]);
+
+            return $this->fill($doc, $data);
+        });
+    }
+
+    public function update(Invoice $doc, array $data): Invoice
+    {
+        return DB::transaction(fn () => $this->fill($doc, $data));
+    }
+
+    private function fill(Invoice $doc, array $data): Invoice
+    {
+        $items = array_values($data['items']);
+        // An invoice-wide custom rate only survives on older invoices that never used line taxes
+        $legacyRate = collect($items)->contains(fn ($i) => ! empty($i['tax_code'])) ? 0.0 : (float) ($data['tax_percent'] ?? $doc->tax_percent ?? 0);
+        $totals = InvoiceTotals::calculate($items, (float) ($data['discount'] ?? 0), (float) ($data['shipping'] ?? 0), $legacyRate);
+
+        $status = $data['status'] ?? $doc->status ?? 'draft';
+        if (! $doc instanceof Estimate && $status === 'paid' && $doc->status !== 'paid') {
+            $status = 'sent'; // paid comes from payments, not the editor
+        }
+
+        $doc->fill([
+            ...Arr::only($data, self::FIELDS),
+            'status' => $status,
+            'from_name' => $data['from_name'] ?? $doc->from_name ?? '',
+            'currency' => $this->currencyFor($data['client_id'] ?? $doc->client_id, $doc),
+            'tax_percent' => $legacyRate,
+            'subtotal' => $totals['subtotal'],
+            'tax_total' => $totals['tax_total'],
+            'tax_breakdown' => $totals['taxes'],
+            'total' => $totals['total'],
+        ]);
+        if ($status !== 'draft' && ! $doc->sent_at) {
+            $doc->sent_at = now();
+        }
+        $doc->save();
+
+        $keep = collect($items)->pluck('id')->filter()->all();
+        $doc->items()->whereNotIn('id', $keep)->delete();
+
+        foreach ($items as $n => $item) {
+            $fields = [
+                'description' => (string) ($item['description'] ?? ''),
+                'quantity' => (float) ($item['quantity'] ?? 0),
+                'rate' => (float) ($item['rate'] ?? 0),
+                'amount' => $totals['lines'][$n],
+                'tax_code' => $item['tax_code'] ?? null,
+                'product_id' => $item['product_id'] ?? null,
+            ];
+            $existing = isset($item['id']) ? $doc->items()->find($item['id']) : null;
+            $existing ? $existing->update($fields) : $doc->items()->create($fields);
+        }
+
+        // A new total can settle (or reopen) an invoice that already has payments
+        if (! $doc instanceof Estimate && $doc->payments()->exists()) {
+            $doc->refreshPayments();
+        }
+
+        return $doc;
+    }
+
+    private function currencyFor(int|string|null $clientId, Invoice $doc): string
+    {
+        $currency = strtoupper((string) Client::withTrashed()->whereKey($clientId)->value('currency'));
+        if (preg_match('/^[A-Z]{3}$/', $currency)) {
+            return $currency;
+        }
+        $default = strtoupper((string) ($doc->team?->default_currency ?? 'CAD'));
+
+        return preg_match('/^[A-Z]{3}$/', $default) ? $default : 'CAD';
+    }
+}

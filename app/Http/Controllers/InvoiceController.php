@@ -3,24 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\InvoiceRequest;
-use App\Models\Client;
+use App\Models\Activity;
 use App\Models\Invoice;
-use App\Models\InvoiceItem;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Models\Payment;
+use App\Models\RecurringProfile;
+use App\Services\InvoiceWriter;
+use App\Support\ActivityPresenter;
+use App\Support\InvoicePdf;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 class InvoiceController extends Controller
 {
-    private const INVOICE_FIELDS = [
-        'from_name', 'client_id', 'invoice_number', 'date', 'due_date', 'payment_terms', 'po_number',
-        'subtotal', 'tax_percent', 'discount', 'shipping', 'total', 'notes', 'terms', 'status',
-    ];
-
-    private const ITEM_FIELDS = ['description', 'quantity', 'rate', 'amount'];
+    use EditsDocuments;
 
     private const SORTS = [
         'number' => 'invoice_number',
@@ -30,15 +27,18 @@ class InvoiceController extends Controller
         'created' => 'created_at',
     ];
 
+    public function __construct(private InvoiceWriter $writer) {}
+
     public function index(Request $request)
     {
         $user = $request->user();
+        $saved = $this->rememberFilters($request, 'invoices', ['status', 'client', 'sort', 'dir']);
         $filters = [
             'q' => (string) $request->query('q', ''),
-            'status' => (string) $request->query('status', 'all'),
-            'client' => $request->integer('client') ?: null,
-            'sort' => array_key_exists($request->query('sort'), self::SORTS) ? $request->query('sort') : 'created',
-            'dir' => $request->query('dir') === 'asc' ? 'asc' : 'desc',
+            'status' => (string) ($saved['status'] ?? 'all'),
+            'client' => (int) ($saved['client'] ?? 0) ?: null,
+            'sort' => array_key_exists($saved['sort'] ?? '', self::SORTS) ? $saved['sort'] : 'created',
+            'dir' => ($saved['dir'] ?? null) === 'asc' ? 'asc' : 'desc',
         ];
 
         $invoices = $user->invoices()
@@ -57,7 +57,7 @@ class InvoiceController extends Controller
         return Inertia::render('Invoices/Index', [
             'invoices' => $invoices,
             'filters' => $filters,
-            'counts' => collect(['all', 'draft', 'sent', 'overdue', 'paid'])
+            'counts' => collect(['all', 'draft', 'sent', 'partial', 'overdue', 'paid'])
                 ->mapWithKeys(fn ($s) => [$s => $base()->displayStatus($s)->count()]),
             'clients' => $user->clients()->orderBy('name')->get(['id', 'name']),
         ]);
@@ -66,70 +66,70 @@ class InvoiceController extends Controller
     /** Mark several invoices sent or paid, or delete them. */
     public function bulk(Request $request)
     {
+        Gate::authorize('create', Invoice::class);
+
         $data = $request->validate([
             'action' => 'required|in:sent,paid,draft,delete',
             'ids' => 'required|array|min:1',
             'ids.*' => 'integer',
         ]);
 
-        $invoices = $request->user()->invoices()->whereIn('id', $data['ids']);
-        $count = (clone $invoices)->count();
+        // One model at a time so each change lands in the history
+        $invoices = $request->user()->invoices()->whereIn('id', $data['ids'])->get();
+        $count = $invoices->count();
 
         if ($data['action'] === 'delete') {
-            DB::transaction(function () use ($invoices) {
-                $ids = (clone $invoices)->pluck('id');
-                InvoiceItem::whereIn('invoice_id', $ids)->delete();
-                Invoice::whereIn('id', $ids)->delete();
-            });
-            $this->toast($count.' '.str('invoice')->plural($count).' deleted.');
-        } else {
-            $invoices->update(['status' => $data['action']]);
-            $this->toast($count.' '.str('invoice')->plural($count).' marked '.$data['action'].'.');
+            DB::transaction(fn () => $invoices->each->delete());
+            $this->toast($count.' '.str('invoice')->plural($count).' moved to the trash.', 'success', $this->undoTrash('invoice', $invoices->modelKeys()));
+
+            return back();
         }
+
+        DB::transaction(fn () => $invoices->each(fn (Invoice $i) => $this->changeStatus($request, $i, $data['action'])));
+        $this->toast($count.' '.str('invoice')->plural($count).' marked '.$data['action'].'.');
 
         return back();
     }
 
     public function create(Request $request)
     {
+        Gate::authorize('create', Invoice::class);
+
         return Inertia::render('Invoices/Create', [
-            'user' => $request->user()->only('id', 'name', 'email'),
-            'nextInvoiceNumber' => Invoice::nextNumberFor($request->user()->id),
-            'clients' => $this->clientsFor($request),
-            'usedNumbers' => $request->user()->invoices()->pluck('invoice_number'),
+            ...$this->editorProps($request),
+            'nextInvoiceNumber' => Invoice::nextNumberFor($request->user()->current_team_id),
+            'usedNumbers' => $this->usedNumbers($request),
             'clientId' => $request->integer('client') ?: null,
         ]);
     }
 
     public function store(InvoiceRequest $request)
     {
-        $data = $request->validated();
-
-        $invoice = DB::transaction(function () use ($request, $data) {
-            $invoice = $request->user()->invoices()->create([
-                ...Arr::only($data, self::INVOICE_FIELDS),
-                'from_name' => $data['from_name'] ?? '',
-                'currency' => $this->currencyFor($data['client_id']),
-            ]);
-
-            foreach ($data['items'] as $item) {
-                $invoice->items()->create(Arr::only($item, self::ITEM_FIELDS));
-            }
-
-            return $invoice;
-        });
-
+        $invoice = $this->writer->create(Invoice::class, $request->user(), $request->validated());
         $this->toast($invoice->status === 'sent' ? "{$invoice->invoice_number} saved and marked sent." : "{$invoice->invoice_number} saved.");
 
         return redirect()->route('invoices.show', $invoice);
     }
 
-    public function show(Invoice $invoice)
+    public function show(Request $request, Invoice $invoice)
     {
         Gate::authorize('view', $invoice);
+        $team = $request->user()->currentTeam;
 
         return Inertia::render('Invoices/Show', [
-            'invoice' => $invoice->load(['items', 'client']),
+            'invoice' => $invoice->load(['items', 'client', 'estimate:id,invoice_number']),
+            'business' => $team->businessProfile(),
+            'payments' => $invoice->payments()->with('user:id,name')->get(),
+            'paymentMethods' => Payment::METHODS,
+            'portalUrl' => $invoice->status !== 'draft' ? $invoice->publicUrl() : null,
+            'emailDefaults' => $this->emailDefaults($invoice, $team),
+            'recurring' => $invoice->recurring_profile_id ? RecurringProfile::whereKey($invoice->recurring_profile_id)->first(['id', 'name', 'frequency', 'next_run_on', 'ends_on', 'auto_send', 'is_active']) : null,
+            'frequencies' => RecurringProfile::FREQUENCIES,
+            'taxCodes' => config('taxes.codes'),
+            'history' => Inertia::defer(fn () => ActivityPresenter::many(
+                Activity::forSubject($invoice)->with(['causer', 'subject'])->latest('id')->take(40)->get(),
+                $request->user()->id,
+            )),
         ]);
     }
 
@@ -138,16 +138,15 @@ class InvoiceController extends Controller
         Gate::authorize('update', $invoice);
 
         return Inertia::render('Invoices/Edit', [
+            ...$this->editorProps($request),
             'invoice' => $invoice->load('items'),
-            'clients' => $this->clientsFor($request),
-            'user' => $request->user()->only('id', 'name', 'email'),
-            'usedNumbers' => $request->user()->invoices()->whereKeyNot($invoice->id)->pluck('invoice_number'),
+            'usedNumbers' => $this->usedNumbers($request, $invoice),
         ]);
     }
 
     public function update(InvoiceRequest $request, Invoice $invoice)
     {
-        $this->save($invoice, $request->validated());
+        $this->writer->update($invoice, $request->validated());
         $this->toast("{$invoice->invoice_number} saved.");
 
         return redirect()->route('invoices.show', $invoice);
@@ -156,42 +155,22 @@ class InvoiceController extends Controller
     /** Autosave for drafts: same rules as update, answers with JSON instead of a redirect. */
     public function autosave(InvoiceRequest $request, Invoice $invoice)
     {
-        abort_unless($invoice->status === 'draft', 409, 'Only drafts are autosaved.');
-
-        $this->save($invoice, [...$request->validated(), 'status' => 'draft']);
-
-        return response()->json([
-            'saved_at' => now()->toIso8601String(),
-            'items' => $invoice->items()->get(['id', 'description', 'quantity', 'rate', 'amount']),
-        ]);
-    }
-
-    private function save(Invoice $invoice, array $data): void
-    {
-        DB::transaction(function () use ($invoice, $data) {
-            $invoice->update([
-                ...Arr::only($data, self::INVOICE_FIELDS),
-                'currency' => $this->currencyFor($data['client_id']),
-            ]);
-
-            $keptIds = collect($data['items'])->pluck('id')->filter()->all();
-            $invoice->items()->whereNotIn('id', $keptIds)->delete();
-
-            foreach ($data['items'] as $item) {
-                $fields = Arr::only($item, self::ITEM_FIELDS);
-                $existing = isset($item['id']) ? $invoice->items()->find($item['id']) : null;
-
-                $existing ? $existing->update($fields) : $invoice->items()->create($fields);
-            }
-        });
+        return $this->autosaveDocument($request, $invoice);
     }
 
     public function updateStatus(Request $request, Invoice $invoice)
     {
         Gate::authorize('update', $invoice);
+        $data = $request->validate(['status' => 'required|in:draft,sent,paid']);
 
-        $invoice->update($request->validate(['status' => 'required|in:draft,sent,paid']));
-        $this->toast("{$invoice->invoice_number} marked {$invoice->status}.");
+        if ($data['status'] === 'draft' && $invoice->payments()->exists()) {
+            $this->toast("{$invoice->invoice_number} has payments. Remove them before moving it back to draft.", 'error');
+
+            return back();
+        }
+
+        $this->changeStatus($request, $invoice, $data['status']);
+        $this->toast("{$invoice->invoice_number} marked {$data['status']}.");
 
         return back();
     }
@@ -200,11 +179,8 @@ class InvoiceController extends Controller
     {
         Gate::authorize('delete', $invoice);
 
-        DB::transaction(function () use ($invoice) {
-            $invoice->items()->delete();
-            $invoice->delete();
-        });
-        $this->toast("{$invoice->invoice_number} deleted.");
+        $invoice->delete();
+        $this->toast("{$invoice->invoice_number} moved to the trash.", 'success', $this->undoTrash('invoice', [$invoice->id]));
 
         return redirect()->route('invoices.index');
     }
@@ -213,20 +189,30 @@ class InvoiceController extends Controller
     {
         Gate::authorize('view', $invoice);
 
-        return Pdf::loadView('invoices.print', ['invoice' => $invoice->load(['items', 'client'])])
-            ->setPaper('a4')
-            ->stream("invoice_{$invoice->invoice_number}.pdf");
+        return InvoicePdf::stream($invoice);
     }
 
-    private function clientsFor(Request $request)
+    /** "Mark paid" records a payment for what's left; the payment marks it paid. */
+    private function changeStatus(Request $request, Invoice $invoice, string $status): void
     {
-        return Client::where('user_id', $request->user()->id)->orderBy('name')->get();
-    }
+        if ($status === 'paid') {
+            if ($invoice->balance > 0) {
+                $invoice->payments()->create([
+                    'team_id' => $invoice->team_id, 'user_id' => $request->user()->id, 'amount' => $invoice->balance,
+                    'paid_at' => today(), 'method' => 'other', 'notes' => 'Marked as paid',
+                ]);
+            } else {
+                $invoice->update(['status' => 'paid', 'paid_at' => $invoice->paid_at ?? now()]);
+            }
 
-    private function currencyFor(int|string $clientId): string
-    {
-        $currency = strtoupper((string) Client::whereKey($clientId)->value('currency'));
+            return;
+        }
 
-        return preg_match('/^[A-Z]{3}$/', $currency) ? $currency : 'CAD';
+        // Payments decide paid; they're removed from the Payments panel, not by changing the status
+        if (in_array($status, ['draft', 'sent'], true) && $invoice->payments()->exists()) {
+            return;
+        }
+
+        $invoice->update(['status' => $status, 'sent_at' => $status === 'sent' ? ($invoice->sent_at ?? now()) : $invoice->sent_at]);
     }
 }

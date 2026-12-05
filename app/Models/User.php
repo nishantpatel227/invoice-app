@@ -4,12 +4,21 @@ namespace App\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Fortify\TwoFactorAuthenticatable;
+use Laravel\Passkeys\Contracts\PasskeyUser;
+use Laravel\Passkeys\PasskeyAuthenticatable;
 
-class User extends Authenticatable implements MustVerifyEmail
+/**
+ * @property-read Membership $pivot The membership row (with role) when loaded through a team/member relation
+ */
+class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
      * The attributes that are mass assignable.
@@ -22,6 +31,21 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
     ];
 
+    /** Everyone starts with their own team, holding their invoices and clients. */
+    protected static function booted(): void
+    {
+        static::created(function (User $user) {
+            $team = $user->ownedTeams()->create(['name' => $user->name, 'personal_team' => true]);
+            $team->users()->attach($user, ['role' => 'owner']);
+            $user->forceFill(['current_team_id' => $team->id])->saveQuietly();
+        });
+
+        // Teams they own go with them (and their invoices and clients)
+        static::deleting(function (User $user) {
+            $user->ownedTeams()->get()->each->purge();
+        });
+    }
+
     /**
      * The attributes that should be hidden for serialization.
      *
@@ -30,6 +54,8 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     /**
@@ -42,19 +68,132 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'two_factor_confirmed_at' => 'datetime',
+            'preferences' => 'array',
         ];
     }
 
     /**
-     * Get the invoices for the user.
+     * Invoices of the team the user has open.
+     *
+     * @return HasMany<Invoice, $this>
      */
-    public function invoices()
+    public function invoices(): HasMany
     {
-        return $this->hasMany(Invoice::class);
+        return $this->hasMany(Invoice::class, 'team_id', 'current_team_id');
     }
 
-    public function clients()
+    /**
+     * Clients of the team the user has open.
+     *
+     * @return HasMany<Client, $this>
+     */
+    public function clients(): HasMany
     {
-        return $this->hasMany(Client::class);
+        return $this->hasMany(Client::class, 'team_id', 'current_team_id');
+    }
+
+    /**
+     * Estimates of the team the user has open.
+     *
+     * @return HasMany<Estimate, $this>
+     */
+    public function estimates(): HasMany
+    {
+        return $this->hasMany(Estimate::class, 'team_id', 'current_team_id');
+    }
+
+    /** @return BelongsTo<Team, $this> */
+    public function currentTeam(): BelongsTo
+    {
+        return $this->belongsTo(Team::class, 'current_team_id');
+    }
+
+    /** @return HasMany<Team, $this> */
+    public function ownedTeams(): HasMany
+    {
+        return $this->hasMany(Team::class);
+    }
+
+    /** @return BelongsToMany<Team, $this, Membership, 'pivot'> */
+    public function teams(): BelongsToMany
+    {
+        return $this->belongsToMany(Team::class)->using(Membership::class)->withPivot('role')->withTimestamps();
+    }
+
+    public function personalTeam(): ?Team
+    {
+        return $this->ownedTeams()->where('personal_team', true)->first();
+    }
+
+    public function belongsToTeam(?Team $team): bool
+    {
+        return $team !== null && $this->teams()->whereKey($team->id)->exists();
+    }
+
+    public function switchTeam(?Team $team): bool
+    {
+        if (! $this->belongsToTeam($team)) {
+            return false;
+        }
+
+        $this->forceFill(['current_team_id' => $team->id])->save();
+        $this->setRelation('currentTeam', $team);
+        $this->unsetRelation('teams');
+
+        return true;
+    }
+
+    /** owner, accountant or viewer in the open team (null if not a member). */
+    public function teamRole(?Team $team = null): ?string
+    {
+        $team ??= $this->currentTeam;
+
+        return $team ? $this->teams->firstWhere('id', $team->id)?->pivot->role : null;
+    }
+
+    /** Owners and accountants change invoices and clients; viewers only look. */
+    public function canEditTeamData(): bool
+    {
+        return in_array($this->teamRole(), ['owner', 'accountant'], true);
+    }
+
+    public function ownsTeam(?Team $team): bool
+    {
+        return $team !== null && $team->user_id === $this->id;
+    }
+
+    /** @return HasMany<LoginEvent, $this> */
+    public function loginEvents(): HasMany
+    {
+        return $this->hasMany(LoginEvent::class);
+    }
+
+    /** @return HasMany<UserDevice, $this> */
+    public function devices(): HasMany
+    {
+        return $this->hasMany(UserDevice::class);
+    }
+
+    /** A remembered setting, e.g. preference('filters.invoices'). */
+    public function preference(string $key, mixed $default = null): mixed
+    {
+        return data_get($this->preferences ?? [], $key, $default);
+    }
+
+    public function rememberPreference(string $key, mixed $value): void
+    {
+        $prefs = $this->preferences ?? [];
+        if (data_get($prefs, $key) === $value) {
+            return;
+        }
+        data_set($prefs, $key, $value);
+        $this->forceFill(['preferences' => $prefs])->saveQuietly();
+    }
+
+    /** @return HasMany<SocialAccount, $this> */
+    public function socialAccounts(): HasMany
+    {
+        return $this->hasMany(SocialAccount::class);
     }
 }

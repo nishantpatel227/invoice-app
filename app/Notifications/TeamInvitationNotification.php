@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Models\TeamInvitation;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+class TeamInvitationNotification extends Notification
+{
+    public function __construct(public TeamInvitation $invitation, public string $url) {}
+
+    public function via(object $notifiable): array
+    {
+        return ['mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $team = $this->invitation->team;
+        $role = $this->invitation->role === 'accountant' ? 'an accountant' : 'a viewer';
+
+        return (new MailMessage)
+            ->subject("Join {$team->name} on InvoFlow")
+            ->greeting('You’re invited')
+            ->line("{$team->owner->name} invited you to {$team->name} on InvoFlow as {$role}.")
+            ->line($this->invitation->role === 'accountant'
+                ? 'You’ll be able to create, edit and send invoices and manage clients.'
+                : 'You’ll be able to see invoices, clients and reports.')
+            ->action('Accept invitation', $this->url)
+            ->line('New to InvoFlow? Create an account with this email address first, then open the link again. The link works for 7 days.');
+    }
+}

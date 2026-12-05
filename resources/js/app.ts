@@ -1,0 +1,38 @@
+import '../css/app.css';
+import './bootstrap';
+
+import type { Method, RequestPayload } from '@inertiajs/core';
+import { createInertiaApp, router } from '@inertiajs/vue3';
+import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
+import { createApp, h, type DefineComponent } from 'vue';
+import { toast } from './lib/toast';
+
+const appName = import.meta.env.VITE_APP_NAME || 'InvoFlow';
+
+// Server toasts: Controller::toast() sends Inertia flash data
+router.on('flash', (event) => {
+    const t = event.detail.flash?.toast;
+    if (!t?.message) return;
+    const a = t.action;
+    const action = a
+        ? {
+              label: a.label,
+              run: () => router.visit(a.url, { method: (a.method ?? 'get') as Method, data: (a.data ?? {}) as RequestPayload, preserveScroll: true }),
+          }
+        : null;
+    toast(t.message, { type: t.type ?? 'success', action, duration: action ? 8000 : undefined });
+});
+
+createInertiaApp({
+    title: (title) => (title ? `${title} · ${appName}` : appName),
+    resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob<DefineComponent>('./Pages/**/*.vue')),
+    setup({ el, App, props, plugin }) {
+        return createApp({ render: () => h(App, props) })
+            .use(plugin)
+            .mount(el);
+    },
+    progress: {
+        color: '#38bdf8',
+        delay: 150,
+    },
+});

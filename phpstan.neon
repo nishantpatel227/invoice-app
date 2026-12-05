@@ -1,0 +1,17 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app
+        - database/factories
+        - database/seeders
+        - routes
+    level: 5
+    tmpDir: storage/framework/cache/phpstan
+    ignoreErrors:
+        # Relations can point at rows that were removed or never set, so `?->` stays as a guard
+        - identifier: nullsafe.neverNull
+        # en_US address formatters exist at runtime but aren't declared on Faker\Generator
+        - message: '#Faker\\Generator::(secondaryAddress|state)\(\)#'
+          path: database/factories/ClientFactory.php

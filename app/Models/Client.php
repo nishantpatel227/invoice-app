@@ -5,12 +5,55 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
+/**
+ * @property-read int|null $overdue_count From withCount on the clients list
+ * @property-read float|string|null $outstanding From a sum on the clients list
+ * @property-read float|string|null $collected From a sum on the clients list
+ */
 class Client extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity, Prunable, SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::creating(fn (Client $c) => $c->portal_token ??= Str::random(48));
+    }
+
+    /** The client's own page: every invoice and estimate sent to them. */
+    public function portalUrl(): string
+    {
+        if (! $this->portal_token) {
+            $this->forceFill(['portal_token' => Str::random(48)])->saveQuietly();
+        }
+
+        return route('portal.client', $this->portal_token);
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('client')
+            ->logOnly(['name', 'company_name', 'email', 'currency', 'is_active'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
+    }
+
+    /** Emptied from the trash after Invoice::TRASH_DAYS. Their invoices stay, without a client. */
+    public function prunable(): Builder
+    {
+        return static::onlyTrashed()->where('deleted_at', '<=', now()->subDays(Invoice::TRASH_DAYS));
+    }
 
     protected $fillable = [
+        'team_id',
         'user_id',
         'type',
         'name',
@@ -39,6 +82,8 @@ class Client extends Model
         'is_active',
     ];
 
+    protected $hidden = ['portal_token'];
+
     protected $casts = [
         'receive_email' => 'boolean',
         'is_active' => 'boolean',
@@ -66,12 +111,20 @@ class Client extends Model
         return collect([$this->billing_city, $this->billing_state])->filter()->implode(', ');
     }
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function invoices()
+    /** @return BelongsTo<Team, $this> */
+    public function team(): BelongsTo
+    {
+        return $this->belongsTo(Team::class);
+    }
+
+    /** @return HasMany<Invoice, $this> */
+    public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);
     }

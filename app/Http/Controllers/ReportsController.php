@@ -1,0 +1,238 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Client;
+use App\Models\Invoice;
+use App\Models\Payment;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * Money over a date range: what was invoiced, collected and owed, tax collected (for GST/HST returns),
+ * who owes what by age, and sales by client. Each one downloads as a CSV for the accountant.
+ */
+class ReportsController extends Controller
+{
+    private const REPORTS = ['invoices', 'payments', 'tax', 'aging', 'clients'];
+
+    public function index(Request $request)
+    {
+        $team = $request->user()->currentTeam;
+        [$from, $to, $preset] = $this->range($request);
+
+        $invoices = $this->invoices($team->id, $from, $to)->get();
+        $payments = $this->payments($team->id, $from, $to)->get();
+
+        return Inertia::render('Reports/Index', [
+            'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'preset' => $preset],
+            'currency' => $team->default_currency ?: 'CAD',
+            'summary' => [
+                'invoiced' => round($invoices->sum('total'), 2),
+                'invoiced_count' => $invoices->count(),
+                'collected' => round($payments->sum('amount'), 2),
+                'payments_count' => $payments->count(),
+                'tax' => round($invoices->sum('tax_total'), 2),
+                'outstanding' => round($this->openInvoices($team->id)->get()->sum('balance'), 2),
+            ],
+            'tax' => $this->taxSummary($invoices),
+            'aging' => $this->aging($team->id),
+            'clients' => $this->byClient($invoices, $payments)->take(10)->values(),
+            'monthly' => $this->monthly($invoices, $payments, $from, $to),
+            'taxNumber' => $team->tax_number,
+        ]);
+    }
+
+    public function export(Request $request, string $report): StreamedResponse
+    {
+        abort_unless(in_array($report, self::REPORTS, true), 404);
+        $team = $request->user()->currentTeam;
+        [$from, $to] = $this->range($request);
+        $suffix = $report === 'aging' ? today()->toDateString() : $from->toDateString().'_to_'.$to->toDateString();
+
+        [$header, $rows] = match ($report) {
+            'invoices' => [
+                ['Number', 'Client', 'Issued', 'Due', 'Status', 'Currency', 'Subtotal', 'Discount %', 'Shipping', 'Tax', 'Total', 'Paid', 'Balance'],
+                $this->invoices($team->id, $from, $to)->with('client:id,name')->orderBy('date')->get()->map(fn (Invoice $i) => [
+                    $i->invoice_number, $i->client?->name, $i->date?->toDateString(), $i->due_date?->toDateString(), $i->display_status,
+                    $i->currency, $i->subtotal, $i->discount, $i->shipping, $i->tax_total, $i->total, $i->amount_paid, $i->balance,
+                ]),
+            ],
+            'payments' => [
+                ['Date', 'Invoice', 'Client', 'Method', 'Reference', 'Currency', 'Amount', 'Notes'],
+                $this->payments($team->id, $from, $to)->with('invoice.client:id,name')->orderBy('paid_at')->get()->map(fn (Payment $p) => [
+                    $p->paid_at->toDateString(), $p->invoice?->invoice_number, $p->invoice?->client?->name,
+                    Payment::METHODS[$p->method] ?? $p->method, $p->reference, $p->invoice?->currency, $p->amount, $p->notes,
+                ]),
+            ],
+            'tax' => [
+                ['Tax', 'Rate %', 'Taxable sales', 'Tax collected'],
+                collect($this->taxSummary($this->invoices($team->id, $from, $to)->get()))->map(fn ($t) => [$t['name'], $t['rate'], $t['taxable'], $t['amount']]),
+            ],
+            'aging' => [
+                ['Client', 'Current', '1–30 days', '31–60 days', '61–90 days', 'Over 90 days', 'Total'],
+                collect($this->aging($team->id)['clients'])->map(fn ($c) => [$c['name'], ...array_values($c['buckets']), $c['total']]),
+            ],
+            'clients' => [
+                ['Client', 'Invoices', 'Invoiced', 'Collected', 'Owed now'],
+                $this->byClient($this->invoices($team->id, $from, $to)->get(), $this->payments($team->id, $from, $to)->get())
+                    ->map(fn ($c) => [$c['name'], $c['count'], $c['invoiced'], $c['collected'], $c['outstanding']]),
+            ],
+        };
+
+        return response()->streamDownload(function () use ($header, $rows) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF"); // so Excel reads accents
+            fputcsv($out, $header);
+            foreach ($rows as $row) {
+                fputcsv($out, array_map(fn ($v) => $this->safeCell($v), $row));
+            }
+            fclose($out);
+        }, "{$report}_{$suffix}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** @return array{0: CarbonImmutable, 1: CarbonImmutable, 2: string} */
+    private function range(Request $request): array
+    {
+        $today = CarbonImmutable::today();
+        $preset = (string) $request->query('preset', 'year');
+
+        if ($preset === 'custom') {
+            try {
+                $from = CarbonImmutable::parse((string) $request->query('from'))->startOfDay();
+                $to = CarbonImmutable::parse((string) $request->query('to'))->startOfDay();
+
+                return $from->lte($to) ? [$from, $to, 'custom'] : [$to, $from, 'custom'];
+            } catch (\Throwable) {
+                $preset = 'year';
+            }
+        }
+
+        $quarterStart = $today->firstOfQuarter();
+
+        return match ($preset) {
+            'month' => [$today->startOfMonth(), $today->endOfMonth()->startOfDay(), 'month'],
+            'last_month' => [$today->subMonthNoOverflow()->startOfMonth(), $today->subMonthNoOverflow()->endOfMonth()->startOfDay(), 'last_month'],
+            'quarter' => [$quarterStart, $quarterStart->lastOfQuarter(), 'quarter'],
+            'last_quarter' => [$quarterStart->subMonths(3), $quarterStart->subDay(), 'last_quarter'],
+            'last_year' => [$today->subYear()->startOfYear(), $today->subYear()->endOfYear()->startOfDay(), 'last_year'],
+            default => [$today->startOfYear(), $today->endOfYear()->startOfDay(), 'year'],
+        };
+    }
+
+    /** Invoices issued in the range (not drafts). */
+    private function invoices(int $teamId, CarbonImmutable $from, CarbonImmutable $to)
+    {
+        return Invoice::where('team_id', $teamId)->where('status', '!=', 'draft')
+            ->whereBetween('date', [$from->toDateString(), $to->toDateString()]);
+    }
+
+    private function payments(int $teamId, CarbonImmutable $from, CarbonImmutable $to)
+    {
+        return Payment::where('team_id', $teamId)->whereHas('invoice', fn ($q) => $q->whereNull('deleted_at'))
+            ->whereBetween('paid_at', [$from->toDateString(), $to->toDateString()]);
+    }
+
+    private function openInvoices(int $teamId)
+    {
+        return Invoice::where('team_id', $teamId)->where('status', 'sent');
+    }
+
+    /** Tax collected per tax (GST, HST 13%, PST BC…), with the sales it was charged on. */
+    private function taxSummary(Collection $invoices): array
+    {
+        $rows = [];
+        foreach ($invoices as $invoice) {
+            foreach ((array) $invoice->tax_breakdown as $tax) {
+                $key = ($tax['name'] ?? $tax['label'] ?? 'Tax').'|'.($tax['rate'] ?? 0);
+                $rows[$key] ??= ['name' => $tax['name'] ?? $tax['label'] ?? 'Tax', 'rate' => (float) ($tax['rate'] ?? 0), 'taxable' => 0.0, 'amount' => 0.0];
+                $rows[$key]['amount'] += (float) ($tax['amount'] ?? 0);
+                $rows[$key]['taxable'] += ($tax['rate'] ?? 0) > 0 ? (float) ($tax['amount'] ?? 0) / ($tax['rate'] / 100) : 0;
+            }
+        }
+
+        return collect($rows)->map(fn ($r) => [...$r, 'taxable' => round($r['taxable'], 2), 'amount' => round($r['amount'], 2)])
+            ->sortBy('name')->values()->all();
+    }
+
+    /** What's owed today, by how late it is. */
+    private function aging(int $teamId): array
+    {
+        $buckets = ['current' => 0.0, 'd30' => 0.0, 'd60' => 0.0, 'd90' => 0.0, 'over' => 0.0];
+        $clients = [];
+        $today = CarbonImmutable::today();
+
+        foreach ($this->openInvoices($teamId)->with('client:id,name')->get() as $invoice) {
+            $late = $invoice->due_date && $invoice->due_date->lt($today) ? (int) $invoice->due_date->diffInDays($today) : 0;
+            $bucket = match (true) {
+                $late === 0 => 'current', $late <= 30 => 'd30', $late <= 60 => 'd60', $late <= 90 => 'd90', default => 'over'
+            };
+            $buckets[$bucket] += $invoice->balance;
+
+            $id = $invoice->client_id ?? 0;
+            $clients[$id] ??= ['id' => $id, 'name' => $invoice->client?->name ?? 'No client', 'buckets' => array_fill_keys(array_keys($buckets), 0.0), 'total' => 0.0];
+            $clients[$id]['buckets'][$bucket] += $invoice->balance;
+            $clients[$id]['total'] += $invoice->balance;
+        }
+
+        return [
+            'buckets' => array_map(fn ($v) => round($v, 2), $buckets),
+            'clients' => collect($clients)->map(fn ($c) => [...$c, 'buckets' => array_map(fn ($v) => round($v, 2), $c['buckets']), 'total' => round($c['total'], 2)])
+                ->sortByDesc('total')->values()->all(),
+        ];
+    }
+
+    /**
+     * @param  EloquentCollection<int, Invoice>  $invoices
+     * @param  EloquentCollection<int, Payment>  $payments
+     */
+    private function byClient(EloquentCollection $invoices, EloquentCollection $payments): Collection
+    {
+        $payments->loadMissing('invoice:id,client_id');
+        $open = Invoice::whereIn('client_id', $invoices->pluck('client_id')->filter()->unique())->where('status', 'sent')->get()->groupBy('client_id');
+        $names = Client::withTrashed()->whereIn('id', $invoices->pluck('client_id')->filter()->unique())->pluck('name', 'id');
+        $collected = $payments->groupBy(fn ($p) => $p->invoice?->client_id);
+
+        return $invoices->whereNotNull('client_id')->groupBy('client_id')->map(fn ($group, $id) => [
+            'id' => $id,
+            'name' => $names[$id] ?? 'Client',
+            'count' => $group->count(),
+            'invoiced' => round($group->sum('total'), 2),
+            'collected' => round(($collected[$id] ?? collect())->sum('amount'), 2),
+            'outstanding' => round(($open[$id] ?? collect())->sum('balance'), 2),
+        ])->sortByDesc('invoiced')->values();
+    }
+
+    private function monthly(Collection $invoices, Collection $payments, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $months = [];
+        for ($m = $from->startOfMonth(); $m->lte($to); $m = $m->addMonth()) {
+            $months[$m->format('Y-m')] = ['label' => $m->format($from->isSameYear($to) ? 'M' : 'M y'), 'invoiced' => 0.0, 'collected' => 0.0];
+            if (count($months) >= 36) {
+                break;
+            }
+        }
+        foreach ($invoices as $i) {
+            if (isset($months[$k = $i->date->format('Y-m')])) {
+                $months[$k]['invoiced'] += $i->total;
+            }
+        }
+        foreach ($payments as $p) {
+            if (isset($months[$k = $p->paid_at->format('Y-m')])) {
+                $months[$k]['collected'] += $p->amount;
+            }
+        }
+
+        return array_values(array_map(fn ($m) => [...$m, 'invoiced' => round($m['invoiced'], 2), 'collected' => round($m['collected'], 2)], $months));
+    }
+
+    /** Stops a spreadsheet treating "=…" from a client name as a formula. */
+    private function safeCell(mixed $value): mixed
+    {
+        return is_string($value) && $value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) ? "'".$value : $value;
+    }
+}

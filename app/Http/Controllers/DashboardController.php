@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Invoice;
+use App\Models\Payment;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
@@ -16,16 +17,27 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $period = in_array($request->query('period'), self::PERIODS, true) ? $request->query('period') : 'q';
-        [$start, $end] = $this->range($period, $request->query('from'), $request->query('to'));
+
+        // The range sticks between visits
+        if (in_array($request->query('period'), self::PERIODS, true)) {
+            $user->rememberPreference('dashboard', array_filter($request->only('period', 'from', 'to'), 'is_string'));
+        }
+        $saved = (array) $user->preference('dashboard', []);
+        $period = in_array($saved['period'] ?? null, self::PERIODS, true) ? $saved['period'] : 'q';
+        [$start, $end] = $this->range($period, $saved['from'] ?? null, $saved['to'] ?? null);
         [$prevStart, $prevEnd] = $this->previousRange($start, $end);
 
         $inRange = fn (CarbonImmutable $from, CarbonImmutable $to) => $user->invoices()
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()]);
 
-        $current = $inRange($start, $end)->get(['id', 'client_id', 'status', 'total', 'date', 'due_date']);
-        $previous = $inRange($prevStart, $prevEnd)->get(['status', 'total']);
-        $overdue = $user->invoices()->overdue();
+        $current = $inRange($start, $end)->get(['id', 'client_id', 'status', 'total', 'amount_paid', 'date', 'due_date', 'viewed_at']);
+        $previous = $inRange($prevStart, $prevEnd)->get(['id', 'status', 'total', 'amount_paid', 'due_date', 'viewed_at']);
+        // Collected = money received in the range, whenever the invoice was issued (partial payments count)
+        $paidIn = fn (CarbonImmutable $from, CarbonImmutable $to) => Payment::where('team_id', $user->current_team_id)
+            ->whereHas('invoice', fn ($q) => $q->whereNull('deleted_at'))
+            ->whereBetween('paid_at', [$from->toDateString(), $to->toDateString()]);
+        $payments = $paidIn($start, $end)->with('invoice:id,client_id')->get(['id', 'invoice_id', 'amount', 'paid_at']);
+        $overdue = $user->invoices()->overdue()->get(['id', 'total', 'amount_paid']);
 
         return Inertia::render('Dashboard', [
             'period' => $period,
@@ -40,9 +52,12 @@ class DashboardController extends Controller
             'hasClients' => $user->clients()->exists(),
             'hasBusinessName' => filled($user->name),
             'kpis' => [
-                'collected' => $this->kpi($current, $previous, fn ($i) => $i->status === 'paid'),
-                'outstanding' => $this->kpi($current, $previous, fn ($i) => $i->status === 'sent'),
-                'overdue' => ['value' => (float) (clone $overdue)->sum('total'), 'count' => (clone $overdue)->count()],
+                'collected' => ['value' => round((float) $payments->sum('amount'), 2), 'previous' => round((float) $paidIn($prevStart, $prevEnd)->sum('amount'), 2)],
+                'outstanding' => [
+                    'value' => round((float) $current->where('status', 'sent')->sum('balance'), 2),
+                    'previous' => round((float) $previous->where('status', 'sent')->sum('balance'), 2),
+                ],
+                'overdue' => ['value' => round((float) $overdue->sum('balance'), 2), 'count' => $overdue->count()],
                 'issued' => [
                     'value' => $current->where('status', '!=', 'draft')->count(),
                     'previous' => $previous->where('status', '!=', 'draft')->count(),
@@ -50,10 +65,10 @@ class DashboardController extends Controller
             ],
             'attention' => $this->attention($user),
             'recent' => $user->invoices()->with('client:id,name')->latest()->latest('id')->take(6)
-                ->get(['id', 'client_id', 'invoice_number', 'status', 'total', 'currency', 'date', 'due_date']),
+                ->get(['id', 'client_id', 'invoice_number', 'status', 'total', 'amount_paid', 'currency', 'date', 'due_date', 'viewed_at']),
             // Loaded after the first paint; the page shows skeletons meanwhile
-            'chart' => Inertia::defer(fn () => $this->chart($current, $start, $end), 'insights'),
-            'topClients' => Inertia::defer(fn () => $this->topClients($current), 'insights'),
+            'chart' => Inertia::defer(fn () => $this->chart($current, $payments, $start, $end), 'insights'),
+            'topClients' => Inertia::defer(fn () => $this->topClients($payments), 'insights'),
         ]);
     }
 
@@ -88,16 +103,8 @@ class DashboardController extends Controller
         return [$start->subDays($days), $start->subDay()];
     }
 
-    private function kpi(Collection $current, Collection $previous, callable $filter): array
-    {
-        return [
-            'value' => round((float) $current->filter($filter)->sum('total'), 2),
-            'previous' => round((float) $previous->filter($filter)->sum('total'), 2),
-        ];
-    }
-
-    /** Collected vs outstanding per bucket: weeks for short ranges, months otherwise. */
-    private function chart(Collection $invoices, CarbonImmutable $start, CarbonImmutable $end): array
+    /** Collected (by payment date) vs still owed (by issue date) per bucket: weeks for short ranges, months otherwise. */
+    private function chart(Collection $invoices, Collection $payments, CarbonImmutable $start, CarbonImmutable $end): array
     {
         $weekly = $start->diffInDays($end) <= 62;
         $buckets = [];
@@ -115,17 +122,21 @@ class DashboardController extends Controller
             ];
         }
 
-        foreach ($invoices as $invoice) {
-            if (! in_array($invoice->status, ['paid', 'sent'], true)) {
-                continue;
-            }
+        $add = function (string $key, $date, float $amount) use (&$buckets) {
             foreach ($buckets as &$bucket) {
-                if ($invoice->date->between($bucket['from'], $bucket['to'])) {
-                    $bucket[$invoice->status === 'paid' ? 'collected' : 'outstanding'] += $invoice->total;
+                if ($date->between($bucket['from'], $bucket['to'])) {
+                    $bucket[$key] += $amount;
                     break;
                 }
             }
             unset($bucket);
+        };
+
+        foreach ($payments as $payment) {
+            $add('collected', $payment->paid_at, $payment->amount);
+        }
+        foreach ($invoices->where('status', 'sent') as $invoice) {
+            $add('outstanding', $invoice->date, $invoice->balance);
         }
 
         return array_map(fn ($b) => [
@@ -135,10 +146,11 @@ class DashboardController extends Controller
         ], $buckets);
     }
 
-    private function topClients(Collection $invoices): array
+    /** Who paid the most in the range. */
+    private function topClients(Collection $payments): array
     {
-        $paid = $invoices->where('status', 'paid')->whereNotNull('client_id')->groupBy('client_id')
-            ->map(fn ($group) => round((float) $group->sum('total'), 2))
+        $paid = $payments->filter(fn ($p) => $p->invoice?->client_id)->groupBy(fn ($p) => $p->invoice->client_id)
+            ->map(fn ($group) => round((float) $group->sum('amount'), 2))
             ->sortDesc()->take(5);
 
         $names = auth()->user()->clients()->whereIn('id', $paid->keys())->pluck('name', 'id');
@@ -151,7 +163,7 @@ class DashboardController extends Controller
     private function attention($user): array
     {
         $today = CarbonImmutable::today();
-        $columns = ['id', 'client_id', 'invoice_number', 'status', 'total', 'currency', 'date', 'due_date', 'created_at'];
+        $columns = ['id', 'client_id', 'invoice_number', 'status', 'total', 'amount_paid', 'currency', 'date', 'due_date', 'viewed_at', 'created_at'];
 
         $overdue = $user->invoices()->overdue()->with('client:id,name')->orderBy('due_date')->take(6)->get($columns)
             ->map(function (Invoice $i) use ($today) {
@@ -181,7 +193,7 @@ class DashboardController extends Controller
             'id' => $invoice->id,
             'number' => $invoice->invoice_number,
             'client' => $invoice->client?->name ?? 'No client',
-            'total' => $invoice->total,
+            'total' => $invoice->status === 'sent' ? $invoice->balance : $invoice->total,
             'currency' => $invoice->currency,
             'tone' => $tone,
             'label' => $label,
