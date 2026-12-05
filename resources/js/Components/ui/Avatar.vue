@@ -1,0 +1,11 @@
+<script setup>
+import { computed } from 'vue';
+import { initials } from '@/lib/utils';
+
+const props = defineProps({ name: { type: String, default: '' }, size: { type: String, default: 'h-8 w-8 text-sm' } });
+const text = computed(() => initials(props.name).slice(0, 1));
+</script>
+
+<template>
+    <span class="grid shrink-0 place-items-center rounded-full font-semibold text-white" :class="size" style="background: var(--gradient-brand)" aria-hidden="true">{{ text }}</span>
+</template>

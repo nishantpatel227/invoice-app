@@ -10,30 +10,84 @@ use Inertia\Inertia;
 
 class ClientController extends Controller
 {
+    private const SORTS = ['name', 'outstanding', 'invoices_count', 'created_at'];
+
     public function index(Request $request)
     {
+        $filters = [
+            'q' => (string) $request->query('q', ''),
+            'sort' => in_array($request->query('sort'), self::SORTS, true) ? $request->query('sort') : 'name',
+            'dir' => $request->query('dir') === 'desc' ? 'desc' : 'asc',
+        ];
+
+        $clients = $request->user()->clients()
+            ->search($filters['q'])
+            ->withCount('invoices')
+            ->withSum(['invoices as outstanding' => fn ($q) => $q->where('status', 'sent')], 'total')
+            ->withSum(['invoices as collected' => fn ($q) => $q->where('status', 'paid')], 'total')
+            ->withCount(['invoices as overdue_count' => fn ($q) => $q->overdue()])
+            ->orderBy($filters['sort'], $filters['dir'])
+            ->orderBy('id')
+            ->paginate(15)
+            ->withQueryString()
+            ->through(fn (Client $c) => [
+                'id' => $c->id,
+                'name' => $c->name,
+                'company_name' => $c->company_name,
+                'email' => $c->email,
+                'city' => $c->city_line,
+                'currency' => $c->currency ?: 'CAD',
+                'is_active' => $c->is_active,
+                'invoices_count' => $c->invoices_count,
+                'overdue_count' => $c->overdue_count,
+                'outstanding' => (float) $c->outstanding,
+                'collected' => (float) $c->collected,
+            ]);
+
         return Inertia::render('Clients/Index', [
-            'clients' => Client::where('user_id', $request->user()->id)->latest()->get(),
+            'clients' => $clients,
+            'filters' => $filters,
+            'total' => $request->user()->clients()->count(),
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        return Inertia::render('Clients/Create');
+        return Inertia::render('Clients/Create', [
+            'returnTo' => $request->query('return') === 'invoice' ? 'invoice' : null,
+        ]);
     }
 
     public function store(ClientRequest $request)
     {
-        Client::create([...$request->validated(), 'user_id' => $request->user()->id]);
+        $client = Client::create([...$request->validated(), 'user_id' => $request->user()->id]);
+        $this->toast("{$client->name} added.");
 
-        return redirect()->route('clients.index')->with('success', 'Client created successfully.');
+        // Came from the invoice editor's "New client": go back with the client chosen
+        if ($request->input('return_to') === 'invoice') {
+            return redirect()->route('invoices.create', ['client' => $client->id]);
+        }
+
+        return redirect()->route('clients.show', $client);
     }
 
-    public function show(Client $client)
+    public function show(Request $request, Client $client)
     {
         Gate::authorize('view', $client);
 
-        return Inertia::render('Clients/Show', ['client' => $client]);
+        $invoices = $client->invoices();
+
+        return Inertia::render('Clients/Show', [
+            'client' => $client,
+            'stats' => [
+                'outstanding' => (float) (clone $invoices)->where('status', 'sent')->sum('total'),
+                'collected' => (float) (clone $invoices)->where('status', 'paid')->sum('total'),
+                'overdue' => (clone $invoices)->overdue()->count(),
+                'count' => (clone $invoices)->count(),
+            ],
+            'invoices' => (clone $invoices)->latest('date')->latest('id')->take(20)
+                ->get(['id', 'client_id', 'invoice_number', 'status', 'total', 'currency', 'date', 'due_date']),
+        ]);
     }
 
     public function edit(Client $client)
@@ -46,8 +100,9 @@ class ClientController extends Controller
     public function update(ClientRequest $request, Client $client)
     {
         $client->update($request->validated());
+        $this->toast("{$client->name} saved.");
 
-        return redirect()->route('clients.index')->with('success', 'Client updated successfully.');
+        return redirect()->route('clients.show', $client);
     }
 
     public function destroy(Client $client)
@@ -55,7 +110,22 @@ class ClientController extends Controller
         Gate::authorize('delete', $client);
 
         $client->delete();
+        $this->toast("{$client->name} deleted. Their invoices are kept.");
 
-        return redirect()->route('clients.index')->with('success', 'Client deleted successfully.');
+        return redirect()->route('clients.index');
+    }
+
+    public function bulk(Request $request)
+    {
+        $data = $request->validate([
+            'action' => 'required|in:delete',
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'integer',
+        ]);
+
+        $count = $request->user()->clients()->whereIn('id', $data['ids'])->delete();
+        $this->toast($count.' '.str('client')->plural($count).' deleted. Their invoices are kept.');
+
+        return back();
     }
 }

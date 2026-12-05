@@ -20,3 +20,17 @@ export function formatMoney(amount, currency = 'CAD') {
 
     return formatters.get(code).format(Number(amount) || 0);
 }
+
+const whole = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
+
+/** Rounded dollars for dashboards: "$18,420". */
+export function formatWhole(amount) {
+    return whole.format(Number(amount) || 0);
+}
+
+/** Axis labels: "$2.5k". */
+export function formatShort(amount) {
+    const n = Number(amount) || 0;
+    if (n >= 1000) return '$' + (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'k';
+    return '$' + n;
+}

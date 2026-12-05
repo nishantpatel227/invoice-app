@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\InvoiceRequest;
 use App\Models\Client;
 use App\Models\Invoice;
+use App\Models\InvoiceItem;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -21,20 +22,82 @@ class InvoiceController extends Controller
 
     private const ITEM_FIELDS = ['description', 'quantity', 'rate', 'amount'];
 
+    private const SORTS = [
+        'number' => 'invoice_number',
+        'date' => 'date',
+        'due' => 'due_date',
+        'total' => 'total',
+        'created' => 'created_at',
+    ];
+
     public function index(Request $request)
     {
+        $user = $request->user();
+        $filters = [
+            'q' => (string) $request->query('q', ''),
+            'status' => (string) $request->query('status', 'all'),
+            'client' => $request->integer('client') ?: null,
+            'sort' => array_key_exists($request->query('sort'), self::SORTS) ? $request->query('sort') : 'created',
+            'dir' => $request->query('dir') === 'asc' ? 'asc' : 'desc',
+        ];
+
+        $invoices = $user->invoices()
+            ->with('client:id,name,company_name')
+            ->search($filters['q'])
+            ->displayStatus($filters['status'])
+            ->when($filters['client'], fn ($q, $id) => $q->where('client_id', $id))
+            ->orderBy(self::SORTS[$filters['sort']], $filters['dir'])
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $base = fn () => $user->invoices()->search($filters['q'])
+            ->when($filters['client'], fn ($q, $id) => $q->where('client_id', $id));
+
         return Inertia::render('Invoices/Index', [
-            'invoices' => $request->user()->invoices()->with('client')->latest()->get(),
-            'title' => 'Invoices',
+            'invoices' => $invoices,
+            'filters' => $filters,
+            'counts' => collect(['all', 'draft', 'sent', 'overdue', 'paid'])
+                ->mapWithKeys(fn ($s) => [$s => $base()->displayStatus($s)->count()]),
+            'clients' => $user->clients()->orderBy('name')->get(['id', 'name']),
         ]);
+    }
+
+    /** Mark several invoices sent or paid, or delete them. */
+    public function bulk(Request $request)
+    {
+        $data = $request->validate([
+            'action' => 'required|in:sent,paid,draft,delete',
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'integer',
+        ]);
+
+        $invoices = $request->user()->invoices()->whereIn('id', $data['ids']);
+        $count = (clone $invoices)->count();
+
+        if ($data['action'] === 'delete') {
+            DB::transaction(function () use ($invoices) {
+                $ids = (clone $invoices)->pluck('id');
+                InvoiceItem::whereIn('invoice_id', $ids)->delete();
+                Invoice::whereIn('id', $ids)->delete();
+            });
+            $this->toast($count.' '.str('invoice')->plural($count).' deleted.');
+        } else {
+            $invoices->update(['status' => $data['action']]);
+            $this->toast($count.' '.str('invoice')->plural($count).' marked '.$data['action'].'.');
+        }
+
+        return back();
     }
 
     public function create(Request $request)
     {
         return Inertia::render('Invoices/Create', [
-            'user' => $request->user(),
+            'user' => $request->user()->only('id', 'name', 'email'),
             'nextInvoiceNumber' => Invoice::nextNumberFor($request->user()->id),
             'clients' => $this->clientsFor($request),
+            'usedNumbers' => $request->user()->invoices()->pluck('invoice_number'),
+            'clientId' => $request->integer('client') ?: null,
         ]);
     }
 
@@ -42,7 +105,7 @@ class InvoiceController extends Controller
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($request, $data) {
+        $invoice = DB::transaction(function () use ($request, $data) {
             $invoice = $request->user()->invoices()->create([
                 ...Arr::only($data, self::INVOICE_FIELDS),
                 'from_name' => $data['from_name'] ?? '',
@@ -52,9 +115,13 @@ class InvoiceController extends Controller
             foreach ($data['items'] as $item) {
                 $invoice->items()->create(Arr::only($item, self::ITEM_FIELDS));
             }
+
+            return $invoice;
         });
 
-        return redirect()->route('invoices.index')->with('success', 'Invoice created successfully.');
+        $this->toast($invoice->status === 'sent' ? "{$invoice->invoice_number} saved and marked sent." : "{$invoice->invoice_number} saved.");
+
+        return redirect()->route('invoices.show', $invoice);
     }
 
     public function show(Invoice $invoice)
@@ -63,7 +130,6 @@ class InvoiceController extends Controller
 
         return Inertia::render('Invoices/Show', [
             'invoice' => $invoice->load(['items', 'client']),
-            'user' => auth()->user(),
         ]);
     }
 
@@ -74,14 +140,34 @@ class InvoiceController extends Controller
         return Inertia::render('Invoices/Edit', [
             'invoice' => $invoice->load('items'),
             'clients' => $this->clientsFor($request),
-            'user' => $request->user(),
+            'user' => $request->user()->only('id', 'name', 'email'),
+            'usedNumbers' => $request->user()->invoices()->whereKeyNot($invoice->id)->pluck('invoice_number'),
         ]);
     }
 
     public function update(InvoiceRequest $request, Invoice $invoice)
     {
-        $data = $request->validated();
+        $this->save($invoice, $request->validated());
+        $this->toast("{$invoice->invoice_number} saved.");
 
+        return redirect()->route('invoices.show', $invoice);
+    }
+
+    /** Autosave for drafts: same rules as update, answers with JSON instead of a redirect. */
+    public function autosave(InvoiceRequest $request, Invoice $invoice)
+    {
+        abort_unless($invoice->status === 'draft', 409, 'Only drafts are autosaved.');
+
+        $this->save($invoice, [...$request->validated(), 'status' => 'draft']);
+
+        return response()->json([
+            'saved_at' => now()->toIso8601String(),
+            'items' => $invoice->items()->get(['id', 'description', 'quantity', 'rate', 'amount']),
+        ]);
+    }
+
+    private function save(Invoice $invoice, array $data): void
+    {
         DB::transaction(function () use ($invoice, $data) {
             $invoice->update([
                 ...Arr::only($data, self::INVOICE_FIELDS),
@@ -98,8 +184,6 @@ class InvoiceController extends Controller
                 $existing ? $existing->update($fields) : $invoice->items()->create($fields);
             }
         });
-
-        return redirect()->route('invoices.index')->with('success', 'Invoice updated successfully.');
     }
 
     public function updateStatus(Request $request, Invoice $invoice)
@@ -107,8 +191,9 @@ class InvoiceController extends Controller
         Gate::authorize('update', $invoice);
 
         $invoice->update($request->validate(['status' => 'required|in:draft,sent,paid']));
+        $this->toast("{$invoice->invoice_number} marked {$invoice->status}.");
 
-        return back()->with('success', 'Invoice status updated successfully.');
+        return back();
     }
 
     public function destroy(Invoice $invoice)
@@ -119,8 +204,9 @@ class InvoiceController extends Controller
             $invoice->items()->delete();
             $invoice->delete();
         });
+        $this->toast("{$invoice->invoice_number} deleted.");
 
-        return redirect()->route('invoices.index')->with('success', 'Invoice deleted successfully.');
+        return redirect()->route('invoices.index');
     }
 
     public function download(Invoice $invoice)

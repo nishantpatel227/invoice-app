@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -37,6 +38,33 @@ class Client extends Model
         'receive_email',
         'is_active',
     ];
+
+    protected $casts = [
+        'receive_email' => 'boolean',
+        'is_active' => 'boolean',
+    ];
+
+    public function scopeSearch(Builder $query, ?string $term): Builder
+    {
+        $term = trim((string) $term);
+
+        if ($term === '') {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($term) {
+            $q->where('name', 'like', "%{$term}%")
+                ->orWhere('company_name', 'like', "%{$term}%")
+                ->orWhere('email', 'like', "%{$term}%")
+                ->orWhere('contact_person', 'like', "%{$term}%");
+        });
+    }
+
+    /** One line for lists: "Toronto, ON". */
+    public function getCityLineAttribute(): string
+    {
+        return collect([$this->billing_city, $this->billing_state])->filter()->implode(', ');
+    }
 
     public function user()
     {

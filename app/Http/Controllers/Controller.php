@@ -2,15 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use Inertia\Inertia;
+
 abstract class Controller
 {
-    /**
-     * Create a new controller instance.
-     *
-     * @return void
-     */
-    public function __construct()
+    /** Show a toast on the next page the user sees. */
+    protected function toast(string $message, string $type = 'success'): void
     {
-        // Middleware or other initializations can be added here
+        Inertia::flash('toast', ['type' => $type, 'message' => $message]);
     }
 }

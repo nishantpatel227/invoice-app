@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>InvoFlow app shell</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var r = document.documentElement;
+    window.__viewerTheme = r.dataset.theme || '';
+    if (!r.dataset.theme) r.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  })();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+/* VOICE calm, professional money tool for freelancers
+   IDEA the InvoFlow style guide a developer copies from: real tokens, real components
+   PICTURE the components themselves, live, in both themes
+   COLOUR InvoFlow blue #2563eb leads; slate neutrals; status colours for the invoice lifecycle
+   TYPE Work Sans 400/500/600/700, tabular numbers for money
+   LAYOUT sticky section bar, then one section per foundation or component group */
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* ---- Semantic tokens (shadcn-vue naming). Copy into resources/css/app.css ---- */
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #2563eb;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --primary-soft: #eff6ff;
+  --primary-soft-foreground: #1d4ed8;
+  --accent: #38bdf8;
+  --destructive: #dc2626;
+  --destructive-soft: #fef2f2;
+  --draft-bg: #f1f5f9;   --draft-fg: #475569;
+  --sent-bg: #eff6ff;    --sent-fg: #1d4ed8;
+  --viewed-bg: #f0f9ff;  --viewed-fg: #0369a1;
+  --partial-bg: #fffbeb; --partial-fg: #b45309;
+  --paid-bg: #f0fdf4;    --paid-fg: #15803d;
+  --overdue-bg: #fef2f2; --overdue-fg: #b91c1c;
+  --void-bg: #f8fafc;    --void-fg: #94a3b8;
+  /* v2: gradients, elevation, motion */
+  --gradient-brand: linear-gradient(120deg, #1e40af 0%, #2563eb 48%, #0ea5e9 100%);
+  --gradient-button: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  --gradient-soft: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 60%, #ffffff 100%);
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / .06), 0 1px 3px rgb(15 23 42 / .05);
+  --shadow-md: 0 4px 12px -2px rgb(15 23 42 / .10), 0 2px 4px -2px rgb(15 23 42 / .06);
+  --shadow-lg: 0 18px 40px -12px rgb(15 23 42 / .25), 0 4px 10px -4px rgb(15 23 42 / .08);
+  --shadow-glow: 0 6px 16px -4px rgb(37 99 235 / .45);
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-slow: 450ms;
+  --stagger: 60ms;
+}
+[data-theme=dark] {
+  --background: #0b1220;
+  --foreground: #e2e8f0;
+  --card: #111a2e;
+  --muted: #1a2438;
+  --muted-foreground: #94a3b8;
+  --border: #1f2b42;
+  --input: #334155;
+  --ring: #60a5fa;
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --primary-foreground: #ffffff;
+  --primary-soft: #172554;
+  --primary-soft-foreground: #93c5fd;
+  --accent: #38bdf8;
+  --destructive: #ef4444;
+  --destructive-soft: #2a1215;
+  --draft-bg: #1e293b;   --draft-fg: #cbd5e1;
+  --sent-bg: #172554;    --sent-fg: #93c5fd;
+  --viewed-bg: #082f49;  --viewed-fg: #7dd3fc;
+  --partial-bg: #2d1f05; --partial-fg: #fcd34d;
+  --paid-bg: #052e16;    --paid-fg: #86efac;
+  --overdue-bg: #2a1215; --overdue-fg: #fca5a5;
+  --void-bg: #1e293b;    --void-fg: #64748b;
+  --gradient-brand: linear-gradient(120deg, #172554 0%, #1e3a8a 50%, #0c4a6e 100%);
+  --gradient-button: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+  --gradient-soft: linear-gradient(135deg, #172554 0%, #111a2e 70%);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / .4);
+  --shadow-md: 0 6px 16px -4px rgb(0 0 0 / .55);
+  --shadow-lg: 0 24px 48px -12px rgb(0 0 0 / .7);
+  --shadow-glow: 0 6px 18px -4px rgb(59 130 246 / .55);
+}
+@theme inline {
+  --font-sans: "Work Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-accent: var(--accent);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+}
+@layer base {
+  html { scroll-padding-top: 72px; }
+  body { @apply bg-background text-foreground font-sans antialiased; overflow-x: clip; }
+  *, ::before, ::after { border-color: var(--border); min-width: 0; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+}
+@layer components {
+  .sec { @apply border-t border-border py-12; }
+  .sec-h { @apply text-2xl font-semibold tracking-tight; }
+  .sec-p { @apply mt-1 mb-6 max-w-2xl text-sm text-muted-foreground; }
+  .lbl { @apply mb-2 text-xs font-medium text-muted-foreground; }
+  .panel { @apply rounded-xl border border-border bg-card p-5; box-shadow: var(--shadow-sm); }
+  .lift { transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), border-color var(--dur-base); }
+  .lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: color-mix(in srgb, var(--primary) 30%, var(--border)); }
+  .glass-brand { background: var(--gradient-brand); color: #fff; box-shadow: var(--shadow-md); }
+  .soft-brand { background: var(--gradient-soft); }
+  .btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-icon { @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 cursor-pointer; }
+  .btn-primary { @apply text-primary-foreground; background: var(--gradient-button); box-shadow: var(--shadow-glow), inset 0 1px 0 rgb(255 255 255 / .18); transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), filter var(--dur-fast); }
+  .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 10px 22px -6px rgb(37 99 235 / .55), inset 0 1px 0 rgb(255 255 255 / .2); }
+  .btn-primary:active { transform: translateY(0); filter: brightness(.97); box-shadow: var(--shadow-sm); }
+  .btn-on-brand { @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold whitespace-nowrap cursor-pointer; background: #fff; color: #1d4ed8; box-shadow: 0 6px 16px -6px rgb(0 0 0 / .35); transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast); }
+  .btn-on-brand:hover { transform: translateY(-1px); box-shadow: 0 10px 22px -8px rgb(0 0 0 / .45); }
+  .btn-secondary:hover, .btn-ghost:hover, .btn-icon:hover { transform: translateY(-1px); }
+  .btn-secondary, .btn-ghost, .btn-icon { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast), color var(--dur-fast); }
+  .btn-secondary { @apply border border-border bg-card text-foreground hover:bg-muted; }
+  .btn-ghost { @apply text-foreground hover:bg-muted; }
+  .btn-danger { @apply bg-destructive text-white hover:opacity-90; }
+  .btn-icon { @apply w-9 px-0 text-muted-foreground hover:bg-muted hover:text-foreground; }
+  .btn-sm { @apply h-8 px-3 text-[13px]; }
+  .btn-lg { @apply h-11 px-5 text-base; }
+  .field { @apply block w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground; }
+  .field:focus { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 25%, transparent); }
+  .field-err { border-color: var(--destructive) !important; }
+  .badge { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap; }
+  .badge::before { content: ""; @apply h-1.5 w-1.5 rounded-full bg-current; }
+  .b-draft { background: var(--draft-bg); color: var(--draft-fg); }
+  .b-sent { background: var(--sent-bg); color: var(--sent-fg); }
+  .b-viewed { background: var(--viewed-bg); color: var(--viewed-fg); }
+  .b-partial { background: var(--partial-bg); color: var(--partial-fg); }
+  .b-paid { background: var(--paid-bg); color: var(--paid-fg); }
+  .b-overdue { background: var(--overdue-bg); color: var(--overdue-fg); }
+  .b-void { background: var(--void-bg); color: var(--void-fg); text-decoration: line-through; }
+  .nav-i { @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground; transition: background-color var(--dur-fast), color var(--dur-fast); }
+  .nav-i svg { transition: transform var(--dur-base) var(--ease-out); }
+  .nav-i:hover svg { transform: translateX(2px); }
+  .nav-i.on { @apply font-medium text-primary-soft-foreground; background: var(--gradient-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 18%, transparent); }
+  /* Motion: entrance with stagger. Set style="--i:n" for the nth item. */
+  .rise { animation: rise var(--dur-slow) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+  .pop { animation: pop var(--dur-base) var(--ease-out) both; }
+  .sw { @apply relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-input transition-colors; }
+  .sw::after { content: ""; @apply absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform; }
+  .sw[aria-checked=true] { @apply bg-primary; }
+  .sw[aria-checked=true]::after { transform: translateX(20px); }
+  .num { font-variant-numeric: tabular-nums; }
+  .ic { @apply h-4 w-4 shrink-0; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(.96) translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Shell layout. Container queries make the Phone preview behave like a real phone. */
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; }
+.stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.stage.phone { place-items: center; padding: 20px 16px; overflow: auto; background: color-mix(in srgb, var(--muted) 70%, var(--background)); }
+.frame { container-type: inline-size; container-name: app; position: relative; height: 100%; width: 100%; overflow: hidden; background: var(--background); }
+.stage.phone .frame { width: 390px; max-width: 100%; height: 820px; max-height: calc(100vh - 96px); border-radius: 40px; border: 10px solid #0b1220; box-shadow: var(--shadow-lg); }
+.shell { display: grid; grid-template-columns: auto minmax(0, 1fr); height: 100%; }
+.side { width: 248px; transition: width var(--dur-base) var(--ease-out); }
+.shell.rail .side { width: 72px; }
+.shell.rail .side .txt { display: none; }
+.shell.rail .side .nav-i { justify-content: center; padding-inline: 0; }
+.shell.rail .side .logo-full { display: none; }
+.shell.rail .side .logo-mark { display: block; }
+.logo-mark { display: none; }
+.only-phone { display: none; }
+.tabbar, .sheet, .sheet-scrim { display: none; }
+.hdr-search { background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .22); color: rgb(255 255 255 / .85); transition: background-color var(--dur-fast), border-color var(--dur-fast); }
+.hdr-search:hover { background: rgb(255 255 255 / .22); border-color: rgb(255 255 255 / .35); }
+.hdr-icon { color: #fff; }
+.hdr-icon:hover { background: rgb(255 255 255 / .16) !important; color: #fff !important; }
+.hdr-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(600px 120px at 85% -40%, rgb(255 255 255 / .28), transparent 60%); }
+.tab { display: grid; justify-items: center; gap: 2px; padding: 6px 0 4px; font-size: 11px; font-weight: 500; color: var(--muted-foreground); transition: color var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
+.tab:active { transform: scale(.92); }
+.tab .pill { display: grid; place-items: center; width: 52px; height: 28px; border-radius: 999px; transition: background-color var(--dur-base) var(--ease-out); }
+.tab.on { color: var(--primary); }
+.tab.on .pill { background: var(--primary-soft); }
+.fab { width: 56px; height: 56px; margin-top: -26px; border-radius: 999px; display: grid; place-items: center; color: #fff; background: var(--gradient-brand); box-shadow: var(--shadow-glow), 0 0 0 5px var(--card); transition: transform var(--dur-fast) var(--ease-out); }
+.fab:hover { transform: translateY(-2px) rotate(90deg); }
+.fab:active { transform: scale(.94); }
+@container app (max-width: 767px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .side { display: none !important; }
+  .only-desk { display: none !important; }
+  .only-phone { display: inline-flex; }
+  .page-pad { padding: 16px 16px 112px !important; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .hdr { height: auto !important; padding: 12px 16px 16px !important; flex-wrap: wrap; }
+  .hdr-title { display: block !important; flex-basis: 100%; order: 3; font-size: 28px; line-height: 1.1; font-weight: 600; letter-spacing: -.02em; margin-top: 6px; }
+  .tabbar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; padding: 0 8px max(10px, env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(12px); border-top: 1px solid var(--border); box-shadow: 0 -8px 24px -12px rgb(15 23 42 / .18); }
+  .sheet-scrim { display: block; position: absolute; inset: 0; z-index: 40; background: rgb(0 0 0 / .45); opacity: 0; pointer-events: none; transition: opacity var(--dur-base); }
+  .sheet { display: block; position: absolute; left: 0; right: 0; bottom: 0; z-index: 41; transform: translateY(105%); transition: transform var(--dur-slow) var(--ease-out); border-radius: 24px 24px 0 0; background: var(--card); box-shadow: var(--shadow-lg); padding: 10px 16px max(20px, env(safe-area-inset-bottom)); }
+  .shell.sheet-open .sheet { transform: none; }
+  .shell.sheet-open .sheet-scrim { opacity: 1; pointer-events: auto; }
+  #toast { bottom: 96px !important; left: 16px; right: 16px; max-width: none !important; }
+}
+.hdr-title { display: none; }
+@media (prefers-reduced-motion: reduce) { .fab:hover { transform: none; } }
+</style>
+</head>
+<body>
+<!-- Icon sprite (Lucide outlines; the app will use lucide-vue-next) -->
+<svg width="0" height="0" class="absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-dash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 10l5 5 5-5M5 21h14"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  </defs>
+</svg>
+
+<svg width="0" height="0" class="absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10 4 15l5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+  </defs>
+</svg>
+
+<!-- Review bar: not part of the app -->
+<div class="z-50 flex flex-wrap items-center gap-2 bg-[#0b1220] px-3 py-2 text-xs text-white">
+  <b class="mr-1 text-sm font-semibold">Shell review v2</b>
+  <span class="opacity-70">Phase 2 · for approval · sample data</span>
+  <div class="ml-auto flex overflow-hidden rounded-lg border border-white/20" role="group" aria-label="Preview size">
+    <button type="button" data-view="desk" class="flex items-center gap-1.5 bg-white/20 px-3 py-1.5" aria-pressed="true"><svg class="ic"><use href="#i-monitor"/></svg>Desktop</button>
+    <button type="button" data-view="phone" class="flex items-center gap-1.5 px-3 py-1.5" aria-pressed="false"><svg class="ic"><use href="#i-phone"/></svg>Phone</button>
+  </div>
+</div>
+
+<div class="stage" id="stage">
+<div class="frame">
+<div class="shell" id="shell">
+
+  <!-- Sidebar (desktop and tablet) -->
+  <aside class="side flex h-full flex-col border-r border-border bg-card" aria-label="Main">
+    <div class="flex h-16 shrink-0 items-center px-4">
+      <a href="#dashboard" class="block h-7 text-foreground" aria-label="InvoFlow home">
+        <span class="logo-full block h-7 w-32"><svg class="h-full w-auto" role="img" aria-label="InvoFlow" viewBox="0 0 1109 244" fill="none" xmlns="http://www.w3.org/2000/svg"> <path d="M0 47.8232C0 35.1206 10.2975 24.8232 23 24.8232H171.354C187.922 24.8232 201.354 38.2546 201.354 54.8232V203.177C201.354 215.879 191.056 226.177 178.354 226.177H23C10.2975 226.177 0 215.879 0 203.177V47.8232Z" fill="#2563EB"/> <mask id="mask0_1_145" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="11" y="36" width="180" height="179"> <rect x="11.2431" y="36.0663" width="178.867" height="178.867" fill="#D9D9D9"/> </mask> <g mask="url(#mask0_1_145)"> <path d="M70.8656 132.953H130.488V118.047H70.8656V132.953ZM70.8656 155.311H130.488V140.406H70.8656V155.311ZM70.8656 177.67H108.13V162.764H70.8656V177.67ZM55.9599 200.028C51.8609 200.028 48.3519 198.569 45.4328 195.65C42.5138 192.731 41.0543 189.222 41.0543 185.122V65.8775C41.0543 61.7785 42.5138 58.2694 45.4328 55.3504C48.3519 52.4314 51.8609 50.9719 55.9599 50.9719H115.582L160.299 95.6887V185.122C160.299 189.222 158.84 192.731 155.921 195.65C153.002 198.569 149.493 200.028 145.394 200.028H55.9599ZM108.13 103.142H145.394L108.13 65.8775V103.142Z" fill="white"/> </g> <path d="M285.032 49.5455V195H258.683V49.5455H285.032ZM338.139 131.08V195H312.429V85.9091H337.003V104.446H338.281C340.791 98.3381 344.792 93.4848 350.284 89.8864C355.824 86.2879 362.666 84.4886 370.81 84.4886C378.338 84.4886 384.896 86.0985 390.483 89.3182C396.117 92.5379 400.473 97.2017 403.551 103.31C406.676 109.418 408.215 116.828 408.168 125.54V195H382.457V129.517C382.457 122.225 380.563 116.52 376.776 112.401C373.035 108.281 367.85 106.222 361.222 106.222C356.723 106.222 352.723 107.216 349.219 109.205C345.762 111.146 343.04 113.963 341.051 117.656C339.11 121.349 338.139 125.824 338.139 131.08ZM527.841 85.9091L488.991 195H460.582L421.733 85.9091H449.148L474.219 166.946H475.355L500.497 85.9091H527.841ZM589.506 197.131C578.853 197.131 569.62 194.787 561.808 190.099C553.995 185.412 547.934 178.854 543.626 170.426C539.364 161.998 537.234 152.15 537.234 140.881C537.234 129.612 539.364 119.74 543.626 111.264C547.934 102.789 553.995 96.2074 561.808 91.5199C569.62 86.8324 578.853 84.4886 589.506 84.4886C600.16 84.4886 609.393 86.8324 617.205 91.5199C625.018 96.2074 631.055 102.789 635.316 111.264C639.625 119.74 641.779 129.612 641.779 140.881C641.779 152.15 639.625 161.998 635.316 170.426C631.055 178.854 625.018 185.412 617.205 190.099C609.393 194.787 600.16 197.131 589.506 197.131ZM589.648 176.534C595.425 176.534 600.254 174.948 604.137 171.776C608.02 168.556 610.908 164.247 612.802 158.849C614.743 153.452 615.714 147.438 615.714 140.81C615.714 134.134 614.743 128.097 612.802 122.699C610.908 117.254 608.02 112.921 604.137 109.702C600.254 106.482 595.425 104.872 589.648 104.872C583.73 104.872 578.806 106.482 574.876 109.702C570.993 112.921 568.081 117.254 566.14 122.699C564.246 128.097 563.299 134.134 563.299 140.81C563.299 147.438 564.246 153.452 566.14 158.849C568.081 164.247 570.993 168.556 574.876 171.776C578.806 174.948 583.73 176.534 589.648 176.534ZM664.737 195V49.5455H757.919V71.6335H691.087V111.122H751.527V133.21H691.087V195H664.737ZM806.499 49.5455V195H780.788V49.5455H806.499ZM880.522 197.131C869.869 197.131 860.636 194.787 852.823 190.099C845.011 185.412 838.95 178.854 834.641 170.426C830.38 161.998 828.249 152.15 828.249 140.881C828.249 129.612 830.38 119.74 834.641 111.264C838.95 102.789 845.011 96.2074 852.823 91.5199C860.636 86.8324 869.869 84.4886 880.522 84.4886C891.175 84.4886 900.408 86.8324 908.221 91.5199C916.033 96.2074 922.07 102.789 926.332 111.264C930.64 119.74 932.795 129.612 932.795 140.881C932.795 152.15 930.64 161.998 926.332 170.426C922.07 178.854 916.033 185.412 908.221 190.099C900.408 194.787 891.175 197.131 880.522 197.131ZM880.664 176.534C886.441 176.534 891.27 174.948 895.153 171.776C899.035 168.556 901.924 164.247 903.817 158.849C905.759 153.452 906.729 147.438 906.729 140.81C906.729 134.134 905.759 128.097 903.817 122.699C901.924 117.254 899.035 112.921 895.153 109.702C891.27 106.482 886.441 104.872 880.664 104.872C874.746 104.872 869.821 106.482 865.891 109.702C862.009 112.921 859.097 117.254 857.156 122.699C855.262 128.097 854.315 134.134 854.315 140.81C854.315 147.438 855.262 153.452 857.156 158.849C859.097 164.247 862.009 168.556 865.891 171.776C869.821 174.948 874.746 176.534 880.664 176.534ZM974.006 195L943.182 85.9091H969.389L988.565 162.614H989.56L1009.16 85.9091H1035.09L1054.69 162.188H1055.75L1074.64 85.9091H1100.92L1070.03 195H1043.25L1022.8 121.278H1021.31L1000.85 195H974.006Z" fill="currentColor"/> </svg></span>
+        <span class="logo-mark h-8 w-8"><svg class="h-full w-full" role="img" aria-label="InvoFlow" viewBox="0 24 202 202" fill="none" xmlns="http://www.w3.org/2000/svg"> <path d="M0 47.8232C0 35.1206 10.2975 24.8232 23 24.8232H171.354C187.922 24.8232 201.354 38.2546 201.354 54.8232V203.177C201.354 215.879 191.056 226.177 178.354 226.177H23C10.2975 226.177 0 215.879 0 203.177V47.8232Z" fill="#2563EB"/> <mask id="mask_mark1" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="11" y="36" width="180" height="179"> <rect x="11.2431" y="36.0663" width="178.867" height="178.867" fill="#D9D9D9"/> </mask> <g mask="url(#mask_mark1)"> <path d="M70.8656 132.953H130.488V118.047H70.8656V132.953ZM70.8656 155.311H130.488V140.406H70.8656V155.311ZM70.8656 177.67H108.13V162.764H70.8656V177.67ZM55.9599 200.028C51.8609 200.028 48.3519 198.569 45.4328 195.65C42.5138 192.731 41.0543 189.222 41.0543 185.122V65.8775C41.0543 61.7785 42.5138 58.2694 45.4328 55.3504C48.3519 52.4314 51.8609 50.9719 55.9599 50.9719H115.582L160.299 95.6887V185.122C160.299 189.222 158.84 192.731 155.921 195.65C153.002 198.569 149.493 200.028 145.394 200.028H55.9599ZM108.13 103.142H145.394L108.13 65.8775V103.142Z" fill="white"/> </g> <path d="M285.032 49.5455V195H258.683V49.5455H285.032ZM338.139 131.08V195H312.429V85.9091H337.003V104.446H338.281C340.791 98.3381 344.792 93.4848 350.284 89.8864C355.824 86.2879 362.666 84.4886 370.81 84.4886C378.338 84.4886 384.896 86.0985 390.483 89.3182C396.117 92.5379 400.473 97.2017 403.551 103.31C406.676 109.418 408.215 116.828 408.168 125.54V195H382.457V129.517C382.457 122.225 380.563 116.52 376.776 112.401C373.035 108.281 367.85 106.222 361.222 106.222C356.723 106.222 352.723 107.216 349.219 109.205C345.762 111.146 343.04 113.963 341.051 117.656C339.11 121.349 338.139 125.824 338.139 131.08ZM527.841 85.9091L488.991 195H460.582L421.733 85.9091H449.148L474.219 166.946H475.355L500.497 85.9091H527.841ZM589.506 197.131C578.853 197.131 569.62 194.787 561.808 190.099C553.995 185.412 547.934 178.854 543.626 170.426C539.364 161.998 537.234 152.15 537.234 140.881C537.234 129.612 539.364 119.74 543.626 111.264C547.934 102.789 553.995 96.2074 561.808 91.5199C569.62 86.8324 578.853 84.4886 589.506 84.4886C600.16 84.4886 609.393 86.8324 617.205 91.5199C625.018 96.2074 631.055 102.789 635.316 111.264C639.625 119.74 641.779 129.612 641.779 140.881C641.779 152.15 639.625 161.998 635.316 170.426C631.055 178.854 625.018 185.412 617.205 190.099C609.393 194.787 600.16 197.131 589.506 197.131ZM589.648 176.534C595.425 176.534 600.254 174.948 604.137 171.776C608.02 168.556 610.908 164.247 612.802 158.849C614.743 153.452 615.714 147.438 615.714 140.81C615.714 134.134 614.743 128.097 612.802 122.699C610.908 117.254 608.02 112.921 604.137 109.702C600.254 106.482 595.425 104.872 589.648 104.872C583.73 104.872 578.806 106.482 574.876 109.702C570.993 112.921 568.081 117.254 566.14 122.699C564.246 128.097 563.299 134.134 563.299 140.81C563.299 147.438 564.246 153.452 566.14 158.849C568.081 164.247 570.993 168.556 574.876 171.776C578.806 174.948 583.73 176.534 589.648 176.534ZM664.737 195V49.5455H757.919V71.6335H691.087V111.122H751.527V133.21H691.087V195H664.737ZM806.499 49.5455V195H780.788V49.5455H806.499ZM880.522 197.131C869.869 197.131 860.636 194.787 852.823 190.099C845.011 185.412 838.95 178.854 834.641 170.426C830.38 161.998 828.249 152.15 828.249 140.881C828.249 129.612 830.38 119.74 834.641 111.264C838.95 102.789 845.011 96.2074 852.823 91.5199C860.636 86.8324 869.869 84.4886 880.522 84.4886C891.175 84.4886 900.408 86.8324 908.221 91.5199C916.033 96.2074 922.07 102.789 926.332 111.264C930.64 119.74 932.795 129.612 932.795 140.881C932.795 152.15 930.64 161.998 926.332 170.426C922.07 178.854 916.033 185.412 908.221 190.099C900.408 194.787 891.175 197.131 880.522 197.131ZM880.664 176.534C886.441 176.534 891.27 174.948 895.153 171.776C899.035 168.556 901.924 164.247 903.817 158.849C905.759 153.452 906.729 147.438 906.729 140.81C906.729 134.134 905.759 128.097 903.817 122.699C901.924 117.254 899.035 112.921 895.153 109.702C891.27 106.482 886.441 104.872 880.664 104.872C874.746 104.872 869.821 106.482 865.891 109.702C862.009 112.921 859.097 117.254 857.156 122.699C855.262 128.097 854.315 134.134 854.315 140.81C854.315 147.438 855.262 153.452 857.156 158.849C859.097 164.247 862.009 168.556 865.891 171.776C869.821 174.948 874.746 176.534 880.664 176.534ZM974.006 195L943.182 85.9091H969.389L988.565 162.614H989.56L1009.16 85.9091H1035.09L1054.69 162.188H1055.75L1074.64 85.9091H1100.92L1070.03 195H1043.25L1022.8 121.278H1021.31L1000.85 195H974.006Z" fill="currentColor"/> </svg></span>
+      </a>
+    </div>
+    <nav class="grid gap-1 px-3 py-3" id="nav">
+      <a href="#dashboard" class="nav-i rise" style="--i:1" data-page="dashboard" title="Dashboard"><svg class="ic"><use href="#i-dash"/></svg><span class="txt">Dashboard</span></a>
+      <a href="#invoices" class="nav-i rise" style="--i:2" data-page="invoices" title="Invoices"><svg class="ic"><use href="#i-file"/></svg><span class="txt">Invoices</span><span class="txt ml-auto rounded-full bg-(--overdue-bg) px-2 text-xs font-medium text-(--overdue-fg)">3 overdue</span></a>
+      <a href="#clients" class="nav-i rise" style="--i:3" data-page="clients" title="Clients"><svg class="ic"><use href="#i-users"/></svg><span class="txt">Clients</span></a>
+    </nav>
+    <div class="mt-auto border-t border-border p-3">
+      <div class="relative">
+        <button type="button" id="userBtn" class="flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-muted" aria-haspopup="menu" aria-expanded="false">
+          <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-semibold text-white" style="background:var(--gradient-brand)">A</span>
+          <span class="txt min-w-0 flex-1"><span class="block truncate text-sm font-medium">Alex Martin</span><span class="block truncate text-xs text-muted-foreground">alex@martin.design</span></span>
+          <svg class="ic txt text-muted-foreground"><use href="#i-chev"/></svg>
+        </button>
+        <div id="userMenu" role="menu" class="pop absolute bottom-full left-0 z-20 mb-2 hidden w-60 rounded-xl border border-border bg-card p-1" style="box-shadow:var(--shadow-lg)">
+          <a role="menuitem" href="#profile" class="nav-i"><svg class="ic"><use href="#i-user"/></svg>Profile</a>
+          <a role="menuitem" href="#security" class="nav-i"><svg class="ic"><use href="#i-shield"/></svg>Security &amp; sessions</a>
+          <div class="my-1 border-t border-border"></div>
+          <button role="menuitem" type="button" class="nav-i w-full" data-act="signout"><svg class="ic"><use href="#i-out"/></svg>Sign out</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main column -->
+  <div class="flex h-full min-w-0 flex-col overflow-hidden">
+    <header class="hdr glass-brand relative z-10 flex h-16 shrink-0 items-center gap-2 px-4 lg:px-6">
+      <div class="hdr-glow"></div>
+      <span class="only-phone relative h-7 w-7 rounded-lg bg-white p-0.5"><svg class="h-full w-full" role="img" aria-label="InvoFlow" viewBox="0 24 202 202" fill="none" xmlns="http://www.w3.org/2000/svg"> <path d="M0 47.8232C0 35.1206 10.2975 24.8232 23 24.8232H171.354C187.922 24.8232 201.354 38.2546 201.354 54.8232V203.177C201.354 215.879 191.056 226.177 178.354 226.177H23C10.2975 226.177 0 215.879 0 203.177V47.8232Z" fill="#2563EB"/> <mask id="mask_mark2" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="11" y="36" width="180" height="179"> <rect x="11.2431" y="36.0663" width="178.867" height="178.867" fill="#D9D9D9"/> </mask> <g mask="url(#mask_mark2)"> <path d="M70.8656 132.953H130.488V118.047H70.8656V132.953ZM70.8656 155.311H130.488V140.406H70.8656V155.311ZM70.8656 177.67H108.13V162.764H70.8656V177.67ZM55.9599 200.028C51.8609 200.028 48.3519 198.569 45.4328 195.65C42.5138 192.731 41.0543 189.222 41.0543 185.122V65.8775C41.0543 61.7785 42.5138 58.2694 45.4328 55.3504C48.3519 52.4314 51.8609 50.9719 55.9599 50.9719H115.582L160.299 95.6887V185.122C160.299 189.222 158.84 192.731 155.921 195.65C153.002 198.569 149.493 200.028 145.394 200.028H55.9599ZM108.13 103.142H145.394L108.13 65.8775V103.142Z" fill="white"/> </g> <path d="M285.032 49.5455V195H258.683V49.5455H285.032ZM338.139 131.08V195H312.429V85.9091H337.003V104.446H338.281C340.791 98.3381 344.792 93.4848 350.284 89.8864C355.824 86.2879 362.666 84.4886 370.81 84.4886C378.338 84.4886 384.896 86.0985 390.483 89.3182C396.117 92.5379 400.473 97.2017 403.551 103.31C406.676 109.418 408.215 116.828 408.168 125.54V195H382.457V129.517C382.457 122.225 380.563 116.52 376.776 112.401C373.035 108.281 367.85 106.222 361.222 106.222C356.723 106.222 352.723 107.216 349.219 109.205C345.762 111.146 343.04 113.963 341.051 117.656C339.11 121.349 338.139 125.824 338.139 131.08ZM527.841 85.9091L488.991 195H460.582L421.733 85.9091H449.148L474.219 166.946H475.355L500.497 85.9091H527.841ZM589.506 197.131C578.853 197.131 569.62 194.787 561.808 190.099C553.995 185.412 547.934 178.854 543.626 170.426C539.364 161.998 537.234 152.15 537.234 140.881C537.234 129.612 539.364 119.74 543.626 111.264C547.934 102.789 553.995 96.2074 561.808 91.5199C569.62 86.8324 578.853 84.4886 589.506 84.4886C600.16 84.4886 609.393 86.8324 617.205 91.5199C625.018 96.2074 631.055 102.789 635.316 111.264C639.625 119.74 641.779 129.612 641.779 140.881C641.779 152.15 639.625 161.998 635.316 170.426C631.055 178.854 625.018 185.412 617.205 190.099C609.393 194.787 600.16 197.131 589.506 197.131ZM589.648 176.534C595.425 176.534 600.254 174.948 604.137 171.776C608.02 168.556 610.908 164.247 612.802 158.849C614.743 153.452 615.714 147.438 615.714 140.81C615.714 134.134 614.743 128.097 612.802 122.699C610.908 117.254 608.02 112.921 604.137 109.702C600.254 106.482 595.425 104.872 589.648 104.872C583.73 104.872 578.806 106.482 574.876 109.702C570.993 112.921 568.081 117.254 566.14 122.699C564.246 128.097 563.299 134.134 563.299 140.81C563.299 147.438 564.246 153.452 566.14 158.849C568.081 164.247 570.993 168.556 574.876 171.776C578.806 174.948 583.73 176.534 589.648 176.534ZM664.737 195V49.5455H757.919V71.6335H691.087V111.122H751.527V133.21H691.087V195H664.737ZM806.499 49.5455V195H780.788V49.5455H806.499ZM880.522 197.131C869.869 197.131 860.636 194.787 852.823 190.099C845.011 185.412 838.95 178.854 834.641 170.426C830.38 161.998 828.249 152.15 828.249 140.881C828.249 129.612 830.38 119.74 834.641 111.264C838.95 102.789 845.011 96.2074 852.823 91.5199C860.636 86.8324 869.869 84.4886 880.522 84.4886C891.175 84.4886 900.408 86.8324 908.221 91.5199C916.033 96.2074 922.07 102.789 926.332 111.264C930.64 119.74 932.795 129.612 932.795 140.881C932.795 152.15 930.64 161.998 926.332 170.426C922.07 178.854 916.033 185.412 908.221 190.099C900.408 194.787 891.175 197.131 880.522 197.131ZM880.664 176.534C886.441 176.534 891.27 174.948 895.153 171.776C899.035 168.556 901.924 164.247 903.817 158.849C905.759 153.452 906.729 147.438 906.729 140.81C906.729 134.134 905.759 128.097 903.817 122.699C901.924 117.254 899.035 112.921 895.153 109.702C891.27 106.482 886.441 104.872 880.664 104.872C874.746 104.872 869.821 106.482 865.891 109.702C862.009 112.921 859.097 117.254 857.156 122.699C855.262 128.097 854.315 134.134 854.315 140.81C854.315 147.438 855.262 153.452 857.156 158.849C859.097 164.247 862.009 168.556 865.891 171.776C869.821 174.948 874.746 176.534 880.664 176.534ZM974.006 195L943.182 85.9091H969.389L988.565 162.614H989.56L1009.16 85.9091H1035.09L1054.69 162.188H1055.75L1074.64 85.9091H1100.92L1070.03 195H1043.25L1022.8 121.278H1021.31L1000.85 195H974.006Z" fill="currentColor"/> </svg></span>
+      <button type="button" class="btn-icon hdr-icon only-desk relative" id="railBtn" aria-label="Collapse sidebar" aria-pressed="false" title="Collapse sidebar ([)"><svg class="ic"><use href="#i-panel"/></svg></button>
+      <ol class="only-desk relative flex min-w-0 items-center gap-2 text-sm text-white/75" id="crumbs"></ol>
+      <h1 class="hdr-title relative" id="hdrTitle">Dashboard</h1>
+      <button type="button" id="searchBtn" class="hdr-search only-desk relative ml-auto flex h-9 w-full max-w-xs items-center gap-2 rounded-lg px-3 text-sm" aria-label="Search (Command K)">
+        <svg class="ic"><use href="#i-search"/></svg>Search invoices, clients…<kbd class="ml-auto rounded border border-white/30 px-1.5 text-[11px]">⌘K</kbd>
+      </button>
+      <button type="button" class="btn-icon hdr-icon only-phone relative ml-auto" id="searchBtnM" aria-label="Search"><svg class="h-5 w-5"><use href="#i-search"/></svg></button>
+      <div class="relative">
+        <button type="button" class="btn-icon hdr-icon" id="themeBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Appearance"><svg class="h-5 w-5" id="themeIcon"><use href="#i-sun"/></svg></button>
+        <div id="themeMenu" role="menu" class="pop absolute right-0 z-30 mt-2 hidden w-64 rounded-xl border border-border bg-card p-1 text-foreground" style="box-shadow:var(--shadow-lg)">
+          <div class="px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground">Appearance</div>
+          <div data-themes></div>
+          <p class="px-3 pt-1 pb-2 text-xs text-muted-foreground" data-device></p>
+        </div>
+      </div>
+      <button type="button" class="btn-on-brand only-desk relative" data-act="new"><svg class="ic"><use href="#i-plus"/></svg>New invoice</button>
+    </header>
+
+    <div id="banner" class="flex items-center gap-3 border-b border-border bg-primary-soft px-4 py-2.5 text-sm text-primary-soft-foreground lg:px-6">
+      <svg class="ic"><use href="#i-alert"/></svg>
+      <span class="flex-1">Verify your email to send invoices. <a href="#banner" class="font-medium underline underline-offset-2" data-act="resend">Resend link</a></span>
+      <button type="button" class="btn-icon h-7 w-7 text-current" id="bannerX" aria-label="Dismiss"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+
+    <main class="min-h-0 flex-1 overflow-y-auto" id="main" tabindex="-1">
+      <div class="page-pad mx-auto max-w-6xl p-6 lg:p-8" id="page"></div>
+    </main>
+  </div>
+
+  <!-- Bottom tab bar (phone) -->
+  <nav class="tabbar" aria-label="Main" id="tabs">
+    <a href="#dashboard" class="tab" data-page="dashboard"><span class="pill"><svg class="h-5 w-5"><use href="#i-dash"/></svg></span>Home</a>
+    <a href="#invoices" class="tab relative" data-page="invoices"><span class="pill"><svg class="h-5 w-5"><use href="#i-file"/></svg></span>Invoices<span class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">3</span></a>
+    <div class="grid justify-items-center"><button type="button" class="fab" data-act="new" aria-label="New invoice"><svg class="h-6 w-6"><use href="#i-plus"/></svg></button><span class="pt-1 pb-1 text-[11px] font-medium text-muted-foreground">New</span></div>
+    <a href="#clients" class="tab" data-page="clients"><span class="pill"><svg class="h-5 w-5"><use href="#i-users"/></svg></span>Clients</a>
+    <button type="button" class="tab" id="accountTab" data-page="account" aria-haspopup="dialog"><span class="pill"><span class="grid h-6 w-6 place-items-center rounded-full text-[11px] font-semibold text-white" style="background:var(--gradient-brand)">A</span></span>Account</button>
+  </nav>
+
+  <!-- Account sheet (phone) -->
+  <div class="sheet-scrim" id="sheetScrim"></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Account">
+    <div class="mx-auto mb-4 h-1.5 w-10 rounded-full bg-input"></div>
+    <div class="mb-4 flex items-center gap-3">
+      <span class="grid h-12 w-12 place-items-center rounded-full text-lg font-semibold text-white" style="background:var(--gradient-brand)">A</span>
+      <div class="min-w-0"><div class="truncate font-semibold">Alex Martin</div><div class="truncate text-sm text-muted-foreground">alex@martin.design</div></div>
+    </div>
+    <div class="overflow-hidden rounded-xl border border-border">
+      <a href="#profile" class="flex items-center gap-3 px-4 py-3.5 text-sm transition-colors hover:bg-muted"><svg class="ic text-muted-foreground"><use href="#i-user"/></svg><span class="flex-1">Profile</span><svg class="ic text-muted-foreground"><use href="#i-right"/></svg></a>
+      <a href="#security" class="flex items-center gap-3 border-t border-border px-4 py-3.5 text-sm transition-colors hover:bg-muted"><svg class="ic text-muted-foreground"><use href="#i-shield"/></svg><span class="flex-1">Security &amp; sessions</span><svg class="ic text-muted-foreground"><use href="#i-right"/></svg></a>
+    </div>
+    <div class="mt-4 mb-2 text-xs font-medium text-muted-foreground">Appearance</div>
+    <div class="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1 text-sm" data-seg></div>
+    <p class="mt-2 text-xs text-muted-foreground" data-device></p>
+    <button type="button" class="btn-secondary mt-4 w-full text-destructive" data-act="signout"><svg class="ic"><use href="#i-out"/></svg>Sign out</button>
+  </section>
+</div>
+
+<!-- Command palette -->
+<div id="cmd" class="absolute inset-0 z-50 hidden items-start justify-center bg-black/45 p-4 pt-[10vh]" role="dialog" aria-modal="true" aria-label="Search">
+  <div class="pop w-full max-w-lg overflow-hidden rounded-xl border border-border bg-card" style="box-shadow:var(--shadow-lg)">
+    <div class="flex items-center gap-3 border-b border-border px-4">
+      <svg class="ic text-muted-foreground"><use href="#i-search"/></svg>
+      <input id="cmdIn" class="h-12 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground" placeholder="Search invoices, clients, actions" aria-label="Search" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="cmdList">
+      <button type="button" id="cmdX" class="rounded border border-border px-1.5 text-[11px] text-muted-foreground">Esc</button>
+    </div>
+    <ul id="cmdList" role="listbox" class="max-h-80 overflow-y-auto p-2"></ul>
+    <div class="flex items-center gap-4 border-t border-border px-4 py-2 text-xs text-muted-foreground"><span>↑↓ to move</span><span class="flex items-center gap-1"><svg class="ic"><use href="#i-enter"/></svg>to open</span></div>
+  </div>
+</div>
+
+<div id="toast" class="pointer-events-none absolute right-4 bottom-4 z-50 flex max-w-sm translate-y-4 items-start gap-3 rounded-xl border border-border bg-card p-4 text-sm opacity-0 transition-all" style="box-shadow:var(--shadow-lg)" role="status" aria-live="polite">
+  <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-(--paid-bg) text-(--paid-fg)"><svg class="ic"><use href="#i-check"/></svg></span>
+  <div><b class="font-semibold" id="tT"></b><p class="text-muted-foreground" id="tB"></p></div>
+</div>
+</div>
+</div>
+
+<script>
+{
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => document.querySelectorAll(s);
+  const root = document.documentElement;
+  const shell = $('#shell'), stage = $('#stage');
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const isPhone = () => $('.frame').clientWidth < 768;
+
+  // ---- Pages (placeholders; each real screen is designed separately) ----
+  const kpis = () => `<div class="kpi-grid grid grid-cols-4 gap-4">${[['Collected','$18,420','▲ 12%','vs last quarter'],['Outstanding','$6,180','8','invoices'],['Overdue','$2,140','3','invoices'],['Avg. days to pay','14','▼ 3','days faster']].map((k, n) => `<div class="panel lift rise cursor-pointer" style="--i:${n + 1}"><div class="text-sm text-muted-foreground">${k[0]}</div><div class="mt-1 text-2xl font-semibold tracking-tight num">${k[1]}</div><div class="mt-1 text-xs"><span class="font-medium ${n === 2 ? 'text-(--overdue-fg)' : 'text-(--paid-fg)'}">${k[2]}</span> <span class="text-muted-foreground">${k[3]}</span></div></div>`).join('')}</div>`;
+  const placeholder = (t, d, i) => `<div class="rise soft-brand mt-4 grid min-h-64 place-items-center rounded-xl border border-dashed border-input p-8 text-center" style="--i:${i}"><div><div class="text-sm font-semibold">${t}</div><p class="mt-1 max-w-sm text-sm text-muted-foreground">${d}</p></div></div>`;
+  const pages = {
+    dashboard: { crumbs: ['Dashboard'], sub: 'Good morning, Alex. Here is where your money stands.', body: () => kpis() + placeholder('Dashboard screen', 'Charts and the needs-attention list are designed in their own screen.', 5) },
+    invoices: { crumbs: ['Invoices'], sub: '27 invoices · $6,180 outstanding', actions: '<button class="btn-secondary" type="button"><svg class="ic"><use href="#i-down"/></svg>Export</button>', body: () => placeholder('Invoice list screen', 'Search, status filters, bulk actions and pagination are designed in their own screen.', 1) },
+    clients: { crumbs: ['Clients'], sub: '12 clients', actions: '<button class="btn-secondary" type="button"><svg class="ic"><use href="#i-plus"/></svg>New client</button>', body: () => placeholder('Client list screen', 'Designed after the invoice list.', 1) },
+    new: { crumbs: ['Invoices', 'New invoice'], sub: 'Draft · saved automatically', actions: '<button class="btn-secondary" type="button">Preview</button><button class="btn-primary" type="button"><svg class="ic"><use href="#i-send"/></svg>Send</button>', body: () => placeholder('Invoice editor', 'The next screen to design, once this shell is approved.', 1) },
+    profile: { crumbs: ['Account', 'Profile'], sub: 'Name, email and password', body: () => placeholder('Profile', 'Restyled with the new components in Phase 2.', 1) },
+    security: { crumbs: ['Account', 'Security & sessions'], sub: 'Two-factor, passkeys, signed-in devices and sign-in history', body: () => placeholder('Security & sessions', 'Arrives with Phases 3 and 4.', 1) },
+  };
+  const go = (key) => {
+    const p = pages[key] || pages.dashboard;
+    const title = p.crumbs[p.crumbs.length - 1];
+    $('#crumbs').innerHTML = p.crumbs.map((c, i) => i < p.crumbs.length - 1
+      ? (pages[c.toLowerCase()] ? `<li><a href="#${c.toLowerCase()}" class="hover:text-white">${esc(c)}</a></li>` : `<li>${esc(c)}</li>`) + '<li aria-hidden="true">/</li>'
+      : `<li class="truncate font-medium text-white" aria-current="page">${esc(c)}</li>`).join('');
+    $('#hdrTitle').textContent = title;
+    $('#page').innerHTML = `<div class="rise mb-6 flex flex-wrap items-end justify-between gap-4" style="--i:0"><div><h2 class="text-2xl font-semibold tracking-tight only-desk">${esc(title)}</h2><p class="mt-1 text-sm text-muted-foreground">${esc(p.sub)}</p></div>${p.actions ? `<div class="flex gap-2">${p.actions}</div>` : ''}</div>` + p.body();
+    const navKey = key === 'new' ? 'invoices' : key;
+    $$('#nav .nav-i, #tabs .tab').forEach((a) => { const on = a.dataset.page === navKey; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    setSheet(false); setMenu('user', false); setMenu('theme', false);
+    $('#main').scrollTop = 0;
+  };
+  const route = () => go((location.hash || '#dashboard').slice(1));
+
+  // ---- Menus ----
+  const menus = { user: [$('#userBtn'), $('#userMenu')], theme: [$('#themeBtn'), $('#themeMenu')] };
+  const setMenu = (k, open) => { const [b, m] = menus[k]; m.classList.toggle('hidden', !open); b.setAttribute('aria-expanded', open); };
+  Object.keys(menus).forEach((k) => menus[k][0].addEventListener('click', (e) => { e.stopPropagation(); const open = menus[k][1].classList.contains('hidden'); Object.keys(menus).forEach((o) => setMenu(o, false)); setMenu(k, open); }));
+  document.addEventListener('click', (e) => Object.keys(menus).forEach((k) => { if (!menus[k][1].contains(e.target)) setMenu(k, false); }));
+
+  // ---- Rail (desktop) ----
+  const setRail = (on) => { shell.classList.toggle('rail', on); $('#railBtn').setAttribute('aria-pressed', on); $('#railBtn').setAttribute('aria-label', on ? 'Expand sidebar' : 'Collapse sidebar'); try { localStorage.setItem('invoflow-rail', on ? '1' : '0'); } catch (e) {} };
+  $('#railBtn').addEventListener('click', () => setRail(!shell.classList.contains('rail')));
+  try { if (localStorage.getItem('invoflow-rail') === '1') setRail(true); } catch (e) {}
+
+  // ---- Account sheet (phone) ----
+  const setSheet = (open) => { shell.classList.toggle('sheet-open', open); $('#accountTab').classList.toggle('on', open); };
+  $('#accountTab').addEventListener('click', () => setSheet(!shell.classList.contains('sheet-open')));
+  $('#sheetScrim').addEventListener('click', () => setSheet(false));
+
+  // ---- Appearance: Day, Night, Match device (default). Follows the device live. ----
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  let pref = 'system';
+  try { pref = localStorage.getItem('invoflow-theme') || window.__viewerTheme || 'system'; } catch (e) { pref = window.__viewerTheme || 'system'; }
+  const opts = [['light', 'Day', 'i-sun'], ['dark', 'Night', 'i-moon'], ['system', 'Match device', 'i-monitor']];
+  const applyTheme = () => {
+    const mode = pref === 'system' ? (mq.matches ? 'dark' : 'light') : pref;
+    root.dataset.theme = mode;
+    $('#themeIcon use').setAttribute('href', pref === 'system' ? '#i-monitor' : mode === 'dark' ? '#i-moon' : '#i-sun');
+    $$('[data-themes]').forEach((el) => el.innerHTML = opts.map(([v, l, ic]) => `<button type="button" role="menuitemradio" aria-checked="${v === pref}" data-t="${v}" class="nav-i w-full ${v === pref ? 'on' : ''}"><svg class="ic"><use href="#${ic}"/></svg>${l}${v === pref ? '<svg class="ic ml-auto"><use href="#i-check"/></svg>' : ''}</button>`).join(''));
+    $$('[data-seg]').forEach((el) => el.innerHTML = opts.map(([v, l, ic]) => `<button type="button" data-t="${v}" aria-pressed="${v === pref}" class="flex items-center justify-center gap-1.5 rounded-lg py-2 ${v === pref ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground'}"><svg class="ic"><use href="#${ic}"/></svg>${v === 'system' ? 'Device' : l}</button>`).join(''));
+    $$('[data-device]').forEach((el) => el.textContent = 'Your device is set to ' + (mq.matches ? 'dark' : 'light') + ' mode' + (pref === 'system' ? ', so InvoFlow follows it.' : '.'));
+  };
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; pref = b.dataset.t; try { localStorage.setItem('invoflow-theme', pref); } catch (err) {} applyTheme(); });
+  mq.addEventListener('change', () => { if (pref === 'system') { applyTheme(); showToast('Switched to ' + (mq.matches ? 'night' : 'day') + ' mode', 'Following your device setting.'); } else applyTheme(); });
+
+  // ---- Review: desktop / phone ----
+  $$('[data-view]').forEach((b) => b.addEventListener('click', () => {
+    stage.classList.toggle('phone', b.dataset.view === 'phone');
+    $$('[data-view]').forEach((x) => { const on = x === b; x.classList.toggle('bg-white/20', on); x.setAttribute('aria-pressed', on); });
+    setSheet(false); route();
+  }));
+
+  // ---- Banner, toast, actions ----
+  $('#bannerX').addEventListener('click', () => $('#banner').remove());
+  const toast = $('#toast'); let tt;
+  function showToast(t, b) { $('#tT').textContent = t; $('#tB').textContent = b; toast.classList.remove('opacity-0', 'translate-y-4'); clearTimeout(tt); tt = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-4'), 2600); }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-act]'); if (!a) return;
+    e.preventDefault();
+    if (a.dataset.act === 'new') location.hash = '#new';
+    if (a.dataset.act === 'signout') { setMenu('user', false); setSheet(false); showToast('Signed out', 'In the app this returns you to the sign-in page.'); }
+    if (a.dataset.act === 'resend') showToast('Verification email sent', 'Check alex@martin.design for the link.');
+  });
+
+  // ---- Command palette ----
+  const items = [
+    { g: 'Actions', t: 'New invoice', s: '', h: '#new' },
+    { g: 'Actions', t: 'New client', s: '', h: '#clients' },
+    { g: 'Go to', t: 'Dashboard', s: '', h: '#dashboard' },
+    { g: 'Go to', t: 'Invoices', s: '', h: '#invoices' },
+    { g: 'Go to', t: 'Clients', s: '', h: '#clients' },
+    { g: 'Go to', t: 'Security & sessions', s: '', h: '#security' },
+    { g: 'Invoices', t: 'INV-00038 · Harbour Dental', s: '$2,450.00', h: '#invoices' },
+    { g: 'Invoices', t: 'INV-00031 · Northwind Studio', s: 'Overdue', h: '#invoices' },
+    { g: 'Invoices', t: 'INV-00036 · Maple & Co.', s: '$900.00', h: '#invoices' },
+    { g: 'Clients', t: 'Harbour Dental', s: 'CAD', h: '#clients' },
+    { g: 'Clients', t: 'Lakeside Bakery', s: 'CAD', h: '#clients' },
+    { g: 'Clients', t: 'Pine Ridge Inc.', s: 'USD', h: '#clients' },
+  ];
+  const cmd = $('#cmd'), cin = $('#cmdIn'), clist = $('#cmdList');
+  let sel = 0, shown = [];
+  const renderCmd = () => {
+    const q = cin.value.trim().toLowerCase();
+    shown = items.filter((i) => !q || (i.t + ' ' + i.g).toLowerCase().includes(q));
+    sel = Math.min(sel, Math.max(shown.length - 1, 0));
+    if (!shown.length) { clist.innerHTML = `<li class="px-3 py-8 text-center text-sm text-muted-foreground">No results for “${esc(cin.value)}”</li>`; return; }
+    let last = '';
+    clist.innerHTML = shown.map((i, n) => { const head = i.g !== last ? `<li class="px-3 pt-3 pb-1 text-xs font-medium text-muted-foreground" role="presentation">${i.g}</li>` : ''; last = i.g; return head + `<li role="option" id="o${n}" data-n="${n}" aria-selected="${n === sel}" class="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${n === sel ? 'bg-primary-soft text-primary-soft-foreground' : 'hover:bg-muted'}"><span class="truncate">${esc(i.t)}</span><span class="shrink-0 text-xs text-muted-foreground num">${esc(i.s)}</span></li>`; }).join('');
+    cin.setAttribute('aria-activedescendant', 'o' + sel);
+    $('#o' + sel)?.scrollIntoView({ block: 'nearest' });
+  };
+  const openCmd = () => { cmd.classList.remove('hidden'); cmd.classList.add('flex'); cin.value = ''; sel = 0; renderCmd(); cin.focus(); };
+  const closeCmd = () => { cmd.classList.add('hidden'); cmd.classList.remove('flex'); };
+  const pick = (i) => { if (!i) return; closeCmd(); location.hash = i.h; if (i.g === 'Invoices' || i.g === 'Clients') showToast('Would open ' + i.t.split(' · ')[0], 'Opening a record is part of the list screens.'); };
+  $('#searchBtn').addEventListener('click', openCmd);
+  $('#searchBtnM').addEventListener('click', openCmd);
+  $('#cmdX').addEventListener('click', closeCmd);
+  cin.addEventListener('input', () => { sel = 0; renderCmd(); });
+  clist.addEventListener('click', (e) => { const li = e.target.closest('[data-n]'); if (li) pick(shown[+li.dataset.n]); });
+  cmd.addEventListener('click', (e) => { if (e.target === cmd) closeCmd(); });
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); cmd.classList.contains('hidden') ? openCmd() : closeCmd(); return; }
+    if (!cmd.classList.contains('hidden')) {
+      if (e.key === 'Escape') closeCmd();
+      if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel + 1, shown.length - 1); renderCmd(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(sel - 1, 0); renderCmd(); }
+      if (e.key === 'Enter') { e.preventDefault(); pick(shown[sel]); }
+      return;
+    }
+    if (e.key === 'Escape') { setSheet(false); setMenu('user', false); setMenu('theme', false); }
+    if (e.key === '[' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !isPhone()) setRail(!shell.classList.contains('rail'));
+  });
+
+  addEventListener('hashchange', route);
+  applyTheme();
+  route();
+}
+</script>
+</body>
+</html>

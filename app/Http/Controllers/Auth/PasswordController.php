@@ -24,6 +24,8 @@ class PasswordController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
+        $this->toast('Password changed.');
+
         return back();
     }
 }

@@ -1,223 +1,85 @@
 <script setup>
-import { computed, watch } from 'vue'
-import TextInput from '@/Components/TextInput.vue'
-import InputLabel from '@/Components/InputLabel.vue'
-import InputError from '@/Components/InputError.vue'
-import PrimaryButton from '@/Components/PrimaryButton.vue'
+import { ref, watch } from 'vue';
+import { Link } from '@inertiajs/vue3';
+import Field from '@/Components/ui/Field.vue';
+import SelectField from '@/Components/ui/SelectField.vue';
 
 const props = defineProps({
-  form: Object,
-  errors: Object,
-  isEdit: Boolean,
-  onSubmit: Function,
-})
+    form: { type: Object, required: true },
+    submitLabel: { type: String, default: 'Save client' },
+    cancelHref: String,
+});
+const emit = defineEmits(['submit']);
 
-const isBusiness = computed(() => props.form.type === 'business')
+const ADDRESS = ['address_line1', 'address_line2', 'city', 'state', 'postal_code', 'country'];
+const sameAsBilling = ref(ADDRESS.every((k) => (props.form[`shipping_${k}`] || '') === (props.form[`billing_${k}`] || '')));
+watch([sameAsBilling, () => ADDRESS.map((k) => props.form[`billing_${k}`])], () => {
+    if (sameAsBilling.value) ADDRESS.forEach((k) => (props.form[`shipping_${k}`] = props.form[`billing_${k}`]));
+}, { immediate: true });
 
-// Checkbox: Same as billing address
-const sameAsBilling = computed({
-  get: () => props.form.same_as_billing || false,
-  set: (value) => {
-    props.form.same_as_billing = value
-
-    if (value) {
-      props.form.shipping_address_line1 = props.form.billing_address_line1
-      props.form.shipping_address_line2 = props.form.billing_address_line2
-      props.form.shipping_city = props.form.billing_city
-      props.form.shipping_state = props.form.billing_state
-      props.form.shipping_postal_code = props.form.billing_postal_code
-      props.form.shipping_country = props.form.billing_country
-    }
-  }
-})
-
-// Watch billing fields in case user edits them while sameAsBilling is true
-watch(
-  () => [
-    props.form.billing_address_line1,
-    props.form.billing_address_line2,
-    props.form.billing_city,
-    props.form.billing_state,
-    props.form.billing_postal_code,
-    props.form.billing_country
-  ],
-  () => {
-    if (sameAsBilling.value) {
-      props.form.shipping_address_line1 = props.form.billing_address_line1
-      props.form.shipping_address_line2 = props.form.billing_address_line2
-      props.form.shipping_city = props.form.billing_city
-      props.form.shipping_state = props.form.billing_state
-      props.form.shipping_postal_code = props.form.billing_postal_code
-      props.form.shipping_country = props.form.billing_country
-    }
-  }
-)
+const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
 </script>
 
 <template>
-  <form @submit.prevent="onSubmit" class="space-y-10 max-w-4xl mx-auto p-6 bg-white">
-    <!-- Type & Name -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <div>
-        <InputLabel for="type" value="Client Type *" />
-        <select
-          v-model="form.type"
-          id="type"
-          required
-          class="mt-1 block w-full rounded-sm border-gray-300 px-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-        >
-          <option value="individual">Individual</option>
-          <option value="business">Business</option>
-        </select>
-        <InputError :message="errors.type" class="mt-1" />
-      </div>
+    <form class="grid gap-5" novalidate @submit.prevent="emit('submit')">
+        <section class="panel rise" style="--i: 1">
+            <h3 class="mb-4 text-lg font-semibold">Client</h3>
+            <div class="mb-4 grid w-max grid-cols-2 gap-1 rounded-xl bg-muted p-1 text-sm" role="radiogroup" aria-label="Client type">
+                <button v-for="t in [['individual', 'Person'], ['business', 'Business']]" :key="t[0]" type="button" role="radio" :aria-checked="form.type === t[0]" class="rounded-lg px-4 py-1.5" :class="form.type === t[0] ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground'" @click="form.type = t[0]">{{ t[1] }}</button>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <Field label="Name" for="c-name" :error="form.errors.name"><input id="c-name" v-model="form.name" class="field" :class="form.errors.name && 'field-err'" required autofocus /></Field>
+                <Field v-if="form.type === 'business'" label="Company name" for="c-company" optional :error="form.errors.company_name"><input id="c-company" v-model="form.company_name" class="field" /></Field>
+                <Field v-if="form.type === 'business'" label="Contact person" for="c-contact" optional :error="form.errors.contact_person"><input id="c-contact" v-model="form.contact_person" class="field" /></Field>
+                <Field label="Email" for="c-email" hint="Invoices are sent here." :error="form.errors.email"><input id="c-email" v-model="form.email" type="email" class="field" :class="form.errors.email && 'field-err'" /></Field>
+                <Field label="Phone" for="c-phone" optional :error="form.errors.phone_business || form.errors.phone_personal">
+                    <div class="flex gap-2">
+                        <input v-if="form.type === 'business'" id="c-phone" v-model="form.phone_business" type="tel" class="field" />
+                        <input v-else id="c-phone" v-model="form.phone_personal" type="tel" class="field" />
+                        <input v-if="form.type === 'business'" v-model="form.phone_extension" class="field w-24" placeholder="Ext." aria-label="Extension" />
+                    </div>
+                </Field>
+                <Field label="Currency" for="c-cur" hint="Invoices for this client use it." :error="form.errors.currency">
+                    <SelectField id="c-cur" v-model="form.currency"><option value="">CAD (default)</option><option v-for="c in currencies" :key="c" :value="c">{{ c }}</option></SelectField>
+                </Field>
+                <Field label="Tax number" for="c-tax" optional :error="form.errors.tax_number"><input id="c-tax" v-model="form.tax_number" class="field" placeholder="e.g. GST/HST number" /></Field>
+            </div>
+        </section>
 
-      <div>
-        <InputLabel for="name" value="Name *" />
-        <TextInput id="name" v-model="form.name" type="text" class="mt-1 block w-full" required />
-        <InputError :message="errors.name" class="mt-1" />
-      </div>
-    </div>
+        <section class="panel rise" style="--i: 2">
+            <h3 class="mb-4 text-lg font-semibold">Billing address</h3>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <Field label="Address" for="b-1" class="sm:col-span-2"><input id="b-1" v-model="form.billing_address_line1" class="field" autocomplete="address-line1" /></Field>
+                <Field label="Address line 2" for="b-2" optional class="sm:col-span-2"><input id="b-2" v-model="form.billing_address_line2" class="field" autocomplete="address-line2" /></Field>
+                <Field label="City" for="b-city"><input id="b-city" v-model="form.billing_city" class="field" /></Field>
+                <Field label="Province or state" for="b-state"><input id="b-state" v-model="form.billing_state" class="field" /></Field>
+                <Field label="Postal code" for="b-zip"><input id="b-zip" v-model="form.billing_postal_code" class="field" /></Field>
+                <Field label="Country" for="b-country"><input id="b-country" v-model="form.billing_country" class="field" /></Field>
+            </div>
+            <label class="mt-5 flex items-center gap-3 text-sm"><input v-model="sameAsBilling" type="checkbox" class="h-4 w-4 rounded accent-(--primary)" />Shipping address is the same</label>
+            <div v-if="!sameAsBilling" class="mt-4 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+                <h4 class="font-medium sm:col-span-2">Shipping address</h4>
+                <Field label="Address" for="s-1" class="sm:col-span-2"><input id="s-1" v-model="form.shipping_address_line1" class="field" /></Field>
+                <Field label="Address line 2" for="s-2" optional class="sm:col-span-2"><input id="s-2" v-model="form.shipping_address_line2" class="field" /></Field>
+                <Field label="City" for="s-city"><input id="s-city" v-model="form.shipping_city" class="field" /></Field>
+                <Field label="Province or state" for="s-state"><input id="s-state" v-model="form.shipping_state" class="field" /></Field>
+                <Field label="Postal code" for="s-zip"><input id="s-zip" v-model="form.shipping_postal_code" class="field" /></Field>
+                <Field label="Country" for="s-country"><input id="s-country" v-model="form.shipping_country" class="field" /></Field>
+            </div>
+        </section>
 
-    <!-- Company Name -->
-    <div v-if="isBusiness">
-      <InputLabel for="company_name" value="Company Name *" />
-      <TextInput
-        id="company_name"
-        v-model="form.company_name"
-        type="text"
-        class="mt-1 block w-full"
-        required
-      />
-      <InputError :message="errors.company_name" class="mt-1" />
-    </div>
+        <section class="panel rise" style="--i: 3">
+            <h3 class="mb-4 text-lg font-semibold">More</h3>
+            <Field label="Private notes" for="c-notes" hint="Only you see these." :error="form.errors.notes"><textarea id="c-notes" v-model="form.notes" rows="3" class="field"></textarea></Field>
+            <div class="mt-4 grid gap-3">
+                <label class="flex items-center justify-between gap-4 text-sm"><span>Email invoices to this client</span><button type="button" role="switch" class="sw" :aria-checked="!!form.receive_email" @click="form.receive_email = !form.receive_email"><span class="sr-only">Email invoices</span></button></label>
+                <label class="flex items-center justify-between gap-4 text-sm"><span>Active client</span><button type="button" role="switch" class="sw" :aria-checked="!!form.is_active" @click="form.is_active = !form.is_active"><span class="sr-only">Active</span></button></label>
+            </div>
+        </section>
 
-    <!-- Contact Info -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <div>
-        <InputLabel for="contact_person" value="Contact Person" />
-        <TextInput id="contact_person" v-model="form.contact_person" type="text" class="mt-1 block w-full" />
-        <InputError :message="errors.contact_person" class="mt-1" />
-      </div>
-
-      <div>
-        <InputLabel for="email" value="Email *" />
-        <TextInput
-          id="email"
-          v-model="form.email"
-          type="email"
-          required
-          class="mt-1 block w-full"
-        />
-        <InputError :message="errors.email" class="mt-1" />
-      </div>
-
-      <div>
-        <InputLabel for="phone_personal" value="Phone (Personal)" />
-        <TextInput id="phone_personal" v-model="form.phone_personal" type="tel" class="mt-1 block w-full" />
-        <InputError :message="errors.phone_personal" class="mt-1" />
-      </div>
-
-      <div>
-        <InputLabel for="phone_business" value="Phone (Business)" />
-        <TextInput id="phone_business" v-model="form.phone_business" type="tel" class="mt-1 block w-full" />
-        <InputError :message="errors.phone_business" class="mt-1" />
-      </div>
-
-      <div>
-        <InputLabel for="phone_extension" value="Extension" />
-        <TextInput id="phone_extension" v-model="form.phone_extension" type="text" class="mt-1 block w-full" />
-        <InputError :message="errors.phone_extension" class="mt-1" />
-      </div>
-
-      <div>
-        <InputLabel for="tax_number" value="Tax Number" />
-        <TextInput id="tax_number" v-model="form.tax_number" type="text" class="mt-1 block w-full" />
-        <InputError :message="errors.tax_number" class="mt-1" />
-      </div>
-
-      <div>
-        <InputLabel for="currency" value="Currency (e.g. USD, CAD)" />
-        <TextInput
-          id="currency"
-          v-model="form.currency"
-          type="text"
-          minlength="3"
-          maxlength="3"
-          class="mt-1 block w-full uppercase"
-        />
-        <InputError :message="errors.currency" class="mt-1" />
-      </div>
-    </div>
-
-    <!-- Billing Address -->
-    <div>
-      <h3 class="text-xl font-semibold text-gray-800 mb-2">Billing Address</h3>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <TextInput v-model="form.billing_address_line1" placeholder="Address Line 1" class="w-full" />
-        <TextInput v-model="form.billing_address_line2" placeholder="Address Line 2" class="w-full" />
-        <TextInput v-model="form.billing_city" placeholder="City" class="w-full" />
-        <TextInput v-model="form.billing_state" placeholder="State/Province" class="w-full" />
-        <TextInput v-model="form.billing_postal_code" placeholder="Postal Code" class="w-full" />
-        <TextInput v-model="form.billing_country" placeholder="Country" class="w-full" />
-      </div>
-    </div>
-<div class="mb-4">
-    <label class="inline-flex items-center space-x-2">
-      <input type="checkbox" v-model="sameAsBilling" class="rounded-sm border-gray-300 text-blue-600" />
-      <span class="text-sm text-gray-700">Same as billing address</span>
-    </label>
-  </div>
-    <!-- Shipping Address -->
-    <div>
-      <h3 class="text-xl font-semibold text-gray-800 mb-2">Shipping Address</h3>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <TextInput v-model="form.shipping_address_line1" placeholder="Address Line 1" class="w-full" />
-        <TextInput v-model="form.shipping_address_line2" placeholder="Address Line 2" class="w-full" />
-        <TextInput v-model="form.shipping_city" placeholder="City" class="w-full" />
-        <TextInput v-model="form.shipping_state" placeholder="State / Province" class="w-full" />
-        <TextInput v-model="form.shipping_postal_code" placeholder="Postal Code" class="w-full" />
-        <TextInput v-model="form.shipping_country" placeholder="Country" class="w-full" />
-      </div>
-    </div>
-   
-    <!-- Notes -->
-    <div>
-      <InputLabel for="notes" value="Notes" />
-      <textarea
-        id="notes"
-        v-model="form.notes"
-        rows="3"
-        class="mt-1 block w-full rounded-sm border border-gray-300 px-3 py-2 resize-y focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-      ></textarea>
-      <InputError :message="errors.notes" class="mt-1" />
-    </div>
-
-    <!-- Preferences -->
-    <div class="flex flex-wrap gap-6 mt-6">
-      <label class="flex items-center gap-2">
-        <input
-          type="checkbox"
-          v-model="form.receive_email"
-          class="rounded-sm border-gray-300 text-blue-600 shadow-xs focus:ring-3 focus:ring-blue-200"
-        />
-        <span class="text-gray-700 text-sm">Receive emails</span>
-      </label>
-      <label class="flex items-center gap-2">
-        <input
-          type="checkbox"
-          v-model="form.is_active"
-          class="rounded-sm border-gray-300 text-blue-600 shadow-xs focus:ring-3 focus:ring-blue-200"
-        />
-        <span class="text-gray-700 text-sm">Active</span>
-      </label>
-    </div>
-
-    <!-- Submit -->
-    <div class="text-right pt-8">
-      <PrimaryButton type="submit" class="px-6 py-2 text-base">
-        {{ isEdit ? 'Update' : 'Create' }} Client
-      </PrimaryButton>
-    </div>
-  </form>
+        <div class="flex justify-end gap-3">
+            <Link v-if="cancelHref" :href="cancelHref" class="btn-secondary">Cancel</Link>
+            <button type="submit" class="btn-primary" :disabled="form.processing">{{ submitLabel }}</button>
+        </div>
+    </form>
 </template>

@@ -1,197 +1,237 @@
 <script setup>
-import { formatMoney } from '@/lib/money';
-import { ref, watch } from 'vue';
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import { computed, ref } from 'vue';
+import { Deferred, Link, router, usePage } from '@inertiajs/vue3';
+import { ArrowRight, FileText, User, Users } from 'lucide-vue-next';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import StatusBadge from '@/Components/ui/StatusBadge.vue';
+import CountUp from '@/Components/ui/CountUp.vue';
+import MoneyChart from '@/Components/dashboard/MoneyChart.vue';
+import { formatMoney, formatWhole } from '@/lib/money';
+import { formatDate } from '@/lib/dates';
+import { plural } from '@/lib/utils';
 
-import { Head, router, Link, usePage } from '@inertiajs/vue3';
-import { Bar } from 'vue-chartjs';
-import {
-  Chart as ChartJS,
-  Title,
-  Tooltip,
-  Legend,
-  BarElement,
-  CategoryScale,
-  LinearScale,
-} from 'chart.js';
-
-ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale);
-
-// Props
 const props = defineProps({
-  metrics: Object,
-  monthlyChartData: Array,
-  monthlyChartLabels: Array,
-  recentInvoices: Array,
-  selectedRange: String,
-  initialFromDate: String,
-  initialToDate: String,
+    period: String,
+    range: Object,
+    hasInvoices: Boolean,
+    hasClients: Boolean,
+    hasBusinessName: Boolean,
+    kpis: Object,
+    attention: Array,
+    recent: Array,
+    chart: Array,
+    topClients: Array,
 });
 
-// Date filter state
-const selectedRange = ref(props.selectedRange || 'this_month');
-const fromDate = ref(props.initialFromDate || '');
-const toDate = ref(props.initialToDate || '');
-
-// Chart data
-const chartData = ref({
-  labels: props.monthlyChartLabels,
-  datasets: [
-    {
-      label: 'Monthly Invoice Total',
-      backgroundColor: '#3B82F6',
-      data: props.monthlyChartData,
-    },
-  ],
+const user = computed(() => usePage().props.auth.user);
+const firstName = computed(() => user.value.name.split(' ')[0]);
+const greeting = computed(() => {
+    const h = new Date().getHours();
+    return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 });
 
-// Update chart reactively
-watch([() => props.monthlyChartData, () => props.monthlyChartLabels], ([newData, newLabels]) => {
-  chartData.value.datasets[0].data = newData;
-  chartData.value.labels = newLabels;
-}, { deep: true });
+const periods = [
+    { value: 'month', label: 'This month' },
+    { value: 'q', label: 'Last 3 months' },
+    { value: 'year', label: 'This year' },
+    { value: 'custom', label: 'Custom' },
+];
+const custom = ref({ from: props.range.from, to: props.range.to });
+const showCustom = ref(props.period === 'custom');
 
-// Clear dates if not custom range
-watch(selectedRange, (val) => {
-  if (val !== 'custom_range') {
-    fromDate.value = '';
-    toDate.value = '';
-  }
-});
-
-// Filter handler
-function applyFilter() {
-  let filterFrom = fromDate.value;
-  let filterTo = toDate.value;
-
-  if (selectedRange.value !== 'custom_range') {
-    const now = new Date();
-    switch (selectedRange.value) {
-      case 'this_month':
-        filterFrom = new Date(now.getFullYear(), now.getMonth(), 1);
-        filterTo = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-        break;
-      case 'last_month':
-        filterFrom = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-        filterTo = new Date(now.getFullYear(), now.getMonth(), 0);
-        break;
-      case 'last_3_months':
-        filterFrom = new Date(now.getFullYear(), now.getMonth() - 2, 1);
-        filterTo = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-        break;
-      case 'this_year':
-        filterFrom = new Date(now.getFullYear(), 0, 1);
-        filterTo = new Date(now.getFullYear(), 11, 31);
-        break;
-    }
-
-    filterFrom = filterFrom.toISOString().slice(0, 10);
-    filterTo = filterTo.toISOString().slice(0, 10);
-  }
-
-  router.get(route('dashboard'), {
-    range: selectedRange.value,
-    from: filterFrom,
-    to: filterTo,
-  }, {
-    preserveState: true,
-    preserveScroll: true,
-  });
+function setPeriod(value) {
+    showCustom.value = value === 'custom';
+    if (value === 'custom') return;
+    router.get(route('dashboard'), { period: value }, { preserveState: true, preserveScroll: true });
 }
+function applyCustom() {
+    if (!custom.value.from || !custom.value.to) return;
+    router.get(route('dashboard'), { period: 'custom', from: custom.value.from, to: custom.value.to }, { preserveState: true, preserveScroll: true });
+}
+
+function delta(k) {
+    if (k.previous === undefined) return null;
+    if (!k.previous) return k.value ? { text: 'New', up: true } : null;
+    const pct = Math.round(((k.value - k.previous) / k.previous) * 100);
+    return { text: `${Math.abs(pct)}%`, up: pct >= 0 };
+}
+
+const cards = computed(() => [
+    { key: 'collected', label: 'Collected', value: props.kpis.collected.value, money: true, delta: delta(props.kpis.collected), good: 'up', sub: 'vs previous period', href: route('invoices.index', { status: 'paid' }) },
+    { key: 'outstanding', label: 'Outstanding', value: props.kpis.outstanding.value, money: true, delta: delta(props.kpis.outstanding), good: null, sub: 'vs previous period', href: route('invoices.index', { status: 'sent' }) },
+    { key: 'overdue', label: 'Overdue', value: props.kpis.overdue.value, money: true, delta: null, danger: props.kpis.overdue.count > 0, sub: props.kpis.overdue.count ? plural(props.kpis.overdue.count, 'invoice') + ' right now' : 'Nothing overdue', href: route('invoices.index', { status: 'overdue' }) },
+    { key: 'issued', label: 'Invoices issued', value: props.kpis.issued.value, money: false, delta: delta(props.kpis.issued), good: 'up', sub: 'vs previous period', href: route('invoices.index') },
+]);
+const tone = (c) => {
+    if (!c.delta || c.good === null) return 'text-muted-foreground';
+    return c.delta.up ? 'text-(--paid-fg)' : 'text-(--overdue-fg)';
+};
+
+const overdueCount = computed(() => props.attention.filter((a) => a.tone === 'overdue').length);
+const chartTotal = computed(() => (props.chart ?? []).reduce((s, d) => s + d.collected, 0));
+const topMax = computed(() => Math.max(1, ...(props.topClients ?? []).map((c) => c.total)));
+
+const sending = ref(null);
+function markSent(row) {
+    sending.value = row.id;
+    router.put(route('invoices.updateStatus', row.id), { status: 'sent' }, { preserveScroll: true, onFinish: () => (sending.value = null) });
+}
+
+const steps = computed(() => [
+    { icon: User, title: 'Add your business details', text: 'Your name appears on every invoice you send.', cta: 'Add details', href: route('profile.edit'), done: props.hasBusinessName },
+    { icon: Users, title: 'Add your first client', text: 'Save their email and address once; reuse them on every invoice.', cta: 'Add client', href: route('clients.create'), done: props.hasClients },
+    { icon: FileText, title: 'Create and send an invoice', text: 'Pick the client, add what you did, and send. We keep a PDF copy.', cta: 'New invoice', href: route('invoices.create'), done: props.hasInvoices },
+]);
 </script>
 
 <template>
-  <Head title="Dashboard" />
+    <AuthenticatedLayout title="Dashboard" :subtitle="`${greeting}, ${firstName}. Here is where your money stands.`">
+        <!-- New account: welcome and three steps -->
+        <template v-if="!hasInvoices">
+            <section class="rise glass-brand relative overflow-hidden rounded-2xl p-8" style="--i: 1">
+                <div class="hdr-glow"></div>
+                <div class="relative max-w-xl">
+                    <h3 class="text-2xl font-semibold tracking-tight">Welcome to InvoFlow, {{ firstName }}</h3>
+                    <p class="mt-2 text-white/85">Three steps and you can send your first invoice. It takes about five minutes.</p>
+                </div>
+            </section>
+            <ol class="mt-5 grid gap-4">
+                <li v-for="(s, i) in steps" :key="s.title" class="panel lift rise flex flex-wrap items-center gap-4" :style="{ '--i': i + 2 }">
+                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl" :class="s.done ? 'bg-(--paid-bg) text-(--paid-fg)' : 'bg-primary-soft text-primary-soft-foreground'"><component :is="s.icon" class="h-5 w-5" /></span>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-medium text-muted-foreground">Step {{ i + 1 }} of 3{{ s.done ? ' · done' : '' }}</div>
+                        <div class="font-semibold">{{ s.title }}</div>
+                        <p class="text-sm text-muted-foreground">{{ s.text }}</p>
+                    </div>
+                    <Link :href="s.href" :class="s.done ? 'btn-secondary' : 'btn-primary'">{{ s.cta }}<ArrowRight class="ic" /></Link>
+                </li>
+            </ol>
+        </template>
 
-  <AuthenticatedLayout>
-    <template #header>
-      <div class="flex items-center justify-between w-full min-h-10">
-        <h2 class="text-xl font-semibold text-gray-800">Dashboard</h2>
-        </div>
-    </template>
-    <div class="py-10">
-      <div class="mx-auto max-w-7xl px-4 space-y-6">
-        <!-- Filters -->
-        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-          <div>
-            <label for="date-range-select" class="text-sm font-medium mr-2">Date Range:</label>
-            <select
-              id="date-range-select"
-              v-model="selectedRange"
-              @change="applyFilter"
-              class="border rounded-sm px-2 py-1 text-sm"
-            >
-              <option value="this_month">This Month</option>
-              <option value="last_month">Last Month</option>
-              <option value="last_3_months">Last 3 Months</option>
-              <option value="this_year">This Year</option>
-              <option value="custom_range">Custom Range</option>
-            </select>
-          </div>
+        <template v-else>
+            <!-- Period -->
+            <div class="rise mb-5 flex flex-wrap items-center justify-between gap-3" style="--i: 1">
+                <div class="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-muted p-1 text-sm" role="tablist" aria-label="Period">
+                    <button v-for="p in periods" :key="p.value" type="button" role="tab" :aria-selected="(showCustom ? 'custom' : period) === p.value"
+                        class="rounded-lg px-3 py-1.5 whitespace-nowrap transition-colors"
+                        :class="(showCustom ? 'custom' : period) === p.value ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+                        @click="setPeriod(p.value)">{{ p.label }}</button>
+                </div>
+                <div v-if="showCustom" class="flex flex-wrap items-center gap-2 text-sm">
+                    <input v-model="custom.from" type="date" class="field w-auto" aria-label="From" @change="applyCustom" />
+                    <span class="text-muted-foreground">to</span>
+                    <input v-model="custom.to" type="date" class="field w-auto" aria-label="To" @change="applyCustom" />
+                </div>
+                <span v-else class="text-sm text-muted-foreground">{{ range.label }}</span>
+            </div>
 
-          <div v-if="selectedRange === 'custom_range'" class="flex gap-2 items-center">
-            <label class="text-sm">From:</label>
-            <input type="date" v-model="fromDate" @change="applyFilter" class="border rounded-sm px-2 py-1 text-sm" />
-            <label class="text-sm">To:</label>
-            <input type="date" v-model="toDate" @change="applyFilter" class="border rounded-sm px-2 py-1 text-sm" />
-          </div>
-        </div>
+            <!-- KPIs -->
+            <div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+                <Link v-for="(c, i) in cards" :key="c.key" :href="c.href" class="panel lift rise block" :style="{ '--i': i + 2 }">
+                    <div class="flex items-center justify-between text-sm text-muted-foreground">{{ c.label }}<span v-if="c.danger" class="h-2 w-2 rounded-full bg-(--overdue-fg)"></span></div>
+                    <div class="num mt-1 truncate text-xl font-semibold tracking-tight md:text-2xl" :class="c.danger && 'text-(--overdue-fg)'">
+                        <CountUp :value="c.value" :format="c.money ? formatWhole : undefined" :delay="i * 60" />
+                    </div>
+                    <div class="mt-1 truncate text-xs">
+                        <span v-if="c.delta" class="mr-1 font-medium" :class="tone(c)">{{ c.delta.up ? '▲' : '▼' }} {{ c.delta.text }}</span>
+                        <span class="text-muted-foreground" :class="c.delta && 'hidden sm:inline'">{{ c.sub }}</span>
+                    </div>
+                </Link>
+            </div>
 
-        <!-- Metrics -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div class="bg-white p-4 rounded-sm shadow-sm">
-            <div class="text-gray-500 text-sm">Total Invoices</div>
-            <div class="text-xl font-bold">{{ metrics.totalInvoices }}</div>
-          </div>
-          <div class="bg-white p-4 rounded-sm shadow-sm">
-            <div class="text-gray-500 text-sm">Total Collected</div>
-            <div class="text-xl font-bold">{{ formatMoney(metrics.totalCollected) }}</div>
-          </div>
-          <div class="bg-white p-4 rounded-sm shadow-sm">
-            <div class="text-gray-500 text-sm">Total Pending</div>
-            <div class="text-xl font-bold">{{ formatMoney(metrics.totalPending) }}</div>
-          </div>
-          <div class="bg-white p-4 rounded-sm shadow-sm">
-            <div class="text-gray-500 text-sm">Overdue Invoices</div>
-            <div class="text-xl font-bold">{{ metrics.overdue }}</div>
-          </div>
-        </div>
+            <div class="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.6fr_1fr]">
+                <!-- Chart -->
+                <section class="panel rise" style="--i: 6" aria-labelledby="h-chart">
+                    <div class="mb-1 flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h3 id="h-chart" class="text-lg font-semibold">Money in</h3>
+                            <p class="text-sm text-muted-foreground"><Deferred data="chart"><template #fallback>Loading…</template>{{ formatWhole(chartTotal) }} collected</Deferred></p>
+                        </div>
+                        <div class="flex gap-4 text-xs text-muted-foreground">
+                            <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-primary"></i>Collected</span>
+                            <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-accent"></i>Outstanding</span>
+                        </div>
+                    </div>
+                    <Deferred data="chart">
+                        <template #fallback><div class="skel mt-3 h-64"></div></template>
+                        <MoneyChart :data="chart" class="mt-3" />
+                    </Deferred>
+                </section>
 
-        <!-- Chart -->
-        <div class="bg-white p-6 rounded-sm shadow-sm">
-          <h3 class="text-lg font-semibold mb-4 text-gray-700">Monthly Revenue</h3>
-          <Bar :data="chartData" :key="chartData.labels.join('-')" />
-        </div>
+                <!-- Needs attention -->
+                <section class="panel rise flex flex-col" style="--i: 7" aria-labelledby="h-att">
+                    <div class="mb-3 flex items-center justify-between gap-3">
+                        <h3 id="h-att" class="text-lg font-semibold">Needs attention</h3>
+                        <span v-if="overdueCount" class="rounded-full bg-(--overdue-bg) px-2 py-0.5 text-xs font-medium text-(--overdue-fg)">{{ overdueCount }} overdue</span>
+                    </div>
+                    <ul v-if="attention.length" class="-mx-2 grid gap-1">
+                        <li v-for="(a, i) in attention" :key="a.id" class="rise" :style="{ '--i': 8 + i }">
+                            <div class="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted">
+                                <span class="h-9 w-1 shrink-0 rounded-full" :style="{ background: `var(--${a.tone}-fg)` }"></span>
+                                <Link :href="route('invoices.show', a.id)" class="min-w-0 flex-1">
+                                    <b class="block truncate text-sm font-medium">{{ a.client }}</b>
+                                    <div class="truncate text-xs"><span class="text-muted-foreground">{{ a.number }} · </span><span :style="{ color: `var(--${a.tone}-fg)` }">{{ a.label }}</span></div>
+                                </Link>
+                                <div class="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+                                    <span class="num text-sm font-medium">{{ formatMoney(a.total, a.currency) }}</span>
+                                    <button v-if="a.action === 'send'" type="button" class="btn-secondary btn-sm" :disabled="sending === a.id" @click="markSent(a)">Mark sent</button>
+                                    <Link v-else :href="route('invoices.show', a.id)" class="btn-secondary btn-sm">{{ a.action === 'remind' ? 'Follow up' : 'View' }}</Link>
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
+                    <div v-else class="soft-brand grid flex-1 place-items-center rounded-lg p-6 text-center text-sm text-muted-foreground">All caught up. Nothing is overdue or waiting to be sent.</div>
+                </section>
+            </div>
 
-        <!-- Recent Invoices -->
-        <div class="bg-white p-6 rounded-sm shadow-sm">
-          <h3 class="text-lg font-semibold mb-4 text-gray-700">Recent Invoices</h3>
-          <table class="w-full text-left text-sm">
-            <thead>
-              <tr class="text-gray-600 border-b">
-                <th class="py-2">#</th>
-                <th class="py-2">Client</th>
-                <th class="py-2">Amount</th>
-                <th class="py-2">Status</th>
-                <th class="py-2">Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="invoice in recentInvoices" :key="invoice.id" class="border-b">
-                <td class="py-2">
-                  <Link :href="route('invoices.show', invoice.id)" class="text-blue-600 hover:underline">
-                    {{ invoice.invoice_number }}
-                  </Link>
-                </td>
-                <td class="py-2">{{ invoice.client?.name || '—' }}</td>
-                <td class="py-2">{{ formatMoney(invoice.total, invoice.currency) }}</td>
-                <td class="py-2 capitalize">{{ invoice.status }}</td>
-                <td class="py-2">{{ invoice.date ? new Date(invoice.date).toLocaleDateString() : 'N/A' }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </AuthenticatedLayout>
+            <div class="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.5fr_1fr]">
+                <!-- Recent invoices -->
+                <section class="panel rise p-0" style="--i: 8" aria-labelledby="h-rec">
+                    <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
+                        <h3 id="h-rec" class="text-lg font-semibold">Recent invoices</h3>
+                        <Link :href="route('invoices.index')" class="text-sm font-medium text-primary hover:underline">View all</Link>
+                    </div>
+                    <div class="hidden overflow-x-auto md:block">
+                        <table class="w-full text-sm">
+                            <thead class="bg-muted/60 text-left text-xs text-muted-foreground">
+                                <tr><th class="px-5 py-2.5 font-medium">Invoice</th><th class="px-2 py-2.5 font-medium">Client</th><th class="px-2 py-2.5 font-medium">Status</th><th class="px-2 py-2.5 font-medium">Due</th><th class="px-5 py-2.5 text-right font-medium">Amount</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-border">
+                                <tr v-for="r in recent" :key="r.id" class="cursor-pointer transition-colors hover:bg-muted/60" @click="router.visit(route('invoices.show', r.id))">
+                                    <td class="px-5 py-3 font-medium"><Link :href="route('invoices.show', r.id)" @click.stop>{{ r.invoice_number }}</Link></td>
+                                    <td class="max-w-48 truncate px-2 py-3">{{ r.client?.name ?? '—' }}</td>
+                                    <td class="px-2 py-3"><StatusBadge :status="r.display_status" /></td>
+                                    <td class="px-2 py-3 whitespace-nowrap text-muted-foreground">{{ formatDate(r.due_date, { month: 'short', day: 'numeric' }) }}</td>
+                                    <td class="num px-5 py-3 text-right font-medium whitespace-nowrap">{{ formatMoney(r.total, r.currency) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <ul class="divide-y divide-border md:hidden">
+                        <li v-for="r in recent" :key="r.id">
+                            <Link :href="route('invoices.show', r.id)" class="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-muted/60">
+                                <div class="min-w-0"><div class="truncate text-sm font-medium">{{ r.client?.name ?? '—' }}</div><div class="text-xs text-muted-foreground">{{ r.invoice_number }} · due {{ formatDate(r.due_date, { month: 'short', day: 'numeric' }) }}</div></div>
+                                <div class="grid shrink-0 justify-items-end gap-1"><span class="num text-sm font-medium">{{ formatMoney(r.total, r.currency) }}</span><StatusBadge :status="r.display_status" /></div>
+                            </Link>
+                        </li>
+                    </ul>
+                </section>
+
+                <!-- Top clients -->
+                <section class="panel rise" style="--i: 9" aria-labelledby="h-top">
+                    <div class="mb-4 flex items-center justify-between gap-3"><h3 id="h-top" class="text-lg font-semibold">Top clients</h3><span class="text-xs text-muted-foreground">Collected this period</span></div>
+                    <Deferred data="topClients">
+                        <template #fallback><div class="grid gap-4"><div v-for="n in 4" :key="n" class="skel h-8"></div></div></template>
+                        <ul v-if="topClients.length" class="grid gap-4">
+                            <li v-for="(c, i) in topClients" :key="c.id">
+                                <div class="mb-1.5 flex justify-between gap-3 text-sm"><Link :href="route('clients.show', c.id)" class="truncate hover:underline">{{ c.name }}</Link><span class="num shrink-0 font-medium">{{ formatWhole(c.total) }}</span></div>
+                                <div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full origin-left rounded-full" :style="{ width: (c.total / topMax) * 100 + '%', background: 'var(--gradient-brand)', animation: `growx .7s var(--ease-out) ${0.4 + i * 0.07}s both` }"></div></div>
+                            </li>
+                        </ul>
+                        <p v-else class="text-sm text-muted-foreground">No payments in this period yet.</p>
+                    </Deferred>
+                </section>
+            </div>
+        </template>
+    </AuthenticatedLayout>
 </template>

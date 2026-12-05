@@ -1,114 +1,89 @@
 <script setup>
+import { computed, ref } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
+import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
+import { CircleCheck, Download, Ellipsis, Pencil, Send, Trash2, Undo2 } from 'lucide-vue-next';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
+import StatusBadge from '@/Components/ui/StatusBadge.vue';
+import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import { formatMoney } from '@/lib/money';
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import { Head, Link } from '@inertiajs/vue3'
+import { daysFromToday, formatDate } from '@/lib/dates';
 
-const props = defineProps({
-  invoice: Object,
-  user: Object,
-})
+const props = defineProps({ invoice: Object });
+
+const status = computed(() => props.invoice.display_status);
+const subtotal = computed(() => props.invoice.items.reduce((s, i) => s + Number(i.amount), 0));
+const totals = computed(() => {
+    const discount = (subtotal.value * (props.invoice.discount || 0)) / 100;
+    const tax = ((subtotal.value - discount) * (props.invoice.tax_percent || 0)) / 100;
+    return { subtotal: subtotal.value, discount, tax, taxLabel: `Tax ${props.invoice.tax_percent}%`, shipping: props.invoice.shipping || 0, total: props.invoice.total };
+});
+const paper = computed(() => ({ ...props.invoice, terms_label: props.invoice.payment_terms }));
+
+const dueText = computed(() => {
+    const d = daysFromToday(props.invoice.due_date);
+    if (d === null) return 'No due date';
+    if (status.value === 'paid') return `Was due ${formatDate(props.invoice.due_date)}`;
+    if (d < 0) return `${-d} ${-d === 1 ? 'day' : 'days'} overdue`;
+    if (d === 0) return 'Due today';
+    return `Due in ${d} ${d === 1 ? 'day' : 'days'}`;
+});
+
+const busy = ref(false);
+function setStatus(value) {
+    busy.value = true;
+    router.put(route('invoices.updateStatus', props.invoice.id), { status: value }, { preserveScroll: true, onFinish: () => (busy.value = false) });
+}
+const confirmDelete = ref(false);
+function destroy() {
+    busy.value = true;
+    router.delete(route('invoices.destroy', props.invoice.id), { onFinish: () => (busy.value = false) });
+}
 </script>
 
 <template>
-  <Head :title="`Invoice #${invoice.invoice_number}`" />
+    <AuthenticatedLayout :title="invoice.invoice_number" :crumbs="[{ label: 'Invoices', href: route('invoices.index') }]" wide>
+        <template #subtitle>{{ invoice.client?.name ?? 'No client' }} · {{ formatMoney(invoice.total, invoice.currency) }}</template>
+        <template #actions>
+            <a :href="route('invoices.download', invoice.id)" target="_blank" class="btn-secondary"><Download class="ic" />PDF</a>
+            <Link :href="route('invoices.edit', invoice.id)" class="btn-secondary"><Pencil class="ic" />Edit</Link>
+            <button v-if="invoice.status === 'draft'" type="button" class="btn-primary" :disabled="busy" @click="setStatus('sent')"><Send class="ic" />Mark sent</button>
+            <button v-else-if="invoice.status === 'sent'" type="button" class="btn-primary" :disabled="busy" @click="setStatus('paid')"><CircleCheck class="ic" />Mark paid</button>
+            <DropdownMenuRoot>
+                <DropdownMenuTrigger class="btn-icon border border-border bg-card" aria-label="More actions"><Ellipsis class="ic" /></DropdownMenuTrigger>
+                <DropdownMenuPortal>
+                    <DropdownMenuContent align="end" :side-offset="8" class="menu pop w-52">
+                        <DropdownMenuItem v-if="invoice.status !== 'draft'" class="menu-i" @select="setStatus('draft')"><Undo2 class="ic text-muted-foreground" />Back to draft</DropdownMenuItem>
+                        <DropdownMenuItem v-if="invoice.status === 'paid'" class="menu-i" @select="setStatus('sent')"><Undo2 class="ic text-muted-foreground" />Mark unpaid</DropdownMenuItem>
+                        <DropdownMenuSeparator v-if="invoice.status !== 'draft'" class="my-1 h-px bg-border" />
+                        <DropdownMenuItem class="menu-i text-destructive" @select="confirmDelete = true"><Trash2 class="ic" />Delete</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenuPortal>
+            </DropdownMenuRoot>
+        </template>
 
-  <AuthenticatedLayout>
-    <template #header>
-      <div class="flex items-center justify-between w-full">
-        <h2 class="text-xl font-semibold text-gray-800">
-          Invoice #{{ invoice.invoice_number }}
-        </h2>
-
-        <div class="flex flex-wrap gap-2">
-          <Link
-            :href="`/invoices/${invoice.id}/edit`"
-            class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-sm hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-          >
-            Edit Invoice
-          </Link>
-
-          <a
-            :href="route('invoices.download', invoice.id)"
-            target="_blank"
-            class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-sm hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-          >
-            Download Invoice
-          </a>
-        </div>
-      </div>
-    </template>
-
-    <div class="py-10 max-w-6xl mx-auto sm:px-6 lg:px-8">
-      <div class="bg-white p-6 rounded-sm shadow-sm space-y-6">
-
-        <!-- From & To Section -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <h3 class="font-semibold text-gray-700 mb-1">From</h3>
-            <p>{{ invoice.from_name }}</p>
-          </div>
-          <div>
-            <h3 class="font-semibold text-gray-700 mb-1">To</h3>
-            <p>{{ invoice.client?.name || 'N/A' }}</p>
-            <p class="text-sm text-gray-600">{{ invoice.client?.email }}</p>
-            <p class="text-sm text-gray-600">{{ invoice.client?.phone_personal }}</p>
-          </div>
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+            <div class="rise" style="--i: 1"><InvoicePaper :invoice="paper" :client="invoice.client" :totals="totals" :currency="invoice.currency" /></div>
+            <aside class="grid content-start gap-4">
+                <section class="panel rise" style="--i: 2">
+                    <div class="flex items-center justify-between"><span class="text-sm text-muted-foreground">Status</span><StatusBadge :status="status" /></div>
+                    <div class="num mt-3 text-3xl font-semibold tracking-tight">{{ formatMoney(invoice.total, invoice.currency) }}</div>
+                    <p class="mt-1 text-sm" :class="status === 'overdue' ? 'text-(--overdue-fg)' : 'text-muted-foreground'">{{ dueText }}</p>
+                </section>
+                <section class="panel rise text-sm" style="--i: 3">
+                    <dl class="grid gap-3">
+                        <div class="flex justify-between gap-3"><dt class="text-muted-foreground">Client</dt><dd class="truncate"><Link v-if="invoice.client" :href="route('clients.show', invoice.client.id)" class="font-medium text-primary hover:underline">{{ invoice.client.name }}</Link><span v-else>—</span></dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-muted-foreground">Issued</dt><dd>{{ formatDate(invoice.date) }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-muted-foreground">Due</dt><dd>{{ formatDate(invoice.due_date) }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-muted-foreground">Terms</dt><dd>{{ invoice.payment_terms || '—' }}</dd></div>
+                        <div v-if="invoice.po_number" class="flex justify-between gap-3"><dt class="text-muted-foreground">PO</dt><dd>{{ invoice.po_number }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-muted-foreground">Currency</dt><dd>{{ invoice.currency }}</dd></div>
+                    </dl>
+                </section>
+            </aside>
         </div>
 
-        <!-- Date and Status -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-gray-700">
-          <div><strong>Date:</strong> {{ invoice.date }}</div>
-          <div><strong>Due Date:</strong> {{ invoice.due_date }}</div>
-          <div><strong>Status:</strong> {{ invoice.status }}</div>
-        </div>
-
-        <!-- Items Table -->
-        <div>
-          <h3 class="text-lg font-semibold mb-3">Line Items</h3>
-          <div class="overflow-x-auto">
-            <table class="w-full border text-sm">
-              <thead class="bg-gray-100">
-                <tr>
-                  <th class="border px-3 py-2 text-left">Description</th>
-                  <th class="border px-3 py-2 text-center">Qty</th>
-                  <th class="border px-3 py-2 text-right">Rate</th>
-                  <th class="border px-3 py-2 text-right">Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(item, index) in invoice.items" :key="index">
-                  <td class="border px-3 py-2">{{ item.description }}</td>
-                  <td class="border px-3 py-2 text-center">{{ item.quantity }}</td>
-                  <td class="border px-3 py-2 text-right">{{ formatMoney(item.rate, invoice.currency) }}</td>
-                  <td class="border px-3 py-2 text-right">{{ formatMoney(item.amount, invoice.currency) }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Notes & Terms -->
-        <div v-if="invoice.notes || invoice.terms" class="space-y-4">
-          <div v-if="invoice.notes">
-            <h4 class="font-medium text-gray-700">Notes</h4>
-            <p class="text-sm text-gray-600 whitespace-pre-line">{{ invoice.notes }}</p>
-          </div>
-          <div v-if="invoice.terms">
-            <h4 class="font-medium text-gray-700">Terms</h4>
-            <p class="text-sm text-gray-600 whitespace-pre-line">{{ invoice.terms }}</p>
-          </div>
-        </div>
-        <!-- Summary Section -->
-        <div class="text-right space-y-1 text-sm text-gray-800">
-          <div><strong>Subtotal:</strong> {{ formatMoney(invoice.subtotal, invoice.currency) }}</div>
-          <div><strong>Tax (%):</strong> {{ invoice.tax_percent }}</div>
-          <div><strong>Discount (%):</strong> {{ invoice.discount }}</div>
-          <div><strong>Shipping:</strong> {{ formatMoney(invoice.shipping, invoice.currency) }}</div>
-          <div class="text-lg font-bold">Total: {{ formatMoney(invoice.total, invoice.currency) }}</div>
-        </div>
-      </div>
-      </div>
-    </div>
-  </AuthenticatedLayout>
+        <ConfirmDialog v-model:open="confirmDelete" :title="`Delete ${invoice.invoice_number}?`" description="The invoice and its line items are removed for good. This can't be undone." :busy="busy" @confirm="destroy" />
+    </AuthenticatedLayout>
 </template>

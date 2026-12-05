@@ -1,0 +1,128 @@
+<script setup>
+import { computed, nextTick, ref, watch } from 'vue';
+import { router } from '@inertiajs/vue3';
+import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle } from 'reka-ui';
+import { CornerDownLeft, FileText, LayoutDashboard, Plus, Search, Shield, UserPlus, Users } from 'lucide-vue-next';
+import axios from 'axios';
+import { formatMoney } from '@/lib/money';
+import { statusLabels } from '@/lib/status';
+
+const open = defineModel('open', { type: Boolean, default: false });
+
+const query = ref('');
+const results = ref({ invoices: [], clients: [] });
+const selected = ref(0);
+const loading = ref(false);
+const input = ref(null);
+
+const actions = [
+    { group: 'Actions', label: 'New invoice', icon: Plus, href: () => route('invoices.create') },
+    { group: 'Actions', label: 'New client', icon: UserPlus, href: () => route('clients.create') },
+    { group: 'Go to', label: 'Dashboard', icon: LayoutDashboard, href: () => route('dashboard') },
+    { group: 'Go to', label: 'Invoices', icon: FileText, href: () => route('invoices.index') },
+    { group: 'Go to', label: 'Clients', icon: Users, href: () => route('clients.index') },
+    { group: 'Go to', label: 'Profile & security', icon: Shield, href: () => route('profile.edit') },
+];
+
+const items = computed(() => {
+    const q = query.value.trim().toLowerCase();
+    const acts = actions.filter((a) => !q || a.label.toLowerCase().includes(q));
+    const invoices = results.value.invoices.map((i) => ({
+        group: 'Invoices', icon: FileText,
+        label: `${i.number}${i.client ? ' · ' + i.client : ''}`,
+        meta: i.status === 'overdue' ? statusLabels.overdue : formatMoney(i.total, i.currency),
+        href: () => route('invoices.show', i.id),
+    }));
+    const clients = results.value.clients.map((c) => ({
+        group: 'Clients', icon: Users,
+        label: c.name, meta: (c.company_name !== c.name && c.company_name) || c.email || '',
+        href: () => route('clients.show', c.id),
+    }));
+    return [...acts, ...invoices, ...clients];
+});
+
+let timer;
+let seq = 0;
+watch(query, (q) => {
+    selected.value = 0;
+    clearTimeout(timer);
+    if (!q.trim()) {
+        results.value = { invoices: [], clients: [] };
+        return;
+    }
+    timer = setTimeout(async () => {
+        const mine = ++seq;
+        loading.value = true;
+        try {
+            const { data } = await axios.get(route('search'), { params: { q } });
+            if (mine === seq) results.value = data;
+        } finally {
+            if (mine === seq) loading.value = false;
+        }
+    }, 150);
+});
+
+watch(open, (v) => {
+    if (v) {
+        query.value = '';
+        selected.value = 0;
+        nextTick(() => input.value?.focus());
+    }
+});
+
+function pick(item) {
+    if (!item) return;
+    open.value = false;
+    router.visit(item.href());
+}
+
+function onKey(e) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); selected.value = Math.min(selected.value + 1, items.value.length - 1); scroll(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); selected.value = Math.max(selected.value - 1, 0); scroll(); }
+    if (e.key === 'Enter') { e.preventDefault(); pick(items.value[selected.value]); }
+}
+
+function scroll() {
+    nextTick(() => document.getElementById(`cmd-${selected.value}`)?.scrollIntoView({ block: 'nearest' }));
+}
+</script>
+
+<template>
+    <DialogRoot v-model:open="open">
+        <DialogPortal>
+            <DialogOverlay class="fixed inset-0 z-50 bg-black/45 data-[state=open]:animate-[fade-in_.15s]" />
+            <DialogContent class="pop fixed top-[10vh] left-1/2 z-50 w-[calc(100%-32px)] max-w-lg -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-card text-foreground focus:outline-none" style="box-shadow: var(--shadow-lg)" @open-auto-focus.prevent>
+                <DialogTitle class="sr-only">Search</DialogTitle>
+                <div class="flex items-center gap-3 border-b border-border px-4">
+                    <Search class="ic text-muted-foreground" />
+                    <input
+                        ref="input" v-model="query" @keydown="onKey"
+                        class="h-12 flex-1 border-0 bg-transparent p-0 text-base outline-none placeholder:text-muted-foreground focus:ring-0"
+                        placeholder="Search invoices, clients, actions" aria-label="Search" autocomplete="off"
+                        role="combobox" aria-expanded="true" aria-controls="cmd-list" :aria-activedescendant="`cmd-${selected}`"
+                    />
+                    <kbd class="rounded border border-border px-1.5 text-[11px] text-muted-foreground">Esc</kbd>
+                </div>
+                <ul id="cmd-list" role="listbox" class="max-h-80 overflow-y-auto p-2">
+                    <template v-for="(item, n) in items" :key="item.group + item.label + n">
+                        <li v-if="n === 0 || items[n - 1].group !== item.group" class="px-3 pt-3 pb-1 text-xs font-medium text-muted-foreground" role="presentation">{{ item.group }}</li>
+                        <li
+                            :id="`cmd-${n}`" role="option" :aria-selected="n === selected"
+                            class="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors"
+                            :class="n === selected ? 'bg-primary-soft text-primary-soft-foreground' : 'hover:bg-muted'"
+                            @mousemove="selected = n" @click="pick(item)"
+                        >
+                            <component :is="item.icon" class="ic opacity-70" />
+                            <span class="flex-1 truncate">{{ item.label }}</span>
+                            <span v-if="item.meta" class="num shrink-0 text-xs text-muted-foreground">{{ item.meta }}</span>
+                        </li>
+                    </template>
+                    <li v-if="!items.length" class="px-3 py-8 text-center text-sm text-muted-foreground">{{ loading ? 'Searching…' : `No results for “${query}”` }}</li>
+                </ul>
+                <div class="flex items-center gap-4 border-t border-border px-4 py-2 text-xs text-muted-foreground">
+                    <span>↑↓ to move</span><span class="flex items-center gap-1"><CornerDownLeft class="ic" />to open</span>
+                </div>
+            </DialogContent>
+        </DialogPortal>
+    </DialogRoot>
+</template>

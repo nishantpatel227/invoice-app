@@ -1,42 +1,21 @@
 <script setup>
+import { useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, useForm } from '@inertiajs/vue3';
 import ClientForm from './Partials/ClientForm.vue';
 
-const props = defineProps({
-  client: Object,
-});
+const props = defineProps({ client: Object });
 
-const form = useForm({
-  ...props.client,
-  
-  is_active: Boolean(props.client.is_active),
-  receive_email: Boolean(props.client.receive_email), 
-});
-
-const submit = () => {
-  form.put(route('clients.update', props.client.id));
-};
+const fields = ['type', 'name', 'company_name', 'contact_person', 'email', 'phone_personal', 'phone_business', 'phone_extension',
+    'billing_address_line1', 'billing_address_line2', 'billing_city', 'billing_state', 'billing_postal_code', 'billing_country',
+    'shipping_address_line1', 'shipping_address_line2', 'shipping_city', 'shipping_state', 'shipping_postal_code', 'shipping_country',
+    'tax_number', 'currency', 'notes', 'receive_email', 'is_active'];
+const form = useForm(Object.fromEntries(fields.map((f) => [f, props.client[f] ?? (['receive_email', 'is_active'].includes(f) ? true : '')])));
 </script>
 
 <template>
-  <Head :title="`Edit Client: ${props.client.name}`" />
-  <AuthenticatedLayout>
-    <template #header>
-      <h2 class="text-xl font-semibold text-gray-800">Edit Client</h2>
-    </template>
-
-    <div class="py-10">
-      <div class="max-w-6xl mx-auto sm:px-6 lg:px-8">
-        <div class="bg-white p-6 rounded-sm shadow-sm">
-          <ClientForm
-            :form="form"
-            :errors="form.errors"
-            :isEdit="true"
-            :onSubmit="submit"
-          />
+    <AuthenticatedLayout :title="`Edit ${client.name}`" :crumbs="[{ label: 'Clients', href: route('clients.index') }, { label: client.name, href: route('clients.show', client.id) }]">
+        <div class="max-w-3xl">
+            <ClientForm :form="form" submit-label="Save changes" :cancel-href="route('clients.show', client.id)" @submit="form.put(route('clients.update', client.id))" />
         </div>
-      </div>
-    </div>
-  </AuthenticatedLayout>
+    </AuthenticatedLayout>
 </template>

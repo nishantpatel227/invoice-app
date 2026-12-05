@@ -1,159 +1,209 @@
-<template>
-  <div class="flex h-screen bg-gray-50 font-sans text-gray-800 overflow-hidden">
-    <div
-      v-if="isSidebarOpen"
-      class="fixed inset-0 z-30 bg-black/40 md:hidden"
-      aria-hidden="true"
-      @click="isSidebarOpen = false"
-    ></div>
-    <aside
-      id="app-sidebar"
-      class="fixed inset-y-0 left-0 z-40 bg-white shadow-lg shrink-0 flex flex-col border-gray-200 overflow-y-auto transition-all duration-300 ease-in-out md:static md:z-auto"
-      :class="isSidebarOpen ? 'w-64 p-6 border-r' : 'w-0 p-0'"
-    >
-      <div class="mb-10 shrink-0" :class="{ 'opacity-0': !isSidebarOpen, 'hidden': !isSidebarOpen }">
-        <Link :href="route('dashboard')" class="flex items-center">
-          <InvoFlowLogo class="h-auto w-36" />
-        </Link>
-      </div>
-
-      <nav class="flex flex-col gap-2 grow" :class="{ 'opacity-0': !isSidebarOpen, 'hidden': !isSidebarOpen }">
-        <Link
-          :href="route('dashboard')"
-          class="nav-link"
-          :class="{ active: route().current('dashboard') }"
-        >
-          Dashboard
-        </Link>
-        <Link
-          :href="route('invoices.index')"
-          class="nav-link"
-          :class="{ active: route().current('invoices.*') }"
-        >
-          Invoices
-        </Link>
-        <Link
-          :href="route('clients.index')"
-          class="nav-link"
-          :class="{ active: route().current('clients.*') }"
-        >
-          Clients
-        </Link>
-      </nav>
-
-      <div class="mt-auto pt-6 border-t border-gray-200" :class="{ 'opacity-0': !isSidebarOpen, 'hidden': !isSidebarOpen }">
-        <div class="flex items-center gap-3">
-          <div class="shrink-0 w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
-            <span class="text-sm font-semibold text-gray-700">
-              {{ $page.props.auth.user.name.charAt(0) }}
-            </span>
-          </div>
-          <div class="grow">
-            <div class="text-sm font-semibold text-gray-800 leading-none">
-              {{ $page.props.auth.user.name }}
-            </div>
-            <div class="text-xs text-gray-500 truncate">
-              {{ $page.props.auth.user.email }}
-            </div>
-          </div>
-        </div>
-
-        <div class="mt-4 flex flex-col gap-2">
-          <Link
-            :href="route('profile.edit')"
-            class="nav-link !py-1.5"
-            :class="{ active: route().current('profile.edit') }"
-          >
-            Profile
-          </Link>
-          <Link
-            :href="route('logout')"
-            method="post"
-            as="button"
-            class="nav-link text-left !py-1.5 text-red-500 hover:text-red-600 font-semibold"
-          >
-            Logout
-          </Link>
-        </div>
-      </div>
-    </aside>
-
-    <div class="flex flex-col flex-1 overflow-y-auto">
-      <header class="bg-white border-b border-gray-200 shadow-xs">
-        <div class="flex items-center px-4 py-4 sm:px-6">
-          <button
-            type="button"
-            @click="toggleSidebar"
-            class="text-gray-600 hover:text-blue-600 focus:outline-hidden mr-4"
-            aria-controls="app-sidebar"
-            :aria-expanded="isSidebarOpen"
-            :aria-label="isSidebarOpen ? 'Close menu' : 'Open menu'"
-          >
-            <svg v-if="!isSidebarOpen" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
-            </svg>
-            <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
-            </svg>
-          </button>
-          
-          <div class="flex items-center justify-between flex-1">
-            <slot name="header">
-                <h1 class="text-xl font-semibold text-gray-700">{{ pageTitle }}</h1>
-            </slot>
-          </div>
-        </div>
-      </header>
-
-      <main class="flex-1 px-4 py-6 sm:px-6 bg-gray-50">
-        <slot />
-      </main>
-    </div>
-  </div>
-</template>
-
 <script setup>
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
+import { ChevronDown, ChevronRight, CircleAlert, FileText, LayoutDashboard, LogOut, PanelLeft, Plus, Search, Shield, User, Users, X, Sun, Moon, Monitor } from 'lucide-vue-next';
 import InvoFlowLogo from '@/Components/InvoFlowLogo.vue';
-import { computed, onUnmounted, ref } from 'vue';
+import InvoFlowMark from '@/Components/InvoFlowMark.vue';
+import Avatar from '@/Components/ui/Avatar.vue';
+import Toaster from '@/Components/ui/Toaster.vue';
+import CommandPalette from '@/Components/ui/CommandPalette.vue';
+import ThemeMenu from '@/Components/ui/ThemeMenu.vue';
+import { themeOptions, useTheme } from '@/lib/theme';
+import { toast } from '@/lib/toast';
 
 const props = defineProps({
-  title: {
-    type: String,
-    default: '',
-  },
+    title: { type: String, required: true },
+    // [{ label, href? }]; the title is added as the last crumb
+    crumbs: { type: Array, default: () => [] },
+    subtitle: String,
+    wide: Boolean,
+    // Hide the page heading row (the page draws its own)
+    bare: Boolean,
 });
-
-const isDesktop = () => window.matchMedia('(min-width: 768px)').matches;
-
-// Open by default on desktop; on phones the sidebar is a drawer that starts closed.
-const isSidebarOpen = ref(isDesktop());
-
-const toggleSidebar = () => {
-  isSidebarOpen.value = !isSidebarOpen.value;
-};
-
-// Close the phone drawer after following a link.
-const stopListening = router.on('navigate', () => {
-  if (!isDesktop()) isSidebarOpen.value = false;
-});
-onUnmounted(stopListening);
 
 const page = usePage();
-const pageTitle = computed(() => {
-  if (props.title) return props.title;
-  const name = page.component.split('/').pop();
-  return name.replace(/([A-Z])/g, ' $1').trim();
+const user = computed(() => page.props.auth.user);
+const overdue = computed(() => page.props.overdueCount ?? 0);
+
+const nav = [
+    { label: 'Dashboard', short: 'Home', route: 'dashboard', match: 'dashboard', icon: LayoutDashboard },
+    { label: 'Invoices', short: 'Invoices', route: 'invoices.index', match: 'invoices.*', icon: FileText, badge: true },
+    { label: 'Clients', short: 'Clients', route: 'clients.index', match: 'clients.*', icon: Users },
+];
+const isOn = (item) => route().current(item.match);
+
+// ---- Sidebar rail (desktop), remembered per browser ----
+const rail = ref(false);
+onMounted(() => (rail.value = localStorage.getItem('invoflow-rail') === '1'));
+watch(rail, (v) => localStorage.setItem('invoflow-rail', v ? '1' : '0'));
+
+// ---- Phone account sheet ----
+const sheet = ref(false);
+const palette = ref(false);
+const bannerHidden = ref(false);
+
+// ---- Theme ----
+const theme = useTheme();
+const themeIcons = { light: Sun, dark: Moon, system: Monitor };
+const offDevice = theme.onDeviceChange((dark) => toast(`Switched to ${dark ? 'night' : 'day'} mode`, { type: 'info', description: 'Following your device setting.' }));
+
+function onKey(e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        palette.value = !palette.value;
+        return;
+    }
+    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
+    if (e.key === '[' && !typing && !palette.value && window.innerWidth >= 768) rail.value = !rail.value;
+    if (e.key === 'Escape') sheet.value = false;
+}
+const offNav = router.on('navigate', () => (sheet.value = false));
+onMounted(() => document.addEventListener('keydown', onKey));
+onUnmounted(() => {
+    document.removeEventListener('keydown', onKey);
+    offNav();
+    offDevice();
 });
+
+const resending = ref(false);
+function resend() {
+    resending.value = true;
+    router.post(route('verification.send'), {}, {
+        preserveScroll: true,
+        onSuccess: () => toast('Verification email sent', { description: `Check ${user.value.email} for the link.` }),
+        onFinish: () => (resending.value = false),
+    });
+}
 </script>
 
-<style scoped>
-@reference "../../css/app.css";
+<template>
+    <Head :title="title" />
 
-.nav-link {
-  @apply px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 text-gray-600 hover:text-blue-600 hover:bg-gray-100;
-}
-.nav-link.active {
-  @apply bg-blue-100 text-blue-700 font-semibold;
-}
-</style>
+    <div class="grid h-dvh grid-cols-1 md:grid-cols-[auto_minmax(0,1fr)]">
+        <!-- Sidebar (tablet and desktop) -->
+        <aside class="hidden h-dvh flex-col border-r border-border bg-card transition-[width] duration-250 ease-[cubic-bezier(.22,1,.36,1)] md:flex" :class="rail ? 'w-[72px]' : 'w-[248px]'" aria-label="Main">
+            <div class="flex h-16 shrink-0 items-center" :class="rail ? 'justify-center' : 'px-5'">
+                <Link :href="route('dashboard')" class="block text-foreground" aria-label="InvoFlow home">
+                    <InvoFlowMark v-if="rail" class="h-8 w-8" />
+                    <InvoFlowLogo v-else class="h-7 w-auto" />
+                </Link>
+            </div>
+            <nav class="grid gap-1 px-3 py-3">
+                <Link v-for="(item, i) in nav" :key="item.route" :href="route(item.route)" class="nav-i rise" :class="[{ on: isOn(item) }, rail && 'justify-center px-0']" :style="{ '--i': i + 1 }" :title="rail ? item.label : undefined" :aria-current="isOn(item) ? 'page' : undefined">
+                    <component :is="item.icon" class="ic" />
+                    <template v-if="!rail">
+                        <span>{{ item.label }}</span>
+                        <span v-if="item.badge && overdue" class="ml-auto rounded-full bg-(--overdue-bg) px-2 text-xs font-medium text-(--overdue-fg)">{{ overdue }} overdue</span>
+                    </template>
+                </Link>
+            </nav>
+            <div class="mt-auto border-t border-border p-3">
+                <DropdownMenuRoot>
+                    <DropdownMenuTrigger class="flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-muted" :class="rail && 'justify-center'">
+                        <Avatar :name="user.name" />
+                        <template v-if="!rail">
+                            <span class="min-w-0 flex-1"><span class="block truncate text-sm font-medium">{{ user.name }}</span><span class="block truncate text-xs text-muted-foreground">{{ user.email }}</span></span>
+                            <ChevronDown class="ic text-muted-foreground" />
+                        </template>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuPortal>
+                        <DropdownMenuContent side="top" align="start" :side-offset="8" class="menu pop w-60">
+                            <DropdownMenuItem as-child><Link :href="route('profile.edit')" class="menu-i"><User class="ic text-muted-foreground" />Profile</Link></DropdownMenuItem>
+                            <DropdownMenuItem as-child><Link :href="route('profile.edit') + '#security'" class="menu-i"><Shield class="ic text-muted-foreground" />Security &amp; sessions</Link></DropdownMenuItem>
+                            <DropdownMenuSeparator class="my-1 h-px bg-border" />
+                            <DropdownMenuItem as-child><Link :href="route('logout')" method="post" as="button" class="menu-i"><LogOut class="ic text-muted-foreground" />Sign out</Link></DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenuPortal>
+                </DropdownMenuRoot>
+            </div>
+        </aside>
+
+        <!-- Main column -->
+        <div class="flex h-dvh min-w-0 flex-col overflow-hidden">
+            <header class="glass-brand relative z-10 flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 md:h-16 md:flex-nowrap md:py-0 lg:px-6">
+                <div class="hdr-glow"></div>
+                <Link :href="route('dashboard')" class="relative h-7 w-7 rounded-lg bg-white p-0.5 md:hidden" aria-label="InvoFlow home"><InvoFlowMark class="h-full w-full" /></Link>
+                <button type="button" class="btn-icon hdr-icon relative hidden md:inline-flex" :aria-label="rail ? 'Expand sidebar' : 'Collapse sidebar'" :aria-pressed="rail" title="Collapse sidebar ([)" @click="rail = !rail"><PanelLeft class="ic" /></button>
+                <ol class="relative hidden min-w-0 items-center gap-2 text-sm text-white/75 md:flex">
+                    <template v-for="c in crumbs" :key="c.label">
+                        <li><Link v-if="c.href" :href="c.href" class="hover:text-white">{{ c.label }}</Link><span v-else>{{ c.label }}</span></li>
+                        <li aria-hidden="true">/</li>
+                    </template>
+                    <li class="truncate font-medium text-white" aria-current="page">{{ title }}</li>
+                </ol>
+                <h1 class="relative order-3 mt-1.5 basis-full truncate text-[28px] leading-tight font-semibold tracking-tight md:hidden">{{ title }}</h1>
+                <button type="button" class="hdr-search relative ml-auto hidden h-9 w-full max-w-xs items-center gap-2 rounded-lg px-3 text-sm md:flex" aria-label="Search (Command K)" @click="palette = true">
+                    <Search class="ic" />Search invoices, clients…<kbd class="ml-auto rounded border border-white/30 px-1.5 text-[11px]">⌘K</kbd>
+                </button>
+                <button type="button" class="btn-icon hdr-icon relative ml-auto md:hidden" aria-label="Search" @click="palette = true"><Search class="h-5 w-5" /></button>
+                <ThemeMenu />
+                <Link :href="route('invoices.create')" class="btn-on-brand relative hidden md:inline-flex"><Plus class="ic" />New invoice</Link>
+            </header>
+
+            <div v-if="user && !user.email_verified_at && !bannerHidden" class="flex items-center gap-3 border-b border-border bg-primary-soft px-4 py-2.5 text-sm text-primary-soft-foreground lg:px-6">
+                <CircleAlert class="ic" />
+                <span class="flex-1">Verify your email to send invoices. <button type="button" class="font-medium underline underline-offset-2" :disabled="resending" @click="resend">Resend link</button></span>
+                <button type="button" class="btn-icon h-7 w-7 text-current" aria-label="Dismiss" @click="bannerHidden = true"><X class="ic" /></button>
+            </div>
+
+            <main class="min-h-0 flex-1 overflow-y-auto" id="main" scroll-region tabindex="-1">
+                <div class="mx-auto p-4 pb-28 md:p-6 md:pb-8 lg:p-8" :class="wide ? 'max-w-7xl' : 'max-w-6xl'">
+                    <div v-if="!bare" class="rise mb-6 flex flex-wrap items-end justify-between gap-4" style="--i: 0">
+                        <div class="min-w-0">
+                            <h2 class="hidden text-2xl font-semibold tracking-tight md:block">{{ title }}</h2>
+                            <p v-if="subtitle || $slots.subtitle" class="mt-1 text-sm text-muted-foreground"><slot name="subtitle">{{ subtitle }}</slot></p>
+                        </div>
+                        <div v-if="$slots.actions" class="flex flex-wrap gap-2"><slot name="actions" /></div>
+                    </div>
+                    <slot />
+                </div>
+            </main>
+        </div>
+
+        <!-- Bottom tab bar (phone) -->
+        <nav class="tabbar fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-end border-t border-border px-2 md:hidden" aria-label="Main">
+            <Link v-for="item in nav.slice(0, 2)" :key="item.route" :href="route(item.route)" class="tab relative" :class="{ on: isOn(item) && !sheet }" :aria-current="isOn(item) ? 'page' : undefined">
+                <span class="pill"><component :is="item.icon" class="h-5 w-5" /></span>{{ item.short }}
+                <span v-if="item.badge && overdue" class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">{{ overdue }}</span>
+            </Link>
+            <div class="grid justify-items-center">
+                <Link :href="route('invoices.create')" class="fab" aria-label="New invoice"><Plus class="h-6 w-6" /></Link>
+                <span class="pt-1 pb-1 text-[11px] font-medium text-muted-foreground">New</span>
+            </div>
+            <Link :href="route(nav[2].route)" class="tab" :class="{ on: isOn(nav[2]) && !sheet }"><span class="pill"><Users class="h-5 w-5" /></span>Clients</Link>
+            <button type="button" class="tab" :class="{ on: sheet }" aria-haspopup="dialog" :aria-expanded="sheet" @click="sheet = !sheet">
+                <span class="pill"><Avatar :name="user.name" size="h-6 w-6 text-[11px]" /></span>Account
+            </button>
+        </nav>
+
+        <!-- Account sheet (phone) -->
+        <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity duration-250" leave-active-class="transition-opacity duration-250">
+            <div v-if="sheet" class="fixed inset-0 z-40 bg-black/45 md:hidden" @click="sheet = false"></div>
+        </Transition>
+        <Transition enter-from-class="translate-y-full" leave-to-class="translate-y-full" enter-active-class="transition-transform duration-450 ease-[cubic-bezier(.22,1,.36,1)]" leave-active-class="transition-transform duration-250">
+            <section v-if="sheet" class="fixed inset-x-0 bottom-0 z-41 rounded-t-3xl bg-card px-4 pt-2.5 pb-[max(20px,env(safe-area-inset-bottom))] md:hidden" style="box-shadow: var(--shadow-lg)" role="dialog" aria-modal="true" aria-label="Account">
+                <div class="mx-auto mb-4 h-1.5 w-10 rounded-full bg-input"></div>
+                <div class="mb-4 flex items-center gap-3">
+                    <Avatar :name="user.name" size="h-12 w-12 text-lg" />
+                    <div class="min-w-0"><div class="truncate font-semibold">{{ user.name }}</div><div class="truncate text-sm text-muted-foreground">{{ user.email }}</div></div>
+                </div>
+                <div class="overflow-hidden rounded-xl border border-border">
+                    <Link :href="route('profile.edit')" class="flex items-center gap-3 px-4 py-3.5 text-sm transition-colors hover:bg-muted"><User class="ic text-muted-foreground" /><span class="flex-1">Profile</span><ChevronRight class="ic text-muted-foreground" /></Link>
+                    <Link :href="route('profile.edit') + '#security'" class="flex items-center gap-3 border-t border-border px-4 py-3.5 text-sm transition-colors hover:bg-muted"><Shield class="ic text-muted-foreground" /><span class="flex-1">Security &amp; sessions</span><ChevronRight class="ic text-muted-foreground" /></Link>
+                </div>
+                <div class="mt-4 mb-2 text-xs font-medium text-muted-foreground">Appearance</div>
+                <div class="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1 text-sm">
+                    <button v-for="o in themeOptions" :key="o.value" type="button" class="flex items-center justify-center gap-1.5 rounded-lg py-2" :class="theme.pref.value === o.value ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground'" :aria-pressed="theme.pref.value === o.value" @click="theme.set(o.value)">
+                        <component :is="themeIcons[o.value]" class="ic" />{{ o.short }}
+                    </button>
+                </div>
+                <p class="mt-2 text-xs text-muted-foreground">Your device is set to {{ theme.deviceDark.value ? 'dark' : 'light' }} mode{{ theme.pref.value === 'system' ? ', so InvoFlow follows it.' : '.' }}</p>
+                <Link :href="route('logout')" method="post" as="button" class="btn-secondary mt-4 w-full text-destructive"><LogOut class="ic" />Sign out</Link>
+            </section>
+        </Transition>
+
+        <CommandPalette v-model:open="palette" />
+        <Toaster />
+    </div>
+</template>

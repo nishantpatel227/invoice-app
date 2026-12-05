@@ -1,68 +1,21 @@
 <script setup>
+import { Link, useForm } from '@inertiajs/vue3';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import Field from '@/Components/ui/Field.vue';
 
-defineProps({
-    status: {
-        type: String,
-    },
-});
-
-const form = useForm({
-    email: '',
-});
-
-const submit = () => {
-    form.post(route('password.email'));
-};
+defineProps({ status: String });
+const form = useForm({ email: '' });
 </script>
 
 <template>
-    <GuestLayout>
-        <Head title="Forgot Password" />
-
-        <div class="mb-4 text-sm text-gray-600">
-            Forgot your password? No problem. Just let us know your email
-            address and we will email you a password reset link that will allow
-            you to choose a new one.
-        </div>
-
-        <div
-            v-if="status"
-            class="mb-4 text-sm font-medium text-green-600"
-        >
-            {{ status }}
-        </div>
-
-        <form @submit.prevent="submit">
-            <div>
-                <InputLabel for="email" value="Email" />
-
-                <TextInput
-                    id="email"
-                    type="email"
-                    class="mt-1 block w-full"
-                    v-model="form.email"
-                    required
-                    autofocus
-                    autocomplete="username"
-                />
-
-                <InputError class="mt-2" :message="form.errors.email" />
-            </div>
-
-            <div class="mt-4 flex items-center justify-end">
-                <PrimaryButton
-                    :class="{ 'opacity-25': form.processing }"
-                    :disabled="form.processing"
-                >
-                    Email Password Reset Link
-                </PrimaryButton>
-            </div>
+    <GuestLayout title="Reset your password" subtitle="Enter your email and we'll send you a link to choose a new password.">
+        <div v-if="status" class="mb-5 rounded-lg bg-(--paid-bg) px-4 py-3 text-sm text-(--paid-fg)">{{ status }}</div>
+        <form class="grid gap-4" @submit.prevent="form.post(route('password.email'))">
+            <Field label="Email" for="email" :error="form.errors.email">
+                <input id="email" v-model="form.email" type="email" class="field" :class="form.errors.email && 'field-err'" required autofocus autocomplete="username" />
+            </Field>
+            <button type="submit" class="btn-primary btn-lg mt-2 w-full" :disabled="form.processing">Email me a reset link</button>
         </form>
+        <p class="mt-8 text-center text-sm text-muted-foreground"><Link :href="route('login')" class="font-medium text-primary hover:underline">Back to sign in</Link></p>
     </GuestLayout>
 </template>
