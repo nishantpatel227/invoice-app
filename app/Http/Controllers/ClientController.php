@@ -53,6 +53,8 @@ class ClientController extends Controller
 
     public function create(Request $request)
     {
+        Gate::authorize('create', Client::class);
+
         return Inertia::render('Clients/Create', [
             'returnTo' => $request->query('return') === 'invoice' ? 'invoice' : null,
         ]);
@@ -60,7 +62,7 @@ class ClientController extends Controller
 
     public function store(ClientRequest $request)
     {
-        $client = Client::create([...$request->validated(), 'user_id' => $request->user()->id]);
+        $client = Client::create([...$request->validated(), 'user_id' => $request->user()->id, 'team_id' => $request->user()->current_team_id]);
         $this->toast("{$client->name} added.");
 
         // Came from the invoice editor's "New client": go back with the client chosen
@@ -122,6 +124,8 @@ class ClientController extends Controller
             'ids' => 'required|array|min:1',
             'ids.*' => 'integer',
         ]);
+
+        Gate::authorize('create', Client::class);
 
         $count = $request->user()->clients()->whereIn('id', $data['ids'])->delete();
         $this->toast($count.' '.str('client')->plural($count).' deleted. Their invoices are kept.');

@@ -4,7 +4,7 @@ import GuestLayout from '@/Layouts/GuestLayout.vue';
 import Field from '@/Components/ui/Field.vue';
 
 const form = useForm({ password: '' });
-const submit = () => form.post(route('password.confirm'), { onFinish: () => form.reset() });
+const submit = () => form.post(route('password.confirm.store'), { onFinish: () => form.reset() });
 </script>
 
 <template>

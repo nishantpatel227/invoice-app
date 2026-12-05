@@ -66,6 +66,8 @@ class InvoiceController extends Controller
     /** Mark several invoices sent or paid, or delete them. */
     public function bulk(Request $request)
     {
+        Gate::authorize('create', Invoice::class);
+
         $data = $request->validate([
             'action' => 'required|in:sent,paid,draft,delete',
             'ids' => 'required|array|min:1',
@@ -92,9 +94,11 @@ class InvoiceController extends Controller
 
     public function create(Request $request)
     {
+        Gate::authorize('create', Invoice::class);
+
         return Inertia::render('Invoices/Create', [
             'user' => $request->user()->only('id', 'name', 'email'),
-            'nextInvoiceNumber' => Invoice::nextNumberFor($request->user()->id),
+            'nextInvoiceNumber' => Invoice::nextNumberFor($request->user()->current_team_id),
             'clients' => $this->clientsFor($request),
             'usedNumbers' => $request->user()->invoices()->pluck('invoice_number'),
             'clientId' => $request->integer('client') ?: null,
@@ -107,6 +111,7 @@ class InvoiceController extends Controller
 
         $invoice = DB::transaction(function () use ($request, $data) {
             $invoice = $request->user()->invoices()->create([
+                'user_id' => $request->user()->id,
                 ...Arr::only($data, self::INVOICE_FIELDS),
                 'from_name' => $data['from_name'] ?? '',
                 'currency' => $this->currencyFor($data['client_id']),
@@ -220,7 +225,7 @@ class InvoiceController extends Controller
 
     private function clientsFor(Request $request)
     {
-        return Client::where('user_id', $request->user()->id)->orderBy('name')->get();
+        return $request->user()->clients()->orderBy('name')->get();
     }
 
     private function currencyFor(int|string $clientId): string

@@ -2,9 +2,12 @@
 
 namespace App\Providers;
 
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
-
+use Illuminate\Validation\Rules\Password;
+use SocialiteProviders\Manager\SocialiteWasCalled;
+use SocialiteProviders\Microsoft\MicrosoftExtendSocialite;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -22,5 +25,14 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+
+        // Passwords: at least 8 characters, and never one found in a known data breach
+        // (checked against Have I Been Pwned with k-anonymity; skipped in tests).
+        Password::defaults(fn () => $this->app->runningUnitTests()
+            ? Password::min(8)
+            : Password::min(8)->uncompromised());
+
+        // "Sign in with Microsoft"
+        Event::listen(SocialiteWasCalled::class, [MicrosoftExtendSocialite::class, 'handle']);
     }
 }

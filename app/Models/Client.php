@@ -11,6 +11,7 @@ class Client extends Model
     use HasFactory;
 
     protected $fillable = [
+        'team_id',
         'user_id',
         'type',
         'name',

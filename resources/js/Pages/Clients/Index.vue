@@ -12,7 +12,9 @@ import { useFilters } from '@/Composables/useFilters';
 import { useSelection } from '@/Composables/useSelection';
 import { formatMoney } from '@/lib/money';
 import { plural } from '@/lib/utils';
+import { useCan } from '@/lib/can';
 
+const can = useCan();
 const props = defineProps({ clients: Object, filters: Object, total: Number });
 
 const { filters, loading, sortBy } = useFilters('clients.index', { q: props.filters.q, sort: props.filters.sort, dir: props.filters.dir });
@@ -34,11 +36,11 @@ function destroySelected() {
 <template>
     <AuthenticatedLayout title="Clients" :subtitle="plural(total, 'client')">
         <template #actions>
-            <Link :href="route('clients.create')" class="btn-primary"><Plus class="ic" />New client</Link>
+            <Link v-if="can.edit" :href="route('clients.create')" class="btn-primary"><Plus class="ic" />New client</Link>
         </template>
 
         <EmptyState v-if="!total" :icon="Users" title="No clients yet" description="Add the people and businesses you bill. Their details fill in every invoice automatically." class="rise" style="--i: 1">
-            <Link :href="route('clients.create')" class="btn-primary"><Plus class="ic" />Add your first client</Link>
+            <Link v-if="can.edit" :href="route('clients.create')" class="btn-primary"><Plus class="ic" />Add your first client</Link>
         </EmptyState>
 
         <section v-else class="panel rise p-0" style="--i: 1">
@@ -59,7 +61,7 @@ function destroySelected() {
                     <table class="w-full text-sm">
                         <thead class="bg-muted/60 text-left text-xs text-muted-foreground">
                             <tr>
-                                <th class="w-10 py-2.5 pl-4"><input type="checkbox" class="h-4 w-4 rounded accent-(--primary)" :checked="sel.all.value" :indeterminate="sel.some.value" aria-label="Select all on this page" @change="sel.toggleAll()" /></th>
+                                <th v-if="can.edit" class="w-10 py-2.5 pl-4"><input type="checkbox" class="h-4 w-4 rounded accent-(--primary)" :checked="sel.all.value" :indeterminate="sel.some.value" aria-label="Select all on this page" @change="sel.toggleAll()" /></th>
                                 <th class="px-2 py-2.5"><SortHeader column="name" :sort="filters.sort" :dir="filters.dir" @sort="sortBy($event)">Client</SortHeader></th>
                                 <th class="px-2 py-2.5 font-medium">Email</th>
                                 <th class="px-2 py-2.5 text-right"><SortHeader column="invoices_count" :sort="filters.sort" :dir="filters.dir" align="right" @sort="sortBy($event, 'desc')">Invoices</SortHeader></th>
@@ -68,7 +70,7 @@ function destroySelected() {
                         </thead>
                         <tbody class="divide-y divide-border">
                             <tr v-for="c in rows" :key="c.id" class="cursor-pointer transition-colors hover:bg-muted/60" :class="sel.selected.value.has(c.id) && 'bg-primary-soft/50'" @click="router.visit(route('clients.show', c.id))">
-                                <td class="py-3 pl-4" @click.stop><input type="checkbox" class="h-4 w-4 rounded accent-(--primary)" :checked="sel.selected.value.has(c.id)" :aria-label="`Select ${c.name}`" @change="sel.toggle(c.id)" /></td>
+                                <td v-if="can.edit" class="py-3 pl-4" @click.stop><input type="checkbox" class="h-4 w-4 rounded accent-(--primary)" :checked="sel.selected.value.has(c.id)" :aria-label="`Select ${c.name}`" @change="sel.toggle(c.id)" /></td>
                                 <td class="px-2 py-3">
                                     <div class="flex items-center gap-3">
                                         <Avatar :name="c.name" />

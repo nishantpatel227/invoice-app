@@ -1,12 +1,22 @@
 <script setup>
 import { ref } from 'vue';
-import { useForm, usePage } from '@inertiajs/vue3';
-import { KeyRound, Shield, Trash2 } from 'lucide-vue-next';
+import { router, useForm, usePage } from '@inertiajs/vue3';
+import { KeyRound, Link2, Shield, Trash2 } from 'lucide-vue-next';
+import TwoFactorCard from '@/Components/profile/TwoFactorCard.vue';
+import PasskeysCard from '@/Components/profile/PasskeysCard.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Field from '@/Components/ui/Field.vue';
 import Modal from '@/Components/ui/Modal.vue';
+import { toast } from '@/lib/toast';
 
-defineProps({ mustVerifyEmail: Boolean, status: String });
+defineProps({
+    mustVerifyEmail: Boolean,
+    status: String,
+    twoFactor: Object,
+    passkeys: Array,
+    socialAccounts: Array,
+    socialProviders: Array,
+});
 
 const user = usePage().props.auth.user;
 const profile = useForm({ name: user.name, email: user.email });
@@ -15,9 +25,13 @@ const del = useForm({ password: '' });
 const deleting = ref(false);
 
 function savePassword() {
-    password.put(route('password.update'), {
+    password.put(route('user-password.update'), {
+        errorBag: 'updatePassword',
         preserveScroll: true,
-        onSuccess: () => password.reset(),
+        onSuccess: () => {
+            password.reset();
+            toast('Password changed.');
+        },
         onError: () => password.reset('password', 'password_confirmation'),
     });
 }
@@ -52,12 +66,29 @@ function deleteAccount() {
 
             <section id="security" class="panel rise scroll-mt-6" style="--i: 3" aria-labelledby="h-sec">
                 <h3 id="h-sec" class="flex items-center gap-2 text-lg font-semibold"><Shield class="h-5 w-5 text-muted-foreground" />Security &amp; sessions</h3>
-                <p class="mt-1 text-sm text-muted-foreground">Two-factor sign-in, passkeys and signed-in devices appear here.</p>
+                <p class="mt-1 mb-4 text-sm text-muted-foreground">Extra protection for your account and your clients' details.</p>
+                <div class="grid gap-3">
+                    <TwoFactorCard :enabled="twoFactor.enabled" :pending="twoFactor.pending" />
+                    <PasskeysCard :passkeys="passkeys" />
+                    <div v-if="socialProviders.length || socialAccounts.length" class="rounded-xl border border-border p-4">
+                        <div class="flex items-start gap-4">
+                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"><Link2 class="h-5 w-5" /></span>
+                            <div class="min-w-0 flex-1"><div class="font-medium">Connected accounts</div><p class="text-sm text-muted-foreground">Sign in with Google or Microsoft.</p></div>
+                        </div>
+                        <ul class="mt-4 divide-y divide-border rounded-lg border border-border text-sm">
+                            <li v-for="p in socialProviders" :key="p.key" class="flex items-center justify-between gap-3 px-4 py-3">
+                                <span><b class="font-medium">{{ p.label }}</b> <span v-if="socialAccounts.find((a) => a.provider === p.key)" class="text-muted-foreground">· {{ socialAccounts.find((a) => a.provider === p.key).email }}</span></span>
+                                <button v-if="socialAccounts.find((a) => a.provider === p.key)" type="button" class="btn-secondary btn-sm" @click="router.delete(route('profile.social.destroy', socialAccounts.find((a) => a.provider === p.key).id), { preserveScroll: true })">Disconnect</button>
+                                <a v-else :href="route('social.redirect', p.key)" class="btn-secondary btn-sm">Connect</a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
             </section>
 
             <section class="panel rise border-destructive/30" style="--i: 4" aria-labelledby="h-del">
                 <h3 id="h-del" class="flex items-center gap-2 text-lg font-semibold text-destructive"><Trash2 class="h-5 w-5" />Delete account</h3>
-                <p class="mt-1 mb-4 text-sm text-muted-foreground">Removes your account, clients and invoices for good. Download any PDFs you need first.</p>
+                <p class="mt-1 mb-4 text-sm text-muted-foreground">Removes your account and the teams you own, with their clients and invoices. Teams you were invited to keep their invoices. Download any PDFs you need first.</p>
                 <button type="button" class="btn-danger" @click="deleting = true">Delete account</button>
             </section>
         </div>

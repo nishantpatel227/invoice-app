@@ -4,6 +4,9 @@ import { Link, useForm } from '@inertiajs/vue3';
 import { Eye, EyeOff } from 'lucide-vue-next';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import Field from '@/Components/ui/Field.vue';
+import SocialButtons from '@/Components/ui/SocialButtons.vue';
+
+defineProps({ socialProviders: { type: Array, default: () => [] } });
 
 const form = useForm({ name: '', email: '', password: '', password_confirmation: '' });
 const show = ref(false);
@@ -12,6 +15,7 @@ const submit = () => form.post(route('register'), { onFinish: () => form.reset('
 
 <template>
     <GuestLayout title="Create your account" subtitle="Free while you get started. No card needed.">
+        <SocialButtons :providers="socialProviders" />
         <form class="grid gap-4" @submit.prevent="submit">
             <Field label="Your name or business name" for="name" hint="Shown on your invoices. You can change it later." :error="form.errors.name">
                 <input id="name" v-model="form.name" class="field" :class="form.errors.name && 'field-err'" required autofocus autocomplete="name" />
@@ -19,7 +23,7 @@ const submit = () => form.post(route('register'), { onFinish: () => form.reset('
             <Field label="Email" for="email" :error="form.errors.email">
                 <input id="email" v-model="form.email" type="email" class="field" :class="form.errors.email && 'field-err'" required autocomplete="username" />
             </Field>
-            <Field label="Password" for="password" hint="At least 8 characters." :error="form.errors.password">
+            <Field label="Password" for="password" hint="At least 8 characters, and not one that has appeared in a data breach." :error="form.errors.password">
                 <div class="relative">
                     <input id="password" v-model="form.password" :type="show ? 'text' : 'password'" class="field pr-10" :class="form.errors.password && 'field-err'" required autocomplete="new-password" />
                     <button type="button" class="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground" :aria-label="show ? 'Hide password' : 'Show password'" @click="show = !show"><EyeOff v-if="show" class="ic" /><Eye v-else class="ic" /></button>

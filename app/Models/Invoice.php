@@ -12,6 +12,7 @@ class Invoice extends Model
     use HasFactory;
 
     protected $fillable = [
+        'team_id',
         'user_id',
         'from_name',
         'to_name',
@@ -110,12 +111,12 @@ class Invoice extends Model
     }
 
     /**
-     * The next free invoice number for a user, e.g. INV-00028.
-     * Numbers are per user: one above the highest INV-<digits> they already have.
+     * The next free invoice number for a team, e.g. INV-00028.
+     * Numbers are per team: one above the highest INV-<digits> it already has.
      */
-    public static function nextNumberFor(int $userId): string
+    public static function nextNumberFor(?int $teamId): string
     {
-        $highest = static::where('user_id', $userId)
+        $highest = static::where('team_id', $teamId)
             ->pluck('invoice_number')
             ->map(fn ($number) => preg_match('/^INV-(\d+)$/', (string) $number, $m) ? (int) $m[1] : 0)
             ->max() ?? 0;

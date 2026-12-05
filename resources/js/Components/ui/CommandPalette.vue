@@ -6,8 +6,10 @@ import { CornerDownLeft, FileText, LayoutDashboard, Plus, Search, Shield, UserPl
 import axios from 'axios';
 import { formatMoney } from '@/lib/money';
 import { statusLabels } from '@/lib/status';
+import { useCan } from '@/lib/can';
 
 const open = defineModel('open', { type: Boolean, default: false });
+const can = useCan();
 
 const query = ref('');
 const results = ref({ invoices: [], clients: [] });
@@ -16,17 +18,18 @@ const loading = ref(false);
 const input = ref(null);
 
 const actions = [
-    { group: 'Actions', label: 'New invoice', icon: Plus, href: () => route('invoices.create') },
-    { group: 'Actions', label: 'New client', icon: UserPlus, href: () => route('clients.create') },
+    { group: 'Actions', label: 'New invoice', icon: Plus, href: () => route('invoices.create'), edit: true },
+    { group: 'Actions', label: 'New client', icon: UserPlus, href: () => route('clients.create'), edit: true },
     { group: 'Go to', label: 'Dashboard', icon: LayoutDashboard, href: () => route('dashboard') },
     { group: 'Go to', label: 'Invoices', icon: FileText, href: () => route('invoices.index') },
     { group: 'Go to', label: 'Clients', icon: Users, href: () => route('clients.index') },
+    { group: 'Go to', label: 'Team & people', icon: Users, href: () => route('team.show') },
     { group: 'Go to', label: 'Profile & security', icon: Shield, href: () => route('profile.edit') },
 ];
 
 const items = computed(() => {
     const q = query.value.trim().toLowerCase();
-    const acts = actions.filter((a) => !q || a.label.toLowerCase().includes(q));
+    const acts = actions.filter((a) => (!a.edit || can.value.edit) && (!q || a.label.toLowerCase().includes(q)));
     const invoices = results.value.invoices.map((i) => ({
         group: 'Invoices', icon: FileText,
         label: `${i.number}${i.client ? ' · ' + i.client : ''}`,

@@ -2,13 +2,17 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
-import { ChevronDown, ChevronRight, CircleAlert, FileText, LayoutDashboard, LogOut, PanelLeft, Plus, Search, Shield, User, Users, X, Sun, Moon, Monitor } from 'lucide-vue-next';
+import { Check, ChevronDown, ChevronRight, CircleAlert, Eye, FileText, LayoutDashboard, LogOut, PanelLeft, Plus, Search, Shield, User, Users, UsersRound, X, Sun, Moon, Monitor } from 'lucide-vue-next';
 import InvoFlowLogo from '@/Components/InvoFlowLogo.vue';
 import InvoFlowMark from '@/Components/InvoFlowMark.vue';
 import Avatar from '@/Components/ui/Avatar.vue';
 import Toaster from '@/Components/ui/Toaster.vue';
 import CommandPalette from '@/Components/ui/CommandPalette.vue';
 import ThemeMenu from '@/Components/ui/ThemeMenu.vue';
+import ConfirmPasswordModal from '@/Components/ui/ConfirmPasswordModal.vue';
+import TeamSwitcher from '@/Components/team/TeamSwitcher.vue';
+import { roleLabels, useCan } from '@/lib/can';
+import { initials } from '@/lib/utils';
 import { themeOptions, useTheme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
 
@@ -25,11 +29,16 @@ const props = defineProps({
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 const overdue = computed(() => page.props.overdueCount ?? 0);
+const team = computed(() => page.props.auth.team);
+const teams = computed(() => page.props.auth.teams ?? []);
+const can = useCan();
+const switchTeam = (t) => t.id !== team.value?.id && router.put(route('current-team.update'), { team_id: t.id });
 
 const nav = [
     { label: 'Dashboard', short: 'Home', route: 'dashboard', match: 'dashboard', icon: LayoutDashboard },
     { label: 'Invoices', short: 'Invoices', route: 'invoices.index', match: 'invoices.*', icon: FileText, badge: true },
     { label: 'Clients', short: 'Clients', route: 'clients.index', match: 'clients.*', icon: Users },
+    { label: 'Team', short: 'Team', route: 'team.show', match: 'team.*', icon: UsersRound },
 ];
 const isOn = (item) => route().current(item.match);
 
@@ -89,6 +98,7 @@ function resend() {
                     <InvoFlowLogo v-else class="h-7 w-auto" />
                 </Link>
             </div>
+            <div class="px-3 pt-1"><TeamSwitcher :rail="rail" /></div>
             <nav class="grid gap-1 px-3 py-3">
                 <Link v-for="(item, i) in nav" :key="item.route" :href="route(item.route)" class="nav-i rise" :class="[{ on: isOn(item) }, rail && 'justify-center px-0']" :style="{ '--i': i + 1 }" :title="rail ? item.label : undefined" :aria-current="isOn(item) ? 'page' : undefined">
                     <component :is="item.icon" class="ic" />
@@ -138,13 +148,18 @@ function resend() {
                 </button>
                 <button type="button" class="btn-icon hdr-icon relative ml-auto md:hidden" aria-label="Search" @click="palette = true"><Search class="h-5 w-5" /></button>
                 <ThemeMenu />
-                <Link :href="route('invoices.create')" class="btn-on-brand relative hidden md:inline-flex"><Plus class="ic" />New invoice</Link>
+                <Link v-if="can.edit" :href="route('invoices.create')" class="btn-on-brand relative hidden md:inline-flex"><Plus class="ic" />New invoice</Link>
             </header>
 
             <div v-if="user && !user.email_verified_at && !bannerHidden" class="flex items-center gap-3 border-b border-border bg-primary-soft px-4 py-2.5 text-sm text-primary-soft-foreground lg:px-6">
                 <CircleAlert class="ic" />
                 <span class="flex-1">Verify your email to send invoices. <button type="button" class="font-medium underline underline-offset-2" :disabled="resending" @click="resend">Resend link</button></span>
                 <button type="button" class="btn-icon h-7 w-7 text-current" aria-label="Dismiss" @click="bannerHidden = true"><X class="ic" /></button>
+            </div>
+
+            <div v-if="team && !can.edit" class="flex items-center gap-3 border-b border-border bg-muted px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
+                <Eye class="ic shrink-0" />
+                <span>You’re viewing <strong class="font-medium text-foreground">{{ team.name }}</strong> as a viewer. Ask the owner if you need to make changes.</span>
             </div>
 
             <main class="min-h-0 flex-1 overflow-y-auto" id="main" scroll-region tabindex="-1">
@@ -162,12 +177,12 @@ function resend() {
         </div>
 
         <!-- Bottom tab bar (phone) -->
-        <nav class="tabbar fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-end border-t border-border px-2 md:hidden" aria-label="Main">
+        <nav class="tabbar fixed inset-x-0 bottom-0 z-30 grid items-end border-t border-border px-2 md:hidden" :class="can.edit ? 'grid-cols-5' : 'grid-cols-4'" aria-label="Main">
             <Link v-for="item in nav.slice(0, 2)" :key="item.route" :href="route(item.route)" class="tab relative" :class="{ on: isOn(item) && !sheet }" :aria-current="isOn(item) ? 'page' : undefined">
                 <span class="pill"><component :is="item.icon" class="h-5 w-5" /></span>{{ item.short }}
                 <span v-if="item.badge && overdue" class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">{{ overdue }}</span>
             </Link>
-            <div class="grid justify-items-center">
+            <div v-if="can.edit" class="grid justify-items-center">
                 <Link :href="route('invoices.create')" class="fab" aria-label="New invoice"><Plus class="h-6 w-6" /></Link>
                 <span class="pt-1 pb-1 text-[11px] font-medium text-muted-foreground">New</span>
             </div>
@@ -188,6 +203,17 @@ function resend() {
                     <Avatar :name="user.name" size="h-12 w-12 text-lg" />
                     <div class="min-w-0"><div class="truncate font-semibold">{{ user.name }}</div><div class="truncate text-sm text-muted-foreground">{{ user.email }}</div></div>
                 </div>
+                <template v-if="teams.length">
+                    <div class="mb-2 text-xs font-medium text-muted-foreground">Team</div>
+                    <div class="mb-4 overflow-hidden rounded-xl border border-border">
+                        <button v-for="(t, i) in teams" :key="t.id" type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-muted" :class="i && 'border-t border-border'" @click="switchTeam(t)">
+                            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-[11px] font-semibold" :class="t.id === team?.id ? 'bg-primary text-primary-foreground' : 'bg-muted'">{{ initials(t.name) }}</span>
+                            <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ t.name }}</span><span class="block text-xs text-muted-foreground">{{ roleLabels[t.role] }}</span></span>
+                            <Check v-if="t.id === team?.id" class="ic text-primary" />
+                        </button>
+                        <Link :href="route('team.show')" class="flex items-center gap-3 border-t border-border px-4 py-3.5 text-sm transition-colors hover:bg-muted"><UsersRound class="ic text-muted-foreground" /><span class="flex-1">Team &amp; people</span><ChevronRight class="ic text-muted-foreground" /></Link>
+                    </div>
+                </template>
                 <div class="overflow-hidden rounded-xl border border-border">
                     <Link :href="route('profile.edit')" class="flex items-center gap-3 px-4 py-3.5 text-sm transition-colors hover:bg-muted"><User class="ic text-muted-foreground" /><span class="flex-1">Profile</span><ChevronRight class="ic text-muted-foreground" /></Link>
                     <Link :href="route('profile.edit') + '#security'" class="flex items-center gap-3 border-t border-border px-4 py-3.5 text-sm transition-colors hover:bg-muted"><Shield class="ic text-muted-foreground" /><span class="flex-1">Security &amp; sessions</span><ChevronRight class="ic text-muted-foreground" /></Link>
@@ -204,6 +230,7 @@ function resend() {
         </Transition>
 
         <CommandPalette v-model:open="palette" />
+        <ConfirmPasswordModal />
         <Toaster />
     </div>
 </template>

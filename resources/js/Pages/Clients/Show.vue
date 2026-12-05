@@ -8,7 +8,9 @@ import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import Avatar from '@/Components/ui/Avatar.vue';
 import { formatMoney } from '@/lib/money';
 import { formatDate } from '@/lib/dates';
+import { useCan } from '@/lib/can';
 
+const can = useCan();
 const props = defineProps({ client: Object, stats: Object, invoices: Array });
 
 const currency = computed(() => props.client.currency || 'CAD');
@@ -27,8 +29,8 @@ function destroy() {
     <AuthenticatedLayout :title="client.name" :crumbs="[{ label: 'Clients', href: route('clients.index') }]" :subtitle="client.company_name || (client.type === 'business' ? 'Business' : 'Person')">
         <template #actions>
             <button type="button" class="btn-icon border border-border bg-card text-destructive" aria-label="Delete client" @click="confirmOpen = true"><Trash2 class="ic" /></button>
-            <Link :href="route('clients.edit', client.id)" class="btn-secondary"><Pencil class="ic" />Edit</Link>
-            <Link :href="route('invoices.create', { client: client.id })" class="btn-primary"><Plus class="ic" />New invoice</Link>
+            <Link v-if="can.edit" :href="route('clients.edit', client.id)" class="btn-secondary"><Pencil class="ic" />Edit</Link>
+            <Link v-if="can.edit" :href="route('invoices.create', { client: client.id })" class="btn-primary"><Plus class="ic" />New invoice</Link>
         </template>
 
         <div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
@@ -62,7 +64,7 @@ function destroy() {
                         </Link>
                     </li>
                 </ul>
-                <div v-else class="px-5 pb-6 text-sm text-muted-foreground">No invoices for {{ client.name }} yet. <Link :href="route('invoices.create', { client: client.id })" class="font-medium text-primary hover:underline">Create one</Link>.</div>
+                <div v-else class="px-5 pb-6 text-sm text-muted-foreground">No invoices for {{ client.name }} yet. <Link v-if="can.edit" :href="route('invoices.create', { client: client.id })" class="font-medium text-primary hover:underline">Create one</Link>.</div>
             </section>
         </div>
 

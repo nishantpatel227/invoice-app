@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Invoice;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -11,7 +12,9 @@ class InvoiceRequest extends FormRequest
     {
         $invoice = $this->route('invoice');
 
-        return $invoice === null || $this->user()->can('update', $invoice);
+        return $invoice === null
+            ? $this->user()->can('create', Invoice::class)
+            : $this->user()->can('update', $invoice);
     }
 
     /**
@@ -19,15 +22,15 @@ class InvoiceRequest extends FormRequest
      */
     public function rules(): array
     {
-        $userId = $this->user()->id;
+        $teamId = $this->user()->current_team_id;
         $invoice = $this->route('invoice');
 
         return [
             'from_name' => 'nullable|string|max:255',
-            'client_id' => ['required', Rule::exists('clients', 'id')->where('user_id', $userId)],
+            'client_id' => ['required', Rule::exists('clients', 'id')->where('team_id', $teamId)],
             'invoice_number' => [
                 'required', 'string', 'max:255',
-                Rule::unique('invoices')->where('user_id', $userId)->ignore($invoice?->id),
+                Rule::unique('invoices')->where('team_id', $teamId)->ignore($invoice?->id),
             ],
             'date' => 'nullable|date',
             'due_date' => 'nullable|date|after_or_equal:date',

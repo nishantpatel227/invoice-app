@@ -15,7 +15,9 @@ import { useSelection } from '@/Composables/useSelection';
 import { formatMoney } from '@/lib/money';
 import { formatDate } from '@/lib/dates';
 import { plural } from '@/lib/utils';
+import { useCan } from '@/lib/can';
 
+const can = useCan();
 const props = defineProps({
     invoices: Object,
     filters: Object,
@@ -68,11 +70,11 @@ function clearFilters() {
     <AuthenticatedLayout title="Invoices">
         <template #subtitle>{{ plural(counts.all, 'invoice') }}<template v-if="counts.overdue"> · <span class="text-(--overdue-fg)">{{ counts.overdue }} overdue</span></template></template>
         <template #actions>
-            <Link :href="route('invoices.create')" class="btn-primary"><Plus class="ic" />New invoice</Link>
+            <Link v-if="can.edit" :href="route('invoices.create')" class="btn-primary"><Plus class="ic" />New invoice</Link>
         </template>
 
         <EmptyState v-if="!counts.all && !filtered" :icon="FileText" title="No invoices yet" description="Create your first invoice. It's saved as a draft until you mark it sent." class="rise" style="--i: 1">
-            <Link :href="route('invoices.create')" class="btn-primary"><Plus class="ic" />New invoice</Link>
+            <Link v-if="can.edit" :href="route('invoices.create')" class="btn-primary"><Plus class="ic" />New invoice</Link>
         </EmptyState>
 
         <template v-else>
@@ -113,7 +115,7 @@ function clearFilters() {
                         <table class="w-full text-sm">
                             <thead class="bg-muted/60 text-left text-xs text-muted-foreground">
                                 <tr>
-                                    <th class="w-10 py-2.5 pl-4"><input type="checkbox" class="h-4 w-4 rounded accent-(--primary)" :checked="sel.all.value" :indeterminate="sel.some.value" aria-label="Select all on this page" @change="sel.toggleAll()" /></th>
+                                    <th v-if="can.edit" class="w-10 py-2.5 pl-4"><input type="checkbox" class="h-4 w-4 rounded accent-(--primary)" :checked="sel.all.value" :indeterminate="sel.some.value" aria-label="Select all on this page" @change="sel.toggleAll()" /></th>
                                     <th class="px-2 py-2.5"><SortHeader column="number" :sort="filters.sort" :dir="filters.dir" @sort="sortBy($event, 'desc')">Invoice</SortHeader></th>
                                     <th class="px-2 py-2.5 font-medium">Client</th>
                                     <th class="px-2 py-2.5 font-medium">Status</th>
@@ -125,7 +127,7 @@ function clearFilters() {
                             </thead>
                             <tbody class="divide-y divide-border">
                                 <tr v-for="inv in rows" :key="inv.id" class="group transition-colors hover:bg-muted/60" :class="sel.selected.value.has(inv.id) && 'bg-primary-soft/50'">
-                                    <td class="py-3 pl-4"><input type="checkbox" class="h-4 w-4 rounded accent-(--primary)" :checked="sel.selected.value.has(inv.id)" :aria-label="`Select ${inv.invoice_number}`" @change="sel.toggle(inv.id)" /></td>
+                                    <td v-if="can.edit" class="py-3 pl-4"><input type="checkbox" class="h-4 w-4 rounded accent-(--primary)" :checked="sel.selected.value.has(inv.id)" :aria-label="`Select ${inv.invoice_number}`" @change="sel.toggle(inv.id)" /></td>
                                     <td class="px-2 py-3 font-medium"><Link :href="route('invoices.show', inv.id)" class="hover:text-primary">{{ inv.invoice_number }}</Link></td>
                                     <td class="max-w-56 truncate px-2 py-3">{{ inv.client?.name ?? '—' }}</td>
                                     <td class="px-2 py-3"><StatusBadge :status="inv.display_status" /></td>
@@ -138,12 +140,14 @@ function clearFilters() {
                                             <DropdownMenuPortal>
                                                 <DropdownMenuContent align="end" :side-offset="4" class="menu pop w-48">
                                                     <DropdownMenuItem as-child><Link :href="route('invoices.show', inv.id)" class="menu-i"><Eye class="ic text-muted-foreground" />View</Link></DropdownMenuItem>
-                                                    <DropdownMenuItem as-child><Link :href="route('invoices.edit', inv.id)" class="menu-i"><Pencil class="ic text-muted-foreground" />Edit</Link></DropdownMenuItem>
+                                                    <DropdownMenuItem v-if="can.edit" as-child><Link :href="route('invoices.edit', inv.id)" class="menu-i"><Pencil class="ic text-muted-foreground" />Edit</Link></DropdownMenuItem>
                                                     <DropdownMenuItem as-child><a :href="route('invoices.download', inv.id)" target="_blank" class="menu-i"><Download class="ic text-muted-foreground" />Download PDF</a></DropdownMenuItem>
+                                                    <template v-if="can.edit">
                                                     <DropdownMenuSeparator class="my-1 h-px bg-border" />
                                                     <DropdownMenuItem v-if="inv.status === 'draft'" class="menu-i" @select="setStatus(inv, 'sent')"><Send class="ic text-muted-foreground" />Mark sent</DropdownMenuItem>
                                                     <DropdownMenuItem v-if="inv.status === 'sent'" class="menu-i" @select="setStatus(inv, 'paid')"><CircleCheck class="ic text-muted-foreground" />Mark paid</DropdownMenuItem>
                                                     <DropdownMenuItem class="menu-i text-destructive" @select="askDelete([inv.id], inv.invoice_number)"><Trash2 class="ic" />Delete</DropdownMenuItem>
+                                                    </template>
                                                 </DropdownMenuContent>
                                             </DropdownMenuPortal>
                                         </DropdownMenuRoot>

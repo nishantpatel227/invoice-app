@@ -15,7 +15,8 @@ class ClientFactory extends Factory
         $type = $this->faker->randomElement(['individual', 'business']);
 
         return [
-            'user_id' => User::inRandomOrder()->first()->id ?? 1,
+            'user_id' => fn () => User::inRandomOrder()->value('id') ?? User::factory(),
+            'team_id' => fn (array $attributes) => User::find($attributes['user_id'])?->current_team_id,
 
             'type' => $type,
             'name' => $type === 'individual'

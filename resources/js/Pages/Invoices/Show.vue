@@ -9,7 +9,9 @@ import StatusBadge from '@/Components/ui/StatusBadge.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import { formatMoney } from '@/lib/money';
 import { daysFromToday, formatDate } from '@/lib/dates';
+import { useCan } from '@/lib/can';
 
+const can = useCan();
 const props = defineProps({ invoice: Object });
 
 const status = computed(() => props.invoice.display_status);
@@ -47,10 +49,10 @@ function destroy() {
         <template #subtitle>{{ invoice.client?.name ?? 'No client' }} · {{ formatMoney(invoice.total, invoice.currency) }}</template>
         <template #actions>
             <a :href="route('invoices.download', invoice.id)" target="_blank" class="btn-secondary"><Download class="ic" />PDF</a>
-            <Link :href="route('invoices.edit', invoice.id)" class="btn-secondary"><Pencil class="ic" />Edit</Link>
-            <button v-if="invoice.status === 'draft'" type="button" class="btn-primary" :disabled="busy" @click="setStatus('sent')"><Send class="ic" />Mark sent</button>
-            <button v-else-if="invoice.status === 'sent'" type="button" class="btn-primary" :disabled="busy" @click="setStatus('paid')"><CircleCheck class="ic" />Mark paid</button>
-            <DropdownMenuRoot>
+            <Link v-if="can.edit" :href="route('invoices.edit', invoice.id)" class="btn-secondary"><Pencil class="ic" />Edit</Link>
+            <button v-if="can.edit && invoice.status === 'draft'" type="button" class="btn-primary" :disabled="busy" @click="setStatus('sent')"><Send class="ic" />Mark sent</button>
+            <button v-else-if="can.edit && invoice.status === 'sent'" type="button" class="btn-primary" :disabled="busy" @click="setStatus('paid')"><CircleCheck class="ic" />Mark paid</button>
+            <DropdownMenuRoot v-if="can.edit">
                 <DropdownMenuTrigger class="btn-icon border border-border bg-card" aria-label="More actions"><Ellipsis class="ic" /></DropdownMenuTrigger>
                 <DropdownMenuPortal>
                     <DropdownMenuContent align="end" :side-offset="8" class="menu pop w-52">

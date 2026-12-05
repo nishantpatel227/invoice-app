@@ -36,10 +36,8 @@ class DemoSeeder extends Seeder
     public function run(): void
     {
         DB::transaction(function () {
-            if ($old = User::where('email', 'demo@invoflow.test')->first()) {
-                Client::where('user_id', $old->id)->delete(); // clients have no cascading foreign key
-                $old->delete();
-            }
+            // Start fresh: deleting the users removes their teams, invoices and clients
+            User::whereIn('email', ['demo@invoflow.test', 'sam@invoflow.test'])->get()->each->delete();
 
             $user = User::create([
                 'name' => 'Alex Martin Design',
@@ -48,8 +46,17 @@ class DemoSeeder extends Seeder
             ]);
             $user->forceFill(['email_verified_at' => now()])->save();
 
+            // A teammate and a pending invitation, to show the team page
+            $sam = User::create(['name' => 'Sam Rivera', 'email' => 'sam@invoflow.test', 'password' => 'password']);
+            $sam->forceFill(['email_verified_at' => now()])->save();
+            $team = $user->currentTeam;
+            $team->users()->attach($sam, ['role' => 'accountant']);
+            $sam->switchTeam($team);
+            $team->invitations()->create(['email' => 'priya@example.com', 'role' => 'viewer']);
+
             $clients = collect(self::CLIENTS)->map(fn ($c, $i) => Client::create([
                 'user_id' => $user->id,
+                'team_id' => $team->id,
                 'type' => $c[1],
                 'name' => $c[0],
                 'company_name' => $c[1] === 'business' ? $c[0] : null,
@@ -95,6 +102,7 @@ class DemoSeeder extends Seeder
 
         $invoice = Invoice::create([
             'user_id' => $user->id,
+            'team_id' => $user->current_team_id,
             'client_id' => $client->id,
             'from_name' => $user->name,
             'invoice_number' => 'INV-'.str_pad((string) $number, 5, '0', STR_PAD_LEFT),

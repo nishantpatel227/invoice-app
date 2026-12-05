@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Auth\SocialLoginController;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -18,9 +19,18 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
+        $user = $request->user();
+
         return Inertia::render('Profile/Edit', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => session('status'),
+            'twoFactor' => [
+                'enabled' => $user->hasEnabledTwoFactorAuthentication(),
+                'pending' => filled($user->two_factor_secret) && ! $user->two_factor_confirmed_at,
+            ],
+            'passkeys' => $user->passkeys()->latest()->get(['id', 'name', 'created_at', 'last_used_at']),
+            'socialAccounts' => $user->socialAccounts()->get(['id', 'provider', 'email', 'created_at']),
+            'socialProviders' => SocialLoginController::enabledProviders(),
         ]);
     }
 
@@ -39,6 +49,15 @@ class ProfileController extends Controller
         $this->toast('Profile saved.');
 
         return Redirect::route('profile.edit');
+    }
+
+    /** Disconnect a Google / Microsoft sign-in. Accounts created that way can set a password with "Forgot password". */
+    public function disconnectSocial(Request $request, int $account): RedirectResponse
+    {
+        $request->user()->socialAccounts()->whereKey($account)->delete();
+        $this->toast('Disconnected. You can still sign in with your password.');
+
+        return back();
     }
 
     /**

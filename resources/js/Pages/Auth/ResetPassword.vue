@@ -5,7 +5,7 @@ import Field from '@/Components/ui/Field.vue';
 
 const props = defineProps({ email: { type: String, required: true }, token: { type: String, required: true } });
 const form = useForm({ token: props.token, email: props.email, password: '', password_confirmation: '' });
-const submit = () => form.post(route('password.store'), { onFinish: () => form.reset('password', 'password_confirmation') });
+const submit = () => form.post(route('password.update'), { onFinish: () => form.reset('password', 'password_confirmation') });
 </script>
 
 <template>

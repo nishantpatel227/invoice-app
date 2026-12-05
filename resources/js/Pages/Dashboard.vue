@@ -9,7 +9,9 @@ import MoneyChart from '@/Components/dashboard/MoneyChart.vue';
 import { formatMoney, formatWhole } from '@/lib/money';
 import { formatDate } from '@/lib/dates';
 import { plural } from '@/lib/utils';
+import { useCan } from '@/lib/can';
 
+const can = useCan();
 const props = defineProps({
     period: String,
     range: Object,
@@ -174,7 +176,7 @@ const steps = computed(() => [
                                 </Link>
                                 <div class="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-3">
                                     <span class="num text-sm font-medium">{{ formatMoney(a.total, a.currency) }}</span>
-                                    <button v-if="a.action === 'send'" type="button" class="btn-secondary btn-sm" :disabled="sending === a.id" @click="markSent(a)">Mark sent</button>
+                                    <button v-if="a.action === 'send' && can.edit" type="button" class="btn-secondary btn-sm" :disabled="sending === a.id" @click="markSent(a)">Mark sent</button>
                                     <Link v-else :href="route('invoices.show', a.id)" class="btn-secondary btn-sm">{{ a.action === 'remind' ? 'Follow up' : 'View' }}</Link>
                                 </div>
                             </div>

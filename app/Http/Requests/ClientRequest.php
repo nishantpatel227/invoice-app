@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Client;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ClientRequest extends FormRequest
@@ -10,7 +11,9 @@ class ClientRequest extends FormRequest
     {
         $client = $this->route('client');
 
-        return $client === null || $this->user()->can('update', $client);
+        return $client === null
+            ? $this->user()->can('create', Client::class)
+            : $this->user()->can('update', $client);
     }
 
     protected function prepareForValidation(): void

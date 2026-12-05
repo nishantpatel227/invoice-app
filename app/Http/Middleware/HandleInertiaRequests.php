@@ -29,10 +29,29 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
+        // Safety net: never leave someone on a team they're no longer part of
+        if ($user && $user->teamRole() === null) {
+            $user->switchTeam($user->personalTeam() ?? $user->teams()->first());
+        }
+
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user()?->only('id', 'name', 'email', 'email_verified_at'),
+                'user' => $user?->only('id', 'name', 'email', 'email_verified_at'),
+                'team' => $user?->currentTeam ? [
+                    ...$user->currentTeam->only('id', 'name', 'personal_team'),
+                    'role' => $user->teamRole(),
+                ] : null,
+                'teams' => $user ? $user->teams->sortBy('name')->map(fn ($t) => [
+                    'id' => $t->id, 'name' => $t->name, 'role' => $t->pivot->role,
+                ])->values() : [],
+                // What the interface shows: viewers get no create, edit or delete controls
+                'can' => [
+                    'edit' => (bool) $user?->canEditTeamData(),
+                    'manageTeam' => (bool) $user?->ownsTeam($user->currentTeam),
+                ],
             ],
             // Badge on the Invoices nav item and tab
             'overdueCount' => fn () => $request->user()?->invoices()->overdue()->count() ?? 0,
