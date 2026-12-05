@@ -1,14 +1,20 @@
 <script setup>
 import InvoiceEditor from '@/Components/invoice/InvoiceEditor.vue';
 
-defineProps({
+const props = defineProps({
     invoice: Object,
     user: Object,
     clients: Array,
     usedNumbers: Array,
+    products: Array,
+    taxCodes: Object,
+    taxByProvince: Object,
+    provinces: Object,
+    business: Object,
+    defaults: Object,
 });
 </script>
 
 <template>
-    <InvoiceEditor :invoice="invoice" :user="user" :clients="clients" :used-numbers="usedNumbers" />
+    <InvoiceEditor kind="invoice" v-bind="props" />
 </template>

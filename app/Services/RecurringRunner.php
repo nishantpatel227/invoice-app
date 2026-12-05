@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Services;
+
+use App\Mail\DocumentMail;
+use App\Models\Invoice;
+use App\Models\RecurringProfile;
+use App\Support\DocumentEmail;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+
+/** Makes the next invoice from a recurring profile, and emails it when the profile says so. */
+class RecurringRunner
+{
+    public function __construct(private InvoiceWriter $writer) {}
+
+    /** The template saved from an invoice: what gets copied each time. */
+    public static function templateFrom(Invoice $invoice): array
+    {
+        $invoice->loadMissing('items');
+
+        return [
+            'from_name' => $invoice->from_name,
+            'payment_terms' => $invoice->payment_terms,
+            'po_number' => $invoice->po_number,
+            'discount' => $invoice->discount,
+            'shipping' => $invoice->shipping,
+            'tax_percent' => $invoice->tax_percent,
+            'notes' => $invoice->notes,
+            'terms' => $invoice->terms,
+            'terms_days' => $invoice->date && $invoice->due_date ? (int) $invoice->date->diffInDays($invoice->due_date) : ($invoice->team?->default_terms_days ?? 14),
+            'items' => $invoice->items->map(fn ($i) => $i->only('description', 'quantity', 'rate', 'tax_code', 'product_id'))->all(),
+        ];
+    }
+
+    public function run(RecurringProfile $profile, ?CarbonImmutable $on = null): ?Invoice
+    {
+        $on ??= CarbonImmutable::parse($profile->next_run_on);
+        $owner = $profile->user ?? $profile->team->owner;
+        if (! $owner || ! $profile->client || $profile->client->trashed()) {
+            $profile->update(['is_active' => false]);
+
+            return null;
+        }
+
+        $invoice = DB::transaction(function () use ($profile, $on, $owner) {
+            $t = $profile->template;
+            // Make the invoice in the profile's team, whatever team its creator is looking at today
+            $owner = (clone $owner)->forceFill(['current_team_id' => $profile->team_id]);
+
+            $invoice = $this->writer->create(Invoice::class, $owner, [
+                ...collect($t)->except('terms_days', 'items')->all(),
+                'client_id' => $profile->client_id,
+                'invoice_number' => Invoice::nextNumberFor($profile->team_id),
+                'date' => $on->toDateString(),
+                'due_date' => $on->addDays((int) ($t['terms_days'] ?? 14))->toDateString(),
+                'status' => $profile->auto_send ? 'sent' : 'draft',
+                'items' => $t['items'] ?? [],
+            ]);
+            $invoice->forceFill(['recurring_profile_id' => $profile->id])->saveQuietly();
+
+            $next = $profile->nextDateAfter($on);
+            $profile->forceFill([
+                'next_run_on' => $next,
+                'last_invoice_id' => $invoice->id,
+                'invoices_created' => $profile->invoices_created + 1,
+                'is_active' => ! $profile->ends_on || $next->lte($profile->ends_on),
+            ])->save();
+
+            activity('invoice')->performedOn($invoice)->event('recurring')->withProperties(['actor' => config('app.name')])
+                ->log("created {$invoice->invoice_number} from a recurring schedule");
+
+            return $invoice;
+        });
+
+        if ($profile->auto_send && $profile->client->email) {
+            $mail = DocumentEmail::defaults($invoice);
+            Mail::to($profile->client->email)->queue(new DocumentMail($invoice, $mail['subject'], $mail['message']));
+            activity('invoice')->performedOn($invoice)->event('emailed')->withProperties(['to' => $profile->client->email, 'actor' => config('app.name')])
+                ->log("emailed {$invoice->invoice_number} to {$profile->client->email}");
+        }
+
+        return $invoice;
+    }
+}

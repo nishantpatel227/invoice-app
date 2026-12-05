@@ -2,7 +2,7 @@
 // History entries as a vertical timeline: who did what, what changed, when.
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { ArrowRight, CircleCheck, FilePlus2, Pencil, RotateCcw, Trash2, UsersRound } from 'lucide-vue-next';
+import { ArrowRight, ArrowRightLeft, BellRing, CircleCheck, CircleX, Eye, FilePlus2, Mail, Pencil, Repeat, RotateCcw, Trash2, UsersRound, Wallet } from 'lucide-vue-next';
 import { formatMoney } from '@/lib/money';
 import { dayLabel, formatDate, formatDateTime, timeAgo } from '@/lib/dates';
 
@@ -12,8 +12,19 @@ const props = defineProps({
     grouped: Boolean,
 });
 
-const icons = { created: FilePlus2, updated: Pencil, status: CircleCheck, deleted: Trash2, restored: RotateCcw, team: UsersRound };
+const icons = {
+    created: FilePlus2, updated: Pencil, status: CircleCheck, deleted: Trash2, restored: RotateCcw, team: UsersRound,
+    payment: Wallet, emailed: Mail, reminded: BellRing, viewed: Eye, accepted: CircleCheck, declined: CircleX, converted: ArrowRightLeft, recurring: Repeat,
+};
 const tones = {
+    payment: 'bg-(--paid-bg) text-(--paid-fg)',
+    accepted: 'bg-(--paid-bg) text-(--paid-fg)',
+    declined: 'bg-(--overdue-bg) text-(--overdue-fg)',
+    emailed: 'bg-(--sent-bg) text-(--sent-fg)',
+    reminded: 'bg-(--partial-bg) text-(--partial-fg)',
+    viewed: 'bg-(--viewed-bg) text-(--viewed-fg)',
+    converted: 'bg-primary-soft text-primary',
+    recurring: 'bg-primary-soft text-primary',
     created: 'bg-primary-soft text-primary',
     status: 'bg-(--paid-bg) text-(--paid-fg)',
     deleted: 'bg-(--overdue-bg) text-(--overdue-fg)',
@@ -50,7 +61,7 @@ function value(change, v) {
                     <span class="relative z-1 grid h-8 w-8 shrink-0 place-items-center rounded-full ring-4 ring-card" :class="tones[e.kind]"><component :is="icons[e.kind]" class="h-4 w-4" /></span>
                     <div class="min-w-0 flex-1 pt-1 text-sm">
                         <p class="leading-snug">
-                            <span class="font-medium">{{ e.is_you ? 'You' : e.who }}</span>
+                            <span class="font-medium">{{ e.is_you ? 'You' : e.who }}</span><span v-if="e.external" class="ml-1 rounded bg-muted px-1 py-px text-[10px] font-medium text-muted-foreground">{{ e.external }}</span>
                             {{ ' ' }}
                             <Link v-if="e.link" :href="e.link" class="hover:text-primary hover:underline">{{ e.text }}</Link>
                             <span v-else>{{ e.text }}</span>

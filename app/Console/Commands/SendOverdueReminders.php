@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Mail\DocumentMail;
+use App\Models\Invoice;
+use App\Models\InvoiceReminder;
+use App\Support\DocumentEmail;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Mail;
+
+/**
+ * Emails clients about overdue invoices on each team's schedule (by default 3, 10 and 30 days late).
+ * Each step goes out once per invoice; a step that was missed (the server was off) still goes, but only the latest one.
+ */
+class SendOverdueReminders extends Command
+{
+    protected $signature = 'invoices:send-reminders {--dry-run : List what would be sent}';
+
+    protected $description = 'Email reminders for overdue invoices';
+
+    public function handle(): int
+    {
+        $sent = 0;
+
+        Invoice::query()->overdue()
+            ->whereHas('team', fn ($q) => $q->where('reminders_enabled', true))
+            ->whereHas('client', fn ($q) => $q->whereNotNull('email')->where('email', '!=', ''))
+            ->with(['team', 'client'])
+            ->chunkById(100, function ($invoices) use (&$sent) {
+                foreach ($invoices as $invoice) {
+                    $late = (int) $invoice->due_date->diffInDays(today());
+                    $step = collect($invoice->team->reminderSchedule())->filter(fn ($d) => $d <= $late)->max();
+                    if (! $step) {
+                        continue;
+                    }
+
+                    $already = InvoiceReminder::where('invoice_id', $invoice->id)->where('days_overdue', '>=', $step)->exists();
+                    if ($already) {
+                        continue;
+                    }
+
+                    $this->line("{$invoice->invoice_number} ({$invoice->team->name}): {$late} days late → {$invoice->client->email}");
+                    if ($this->option('dry-run')) {
+                        continue;
+                    }
+
+                    $mail = DocumentEmail::defaults($invoice);
+                    Mail::to($invoice->client->email)->queue(new DocumentMail($invoice, $mail['reminder_subject'], $mail['reminder_message'], true, true));
+                    InvoiceReminder::create(['invoice_id' => $invoice->id, 'days_overdue' => $step, 'sent_at' => now()]);
+                    activity('invoice')->performedOn($invoice)->event('reminded')->withProperties(['to' => $invoice->client->email, 'actor' => config('app.name')])
+                        ->log("sent an automatic reminder for {$invoice->invoice_number} to {$invoice->client->email}");
+                    $sent++;
+                }
+            });
+
+        $this->info("{$sent} ".str('reminder')->plural($sent).' sent.');
+
+        return self::SUCCESS;
+    }
+}

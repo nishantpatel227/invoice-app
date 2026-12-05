@@ -8,21 +8,71 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
+/**
+ * An invoice. Estimates (App\Models\Estimate) share this table with type = 'estimate'.
+ * Stored status: draft, sent or paid (estimates: draft, sent, accepted, declined).
+ * What people see (display_status) adds viewed, partly paid and overdue, worked out on the fly.
+ */
 class Invoice extends Model
 {
     use HasFactory, LogsActivity, Prunable, SoftDeletes;
 
+    public const TYPE = 'invoice';
+
     /** Days a deleted invoice stays in the trash. */
     public const TRASH_DAYS = 30;
+
+    protected $table = 'invoices';
+
+    protected $fillable = [
+        'team_id', 'user_id', 'client_id', 'from_name', 'to_name', 'invoice_number', 'date', 'due_date',
+        'payment_terms', 'po_number', 'subtotal', 'tax_percent', 'tax_total', 'tax_breakdown', 'discount',
+        'shipping', 'amount_paid', 'total', 'currency', 'notes', 'terms', 'status', 'sent_at', 'viewed_at',
+        'paid_at', 'valid_until', 'estimate_id', 'converted_invoice_id', 'recurring_profile_id',
+    ];
+
+    protected $casts = [
+        'date' => 'date:Y-m-d',
+        'due_date' => 'date:Y-m-d',
+        'valid_until' => 'date:Y-m-d',
+        'subtotal' => 'float',
+        'tax_percent' => 'float',
+        'tax_total' => 'float',
+        'tax_breakdown' => 'array',
+        'discount' => 'float',
+        'shipping' => 'float',
+        'amount_paid' => 'float',
+        'total' => 'float',
+        'sent_at' => 'datetime',
+        'viewed_at' => 'datetime',
+        'paid_at' => 'datetime',
+    ];
+
+    protected $hidden = ['public_token'];
+
+    /** Sent to the browser with every invoice. */
+    protected $appends = ['display_status', 'balance'];
+
+    protected static function booted(): void
+    {
+        // Each class only sees its own type: Invoice → invoices, Estimate → estimates
+        static::addGlobalScope('type', fn (Builder $q) => $q->where('invoices.type', static::TYPE));
+
+        static::creating(function (Invoice $doc) {
+            $doc->type = static::TYPE;
+            $doc->public_token ??= Str::random(48);
+        });
+    }
 
     /** What the history shows: the fields people care about, only when they change. */
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->useLogName('invoice')
+            ->useLogName(static::TYPE)
             ->logOnly(['invoice_number', 'status', 'total', 'client_id', 'date', 'due_date', 'currency'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
@@ -39,71 +89,46 @@ class Invoice extends Model
         $this->items()->delete();
     }
 
-    protected $fillable = [
-        'team_id',
-        'user_id',
-        'from_name',
-        'to_name',
-        'client_id',
-        'invoice_number',
-        'date',
-        'due_date',
-        'payment_terms',
-        'po_number',
-        'subtotal',
-        'tax_percent',
-        'discount',
-        'shipping',
-        'amount_paid',
-        'total',
-        'currency',
-        'notes',
-        'terms',
-        'status',
-    ];
+    // ---- What people see ----
 
-    protected $casts = [
-        'date' => 'date:Y-m-d',
-        'due_date' => 'date:Y-m-d',
-        'subtotal' => 'float',
-        'tax_percent' => 'float',
-        'discount' => 'float',
-        'shipping' => 'float',
-        'amount_paid' => 'float',
-        'total' => 'float',
-    ];
+    protected function balance(): Attribute
+    {
+        return Attribute::get(fn () => round(max(0, (float) $this->total - (float) $this->amount_paid), 2));
+    }
 
-    /** Sent to the browser with every invoice: the status the user sees. */
-    protected $appends = ['display_status'];
-
-    /**
-     * The status shown in the app. Overdue is calculated, not stored:
-     * a sent invoice whose due date has passed.
-     */
+    /** paid › overdue › partly paid › viewed › sent › draft. */
     protected function displayStatus(): Attribute
     {
         return Attribute::get(function () {
-            if ($this->status === 'sent' && $this->due_date && $this->due_date->lt(today())) {
+            if ($this->status !== 'sent') {
+                return $this->status;
+            }
+            if ($this->due_date && $this->due_date->lt(today())) {
                 return 'overdue';
             }
+            if ($this->amount_paid > 0) {
+                return 'partial';
+            }
 
-            return $this->status;
+            return $this->viewed_at ? 'viewed' : 'sent';
         });
     }
 
+    /** "Sent" means money is still owed: payments that cover the total mark it paid. */
     public function scopeOverdue(Builder $query): Builder
     {
         return $query->where('status', 'sent')->whereDate('due_date', '<', today());
     }
 
-    /** Filter by the status the user sees, including the calculated "overdue". */
+    /** Filter by the status the user sees, including the calculated ones. */
     public function scopeDisplayStatus(Builder $query, ?string $status): Builder
     {
         return match ($status) {
             'overdue' => $query->overdue(),
             'sent' => $query->where('status', 'sent')->where(fn ($q) => $q->whereNull('due_date')->orWhereDate('due_date', '>=', today())),
-            'draft', 'paid' => $query->where('status', $status),
+            'partial' => $query->where('status', 'sent')->where('amount_paid', '>', 0),
             'unpaid' => $query->where('status', 'sent'),
+            'draft', 'paid' => $query->where('status', $status),
             default => $query,
         };
     }
@@ -123,6 +148,13 @@ class Invoice extends Model
         });
     }
 
+    // ---- Relations ----
+
+    public function team()
+    {
+        return $this->belongsTo(Team::class);
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);
@@ -130,7 +162,7 @@ class Invoice extends Model
 
     public function items()
     {
-        return $this->hasMany(InvoiceItem::class);
+        return $this->hasMany(InvoiceItem::class, 'invoice_id')->orderBy('id');
     }
 
     public function client()
@@ -139,17 +171,70 @@ class Invoice extends Model
         return $this->belongsTo(Client::class)->withTrashed();
     }
 
+    public function payments()
+    {
+        return $this->hasMany(Payment::class, 'invoice_id')->orderBy('paid_at')->orderBy('id');
+    }
+
+    public function estimate()
+    {
+        return $this->belongsTo(Estimate::class, 'estimate_id');
+    }
+
+    // ---- Money ----
+
     /**
-     * The next free invoice number for a team, e.g. INV-00028.
-     * Numbers are per team: one above the highest INV-<digits> it already has.
+     * After a payment is added or removed: amount paid, and paid / back to sent.
+     * A draft that gets a payment counts as sent.
+     */
+    public function refreshPayments(): void
+    {
+        $paid = round((float) $this->payments()->sum('amount'), 2);
+        $this->amount_paid = $paid;
+
+        if ($this->total > 0 && $paid >= $this->total) {
+            $this->status = 'paid';
+            $this->paid_at ??= now();
+        } elseif ($this->status === 'paid' || ($this->status === 'draft' && $paid > 0)) {
+            $this->status = 'sent';
+            $this->paid_at = null;
+            $this->sent_at ??= now();
+        }
+
+        $this->save();
+    }
+
+    public function publicUrl(): string
+    {
+        if (! $this->public_token) {
+            $this->forceFill(['public_token' => Str::random(48)])->saveQuietly();
+        }
+
+        return route('portal.document', $this->public_token);
+    }
+
+    /** "Invoice" or "Estimate", for emails and PDFs. */
+    public function label(): string
+    {
+        return static::TYPE === 'estimate' ? 'Estimate' : 'Invoice';
+    }
+
+    /**
+     * The next free number for a team, from its prefix and padding: INV-00028, or INV-2026-0028 with {YYYY}.
+     * One above the highest number with the same prefix, counting the trash.
      */
     public static function nextNumberFor(?int $teamId): string
     {
+        $team = $teamId ? Team::find($teamId) : null;
+        $prefix = str_replace('{YYYY}', now()->format('Y'), (string) ($team?->{static::TYPE.'_prefix'} ?? (static::TYPE === 'estimate' ? 'EST-' : 'INV-')));
+        $padding = (int) ($team?->number_padding ?? 5);
+
         $highest = static::withTrashed()->where('team_id', $teamId)
+            ->where('invoice_number', 'like', str_replace(['%', '_'], ['\%', '\_'], $prefix).'%')
             ->pluck('invoice_number')
-            ->map(fn ($number) => preg_match('/^INV-(\d+)$/', (string) $number, $m) ? (int) $m[1] : 0)
+            ->map(fn ($n) => preg_match('/^'.preg_quote($prefix, '/').'(\d+)$/', (string) $n, $m) ? (int) $m[1] : 0)
             ->max() ?? 0;
 
-        return 'INV-'.str_pad((string) ($highest + 1), 5, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) ($highest + 1), $padding, '0', STR_PAD_LEFT);
     }
 }

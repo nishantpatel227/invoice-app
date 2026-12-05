@@ -149,12 +149,17 @@
 
     .badge { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap; }
     .badge::before { content: ''; @apply h-1.5 w-1.5 rounded-full bg-current; }
+    .check { @apply h-4 w-4 shrink-0 rounded accent-(--primary); }
     .b-draft { background: var(--draft-bg); color: var(--draft-fg); }
     .b-sent { background: var(--sent-bg); color: var(--sent-fg); }
     .b-viewed { background: var(--viewed-bg); color: var(--viewed-fg); }
     .b-partial { background: var(--partial-bg); color: var(--partial-fg); }
     .b-paid { background: var(--paid-bg); color: var(--paid-fg); }
     .b-overdue { background: var(--overdue-bg); color: var(--overdue-fg); }
+    /* Estimates */
+    .b-accepted, .b-converted { background: var(--paid-bg); color: var(--paid-fg); }
+    .b-declined { background: var(--overdue-bg); color: var(--overdue-fg); }
+    .b-expired { background: var(--partial-bg); color: var(--partial-fg); }
     .b-void { background: var(--void-bg); color: var(--void-fg); text-decoration: line-through; }
 
     .nav-i { @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground; transition: background-color var(--dur-fast), color var(--dur-fast); }

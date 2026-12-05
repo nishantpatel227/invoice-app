@@ -1,8 +1,9 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { Link, router, useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import axios from 'axios';
-import { ChevronDown, CircleAlert, Eye, Plus, Send, X, Check, LoaderCircle } from 'lucide-vue-next';
+import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem } from 'reka-ui';
+import { BookOpen, ChevronDown, CircleAlert, Eye, Info, Plus, Send, X, Check, LoaderCircle } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClientPicker from './ClientPicker.vue';
 import InvoicePaper from './InvoicePaper.vue';
@@ -10,58 +11,79 @@ import Modal from '@/Components/ui/Modal.vue';
 import SelectField from '@/Components/ui/SelectField.vue';
 import { formatMoney } from '@/lib/money';
 import { addDays, formatDate, toISODate, today } from '@/lib/dates';
+import { calculateTotals, num } from '@/lib/totals';
 import { toast } from '@/lib/toast';
 
 const props = defineProps({
+    kind: { type: String, default: 'invoice' }, // invoice | estimate
     invoice: { type: Object, default: null },
     clients: { type: Array, required: true },
     user: Object,
     usedNumbers: { type: Array, default: () => [] },
     nextInvoiceNumber: String,
     clientId: { type: Number, default: null },
+    products: { type: Array, default: () => [] },
+    taxCodes: { type: Object, default: () => ({}) },
+    taxByProvince: { type: Object, default: () => ({}) },
+    provinces: { type: Object, default: () => ({}) },
+    business: { type: Object, default: null },
+    defaults: { type: Object, default: () => ({}) },
 });
 
+const isEstimate = computed(() => props.kind === 'estimate');
+const noun = computed(() => (isEstimate.value ? 'estimate' : 'invoice'));
+const Noun = computed(() => (isEstimate.value ? 'Estimate' : 'Invoice'));
+const routes = computed(() => (isEstimate.value ? 'estimates' : 'invoices'));
 const isEdit = computed(() => !!props.invoice);
 const isDraft = computed(() => !props.invoice || props.invoice.status === 'draft');
 
-// ---- Payment terms and tax presets ----
+// ---- Payment terms ----
+const termsDays = Number(props.defaults.terms_days ?? 14);
 const TERMS = [
     { value: '0', label: 'Due on receipt' },
-    { value: '7', label: 'Net 7' },
-    { value: '14', label: 'Net 14' },
-    { value: '30', label: 'Net 30' },
+    ...[7, 14, 30, 45, 60].concat([7, 14, 30, 45, 60].includes(termsDays) || termsDays === 0 ? [] : [termsDays]).sort((a, b) => a - b).map((d) => ({ value: String(d), label: `Net ${d}` })),
     { value: 'custom', label: 'Custom date' },
 ];
-const TAXES = [
-    { value: '0', label: 'No tax', name: '' },
-    { value: '5', label: 'GST 5%', name: 'GST 5%' },
-    { value: '13', label: 'HST 13% (ON)', name: 'HST 13%' },
-    { value: '15', label: 'HST 15% (Atlantic)', name: 'HST 15%' },
-    { value: '12', label: 'GST + PST 12% (BC)', name: 'GST + PST 12%' },
-    { value: '14.975', label: 'GST + QST 14.975%', name: 'GST + QST 14.975%' },
-    { value: 'custom', label: 'Custom %', name: '' },
-];
 
-const blankItem = () => ({ id: null, description: '', quantity: 1, rate: '' });
+// ---- Tax: each line has its own; new lines get the client's province rate, else the business default ----
+const taxOptions = computed(() => Object.entries(props.taxCodes).map(([value, t]) => ({ value, label: t.label })));
+const provinceCode = (text) => {
+    const t = String(text ?? '').trim();
+    if (!t) return null;
+    const code = t.toUpperCase();
+    if (props.taxByProvince[code]) return code;
+    return Object.entries(props.provinces).find(([, name]) => name.toLowerCase() === t.toLowerCase())?.[0] ?? null;
+};
+const client = computed(() => props.clients.find((c) => c.id === form.client_id) ?? null);
+const defaultTax = computed(() => {
+    const c = client.value;
+    const code = provinceCode(c?.billing_state);
+    const country = String(c?.billing_country ?? '').trim().toLowerCase();
+    if (c && country && !['canada', 'ca'].includes(country)) return 'none'; // exports outside Canada are usually zero-rated
+    return (code && props.taxByProvince[code]) || props.defaults.tax_code || 'none';
+});
+
+const blankItem = (tax = null) => ({ id: null, description: '', quantity: 1, rate: '', tax_code: tax ?? defaultTax.value, product_id: null });
 
 function initialState() {
     const inv = props.invoice;
     if (!inv) {
         return {
             client_id: props.clientId,
-            from_name: props.user?.name ?? '',
+            from_name: props.defaults.from_name ?? props.user?.name ?? '',
             invoice_number: props.nextInvoiceNumber,
             date: today(),
-            due_date: toISODate(addDays(today(), 14)),
-            payment_terms: 'Net 14',
+            due_date: isEstimate.value ? null : toISODate(addDays(today(), termsDays)),
+            valid_until: isEstimate.value ? toISODate(addDays(today(), 30)) : null,
+            payment_terms: termsDays === 0 ? 'Due on receipt' : `Net ${termsDays}`,
             po_number: '',
             discount: 0,
             tax_percent: 0,
             shipping: 0,
-            notes: 'Thank you for your business!',
-            terms: '',
+            notes: props.defaults.notes ?? '',
+            terms: props.defaults.terms ?? '',
             status: 'draft',
-            items: [blankItem()],
+            items: [{ id: null, description: '', quantity: 1, rate: '', tax_code: null, product_id: null }],
         };
     }
     return {
@@ -70,6 +92,7 @@ function initialState() {
         invoice_number: inv.invoice_number,
         date: inv.date ?? today(),
         due_date: inv.due_date ?? '',
+        valid_until: inv.valid_until ?? '',
         payment_terms: inv.payment_terms ?? '',
         po_number: inv.po_number ?? '',
         discount: inv.discount ?? 0,
@@ -78,15 +101,31 @@ function initialState() {
         notes: inv.notes ?? '',
         terms: inv.terms ?? '',
         status: inv.status,
-        items: inv.items?.length ? inv.items.map((i) => ({ id: i.id, description: i.description, quantity: i.quantity, rate: i.rate })) : [blankItem()],
+        items: inv.items?.length
+            ? inv.items.map((i) => ({ id: i.id, description: i.description, quantity: i.quantity, rate: i.rate, tax_code: i.tax_code ?? null, product_id: i.product_id ?? null }))
+            : [blankItem()],
     };
 }
 
 const form = useForm(initialState());
+// A new document's first line takes the default once the client (and so the province) is known
+if (!props.invoice) form.items[0].tax_code = defaultTax.value;
+
+// Changing the client on a new document moves lines that still have the old default to the new one
+watch(defaultTax, (now, before) => {
+    if (isEdit.value) return;
+    form.items.forEach((i) => {
+        if (!i.tax_code || i.tax_code === before) i.tax_code = now;
+    });
+});
+
+// Older invoices used one tax for the whole invoice; they keep it until a line gets its own
+const legacyTax = computed(() => (form.items.some((i) => i.tax_code) ? 0 : num(form.tax_percent)));
 
 // Terms select ↔ payment_terms text + due date
-const termsChoice = ref(TERMS.find((t) => t.label === form.payment_terms)?.value ?? (form.due_date ? 'custom' : '14'));
+const termsChoice = ref(TERMS.find((t) => t.label === form.payment_terms)?.value ?? (form.due_date ? 'custom' : String(termsDays)));
 watch([termsChoice, () => form.date], ([choice]) => {
+    if (isEstimate.value) return;
     if (choice === 'custom') {
         form.payment_terms = 'Custom';
         return;
@@ -95,40 +134,45 @@ watch([termsChoice, () => form.date], ([choice]) => {
     form.due_date = toISODate(addDays(form.date || today(), Number(choice)));
 });
 
-// Tax select ↔ tax_percent
-const taxChoice = ref(TAXES.find((t) => Number(t.value) === Number(form.tax_percent) && t.value !== 'custom')?.value ?? 'custom');
-watch(taxChoice, (v) => {
-    if (v !== 'custom') form.tax_percent = Number(v);
-});
-
-// ---- Totals ----
-const num = (v) => Number(String(v ?? '').replace(/[^0-9.-]/g, '')) || 0;
-const round = (n) => Math.round(n * 100) / 100;
-const client = computed(() => props.clients.find((c) => c.id === form.client_id) ?? null);
-const currency = computed(() => (/^[A-Za-z]{3}$/.test(client.value?.currency ?? '') ? client.value.currency.toUpperCase() : 'CAD'));
-const totals = computed(() => {
-    const subtotal = round(form.items.reduce((s, i) => s + num(i.quantity) * num(i.rate), 0));
-    const discount = round((subtotal * num(form.discount)) / 100);
-    const tax = round(((subtotal - discount) * num(form.tax_percent)) / 100);
-    const shipping = round(num(form.shipping));
-    const preset = TAXES.find((t) => t.value === taxChoice.value);
-    return {
-        subtotal, discount, tax, shipping,
-        taxLabel: preset?.name || `Tax ${num(form.tax_percent)}%`,
-        total: round(subtotal - discount + tax + shipping),
-    };
-});
+// ---- Totals (the server works them out again when saving) ----
+const currency = computed(() => (/^[A-Za-z]{3}$/.test(client.value?.currency ?? '') ? client.value.currency.toUpperCase() : props.defaults.currency || 'CAD'));
+const totals = computed(() => calculateTotals(form.items, { discount: form.discount, shipping: form.shipping, taxPercent: legacyTax.value }, props.taxCodes));
 
 // ---- Validation shown while typing ----
 const duplicateNumber = computed(() => props.usedNumbers.some((n) => n?.toLowerCase() === form.invoice_number?.trim().toLowerCase()));
-const dueBeforeIssue = computed(() => form.due_date && form.date && form.due_date < form.date);
+const dueBeforeIssue = computed(() => {
+    const end = isEstimate.value ? form.valid_until : form.due_date;
+    return end && form.date && end < form.date;
+});
 
 // ---- Line items ----
 const itemsEl = ref(null);
+function focusLine(n) {
+    nextTick(() => itemsEl.value?.querySelectorAll('textarea')[n]?.focus());
+}
 function addItem(focus = true) {
     form.items.push(blankItem());
-    if (focus) nextTick(() => itemsEl.value?.querySelectorAll('textarea')[form.items.length - 1]?.focus());
+    if (focus) focusLine(form.items.length - 1);
 }
+function addProduct(product) {
+    const line = {
+        id: null,
+        description: product.description ? `${product.name}\n${product.description}` : product.name,
+        quantity: 1,
+        rate: product.unit_price,
+        tax_code: product.tax_code || defaultTax.value,
+        product_id: product.id,
+    };
+    const last = form.items[form.items.length - 1];
+    if (last && !last.description.trim() && !num(last.rate)) Object.assign(last, { ...line, id: last.id });
+    else form.items.push(line);
+    nextTick(regrowAll);
+}
+const productQuery = ref('');
+const shownProducts = computed(() => {
+    const q = productQuery.value.trim().toLowerCase();
+    return (q ? props.products.filter((p) => p.name.toLowerCase().includes(q) || p.description?.toLowerCase().includes(q)) : props.products).slice(0, 30);
+});
 function removeItem(index) {
     const [removed] = form.items.splice(index, 1);
     if (!form.items.length) form.items.push(blankItem());
@@ -160,13 +204,13 @@ const payload = (status) => ({
     ...form.data(),
     status: status ?? form.status,
     discount: num(form.discount),
-    tax_percent: num(form.tax_percent),
+    tax_percent: legacyTax.value,
     shipping: num(form.shipping),
-    subtotal: totals.value.subtotal,
-    total: totals.value.total,
+    due_date: isEstimate.value ? null : form.due_date || null,
+    valid_until: isEstimate.value ? form.valid_until || null : null,
     items: form.items
         .filter((i, idx) => i.description.trim() || num(i.rate) || form.items.length === 1 || idx === 0)
-        .map((i) => ({ ...i, quantity: num(i.quantity), rate: num(i.rate), amount: round(num(i.quantity) * num(i.rate)) })),
+        .map((i) => ({ ...i, quantity: num(i.quantity), rate: num(i.rate), tax_code: i.tax_code || null })),
 });
 
 const saveState = ref(isEdit.value ? 'saved' : 'new'); // new | dirty | saving | saved | error | local
@@ -177,17 +221,17 @@ function submit(status) {
     form.transform(() => payload(status));
     const opts = {
         preserveScroll: true,
-        onSuccess: () => localStorage.removeItem(LOCAL_KEY),
+        onSuccess: () => localStorage.removeItem(LOCAL_KEY.value),
         onError: () => {
             toast('Check the highlighted fields', { type: 'error' });
             nextTick(() => document.querySelector('.field-err, [role=alert]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
         },
     };
-    isEdit.value ? form.put(route('invoices.update', props.invoice.id), opts) : form.post(route('invoices.store'), opts);
+    isEdit.value ? form.put(route(`${routes.value}.update`, props.invoice.id), opts) : form.post(route(`${routes.value}.store`), opts);
 }
 
 // Drafts: saved to the server as you type (edit), or kept in this browser until the first save (new).
-const LOCAL_KEY = 'invoflow-new-invoice';
+const LOCAL_KEY = computed(() => `invoflow-new-${noun.value}`);
 let autosaveTimer;
 let lastSaved = JSON.stringify(form.data());
 watch(() => JSON.stringify(form.data()), (now) => {
@@ -199,7 +243,7 @@ watch(() => JSON.stringify(form.data()), (now) => {
 
 async function autosave() {
     if (!isEdit.value) {
-        localStorage.setItem(LOCAL_KEY, JSON.stringify({ at: Date.now(), data: form.data() }));
+        localStorage.setItem(LOCAL_KEY.value, JSON.stringify({ at: Date.now(), data: form.data() }));
         saveState.value = 'local';
         return;
     }
@@ -207,7 +251,7 @@ async function autosave() {
 
     saveState.value = 'saving';
     try {
-        const { data } = await axios.put(route('invoices.autosave', props.invoice.id), payload('draft'));
+        const { data } = await axios.put(route(`${routes.value}.autosave`, props.invoice.id), payload('draft'));
         // Lines added since the last save get their new ids (in order), so the next save updates them instead of adding copies
         const fresh = data.items.map((i) => i.id).filter((id) => !form.items.some((x) => x.id === id)).sort((x, y) => x - y);
         form.items.forEach((item) => {
@@ -227,7 +271,7 @@ const restorable = ref(null);
 function restoreLocalDraft() {
     if (isEdit.value) return;
     try {
-        const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null');
+        const saved = JSON.parse(localStorage.getItem(LOCAL_KEY.value) || 'null');
         if (saved && Date.now() - saved.at < 7 * 86400000 && saved.data?.items?.some((i) => i.description)) restorable.value = saved;
     } catch { /* ignore */ }
 }
@@ -238,7 +282,7 @@ function restore() {
     nextTick(regrowAll);
 }
 function discardLocal() {
-    localStorage.removeItem(LOCAL_KEY);
+    localStorage.removeItem(LOCAL_KEY.value);
     restorable.value = null;
 }
 
@@ -272,11 +316,12 @@ const clientAddress = computed(() => {
     if (!c) return '';
     return [c.billing_address_line1, [c.billing_city, c.billing_state].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
 });
-const title = computed(() => (isEdit.value ? `Edit ${props.invoice.invoice_number}` : 'New invoice'));
+const title = computed(() => (isEdit.value ? `Edit ${props.invoice.invoice_number}` : `New ${noun.value}`));
+const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'));
 </script>
 
 <template>
-    <AuthenticatedLayout :title="title" :crumbs="[{ label: 'Invoices', href: route('invoices.index') }]" wide>
+    <AuthenticatedLayout :title="title" :crumbs="[{ label: indexLabel, href: route(`${routes}.index`) }]" wide>
         <template #subtitle>
             <span class="inline-flex items-center gap-1.5">
                 <LoaderCircle v-if="saveState === 'saving'" class="ic animate-spin" />
@@ -293,7 +338,7 @@ const title = computed(() => (isEdit.value ? `Edit ${props.invoice.invoice_numbe
         </template>
 
         <div v-if="restorable" class="rise mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground">
-            <span class="flex-1">You have an unsaved invoice from {{ new Date(restorable.at).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' }) }}.</span>
+            <span class="flex-1">You have an unsaved {{ noun }} from {{ new Date(restorable.at).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' }) }}.</span>
             <button type="button" class="btn-secondary btn-sm" @click="discardLocal">Discard</button>
             <button type="button" class="btn-primary btn-sm" @click="restore">Restore it</button>
         </div>
@@ -325,9 +370,9 @@ const title = computed(() => (isEdit.value ? `Edit ${props.invoice.invoice_numbe
                     <h3 id="h-det" class="mb-4 text-lg font-semibold">Details</h3>
                     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <div>
-                            <label for="e-num" class="lbl">Invoice number</label>
+                            <label for="e-num" class="lbl">{{ Noun }} number</label>
                             <input id="e-num" v-model="form.invoice_number" class="field num" :class="(duplicateNumber || form.errors.invoice_number) && 'field-err'" />
-                            <p v-if="duplicateNumber" class="err flex items-center gap-1.5" role="alert"><CircleAlert class="ic" />You already have this number.</p>
+                            <p v-if="duplicateNumber" class="err flex items-center gap-1.5" role="alert"><CircleAlert class="ic" />An invoice or estimate already has this number.</p>
                             <p v-else-if="form.errors.invoice_number" class="err" role="alert">{{ form.errors.invoice_number }}</p>
                         </div>
                         <div>
@@ -335,11 +380,17 @@ const title = computed(() => (isEdit.value ? `Edit ${props.invoice.invoice_numbe
                             <input id="e-date" v-model="form.date" type="date" class="field" :class="form.errors.date && 'field-err'" />
                             <p v-if="form.errors.date" class="err">{{ form.errors.date }}</p>
                         </div>
-                        <div>
+                        <div v-if="isEstimate" class="lg:col-span-2">
+                            <label for="e-valid" class="lbl">Valid until</label>
+                            <input id="e-valid" v-model="form.valid_until" type="date" class="field" :class="(dueBeforeIssue || form.errors.valid_until) && 'field-err'" />
+                            <p v-if="dueBeforeIssue" class="err" role="alert">Can't be before the issue date.</p>
+                            <p v-else-if="form.errors.valid_until" class="err">{{ form.errors.valid_until }}</p>
+                        </div>
+                        <div v-if="!isEstimate">
                             <label for="e-terms" class="lbl">Payment terms</label>
                             <SelectField id="e-terms" v-model="termsChoice"><option v-for="t in TERMS" :key="t.value" :value="t.value">{{ t.label }}</option></SelectField>
                         </div>
-                        <div>
+                        <div v-if="!isEstimate">
                             <label :for="termsChoice === 'custom' ? 'e-due' : undefined" class="lbl">Due date</label>
                             <input v-if="termsChoice === 'custom'" id="e-due" v-model="form.due_date" type="date" class="field" :class="(dueBeforeIssue || form.errors.due_date) && 'field-err'" />
                             <div v-else class="flex h-[38px] items-center text-sm font-medium">{{ formatDate(form.due_date) }}</div>
@@ -362,24 +413,52 @@ const title = computed(() => (isEdit.value ? `Edit ${props.invoice.invoice_numbe
                         <h3 id="h-items" class="text-lg font-semibold">Line items</h3>
                         <span class="hidden text-xs text-muted-foreground md:inline">Enter in Rate adds a line</span>
                     </div>
-                    <div class="hidden grid-cols-[minmax(0,1fr)_80px_120px_110px_36px] gap-3 border-b border-border pb-2 text-xs font-medium text-muted-foreground md:grid">
-                        <span>Description</span><span class="text-right">Qty</span><span class="text-right">Rate</span><span class="text-right">Amount</span><span></span>
+                    <div v-if="legacyTax" class="mb-3 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                        <Info class="ic mt-0.5 shrink-0" />This {{ noun }} uses one {{ legacyTax }}% tax for everything. Choose a tax on a line to switch to per-line taxes.
                     </div>
-                    <div ref="itemsEl" class="divide-y divide-border">
-                        <div v-for="(item, i) in form.items" :key="i" class="grid grid-cols-[1fr_1fr_1fr_36px] items-start gap-x-3 gap-y-2 py-3 md:grid-cols-[minmax(0,1fr)_80px_120px_110px_36px]">
-                            <div class="col-span-3 md:col-span-1">
-                                <textarea v-model="item.description" rows="1" class="field resize-none overflow-hidden" :class="form.errors[`items.${i}.description`] && 'field-err'" placeholder="What did you do?" :aria-label="`Line ${i + 1} description`" @input="grow"></textarea>
-                                <p v-if="form.errors[`items.${i}.description`]" class="err">Add a description.</p>
+                    <!-- One row when there's room; numbers under the description when there isn't (container query) -->
+                    <div class="@container">
+                        <div class="hidden grid-cols-[minmax(0,1fr)_64px_104px_128px_96px_36px] gap-3 border-b border-border pb-2 text-xs font-medium text-muted-foreground @3xl:grid">
+                            <span>Description</span><span class="text-right">Qty</span><span class="text-right">Rate</span><span>Tax</span><span class="text-right">Amount</span><span></span>
+                        </div>
+                        <div ref="itemsEl" class="divide-y divide-border">
+                            <div v-for="(item, i) in form.items" :key="i" class="grid grid-cols-[1fr_1fr_1fr_36px] items-start gap-x-3 gap-y-2 py-3 @lg:grid-cols-[72px_104px_minmax(0,1fr)_96px_36px] @3xl:grid-cols-[minmax(0,1fr)_64px_104px_128px_96px_36px]">
+                                <div class="col-span-3 @lg:col-span-4 @3xl:col-span-1">
+                                    <textarea v-model="item.description" rows="1" class="field resize-none overflow-hidden" :class="form.errors[`items.${i}.description`] && 'field-err'" placeholder="What did you do?" :aria-label="`Line ${i + 1} description`" @input="grow"></textarea>
+                                    <p v-if="form.errors[`items.${i}.description`]" class="err">Add a description.</p>
+                                </div>
+                                <button type="button" class="btn-icon @3xl:order-last" :aria-label="`Remove line ${i + 1}`" @click="removeItem(i)"><X class="ic" /></button>
+                                <div><span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">Qty</span><input v-model="item.quantity" inputmode="decimal" class="field num text-right" :aria-label="`Line ${i + 1} quantity`" /></div>
+                                <div><span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">Rate</span><input v-model="item.rate" inputmode="decimal" class="field num text-right" placeholder="0.00" :aria-label="`Line ${i + 1} rate`" @keydown.enter.prevent="i === form.items.length - 1 ? addItem() : null" /></div>
+                                <div class="order-last col-span-3 @lg:order-none @lg:col-span-1">
+                                    <span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">Tax</span>
+                                    <SelectField v-model="item.tax_code" :aria-label="`Line ${i + 1} tax`" :class="form.errors[`items.${i}.tax_code`] && 'field-err'">
+                                        <option :value="null" disabled>Choose tax</option>
+                                        <option v-for="t in taxOptions" :key="t.value" :value="t.value">{{ t.label }}</option>
+                                    </SelectField>
+                                </div>
+                                <div class="text-right"><span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">Amount</span><span class="num flex h-[38px] items-center justify-end text-sm font-medium whitespace-nowrap">{{ formatMoney(num(item.quantity) * num(item.rate), currency) }}</span></div>
                             </div>
-                            <button type="button" class="btn-icon col-start-4 row-start-1 md:hidden" :aria-label="`Remove line ${i + 1}`" @click="removeItem(i)"><X class="ic" /></button>
-                            <div><span class="mb-1 block text-xs text-muted-foreground md:hidden">Qty</span><input v-model="item.quantity" inputmode="decimal" class="field num text-right" :aria-label="`Line ${i + 1} quantity`" /></div>
-                            <div><span class="mb-1 block text-xs text-muted-foreground md:hidden">Rate</span><input v-model="item.rate" inputmode="decimal" class="field num text-right" placeholder="0.00" :aria-label="`Line ${i + 1} rate`" @keydown.enter.prevent="i === form.items.length - 1 ? addItem() : null" /></div>
-                            <div class="text-right"><span class="mb-1 block text-xs text-muted-foreground md:hidden">Amount</span><span class="num flex h-[38px] items-center justify-end text-sm font-medium whitespace-nowrap">{{ formatMoney(num(item.quantity) * num(item.rate), currency) }}</span></div>
-                            <button type="button" class="btn-icon hidden md:inline-flex" :aria-label="`Remove line ${i + 1}`" @click="removeItem(i)"><X class="ic" /></button>
                         </div>
                     </div>
                     <p v-if="form.errors.items" class="err">{{ form.errors.items }}</p>
-                    <button type="button" class="btn-ghost mt-3 text-primary" @click="addItem()"><Plus class="ic" />Add line</button>
+                    <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <button type="button" class="btn-ghost text-primary" @click="addItem()"><Plus class="ic" />Add line</button>
+                        <DropdownMenuRoot v-if="products.length" @update:open="(o) => o && (productQuery = '')">
+                            <DropdownMenuTrigger class="btn-ghost"><BookOpen class="ic" />From catalogue<ChevronDown class="ic text-muted-foreground" /></DropdownMenuTrigger>
+                            <DropdownMenuPortal>
+                                <DropdownMenuContent align="start" :side-offset="6" class="menu pop max-h-80 w-80 overflow-y-auto">
+                                    <div v-if="products.length > 8" class="p-1.5"><input v-model="productQuery" class="field h-9" placeholder="Search products and services" aria-label="Search catalogue" @keydown.stop /></div>
+                                    <DropdownMenuItem v-for="p in shownProducts" :key="p.id" class="menu-i items-start" @select="addProduct(p)">
+                                        <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ p.name }}</span><span v-if="p.description" class="block truncate text-xs text-muted-foreground">{{ p.description }}</span></span>
+                                        <span class="num shrink-0 text-xs text-muted-foreground">{{ formatMoney(p.unit_price, currency) }}<template v-if="p.unit"> / {{ p.unit }}</template></span>
+                                    </DropdownMenuItem>
+                                    <p v-if="!shownProducts.length" class="px-3 py-2 text-sm text-muted-foreground">Nothing matches.</p>
+                                </DropdownMenuContent>
+                            </DropdownMenuPortal>
+                        </DropdownMenuRoot>
+                        <Link v-else :href="route('products.index')" class="btn-ghost text-muted-foreground"><BookOpen class="ic" />Save things you sell often</Link>
+                    </div>
                 </section>
 
                 <!-- Notes and totals -->
@@ -391,9 +470,8 @@ const title = computed(() => (isEdit.value ? `Edit ${props.invoice.invoice_numbe
                     <div class="grid content-start gap-3 text-sm">
                         <div class="flex items-center justify-between"><span class="text-muted-foreground">Subtotal</span><span class="num font-medium">{{ formatMoney(totals.subtotal, currency) }}</span></div>
                         <div class="flex items-center justify-between gap-3"><label for="e-disc" class="text-muted-foreground">Discount</label><div class="relative w-28"><input id="e-disc" v-model="form.discount" inputmode="decimal" class="field num pr-7 text-right" /><span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground">%</span></div></div>
-                        <div class="flex items-center justify-between gap-3"><label for="e-tax" class="text-muted-foreground">Tax</label><SelectField id="e-tax" v-model="taxChoice" class="w-44"><option v-for="t in TAXES" :key="t.value" :value="t.value">{{ t.label }}</option></SelectField></div>
-                        <div v-if="taxChoice === 'custom'" class="flex items-center justify-between gap-3"><label for="e-taxc" class="text-muted-foreground">Tax rate</label><div class="relative w-28"><input id="e-taxc" v-model="form.tax_percent" inputmode="decimal" class="field num pr-7 text-right" /><span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground">%</span></div></div>
-                        <div class="flex items-center justify-between text-xs text-muted-foreground"><span>{{ totals.tax ? totals.taxLabel : 'Tax amount' }}</span><span class="num">{{ formatMoney(totals.tax, currency) }}</span></div>
+                        <div v-for="t in totals.taxes" :key="t.label" class="flex items-center justify-between"><span class="text-muted-foreground">{{ t.label }}</span><span class="num">{{ formatMoney(t.amount, currency) }}</span></div>
+                        <div v-if="!totals.taxes.length" class="flex items-center justify-between text-xs text-muted-foreground"><span>Tax</span><span class="num">{{ formatMoney(0, currency) }}</span></div>
                         <div class="flex items-center justify-between gap-3"><label for="e-ship" class="text-muted-foreground">Shipping</label><input id="e-ship" v-model="form.shipping" inputmode="decimal" class="field num w-28 text-right" /></div>
                         <div class="mt-1 flex items-end justify-between border-t border-border pt-3">
                             <span class="font-semibold">Total</span>
@@ -407,7 +485,7 @@ const title = computed(() => (isEdit.value ? `Edit ${props.invoice.invoice_numbe
             <aside class="rise hidden xl:block" style="--i: 2" aria-label="Live preview">
                 <div class="sticky top-0">
                     <div class="mb-3 flex items-center justify-between"><span class="text-sm font-medium">Live preview</span><span class="text-xs text-muted-foreground">What your client sees</span></div>
-                    <InvoicePaper :invoice="paperInvoice" :client="client" :totals="totals" :currency="currency" />
+                    <InvoicePaper :invoice="paperInvoice" :client="client" :totals="totals" :currency="currency" :business="business" :kind="kind" :tax-codes="taxCodes" />
                 </div>
             </aside>
         </div>
@@ -425,7 +503,7 @@ const title = computed(() => (isEdit.value ? `Edit ${props.invoice.invoice_numbe
         </div>
 
         <Modal v-model:open="preview" title="Preview" description="What your client sees" size="max-w-2xl">
-            <InvoicePaper :invoice="paperInvoice" :client="client" :totals="totals" :currency="currency" />
+            <InvoicePaper :invoice="paperInvoice" :client="client" :totals="totals" :currency="currency" :business="business" :kind="kind" :tax-codes="taxCodes" />
         </Modal>
     </AuthenticatedLayout>
 </template>

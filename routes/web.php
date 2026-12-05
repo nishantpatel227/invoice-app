@@ -2,18 +2,30 @@
 
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\Auth\SocialLoginController;
+use App\Http\Controllers\BusinessSettingsController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
+use App\Http\Controllers\EstimateController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PortalController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RecurringController;
+use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SendDocumentController;
+use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TrashController;
+use App\Models\RecurringProfile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+
+Route::model('recurring', RecurringProfile::class);
 
 // 🔹 Welcome Page
 Route::get('/', function () {
@@ -26,6 +38,18 @@ Route::get('/', function () {
 // Sign in with Google / Microsoft (or connect one from Profile when signed in)
 Route::get('/auth/{provider}/redirect', [SocialLoginController::class, 'redirect'])->middleware('throttle:20,1')->name('social.redirect');
 Route::get('/auth/{provider}/callback', [SocialLoginController::class, 'callback'])->middleware('throttle:20,1')->name('social.callback');
+
+// What clients see, without an account: an invoice or estimate by its private link, and their own page
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('/i/{token}', [PortalController::class, 'document'])->name('portal.document');
+    Route::get('/i/{token}/pdf', [PortalController::class, 'pdf'])->name('portal.pdf');
+    Route::post('/i/{token}/pay', [PortalController::class, 'pay'])->middleware('throttle:10,1')->name('portal.pay');
+    Route::post('/i/{token}/respond', [PortalController::class, 'respond'])->middleware('throttle:10,1')->name('portal.respond');
+    Route::get('/portal/{token}', [PortalController::class, 'client'])->name('portal.client');
+});
+
+// Stripe says a payment went through (one endpoint per business; no CSRF, checked by signature)
+Route::post('/stripe/webhook/{team}', StripeWebhookController::class)->middleware('throttle:120,1')->name('stripe.webhook');
 
 // 🔒 Authenticated Routes
 Route::middleware('auth')->group(function () {
@@ -71,6 +95,39 @@ Route::middleware('auth')->group(function () {
     Route::put('/invoices/{invoice}/autosave', [InvoiceController::class, 'autosave'])->name('invoices.autosave');
     Route::put('/invoices/{invoice}/status', [InvoiceController::class, 'updateStatus'])->name('invoices.updateStatus');
     Route::get('/invoices/{invoice}/download', [InvoiceController::class, 'download'])->name('invoices.download');
+    Route::post('/invoices/{invoice}/send', [SendDocumentController::class, 'invoice'])->middleware('throttle:20,1')->name('invoices.send');
+    Route::post('/invoices/{invoice}/payments', [PaymentController::class, 'store'])->name('payments.store');
+    Route::delete('/invoices/{invoice}/payments/{payment}', [PaymentController::class, 'destroy'])->name('payments.destroy');
+    Route::post('/invoices/{invoice}/recurring', [RecurringController::class, 'store'])->name('recurring.store');
+
+    // Estimates (quotes) that turn into invoices
+    Route::resource('estimates', EstimateController::class);
+    Route::put('/estimates/{estimate}/autosave', [EstimateController::class, 'autosave'])->name('estimates.autosave');
+    Route::put('/estimates/{estimate}/status', [EstimateController::class, 'updateStatus'])->name('estimates.updateStatus');
+    Route::post('/estimates/{estimate}/convert', [EstimateController::class, 'convert'])->name('estimates.convert');
+    Route::get('/estimates/{estimate}/download', [EstimateController::class, 'download'])->name('estimates.download');
+    Route::post('/estimates/{estimate}/send', [SendDocumentController::class, 'estimate'])->middleware('throttle:20,1')->name('estimates.send');
+
+    // Recurring invoices
+    Route::get('/recurring', [RecurringController::class, 'index'])->name('recurring.index');
+    Route::put('/recurring/{recurring}', [RecurringController::class, 'update'])->name('recurring.update');
+    Route::post('/recurring/{recurring}/toggle', [RecurringController::class, 'toggle'])->name('recurring.toggle');
+    Route::post('/recurring/{recurring}/run', [RecurringController::class, 'runNow'])->name('recurring.run');
+    Route::delete('/recurring/{recurring}', [RecurringController::class, 'destroy'])->name('recurring.destroy');
+
+    // Products and services
+    Route::resource('products', ProductController::class)->only(['index', 'store', 'update', 'destroy']);
+
+    // Reports
+    Route::get('/reports', [ReportsController::class, 'index'])->name('reports.index');
+    Route::get('/reports/{report}.csv', [ReportsController::class, 'export'])->name('reports.export');
+
+    // Business settings: details, logo, defaults, numbering, emails, reminders, online payments
+    Route::get('/settings/business', [BusinessSettingsController::class, 'edit'])->name('business.edit');
+    Route::put('/settings/business', [BusinessSettingsController::class, 'update'])->name('business.update');
+    Route::post('/settings/business/logo', [BusinessSettingsController::class, 'logo'])->name('business.logo');
+    Route::delete('/settings/business/logo', [BusinessSettingsController::class, 'removeLogo'])->name('business.logo.destroy');
+    Route::put('/settings/business/stripe', [BusinessSettingsController::class, 'stripe'])->name('business.stripe');
 
     // Clients
     Route::post('/clients/bulk', [ClientController::class, 'bulk'])->name('clients.bulk');

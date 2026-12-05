@@ -6,4 +6,9 @@ export const statusLabels = {
     paid: 'Paid',
     overdue: 'Overdue',
     void: 'Void',
+    // Estimates
+    accepted: 'Accepted',
+    declined: 'Declined',
+    expired: 'Expired',
+    converted: 'Invoiced',
 };

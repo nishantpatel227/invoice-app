@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Invoice;
+use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -35,5 +36,28 @@ class InvoiceFactory extends Factory
             'terms' => $this->faker->sentence(),
             'status' => $this->faker->randomElement(['draft', 'sent', 'paid']),
         ];
+    }
+
+    /** Paid means the money came in: a paid invoice gets a payment for its total, dated its issue date. */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (Invoice $invoice) {
+            if ($invoice->status !== 'paid' || $invoice->total <= 0 || $invoice->payments()->exists()) {
+                return;
+            }
+            Payment::withoutEvents(fn () => $invoice->payments()->create([
+                'team_id' => $invoice->team_id, 'amount' => $invoice->total,
+                'paid_at' => $invoice->date ?? today(), 'method' => 'etransfer',
+            ]));
+            $invoice->forceFill(['amount_paid' => $invoice->total, 'paid_at' => $invoice->paid_at ?? $invoice->date ?? now()])->saveQuietly();
+        });
+    }
+
+    /** Sent with part of it paid. */
+    public function partlyPaid(float $amount): static
+    {
+        return $this->state(['status' => 'sent'])->afterCreating(function (Invoice $invoice) use ($amount) {
+            $invoice->payments()->create(['team_id' => $invoice->team_id, 'amount' => $amount, 'paid_at' => today(), 'method' => 'cheque']);
+        });
     }
 }

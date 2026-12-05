@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ClientRequest;
 use App\Models\Client;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
@@ -24,8 +25,9 @@ class ClientController extends Controller
         $clients = $request->user()->clients()
             ->search($filters['q'])
             ->withCount('invoices')
-            ->withSum(['invoices as outstanding' => fn ($q) => $q->where('status', 'sent')], 'total')
-            ->withSum(['invoices as collected' => fn ($q) => $q->where('status', 'paid')], 'total')
+            // Owed = what's left on sent invoices; collected = every payment, partial ones too
+            ->withSum(['invoices as outstanding' => fn ($q) => $q->where('status', 'sent')], DB::raw('total - amount_paid'))
+            ->withSum('invoices as collected', 'amount_paid')
             ->withCount(['invoices as overdue_count' => fn ($q) => $q->overdue()])
             ->orderBy($filters['sort'], $filters['dir'])
             ->orderBy('id')
@@ -83,8 +85,8 @@ class ClientController extends Controller
         return Inertia::render('Clients/Show', [
             'client' => $client,
             'stats' => [
-                'outstanding' => (float) (clone $invoices)->where('status', 'sent')->sum('total'),
-                'collected' => (float) (clone $invoices)->where('status', 'paid')->sum('total'),
+                'outstanding' => round((float) (clone $invoices)->where('status', 'sent')->sum(DB::raw('total - amount_paid')), 2),
+                'collected' => round((float) (clone $invoices)->sum('amount_paid'), 2),
                 'overdue' => (clone $invoices)->overdue()->count(),
                 'count' => (clone $invoices)->count(),
             ],

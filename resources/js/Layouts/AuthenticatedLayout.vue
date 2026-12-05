@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
-import { Check, ChevronDown, ChevronRight, CircleAlert, Eye, FileText, History, Trash2, LayoutDashboard, LogOut, PanelLeft, Plus, Search, Shield, User, Users, UsersRound, X, Sun, Moon, Monitor } from 'lucide-vue-next';
+import { BarChart3, BookOpen, Building2, Check, ChevronDown, ChevronRight, CircleAlert, Eye, FileSignature, FileText, History, Repeat, Trash2, LayoutDashboard, LogOut, PanelLeft, Plus, Search, Shield, User, Users, UsersRound, X, Sun, Moon, Monitor } from 'lucide-vue-next';
 import InvoFlowLogo from '@/Components/InvoFlowLogo.vue';
 import InvoFlowMark from '@/Components/InvoFlowMark.vue';
 import Avatar from '@/Components/ui/Avatar.vue';
@@ -39,9 +39,14 @@ const nav = [
     { label: 'Dashboard', short: 'Home', route: 'dashboard', match: 'dashboard', icon: LayoutDashboard },
     { label: 'Invoices', short: 'Invoices', route: 'invoices.index', match: 'invoices.*', icon: FileText, badge: true },
     { label: 'Clients', short: 'Clients', route: 'clients.index', match: 'clients.*', icon: Users },
-    { label: 'Team', short: 'Team', route: 'team.show', match: 'team.*', icon: UsersRound },
+    { label: 'Estimates', short: 'Estimates', route: 'estimates.index', match: 'estimates.*', icon: FileSignature },
+    { label: 'Recurring', short: 'Recurring', route: 'recurring.index', match: 'recurring.*', icon: Repeat },
+    { label: 'Reports', short: 'Reports', route: 'reports.index', match: 'reports.*', icon: BarChart3 },
 ];
 const more = [
+    { label: 'Products & services', route: 'products.index', match: 'products.*', icon: BookOpen },
+    { label: 'Business settings', route: 'business.edit', match: 'business.*', icon: Building2 },
+    { label: 'Team', route: 'team.show', match: 'team.*', icon: UsersRound },
     { label: 'Activity', route: 'activity.index', match: 'activity.*', icon: History },
     { label: 'Trash', route: 'trash.index', match: 'trash.*', icon: Trash2 },
 ];
@@ -221,8 +226,7 @@ function resend() {
                             <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ t.name }}</span><span class="block text-xs text-muted-foreground">{{ roleLabels[t.role] }}</span></span>
                             <Check v-if="t.id === team?.id" class="ic text-primary" />
                         </button>
-                        <Link :href="route('team.show')" class="flex items-center gap-3 border-t border-border px-4 py-3.5 text-sm transition-colors hover:bg-muted"><UsersRound class="ic text-muted-foreground" /><span class="flex-1">Team &amp; people</span><ChevronRight class="ic text-muted-foreground" /></Link>
-                        <Link v-for="item in more" :key="item.route" :href="route(item.route)" class="flex items-center gap-3 border-t border-border px-4 py-3.5 text-sm transition-colors hover:bg-muted"><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span><ChevronRight class="ic text-muted-foreground" /></Link>
+                        <Link v-for="item in [...nav.slice(3), ...more]" :key="item.route" :href="route(item.route)" class="flex items-center gap-3 border-t border-border px-4 py-3.5 text-sm transition-colors hover:bg-muted"><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span><ChevronRight class="ic text-muted-foreground" /></Link>
                     </div>
                 </template>
                 <div class="overflow-hidden rounded-xl border border-border">

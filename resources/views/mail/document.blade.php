@@ -1,0 +1,20 @@
+<x-mail::message>
+@if (! empty($business['logo_url']))
+<img src="{{ $business['logo_url'] }}" alt="{{ $business['name'] }}" style="max-height: 48px; max-width: 200px; margin-bottom: 16px;">
+@endif
+
+{!! nl2br(e($body)) !!}
+
+<x-mail::panel>
+**{{ $label }} {{ $number }}**<br>
+{{ $amountLabel }}: **{{ $amount }}**@if ($date)<br>{{ $dateLabel }}: {{ $date }}@endif
+</x-mail::panel>
+
+<x-mail::button :url="$url">
+{{ $button }}
+</x-mail::button>
+
+<small>This link is private to you. The PDF is attached too.</small>
+
+{{ $business['name'] }}@if (! empty($business['email']))<br>{{ $business['email'] }}@endif
+</x-mail::message>

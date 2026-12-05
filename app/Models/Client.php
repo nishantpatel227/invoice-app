@@ -7,12 +7,28 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
 class Client extends Model
 {
     use HasFactory, LogsActivity, Prunable, SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::creating(fn (Client $c) => $c->portal_token ??= Str::random(48));
+    }
+
+    /** The client's own page: every invoice and estimate sent to them. */
+    public function portalUrl(): string
+    {
+        if (! $this->portal_token) {
+            $this->forceFill(['portal_token' => Str::random(48)])->saveQuietly();
+        }
+
+        return route('portal.client', $this->portal_token);
+    }
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -59,6 +75,8 @@ class Client extends Model
         'is_active',
     ];
 
+    protected $hidden = ['portal_token'];
+
     protected $casts = [
         'receive_email' => 'boolean',
         'is_active' => 'boolean',
@@ -89,6 +107,11 @@ class Client extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function team()
+    {
+        return $this->belongsTo(Team::class);
     }
 
     public function invoices()

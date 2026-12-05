@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle } from 'reka-ui';
-import { CornerDownLeft, FileText, History, LayoutDashboard, Plus, Search, Shield, Trash2, UserPlus, Users } from 'lucide-vue-next';
+import { BarChart3, BookOpen, Building2, CornerDownLeft, FileSignature, FileText, History, LayoutDashboard, Plus, Repeat, Search, Shield, Trash2, UserPlus, Users } from 'lucide-vue-next';
 import axios from 'axios';
 import { formatMoney } from '@/lib/money';
 import { statusLabels } from '@/lib/status';
@@ -19,10 +19,16 @@ const input = ref(null);
 
 const actions = [
     { group: 'Actions', label: 'New invoice', icon: Plus, href: () => route('invoices.create'), edit: true },
+    { group: 'Actions', label: 'New estimate', icon: FileSignature, href: () => route('estimates.create'), edit: true },
     { group: 'Actions', label: 'New client', icon: UserPlus, href: () => route('clients.create'), edit: true },
     { group: 'Go to', label: 'Dashboard', icon: LayoutDashboard, href: () => route('dashboard') },
     { group: 'Go to', label: 'Invoices', icon: FileText, href: () => route('invoices.index') },
     { group: 'Go to', label: 'Clients', icon: Users, href: () => route('clients.index') },
+    { group: 'Go to', label: 'Estimates', icon: FileSignature, href: () => route('estimates.index') },
+    { group: 'Go to', label: 'Recurring invoices', icon: Repeat, href: () => route('recurring.index') },
+    { group: 'Go to', label: 'Reports & exports', icon: BarChart3, href: () => route('reports.index') },
+    { group: 'Go to', label: 'Products & services', icon: BookOpen, href: () => route('products.index') },
+    { group: 'Go to', label: 'Business settings', icon: Building2, href: () => route('business.edit') },
     { group: 'Go to', label: 'Activity', icon: History, href: () => route('activity.index') },
     { group: 'Go to', label: 'Trash', icon: Trash2, href: () => route('trash.index') },
     { group: 'Go to', label: 'Team & people', icon: Users, href: () => route('team.show') },

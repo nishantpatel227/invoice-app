@@ -1,0 +1,118 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { Deferred, Link, router } from '@inertiajs/vue3';
+import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
+import { ArrowRightLeft, CircleCheck, CircleX, Download, Ellipsis, FileText, History, Mail, Pencil, Send, Trash2, Undo2 } from 'lucide-vue-next';
+import ActivityTimeline from '@/Components/activity/ActivityTimeline.vue';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
+import StatusBadge from '@/Components/ui/StatusBadge.vue';
+import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
+import CopyLink from '@/Components/documents/CopyLink.vue';
+import SendDocumentModal from '@/Components/documents/SendDocumentModal.vue';
+import { formatMoney } from '@/lib/money';
+import { daysFromToday, formatDate } from '@/lib/dates';
+import { useCan } from '@/lib/can';
+
+const can = useCan();
+const props = defineProps({ estimate: Object, business: Object, portalUrl: String, emailDefaults: Object, taxCodes: Object, history: Array });
+
+const est = computed(() => props.estimate);
+const status = computed(() => est.value.display_status);
+const converted = computed(() => !!est.value.converted_invoice);
+const totals = computed(() => {
+    const subtotal = Number(est.value.subtotal);
+    return {
+        subtotal,
+        discount: Math.round(subtotal * (est.value.discount || 0)) / 100,
+        taxes: est.value.tax_breakdown ?? [],
+        taxTotal: Number(est.value.tax_total) || 0,
+        shipping: Number(est.value.shipping) || 0,
+        total: Number(est.value.total),
+    };
+});
+const validText = computed(() => {
+    if (converted.value) return `Invoiced as ${est.value.converted_invoice.invoice_number}`;
+    const d = daysFromToday(est.value.valid_until);
+    if (d === null) return 'No expiry date';
+    if (d < 0) return `Expired ${formatDate(est.value.valid_until)}`;
+    if (d === 0) return 'Valid until today';
+    return `Valid for ${d} more ${d === 1 ? 'day' : 'days'}`;
+});
+
+const busy = ref(false);
+const sending = ref(false);
+const confirmDelete = ref(false);
+const setStatus = (value) => router.put(route('estimates.updateStatus', est.value.id), { status: value }, { preserveScroll: true });
+function convert() {
+    busy.value = true;
+    router.post(route('estimates.convert', est.value.id), {}, { onFinish: () => (busy.value = false) });
+}
+function destroy() {
+    busy.value = true;
+    router.delete(route('estimates.destroy', est.value.id), { onFinish: () => (busy.value = false) });
+}
+</script>
+
+<template>
+    <AuthenticatedLayout :title="est.invoice_number" :crumbs="[{ label: 'Estimates', href: route('estimates.index') }]" wide>
+        <template #subtitle>{{ est.client?.name ?? 'No client' }} · {{ formatMoney(est.total, est.currency) }}</template>
+        <template #actions>
+            <a :href="route('estimates.download', est.id)" target="_blank" class="btn-secondary"><Download class="ic" /><span class="hidden sm:inline">PDF</span></a>
+            <Link v-if="can.edit && !converted" :href="route('estimates.edit', est.id)" class="btn-secondary"><Pencil class="ic" /><span class="hidden sm:inline">Edit</span></Link>
+            <Link v-if="converted" :href="route('invoices.show', est.converted_invoice.id)" class="btn-primary"><FileText class="ic" />Open {{ est.converted_invoice.invoice_number }}</Link>
+            <button v-else-if="can.edit && est.status === 'draft'" type="button" class="btn-primary" @click="sending = true"><Send class="ic" />Send</button>
+            <button v-else-if="can.edit" type="button" class="btn-primary" :disabled="busy" @click="convert"><ArrowRightLeft class="ic" />Turn into invoice</button>
+            <DropdownMenuRoot v-if="can.edit && !converted">
+                <DropdownMenuTrigger class="btn-icon border border-border bg-card" aria-label="More actions"><Ellipsis class="ic" /></DropdownMenuTrigger>
+                <DropdownMenuPortal>
+                    <DropdownMenuContent align="end" :side-offset="8" class="menu pop w-60">
+                        <DropdownMenuItem v-if="est.status === 'draft'" class="menu-i" @select="setStatus('sent')"><CircleCheck class="ic text-muted-foreground" />Mark sent without emailing</DropdownMenuItem>
+                        <DropdownMenuItem v-if="est.status === 'draft'" class="menu-i" @select="convert"><ArrowRightLeft class="ic text-muted-foreground" />Turn into invoice</DropdownMenuItem>
+                        <DropdownMenuItem v-if="est.status !== 'draft'" class="menu-i" @select="sending = true"><Mail class="ic text-muted-foreground" />Email again</DropdownMenuItem>
+                        <DropdownMenuItem v-if="est.status !== 'accepted'" class="menu-i" @select="setStatus('accepted')"><CircleCheck class="ic text-muted-foreground" />Mark accepted</DropdownMenuItem>
+                        <DropdownMenuItem v-if="est.status !== 'declined'" class="menu-i" @select="setStatus('declined')"><CircleX class="ic text-muted-foreground" />Mark declined</DropdownMenuItem>
+                        <DropdownMenuItem v-if="est.status !== 'draft'" class="menu-i" @select="setStatus('draft')"><Undo2 class="ic text-muted-foreground" />Back to draft</DropdownMenuItem>
+                        <DropdownMenuSeparator class="my-1 h-px bg-border" />
+                        <DropdownMenuItem class="menu-i text-destructive" @select="confirmDelete = true"><Trash2 class="ic" />Delete</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenuPortal>
+            </DropdownMenuRoot>
+        </template>
+
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div class="rise" style="--i: 1">
+                <InvoicePaper :invoice="est" :client="est.client" :totals="totals" :currency="est.currency" :business="business" :tax-codes="taxCodes" kind="estimate" :status="status" />
+            </div>
+            <aside class="grid content-start gap-4">
+                <section class="panel rise" style="--i: 2">
+                    <div class="flex items-center justify-between"><span class="text-sm text-muted-foreground">Estimate total</span><StatusBadge :status="status" /></div>
+                    <div class="num mt-3 text-3xl font-semibold tracking-tight">{{ formatMoney(est.total, est.currency) }}</div>
+                    <p class="mt-1 text-sm" :class="status === 'expired' ? 'text-(--partial-fg)' : 'text-muted-foreground'">{{ validText }}</p>
+                    <p v-if="est.status === 'sent' && !converted" class="mt-3 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">Your client can accept or decline it from the link. You’ll see their answer in the timeline.</p>
+                    <div v-if="portalUrl" class="mt-4 border-t border-border pt-4"><CopyLink :url="portalUrl" label="Link for your client to view and accept" /></div>
+                </section>
+                <section class="panel rise text-sm" style="--i: 3">
+                    <dl class="grid gap-3">
+                        <div class="flex justify-between gap-3"><dt class="text-muted-foreground">Client</dt><dd class="truncate"><Link v-if="est.client" :href="route('clients.show', est.client.id)" class="font-medium text-primary hover:underline">{{ est.client.name }}</Link><span v-else>—</span></dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-muted-foreground">Issued</dt><dd>{{ formatDate(est.date) }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-muted-foreground">Valid until</dt><dd>{{ formatDate(est.valid_until) }}</dd></div>
+                        <div v-if="est.po_number" class="flex justify-between gap-3"><dt class="text-muted-foreground">PO</dt><dd>{{ est.po_number }}</dd></div>
+                        <div v-if="est.viewed_at" class="flex justify-between gap-3"><dt class="text-muted-foreground">Client viewed</dt><dd>{{ formatDate(est.viewed_at.slice(0, 10)) }}</dd></div>
+                    </dl>
+                </section>
+                <section class="panel rise" style="--i: 4" aria-labelledby="h-history">
+                    <h3 id="h-history" class="mb-4 flex items-center gap-2 font-semibold"><History class="h-4 w-4 text-muted-foreground" />Timeline</h3>
+                    <Deferred data="history">
+                        <template #fallback><div class="grid gap-4"><div v-for="n in 3" :key="n" class="flex gap-3"><span class="skel h-8 w-8 rounded-full"></span><span class="grid flex-1 gap-1.5 pt-1"><span class="skel h-3 w-4/5"></span><span class="skel h-3 w-1/3"></span></span></div></div></template>
+                        <ActivityTimeline v-if="history?.length" :entries="history" />
+                        <p v-else class="text-sm text-muted-foreground">When it’s sent, viewed and answered, it shows here.</p>
+                    </Deferred>
+                </section>
+            </aside>
+        </div>
+
+        <SendDocumentModal v-model:open="sending" :url="route('estimates.send', est.id)" :defaults="emailDefaults" label="estimate" />
+        <ConfirmDialog v-model:open="confirmDelete" :title="`Delete ${est.invoice_number}?`" description="It goes to the trash for 30 days, where you can restore it." confirm-label="Move to trash" :busy="busy" @confirm="destroy" />
+    </AuthenticatedLayout>
+</template>

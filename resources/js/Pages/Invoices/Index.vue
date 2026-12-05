@@ -37,6 +37,7 @@ const tabs = [
     { value: 'all', label: 'All' },
     { value: 'draft', label: 'Drafts' },
     { value: 'sent', label: 'Sent' },
+    { value: 'partial', label: 'Partly paid' },
     { value: 'overdue', label: 'Overdue' },
     { value: 'paid', label: 'Paid' },
 ];
@@ -133,7 +134,7 @@ function clearFilters() {
                                     <td class="px-2 py-3"><StatusBadge :status="inv.display_status" /></td>
                                     <td class="px-2 py-3 whitespace-nowrap text-muted-foreground">{{ formatDate(inv.date) }}</td>
                                     <td class="px-2 py-3 whitespace-nowrap" :class="inv.display_status === 'overdue' ? 'text-(--overdue-fg)' : 'text-muted-foreground'">{{ formatDate(inv.due_date) }}</td>
-                                    <td class="num px-2 py-3 text-right font-medium whitespace-nowrap">{{ formatMoney(inv.total, inv.currency) }}</td>
+                                    <td class="num px-2 py-3 text-right font-medium whitespace-nowrap">{{ formatMoney(inv.total, inv.currency) }}<span v-if="inv.status === 'sent' && inv.amount_paid > 0" class="block text-xs font-normal text-muted-foreground">{{ formatMoney(inv.balance, inv.currency) }} left</span></td>
                                     <td class="py-3 pr-4 text-right">
                                         <DropdownMenuRoot>
                                             <DropdownMenuTrigger class="btn-icon h-8 w-8" :aria-label="`Actions for ${inv.invoice_number}`"><Ellipsis class="ic" /></DropdownMenuTrigger>
@@ -145,7 +146,7 @@ function clearFilters() {
                                                     <template v-if="can.edit">
                                                     <DropdownMenuSeparator class="my-1 h-px bg-border" />
                                                     <DropdownMenuItem v-if="inv.status === 'draft'" class="menu-i" @select="setStatus(inv, 'sent')"><Send class="ic text-muted-foreground" />Mark sent</DropdownMenuItem>
-                                                    <DropdownMenuItem v-if="inv.status === 'sent'" class="menu-i" @select="setStatus(inv, 'paid')"><CircleCheck class="ic text-muted-foreground" />Mark paid</DropdownMenuItem>
+                                                    <DropdownMenuItem v-if="inv.status === 'sent'" class="menu-i" @select="setStatus(inv, 'paid')"><CircleCheck class="ic text-muted-foreground" />Mark paid in full</DropdownMenuItem>
                                                     <DropdownMenuItem class="menu-i text-destructive" @select="askDelete([inv.id], inv.invoice_number)"><Trash2 class="ic" />Delete</DropdownMenuItem>
                                                     </template>
                                                 </DropdownMenuContent>

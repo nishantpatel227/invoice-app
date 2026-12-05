@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use App\Models\Estimate;
 use App\Models\Invoice;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -30,6 +31,17 @@ class TrashController extends Controller
                     'deleted_at' => $i->deleted_at->toIso8601String(),
                     'days_left' => $daysLeft($i),
                 ]),
+            'estimates' => $user->estimates()->onlyTrashed()->with('client:id,name')->latest('deleted_at')
+                ->get(['id', 'client_id', 'invoice_number', 'status', 'total', 'currency', 'deleted_at'])
+                ->map(fn (Estimate $i) => [
+                    'id' => $i->id,
+                    'title' => $i->invoice_number,
+                    'subtitle' => $i->client?->name ?? 'No client',
+                    'total' => $i->total,
+                    'currency' => $i->currency,
+                    'deleted_at' => $i->deleted_at->toIso8601String(),
+                    'days_left' => $daysLeft($i),
+                ]),
             'clients' => $user->clients()->onlyTrashed()->latest('deleted_at')
                 ->get(['id', 'name', 'email', 'deleted_at'])
                 ->map(fn (Client $c) => [
@@ -49,7 +61,7 @@ class TrashController extends Controller
 
         DB::transaction(fn () => $items->each->restore());
         $count = $items->count();
-        $this->toast($count === 1 && $type === 'invoice'
+        $this->toast($count === 1 && $type !== 'client'
             ? "{$items->first()->invoice_number} restored."
             : ($count === 1 ? "{$items->first()->name} restored." : "{$count} {$type}s restored."));
 
@@ -63,7 +75,7 @@ class TrashController extends Controller
 
         DB::transaction(function () use ($items, $type) {
             foreach ($items as $item) {
-                if ($type === 'invoice') {
+                if ($type !== 'client') {
                     $item->items()->delete();
                 }
                 $item->forceDelete();
@@ -81,12 +93,16 @@ class TrashController extends Controller
         Gate::authorize('create', Invoice::class); // owners and accountants
 
         $data = $request->validate([
-            'type' => 'required|in:invoice,client',
+            'type' => 'required|in:invoice,estimate,client',
             'ids' => 'required|array|min:1|max:200',
             'ids.*' => 'integer',
         ]);
 
-        $query = $data['type'] === 'invoice' ? $request->user()->invoices() : $request->user()->clients();
+        $query = match ($data['type']) {
+            'invoice' => $request->user()->invoices(),
+            'estimate' => $request->user()->estimates(),
+            default => $request->user()->clients(),
+        };
 
         return [$data['type'], $query->onlyTrashed()->whereIn('id', $data['ids'])->get()];
     }

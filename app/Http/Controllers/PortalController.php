@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Client;
+use App\Models\Estimate;
+use App\Models\Invoice;
+use App\Services\StripeCheckout;
+use App\Support\InvoicePdf;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+/**
+ * What clients see, without an account: an invoice or estimate by its private link,
+ * and their own page listing everything sent to them. Links are long random tokens.
+ */
+class PortalController extends Controller
+{
+    public function client(Request $request, string $token)
+    {
+        $client = Client::where('portal_token', $token)->firstOrFail();
+        $team = $client->team;
+
+        $invoices = Invoice::where('client_id', $client->id)->where('status', '!=', 'draft')->latest('date')->latest('id')->get();
+        $estimates = Estimate::where('client_id', $client->id)->where('status', '!=', 'draft')->latest('date')->latest('id')->get();
+        $row = fn (Invoice $d) => [
+            'number' => $d->invoice_number, 'date' => $d->date?->toDateString(), 'due_date' => $d->due_date?->toDateString(),
+            'valid_until' => $d->valid_until?->toDateString(), 'total' => $d->total, 'balance' => $d->balance,
+            'currency' => $d->currency, 'status' => $d->display_status, 'url' => $d->publicUrl(),
+        ];
+
+        return Inertia::render('Portal/Client', [
+            'business' => $team->businessProfile(),
+            'client' => ['name' => $client->name],
+            'invoices' => $invoices->map($row),
+            'estimates' => $estimates->map($row),
+            'outstanding' => $invoices->where('status', 'sent')->groupBy('currency')->map(fn ($g) => round($g->sum('balance'), 2)),
+        ]);
+    }
+
+    public function document(Request $request, string $token)
+    {
+        $doc = $this->find($token);
+        $this->trackView($request, $doc);
+        $team = $doc->team;
+        $isEstimate = $doc instanceof Estimate;
+
+        return Inertia::render('Portal/Document', [
+            'business' => $team->businessProfile(),
+            'type' => $doc::TYPE,
+            'document' => [
+                ...$doc->only(['invoice_number', 'from_name', 'po_number', 'payment_terms', 'notes', 'terms', 'subtotal', 'discount', 'shipping', 'tax_total', 'tax_breakdown', 'total', 'balance', 'amount_paid', 'currency', 'display_status', 'status']),
+                'date' => $doc->date?->toDateString(),
+                'due_date' => $doc->due_date?->toDateString(),
+                'valid_until' => $doc->valid_until?->toDateString(),
+                'items' => $doc->items->map->only('description', 'quantity', 'rate', 'amount', 'tax_code'),
+            ],
+            'client' => $doc->client?->only('name', 'company_name', 'email', 'billing_address_line1', 'billing_address_line2', 'billing_city', 'billing_state', 'billing_postal_code', 'billing_country'),
+            'payments' => $isEstimate ? [] : $doc->payments->map(fn ($p) => ['amount' => $p->amount, 'paid_at' => $p->paid_at->toDateString(), 'method' => $p->method]),
+            'canPay' => ! $isEstimate && $doc->status === 'sent' && $doc->balance > 0 && $team->acceptsOnlinePayments(),
+            'canRespond' => $isEstimate && $doc->status === 'sent' && ! $doc->converted_invoice_id && ! ($doc->valid_until?->lt(today())),
+            'justPaid' => $request->boolean('paid'),
+            'portalUrl' => $doc->client?->portalUrl(),
+            'taxCodes' => config('taxes.codes'),
+            'urls' => [
+                'pdf' => route('portal.pdf', $token),
+                'pay' => route('portal.pay', $token),
+                'respond' => route('portal.respond', $token),
+            ],
+        ]);
+    }
+
+    public function pdf(string $token)
+    {
+        return InvoicePdf::stream($this->find($token));
+    }
+
+    public function pay(string $token, StripeCheckout $stripe)
+    {
+        $doc = $this->find($token);
+        abort_unless($doc instanceof Invoice && ! $doc instanceof Estimate && $doc->status === 'sent' && $doc->balance > 0 && $doc->team->acceptsOnlinePayments(), 404);
+
+        try {
+            return Inertia::location($stripe->createSession($doc));
+        } catch (\Throwable $e) {
+            report($e);
+
+            $this->toast('Online payment isn’t available right now. Please try again later or contact '.$doc->team->name.'.', 'error');
+
+            return back();
+        }
+    }
+
+    public function respond(Request $request, string $token)
+    {
+        $doc = $this->find($token);
+        abort_unless($doc instanceof Estimate && $doc->status === 'sent' && ! $doc->converted_invoice_id, 404);
+        $data = $request->validate(['decision' => 'required|in:accepted,declined', 'comment' => 'nullable|string|max:1000']);
+
+        $doc->update(['status' => $data['decision']]);
+        activity('estimate')->performedOn($doc)->event($data['decision'])
+            ->withProperties(array_filter(['actor' => $doc->client?->name ?? 'The client', 'comment' => $data['comment'] ?? null]))
+            ->log($data['decision'].' '.$doc->invoice_number);
+
+        $this->toast($data['decision'] === 'accepted'
+            ? 'Thank you! '.$doc->team->name.' has been told you accepted.'
+            : 'Thanks for letting us know. '.$doc->team->name.' has been told.');
+
+        return back();
+    }
+
+    /** By token, whichever type it is. Drafts and deleted documents aren't shown. */
+    private function find(string $token): Invoice
+    {
+        $type = Invoice::withoutGlobalScope('type')->where('public_token', $token)->value('type');
+        $class = $type === 'estimate' ? Estimate::class : Invoice::class;
+
+        $doc = $class::with(['items', 'client', 'team', 'payments'])->where('public_token', $token)->where('status', '!=', 'draft')->first();
+        abort_unless($doc, 404);
+
+        return $doc;
+    }
+
+    /** The first time the client opens it (not someone from the business), note it. */
+    private function trackView(Request $request, Invoice $doc): void
+    {
+        if ($doc->viewed_at || ($request->user() && $request->user()->belongsToTeam($doc->team))) {
+            return;
+        }
+
+        $doc->forceFill(['viewed_at' => now()])->saveQuietly();
+        activity($doc::TYPE)->performedOn($doc)->event('viewed')->withProperties(['actor' => $doc->client?->name ?? 'The client'])
+            ->log('viewed '.$doc->invoice_number);
+    }
+}
