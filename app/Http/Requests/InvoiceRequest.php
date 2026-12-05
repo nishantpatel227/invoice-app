@@ -56,7 +56,7 @@ class InvoiceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'invoice_number.unique' => 'You already have an invoice with this number.',
+            'invoice_number.unique' => 'Another invoice already uses this number (check the trash too).',
             'client_id.exists' => 'Choose one of your clients.',
         ];
     }

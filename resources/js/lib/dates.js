@@ -35,3 +35,32 @@ export function daysFromToday(value) {
     const t = parseDate(today());
     return Math.round((d - t) / 86400000);
 }
+
+/** "just now", "5 min ago", "3 h ago", then "Dec 4" / "Dec 4, 2025", for timestamps (ISO strings). */
+export function timeAgo(iso) {
+    if (!iso) return '';
+    const then = new Date(iso);
+    const s = Math.round((Date.now() - then) / 1000);
+    if (s < 45) return 'just now';
+    if (s < 3600) return `${Math.round(s / 60)} min ago`;
+    if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+    if (s < 7 * 86400) return `${Math.round(s / 86400)} d ago`;
+    const sameYear = then.getFullYear() === new Date().getFullYear();
+    return then.toLocaleDateString('en-CA', sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+/** Full date and time for tooltips, e.g. "Dec 4, 2026, 3:12 p.m." */
+export function formatDateTime(iso) {
+    return iso ? new Date(iso).toLocaleString('en-CA', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+}
+
+/** "Today", "Yesterday" or "Monday, Dec 1" for grouping a timeline by day. */
+export function dayLabel(iso) {
+    const d = new Date(iso);
+    const t = new Date();
+    const key = (x) => x.toDateString();
+    if (key(d) === key(t)) return 'Today';
+    t.setDate(t.getDate() - 1);
+    if (key(d) === key(t)) return 'Yesterday';
+    return d.toLocaleDateString('en-CA', { weekday: 'long', month: 'short', day: 'numeric', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
+}

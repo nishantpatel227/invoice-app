@@ -105,6 +105,6 @@ function destroySelected() {
             <Pagination :page="clients" noun="clients" />
         </section>
 
-        <ConfirmDialog v-model:open="confirmOpen" :title="`Delete ${plural(sel.count.value, 'client')}?`" description="Their invoices are kept, but won't be linked to a client any more. This can't be undone." :busy="busy" @confirm="destroySelected" />
+        <ConfirmDialog v-model:open="confirmOpen" :title="`Delete ${plural(sel.count.value, 'client')}?`" description="They go to the trash for 30 days, where you can restore them. Their invoices are kept." confirm-label="Move to trash" :busy="busy" @confirm="destroySelected" />
     </AuthenticatedLayout>
 </template>

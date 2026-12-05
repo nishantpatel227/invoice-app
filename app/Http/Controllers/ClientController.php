@@ -14,10 +14,11 @@ class ClientController extends Controller
 
     public function index(Request $request)
     {
+        $saved = $this->rememberFilters($request, 'clients', ['sort', 'dir']);
         $filters = [
             'q' => (string) $request->query('q', ''),
-            'sort' => in_array($request->query('sort'), self::SORTS, true) ? $request->query('sort') : 'name',
-            'dir' => $request->query('dir') === 'desc' ? 'desc' : 'asc',
+            'sort' => in_array($saved['sort'] ?? null, self::SORTS, true) ? $saved['sort'] : 'name',
+            'dir' => ($saved['dir'] ?? null) === 'desc' ? 'desc' : 'asc',
         ];
 
         $clients = $request->user()->clients()
@@ -112,7 +113,7 @@ class ClientController extends Controller
         Gate::authorize('delete', $client);
 
         $client->delete();
-        $this->toast("{$client->name} deleted. Their invoices are kept.");
+        $this->toast("{$client->name} moved to the trash. Their invoices are kept.", 'success', $this->undoTrash('client', [$client->id]));
 
         return redirect()->route('clients.index');
     }
@@ -127,8 +128,10 @@ class ClientController extends Controller
 
         Gate::authorize('create', Client::class);
 
-        $count = $request->user()->clients()->whereIn('id', $data['ids'])->delete();
-        $this->toast($count.' '.str('client')->plural($count).' deleted. Their invoices are kept.');
+        $clients = $request->user()->clients()->whereIn('id', $data['ids'])->get();
+        $clients->each->delete();
+        $count = $clients->count();
+        $this->toast($count.' '.str('client')->plural($count).' moved to the trash. Their invoices are kept.', 'success', $this->undoTrash('client', $clients->modelKeys()));
 
         return back();
     }

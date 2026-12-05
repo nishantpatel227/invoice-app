@@ -60,7 +60,11 @@ class TeamController extends Controller
         $team = $request->user()->currentTeam;
         Gate::authorize('manage', $team);
 
+        $old = $team->name;
         $team->update($request->validate(['name' => 'required|string|max:255']));
+        if ($old !== $team->name) {
+            $this->log($team, "renamed the team from {$old} to {$team->name}");
+        }
         $this->toast('Team name saved.');
 
         return back();
@@ -110,6 +114,7 @@ class TeamController extends Controller
 
         $invitation = $team->invitations()->create([...$data, 'email' => strtolower($data['email'])]);
         $this->sendInvitation($invitation);
+        $this->log($team, "invited {$invitation->email} as {$this->roleName($invitation->role)}");
         $this->toast("Invitation sent to {$invitation->email}.");
 
         return back();
@@ -130,6 +135,7 @@ class TeamController extends Controller
         Gate::authorize('manage', $invitation->team);
 
         $invitation->delete();
+        $this->log($invitation->team, "cancelled the invitation for {$invitation->email}");
         $this->toast('Invitation cancelled.');
 
         return back();
@@ -149,6 +155,7 @@ class TeamController extends Controller
         $team = $invitation->team;
         if (! $user->belongsToTeam($team)) {
             $team->users()->attach($user, ['role' => $invitation->role]);
+            $this->log($team, "joined as {$this->roleName($invitation->role)}");
         }
         $invitation->delete();
         $user->switchTeam($team);
@@ -166,6 +173,7 @@ class TeamController extends Controller
 
         $data = $request->validate(['role' => ['required', Rule::in(Team::ASSIGNABLE_ROLES)]]);
         $team->users()->updateExistingPivot($member->id, ['role' => $data['role']]);
+        $this->log($team, "made {$member->name} {$this->roleName($data['role'])}");
         $this->toast("{$member->name} is now ".($data['role'] === 'accountant' ? 'an accountant' : 'a viewer').'.');
 
         return back();
@@ -182,6 +190,7 @@ class TeamController extends Controller
         abort_if($member->id === $team->user_id || ! $member->belongsToTeam($team), $leaving ? 403 : 404);
 
         $team->removeUser($member);
+        $this->log($team, $leaving ? 'left the team' : "removed {$member->name} from the team");
 
         if ($leaving) {
             $this->toast("You left {$team->name}.");
@@ -192,6 +201,16 @@ class TeamController extends Controller
         $this->toast("{$member->name} removed from {$team->name}.");
 
         return back();
+    }
+
+    private function log(Team $team, string $description): void
+    {
+        activity('team')->performedOn($team)->causedBy(auth()->user())->tap(fn ($a) => $a->team_id = $team->id)->log($description);
+    }
+
+    private function roleName(string $role): string
+    {
+        return $role === 'accountant' ? 'an accountant' : 'a viewer';
     }
 
     private function sendInvitation(TeamInvitation $invitation): void

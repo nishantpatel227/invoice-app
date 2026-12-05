@@ -4,6 +4,8 @@ import { router, useForm, usePage } from '@inertiajs/vue3';
 import { KeyRound, Link2, Shield, Trash2 } from 'lucide-vue-next';
 import TwoFactorCard from '@/Components/profile/TwoFactorCard.vue';
 import PasskeysCard from '@/Components/profile/PasskeysCard.vue';
+import DevicesCard from '@/Components/profile/DevicesCard.vue';
+import SignInHistory from '@/Components/profile/SignInHistory.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Field from '@/Components/ui/Field.vue';
 import Modal from '@/Components/ui/Modal.vue';
@@ -16,6 +18,8 @@ defineProps({
     passkeys: Array,
     socialAccounts: Array,
     socialProviders: Array,
+    devices: Array,
+    signIns: Array,
 });
 
 const user = usePage().props.auth.user;
@@ -83,6 +87,8 @@ function deleteAccount() {
                             </li>
                         </ul>
                     </div>
+                    <div id="devices" class="scroll-mt-6"><DevicesCard :devices="devices" /></div>
+                    <SignInHistory :events="signIns" />
                 </div>
             </section>
 

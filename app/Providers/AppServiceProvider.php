@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Listeners\RecordSignIns;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -34,5 +35,8 @@ class AppServiceProvider extends ServiceProvider
 
         // "Sign in with Microsoft"
         Event::listen(SocialiteWasCalled::class, [MicrosoftExtendSocialite::class, 'handle']);
+
+        // Sign-in history, signed-in devices and new-device emails
+        Event::subscribe(RecordSignIns::class);
     }
 }

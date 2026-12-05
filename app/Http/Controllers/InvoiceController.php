@@ -3,9 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\InvoiceRequest;
+use App\Models\Activity;
 use App\Models\Client;
 use App\Models\Invoice;
-use App\Models\InvoiceItem;
+use App\Support\ActivityPresenter;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -33,12 +34,13 @@ class InvoiceController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        $saved = $this->rememberFilters($request, 'invoices', ['status', 'client', 'sort', 'dir']);
         $filters = [
             'q' => (string) $request->query('q', ''),
-            'status' => (string) $request->query('status', 'all'),
-            'client' => $request->integer('client') ?: null,
-            'sort' => array_key_exists($request->query('sort'), self::SORTS) ? $request->query('sort') : 'created',
-            'dir' => $request->query('dir') === 'asc' ? 'asc' : 'desc',
+            'status' => (string) ($saved['status'] ?? 'all'),
+            'client' => (int) ($saved['client'] ?? 0) ?: null,
+            'sort' => array_key_exists($saved['sort'] ?? '', self::SORTS) ? $saved['sort'] : 'created',
+            'dir' => ($saved['dir'] ?? null) === 'asc' ? 'asc' : 'desc',
         ];
 
         $invoices = $user->invoices()
@@ -74,18 +76,15 @@ class InvoiceController extends Controller
             'ids.*' => 'integer',
         ]);
 
-        $invoices = $request->user()->invoices()->whereIn('id', $data['ids']);
-        $count = (clone $invoices)->count();
+        // One model at a time so each change lands in the history
+        $invoices = $request->user()->invoices()->whereIn('id', $data['ids'])->get();
+        $count = $invoices->count();
 
         if ($data['action'] === 'delete') {
-            DB::transaction(function () use ($invoices) {
-                $ids = (clone $invoices)->pluck('id');
-                InvoiceItem::whereIn('invoice_id', $ids)->delete();
-                Invoice::whereIn('id', $ids)->delete();
-            });
-            $this->toast($count.' '.str('invoice')->plural($count).' deleted.');
+            DB::transaction(fn () => $invoices->each->delete());
+            $this->toast($count.' '.str('invoice')->plural($count).' moved to the trash.', 'success', $this->undoTrash('invoice', $invoices->modelKeys()));
         } else {
-            $invoices->update(['status' => $data['action']]);
+            DB::transaction(fn () => $invoices->each->update(['status' => $data['action']]));
             $this->toast($count.' '.str('invoice')->plural($count).' marked '.$data['action'].'.');
         }
 
@@ -100,7 +99,7 @@ class InvoiceController extends Controller
             'user' => $request->user()->only('id', 'name', 'email'),
             'nextInvoiceNumber' => Invoice::nextNumberFor($request->user()->current_team_id),
             'clients' => $this->clientsFor($request),
-            'usedNumbers' => $request->user()->invoices()->pluck('invoice_number'),
+            'usedNumbers' => $request->user()->invoices()->withTrashed()->pluck('invoice_number'),
             'clientId' => $request->integer('client') ?: null,
         ]);
     }
@@ -135,6 +134,10 @@ class InvoiceController extends Controller
 
         return Inertia::render('Invoices/Show', [
             'invoice' => $invoice->load(['items', 'client']),
+            'history' => Inertia::defer(fn () => ActivityPresenter::many(
+                Activity::forSubject($invoice)->with(['causer', 'subject'])->latest('id')->take(30)->get(),
+                auth()->id(),
+            )),
         ]);
     }
 
@@ -146,7 +149,7 @@ class InvoiceController extends Controller
             'invoice' => $invoice->load('items'),
             'clients' => $this->clientsFor($request),
             'user' => $request->user()->only('id', 'name', 'email'),
-            'usedNumbers' => $request->user()->invoices()->whereKeyNot($invoice->id)->pluck('invoice_number'),
+            'usedNumbers' => $request->user()->invoices()->withTrashed()->whereKeyNot($invoice->id)->pluck('invoice_number'),
         ]);
     }
 
@@ -163,7 +166,13 @@ class InvoiceController extends Controller
     {
         abort_unless($invoice->status === 'draft', 409, 'Only drafts are autosaved.');
 
-        $this->save($invoice, [...$request->validated(), 'status' => 'draft']);
+        // Autosaves don't each make a history entry: one "edited the draft" per person per 15 minutes
+        activity()->withoutLogs(fn () => $this->save($invoice, [...$request->validated(), 'status' => 'draft']));
+        $recent = Activity::forSubject($invoice)->causedBy($request->user())
+            ->where('event', 'updated')->where('created_at', '>=', now()->subMinutes(15))->exists();
+        if (! $recent) {
+            activity('invoice')->performedOn($invoice)->causedBy($request->user())->event('updated')->log('edited the draft');
+        }
 
         return response()->json([
             'saved_at' => now()->toIso8601String(),
@@ -205,11 +214,8 @@ class InvoiceController extends Controller
     {
         Gate::authorize('delete', $invoice);
 
-        DB::transaction(function () use ($invoice) {
-            $invoice->items()->delete();
-            $invoice->delete();
-        });
-        $this->toast("{$invoice->invoice_number} deleted.");
+        $invoice->delete();
+        $this->toast("{$invoice->invoice_number} moved to the trash.", 'success', $this->undoTrash('invoice', [$invoice->id]));
 
         return redirect()->route('invoices.index');
     }

@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle } from 'reka-ui';
-import { CornerDownLeft, FileText, LayoutDashboard, Plus, Search, Shield, UserPlus, Users } from 'lucide-vue-next';
+import { CornerDownLeft, FileText, History, LayoutDashboard, Plus, Search, Shield, Trash2, UserPlus, Users } from 'lucide-vue-next';
 import axios from 'axios';
 import { formatMoney } from '@/lib/money';
 import { statusLabels } from '@/lib/status';
@@ -23,6 +23,8 @@ const actions = [
     { group: 'Go to', label: 'Dashboard', icon: LayoutDashboard, href: () => route('dashboard') },
     { group: 'Go to', label: 'Invoices', icon: FileText, href: () => route('invoices.index') },
     { group: 'Go to', label: 'Clients', icon: Users, href: () => route('clients.index') },
+    { group: 'Go to', label: 'Activity', icon: History, href: () => route('activity.index') },
+    { group: 'Go to', label: 'Trash', icon: Trash2, href: () => route('trash.index') },
     { group: 'Go to', label: 'Team & people', icon: Users, href: () => route('team.show') },
     { group: 'Go to', label: 'Profile & security', icon: Shield, href: () => route('profile.edit') },
 ];

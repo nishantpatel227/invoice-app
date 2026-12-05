@@ -16,8 +16,14 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $period = in_array($request->query('period'), self::PERIODS, true) ? $request->query('period') : 'q';
-        [$start, $end] = $this->range($period, $request->query('from'), $request->query('to'));
+
+        // The range sticks between visits
+        if (in_array($request->query('period'), self::PERIODS, true)) {
+            $user->rememberPreference('dashboard', array_filter($request->only('period', 'from', 'to'), 'is_string'));
+        }
+        $saved = (array) $user->preference('dashboard', []);
+        $period = in_array($saved['period'] ?? null, self::PERIODS, true) ? $saved['period'] : 'q';
+        [$start, $end] = $this->range($period, $saved['from'] ?? null, $saved['to'] ?? null);
         [$prevStart, $prevEnd] = $this->previousRange($start, $end);
 
         $inRange = fn (CarbonImmutable $from, CarbonImmutable $to) => $user->invoices()
