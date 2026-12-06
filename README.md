@@ -40,6 +40,16 @@ php artisan schedule:work
 
 In production, run a queue worker and add the scheduler to cron: `* * * * * php /path/to/artisan schedule:run`.
 
+### Open it on your phone
+
+The `.test` address only works on your Mac. Run `npm run build` first, so the phone gets the latest front end.
+
+- **Same Wi-Fi:** run `php artisan serve --host=0.0.0.0 --port=8010` and open `http://<your Mac's IP>:8010` (find the IP with `ipconfig getifaddr en0`).
+- **Anywhere, temporary link:** set `TRUSTED_PROXIES=*` in `.env`, then run `herd share` and open the https link it prints.
+- **Anywhere, only your devices:** install Tailscale on the Mac and phone, set `TRUSTED_PROXIES=*`, run `php artisan serve --port=8010` and `tailscale serve --bg 8010`, then open your `https://<mac>.<tailnet>.ts.net` address.
+
+Passkeys and Google or Microsoft sign-in are tied to one address, so use email and password on these links. Set `TRUSTED_PROXIES` back to empty when you're done.
+
 ### Optional services
 
 - **Google / Microsoft sign-in:** set `GOOGLE_*` and `MICROSOFT_*` in `.env`. The callback URLs are `APP_URL/auth/google/callback` and `APP_URL/auth/microsoft/callback`.
