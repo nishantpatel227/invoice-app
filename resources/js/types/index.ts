@@ -12,6 +12,7 @@ export interface SharedProps {
         teams: { id: number; name: string; role: Role }[];
         can: { edit: boolean; manageTeam: boolean };
     };
+    appVersion: string;
     idleMinutes: number | null;
     overdueCount: number;
     errors: Record<string, string>;

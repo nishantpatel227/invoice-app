@@ -1,0 +1,165 @@
+<?php
+
+use App\Models\Client;
+use App\Models\Estimate;
+use App\Models\Invoice;
+use Database\Seeders\DemoSeeder;
+use Spatie\Activitylog\Models\Activity;
+
+// The client's side: no account, just private links.
+
+beforeEach(fn () => $this->seed(DemoSeeder::class));
+
+function sentEstimate(): Estimate
+{
+    $estimate = Estimate::where('status', 'sent')->whereNull('converted_invoice_id')->firstOrFail();
+    $estimate->forceFill(['valid_until' => today()->addDays(10)])->saveQuietly();
+
+    return $estimate;
+}
+
+it('shows the client their invoice with the amount due and a PDF link', function () {
+    $invoice = Invoice::where('status', 'sent')->where('balance', '>', 0)->firstOrFail();
+
+    visit($invoice->publicUrl())
+        ->assertSee($invoice->invoice_number)
+        ->assertSee('Balance due')
+        ->assertSeeLink('Download PDF')
+        ->assertAttributeContains('a[href$="/pdf"]', 'href', '/i/'.$invoice->public_token.'/pdf')
+        ->assertDontSee('Accept estimate')
+        ->assertNoJavaScriptErrors();
+});
+
+it('does not offer Pay now without Stripe keys', function () {
+    $invoice = Invoice::where('status', 'sent')->where('balance', '>', 0)->firstOrFail();
+    expect($invoice->team->acceptsOnlinePayments())->toBeFalse();
+
+    visit($invoice->publicUrl())
+        ->assertSee('Balance due')
+        ->assertDontSee('now')
+        ->assertDontSee('Secure card payment')
+        ->assertNoJavaScriptErrors();
+});
+
+it('records that the client viewed the invoice, once', function () {
+    $invoice = Invoice::where('status', 'sent')->whereNull('viewed_at')->firstOrFail();
+
+    visit($invoice->publicUrl())->assertSee($invoice->invoice_number)->assertNoJavaScriptErrors();
+
+    expect($invoice->fresh()->viewed_at)->not->toBeNull();
+    expect(Activity::where('subject_id', $invoice->id)->where('event', 'viewed')->count())->toBe(1);
+});
+
+it('lets the client accept an estimate', function () {
+    $estimate = sentEstimate();
+
+    visit($estimate->publicUrl())
+        ->assertSee($estimate->invoice_number)
+        ->assertSee('Accept estimate')
+        ->click('Accept estimate')
+        ->assertSee('Accept this estimate?')
+        ->click('Accept')
+        ->assertSee('You accepted this estimate')
+        ->assertDontSee('Accept estimate')
+        ->assertNoJavaScriptErrors();
+
+    expect($estimate->fresh()->status)->toBe('accepted');
+    $entry = Activity::where('subject_id', $estimate->id)->where('event', 'accepted')->first();
+    expect($entry)->not->toBeNull();
+    expect($entry->description)->toContain($estimate->invoice_number);
+});
+
+it('lets the client decline an estimate with a reason', function () {
+    $estimate = sentEstimate();
+
+    visit($estimate->publicUrl())
+        ->click('Decline')
+        ->assertSee('Decline this estimate?')
+        ->type('[role=dialog] textarea', 'Budget is frozen this quarter')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertDontSee('Decline this estimate?')
+        ->assertDontSee('Accept estimate')
+        ->assertNoJavaScriptErrors();
+
+    expect($estimate->fresh()->status)->toBe('declined');
+    $entry = Activity::where('subject_id', $estimate->id)->where('event', 'declined')->first();
+    expect($entry)->not->toBeNull();
+    expect($entry->properties['comment'])->toBe('Budget is frozen this quarter');
+});
+
+it('lets the client decline an estimate without a reason', function () {
+    $estimate = sentEstimate();
+
+    visit($estimate->publicUrl())
+        ->click('Decline')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertDontSee('Accept estimate')
+        ->assertNoJavaScriptErrors();
+
+    expect($estimate->fresh()->status)->toBe('declined');
+});
+
+it('can back out of answering an estimate', function () {
+    $estimate = sentEstimate();
+
+    visit($estimate->publicUrl())
+        ->click('Accept estimate')
+        ->click('Cancel')
+        ->assertSee('Accept estimate')
+        ->assertNoJavaScriptErrors();
+
+    expect($estimate->fresh()->status)->toBe('sent');
+});
+
+it('shows no buttons on an estimate that is already answered', function () {
+    $estimate = Estimate::where('status', 'declined')->firstOrFail();
+
+    visit($estimate->publicUrl())
+        ->assertSee($estimate->invoice_number)
+        ->assertDontSee('Accept estimate')
+        ->assertSeeLink('Download PDF')
+        ->assertNoJavaScriptErrors();
+});
+
+it('lists everything for one client on their page', function () {
+    $invoice = Invoice::where('status', 'sent')->where('balance', '>', 0)->firstOrFail();
+    $client = $invoice->client;
+    $estimate = Estimate::where('client_id', $client->id)->where('status', '!=', 'draft')->first();
+
+    $page = visit($client->portalUrl())
+        ->assertSee($client->name)
+        ->assertSee($invoice->invoice_number)
+        ->assertNoJavaScriptErrors();
+
+    if ($estimate) {
+        $page->assertSee($estimate->invoice_number);
+    }
+
+    $draft = Invoice::where('client_id', $client->id)->where('status', 'draft')->first();
+    if ($draft) {
+        $page->assertDontSee($draft->invoice_number);
+    }
+
+    // And from the client page into one document
+    $page->click($invoice->invoice_number)->assertPathBeginsWith('/i/')->assertSee('Balance due')->assertNoJavaScriptErrors();
+});
+
+it('404s drafts and unknown links in the portal', function () {
+    $draft = Invoice::where('status', 'draft')->firstOrFail();
+    $draft->publicUrl();
+
+    $this->get('/i/'.$draft->fresh()->public_token)->assertNotFound();
+    $this->get('/i/'.$draft->fresh()->public_token.'/pdf')->assertNotFound();
+    $this->get('/i/nope-not-a-token')->assertNotFound();
+    $this->get('/portal/nope-not-a-token')->assertNotFound();
+
+    visit('/i/'.$draft->fresh()->public_token)->assertDontSee($draft->invoice_number);
+});
+
+it('does not let a client answer a draft or an already-converted estimate', function () {
+    $converted = Estimate::whereNotNull('converted_invoice_id')->firstOrFail();
+    $converted->publicUrl();
+
+    $this->post('/i/'.$converted->fresh()->public_token.'/respond', ['decision' => 'declined'])->assertNotFound();
+    expect($converted->fresh()->status)->not->toBe('declined');
+});

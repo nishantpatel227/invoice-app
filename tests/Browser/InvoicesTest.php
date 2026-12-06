@@ -1,0 +1,342 @@
+<?php
+
+use App\Mail\DocumentMail;
+use App\Models\Client;
+use App\Models\Invoice;
+use App\Models\Payment;
+use App\Models\User;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Support\Facades\Mail;
+
+beforeEach(function () {
+    $this->seed(DemoSeeder::class);
+    $this->user = User::where('email', 'demo@invoflow.test')->first();
+    $this->teamId = $this->user->current_team_id;
+    $this->actingAs($this->user);
+});
+
+/** A fresh sent invoice for Maple & Co. (Ontario, HST 13%): 2 x 100.00 = 226.00 with tax. */
+function sentInvoice(int $teamId, string $status = 'sent'): Invoice
+{
+    $client = Client::where('team_id', $teamId)->where('name', 'Maple & Co.')->firstOrFail();
+    $invoice = Invoice::create([
+        'user_id' => $client->user_id, 'team_id' => $teamId, 'client_id' => $client->id, 'from_name' => 'Alex',
+        'invoice_number' => 'TST-0001', 'date' => today()->toDateString(), 'due_date' => today()->addDays(14)->toDateString(),
+        'payment_terms' => 'Net 14', 'subtotal' => 200, 'tax_percent' => 0, 'tax_total' => 26, 'discount' => 0, 'shipping' => 0,
+        'total' => 226, 'currency' => 'CAD', 'status' => $status, 'sent_at' => $status === 'draft' ? null : now(),
+    ]);
+    $invoice->items()->create(['description' => 'Test work', 'quantity' => 2, 'rate' => 100, 'amount' => 200, 'tax_code' => 'hst13']);
+
+    return $invoice;
+}
+
+function openMenu($page)
+{
+    return $page->click('[aria-label="More actions"]');
+}
+
+it('creates an invoice, shows the live total with tax, and saves it as sent', function () {
+    $before = Invoice::where('team_id', $this->teamId)->count();
+
+    $page = visit('/invoices/create')->on()->desktop()
+        ->assertSee('Choose a client')
+        ->click('Choose a client')
+        ->type('[aria-label="Search clients"]', 'Maple')
+        ->click('[role=option]:has-text("Maple & Co.")')
+        ->assertSee('billing2@example.com')
+        ->type('[aria-label="Line 1 description"]', 'Website tune-up')
+        ->type('[aria-label="Line 1 quantity"]', '2')
+        ->type('[aria-label="Line 1 rate"]', '100')
+        ->assertSelected('[aria-label="Line 1 tax"]', 'hst13')
+        ->assertSee('226.00')
+        ->assertSee('HST');
+
+    // The live total follows edits
+    $page->type('[aria-label="Line 1 rate"]', '200')->assertSee('452.00');
+    $page->type('[aria-label="Line 1 rate"]', '100')->assertSee('226.00');
+
+    $page->click('Save & mark sent')
+        ->assertPathBeginsWith('/invoices/')
+        ->assertDontSee('Choose a client')
+        ->assertSee('Maple & Co.')
+        ->assertSee('226.00')
+        ->assertSee('Website tune-up')
+        ->assertNoJavaScriptErrors();
+
+    expect(Invoice::where('team_id', $this->teamId)->count())->toBe($before + 1);
+    $invoice = Invoice::where('team_id', $this->teamId)->latest('id')->first();
+    expect($invoice->status)->toBe('sent')
+        ->and((float) $invoice->total)->toBe(226.0)
+        ->and((float) $invoice->tax_total)->toBe(26.0)
+        ->and($invoice->client->name)->toBe('Maple & Co.')
+        ->and($invoice->items)->toHaveCount(1)
+        ->and($invoice->items->first()->description)->toBe('Website tune-up');
+    $page->assertSee($invoice->invoice_number);
+});
+
+it('refuses to save an invoice without a client', function () {
+    $before = Invoice::where('team_id', $this->teamId)->count();
+
+    visit('/invoices/create')->on()->desktop()
+        ->type('[aria-label="Line 1 description"]', 'Nothing')
+        ->type('[aria-label="Line 1 rate"]', '10')
+        ->click('Save & mark sent')
+        ->assertPathIs('/invoices/create')
+        ->assertSee('Check the highlighted fields')
+        ->assertNoJavaScriptErrors();
+
+    expect(Invoice::where('team_id', $this->teamId)->count())->toBe($before);
+});
+
+it('saves a draft, edits a line and saves the changes', function () {
+    $page = visit('/invoices/create')->on()->desktop()
+        ->click('Choose a client')
+        ->click('[role=option]:has-text("Harbour Dental")')
+        ->type('[aria-label="Line 1 description"]', 'Draft job')
+        ->type('[aria-label="Line 1 quantity"]', '1')
+        ->type('[aria-label="Line 1 rate"]', '500')
+        ->assertSelected('[aria-label="Line 1 tax"]', 'hst14')
+        ->assertSee('570.00')
+        ->click('Save draft')
+        ->assertPathBeginsWith('/invoices/')
+        ->assertSee('Draft job')
+        ->assertSee('Draft');
+
+    $invoice = Invoice::where('team_id', $this->teamId)->latest('id')->first();
+    expect($invoice->status)->toBe('draft')->and((float) $invoice->total)->toBe(570.0);
+
+    $page->navigate('/invoices/'.$invoice->id.'/edit')
+        ->assertSee('Edit '.$invoice->invoice_number)
+        ->assertValue('[aria-label="Line 1 description"]', 'Draft job')
+        ->type('[aria-label="Line 1 description"]', 'Draft job, revised')
+        ->type('[aria-label="Line 1 rate"]', '600')
+        ->assertSee('684.00')
+        ->click('Save draft')
+        ->assertPathIs('/invoices/'.$invoice->id)
+        ->assertSee('Draft job, revised')
+        ->assertSee('684.00')
+        ->assertNoJavaScriptErrors();
+
+    $invoice->refresh();
+    expect((float) $invoice->total)->toBe(684.0)
+        ->and($invoice->status)->toBe('draft')
+        ->and($invoice->items)->toHaveCount(1)
+        ->and($invoice->items->first()->description)->toBe('Draft job, revised');
+});
+
+it('adds and removes a second line in the editor', function () {
+    visit('/invoices/create')->on()->desktop()
+        ->click('Choose a client')
+        ->click('[role=option]:has-text("Maple & Co.")')
+        ->type('[aria-label="Line 1 description"]', 'One')
+        ->type('[aria-label="Line 1 rate"]', '100')
+        ->click('Add line')
+        ->type('[aria-label="Line 2 description"]', 'Two')
+        ->type('[aria-label="Line 2 rate"]', '50')
+        ->assertSee('169.50')
+        ->click('[aria-label="Remove line 2"]')
+        ->assertSee('Line removed')
+        ->assertSee('113.00')
+        ->assertNoJavaScriptErrors();
+});
+
+it('records a partial payment, removes it, then marks the invoice paid', function () {
+    $invoice = sentInvoice($this->teamId);
+
+    $page = visit('/invoices/'.$invoice->id)->on()->desktop()
+        ->assertSee('TST-0001')
+        ->assertSee('No payments yet')
+        ->click('Record payment')
+        ->assertSee('Record a payment')
+        ->type('#rp-amount', '100')
+        ->type('#rp-ref', 'Cheque 77')
+        ->assertSee('126.00 will still be owed')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Partly paid')
+        ->assertSee('Still owed')
+        ->assertSee('126.00')
+        ->assertSee('Cheque 77')
+        ->assertDontSee('No payments yet');
+
+    $payment = Payment::where('invoice_id', $invoice->id)->firstOrFail();
+    expect((float) $payment->amount)->toBe(100.0)->and($payment->reference)->toBe('Cheque 77');
+    expect((float) $invoice->fresh()->amount_paid)->toBe(100.0)->and($invoice->fresh()->status)->toBe('sent');
+
+    // Removing goes through the confirm dialog; cancelling keeps it
+    $page->click('[aria-label^="Remove payment of"]')
+        ->assertSee('Remove this payment?')
+        ->click('Cancel')
+        ->assertDontSee('Remove this payment?');
+    expect(Payment::where('invoice_id', $invoice->id)->count())->toBe(1);
+
+    $page->click('[aria-label^="Remove payment of"]')
+        ->click('Remove payment')
+        ->assertSee('Payment removed')
+        ->assertSee('No payments yet')
+        ->assertDontSee('Partly paid');
+    expect(Payment::where('invoice_id', $invoice->id)->count())->toBe(0);
+    expect((float) $invoice->fresh()->amount_paid)->toBe(0.0);
+
+    // Mark paid in full from the menu
+    openMenu($page)->click('Mark paid in full')
+        ->assertSee('Paid')
+        ->assertDontSee('Record payment')
+        ->assertNoJavaScriptErrors();
+    expect($invoice->fresh()->status)->toBe('paid');
+});
+
+it('pays an invoice off with a partial payment then the rest', function () {
+    $invoice = sentInvoice($this->teamId);
+
+    visit('/invoices/'.$invoice->id)->on()->desktop()
+        ->assertSee('TST-0001')
+        ->click('Record payment')
+        ->type('#rp-amount', '26')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Partly paid')
+        ->click('Add')
+        ->assertSee('Record a payment')
+        ->assertValue('#rp-amount', '200')
+        ->assertSee('This pays the invoice in full')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('is paid in full')
+        ->assertDontSee('Partly paid')
+        ->assertNoJavaScriptErrors();
+
+    expect($invoice->fresh()->status)->toBe('paid')
+        ->and(Payment::where('invoice_id', $invoice->id)->count())->toBe(2);
+});
+
+it('does not accept a payment bigger than the balance', function () {
+    $invoice = sentInvoice($this->teamId);
+
+    visit('/invoices/'.$invoice->id)->on()->desktop()
+        ->assertSee('TST-0001')
+        ->click('Record payment')
+        ->type('#rp-amount', '999')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('more than the')
+        ->assertNoJavaScriptErrors();
+
+    expect(Payment::where('invoice_id', $invoice->id)->count())->toBe(0);
+});
+
+it('emails an invoice from the send modal', function () {
+    Mail::fake();
+    $invoice = sentInvoice($this->teamId, 'draft');
+
+    visit('/invoices/'.$invoice->id)->on()->desktop()
+        ->assertSee('TST-0001')
+        ->click('Send')
+        ->assertSee('Email this invoice')
+        ->assertValue('#sd-to', 'billing2@example.com')
+        ->type('#sd-to', 'client@example.com')
+        ->type('#sd-subject', 'Your invoice TST-0001')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('TST-0001 sent to client@example.com')
+        ->assertNoJavaScriptErrors();
+
+    expect($invoice->fresh()->status)->toBe('sent');
+    Mail::assertQueued(DocumentMail::class, fn ($m) => $m->hasTo('client@example.com'));
+});
+
+it('checks the email address in the send modal', function () {
+    Mail::fake();
+    $invoice = sentInvoice($this->teamId, 'draft');
+
+    visit('/invoices/'.$invoice->id)->on()->desktop()
+        ->assertSee('TST-0001')
+        ->click('Send')
+        ->type('#sd-to', 'not-an-email')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('Email this invoice')
+        ->assertNoJavaScriptErrors();
+
+    expect($invoice->fresh()->status)->toBe('draft');
+    Mail::assertNothingQueued();
+});
+
+it('deletes an invoice from its page and it lands in the trash', function () {
+    $invoice = sentInvoice($this->teamId);
+
+    $page = visit('/invoices/'.$invoice->id)->on()->desktop()->assertSee('TST-0001');
+    openMenu($page)->click('Delete')
+        ->assertSee('Delete TST-0001?')
+        ->click('Move to trash')
+        ->assertPathIs('/invoices')
+        ->assertScript("[...document.querySelectorAll('tbody')].some(t => t.textContent.includes('TST-0001'))", false)
+        ->assertNoJavaScriptErrors();
+
+    expect(Invoice::withTrashed()->find($invoice->id)->trashed())->toBeTrue();
+
+    $page->navigate('/trash')->assertSee('TST-0001')->assertNoJavaScriptErrors();
+});
+
+it('restores a deleted invoice from the trash', function () {
+    $invoice = sentInvoice($this->teamId);
+    $invoice->delete();
+
+    visit('/trash')
+        ->assertSee('TST-0001')
+        ->click('li:has-text("TST-0001") >> text=Restore')
+        ->assertDontSee('TST-0001')
+        ->assertNoJavaScriptErrors();
+
+    expect($invoice->fresh()->trashed())->toBeFalse();
+
+    visit('/invoices/'.$invoice->id)->assertSee('TST-0001');
+});
+
+it('deletes one invoice for good from the trash', function () {
+    $invoice = sentInvoice($this->teamId);
+    $invoice->delete();
+    $others = Invoice::onlyTrashed()->where('team_id', $this->teamId)->where('id', '!=', $invoice->id)->pluck('id');
+
+    $page = visit('/trash')
+        ->assertSee('TST-0001')
+        ->click('[aria-label="Delete TST-0001 for good"]')
+        ->assertSee('Delete TST-0001 for good?')
+        ->click('Cancel');
+    expect(Invoice::withTrashed()->whereKey($invoice->id)->exists())->toBeTrue();
+
+    $page->click('[aria-label="Delete TST-0001 for good"]')
+        ->click('Delete for good')
+        ->assertDontSee('TST-0001')
+        ->assertNoJavaScriptErrors();
+
+    expect(Invoice::withTrashed()->whereKey($invoice->id)->exists())->toBeFalse()
+        ->and(Invoice::withTrashed()->whereIn('id', $others)->count())->toBe($others->count());
+});
+
+it('filters the invoice list by search and status tab', function () {
+    $total = Invoice::where('team_id', $this->teamId)->count();
+    $overdue = Invoice::where('team_id', $this->teamId)->where('status', 'sent')->whereDate('due_date', '<', today())->count();
+    expect($overdue)->toBeGreaterThan(0);
+    $partial = Invoice::where('team_id', $this->teamId)->where('status', 'sent')->where('amount_paid', '>', 0)->firstOrFail();
+    $other = Invoice::where('team_id', $this->teamId)->where('id', '!=', $partial->id)->firstOrFail();
+
+    $page = visit('/invoices')->on()->desktop()
+        ->assertSee($partial->invoice_number)
+        ->assertSee($other->invoice_number)
+        ->type('[aria-label="Search invoices"]', $partial->invoice_number)
+        ->assertSee($partial->invoice_number)
+        ->assertDontSee($other->invoice_number)
+        ->type('[aria-label="Search invoices"]', 'zzz-nothing')
+        ->assertSee('No invoices match these filters')
+        ->click('Clear filters')
+        ->assertSee($other->invoice_number);
+
+    $page->click('[role=tab]:has-text("Overdue")')
+        ->assertScript('document.querySelectorAll("tbody tr").length', min($overdue, 25))
+        ->assertScript("[...document.querySelectorAll('tbody')].some(t => t.textContent.includes('Draft'))", false)
+        ->assertQueryStringHas('status', 'overdue');
+
+    $page->click('[role=tab]:has-text("Partly paid")')
+        ->assertSee($partial->invoice_number)
+        ->assertDontSee($other->invoice_number)
+        ->assertQueryStringHas('status', 'partial');
+
+    $page->click('[role=tab]:has-text("All")')
+        ->assertSee($other->invoice_number)
+        ->assertNoJavaScriptErrors();
+});

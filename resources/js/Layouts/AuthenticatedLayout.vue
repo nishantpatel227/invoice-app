@@ -328,6 +328,7 @@ function resend() {
                         <div v-if="$slots.actions" class="flex flex-wrap gap-2"><slot name="actions" /></div>
                     </div>
                     <slot />
+                    <footer class="mt-12 text-xs text-muted-foreground">InvoFlow v{{ page.props.appVersion }}</footer>
                 </div>
             </main>
         </div>
