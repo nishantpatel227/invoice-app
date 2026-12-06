@@ -73,7 +73,7 @@ it('confirms a password reset request', function () {
     visit('/forgot-password')
         ->type('email', 'demo@invoflow.test')
         ->press('Email me a reset link')
-        ->assertSee('We have emailed your password reset link')
+        ->assertSee('If an account uses that email address')
         ->assertNoJavaScriptErrors();
 });
 

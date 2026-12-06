@@ -6,6 +6,7 @@ use App\Mail\DocumentMail;
 use App\Models\Invoice;
 use App\Models\RecurringProfile;
 use App\Support\DocumentEmail;
+use App\Support\EmailQuota;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -45,7 +46,11 @@ class RecurringRunner
             return null;
         }
 
-        $invoice = DB::transaction(function () use ($profile, $on, $owner) {
+        // Auto-send only while the team is under its daily email limit; otherwise it waits as a draft
+        $wantsEmail = $profile->auto_send && filled($profile->client->email);
+        $email = $wantsEmail && EmailQuota::take($profile->team);
+
+        $invoice = DB::transaction(function () use ($profile, $on, $owner, $wantsEmail, $email) {
             $t = $profile->template;
             // Make the invoice in the profile's team, whatever team its creator is looking at today
             $owner = (clone $owner)->forceFill(['current_team_id' => $profile->team_id]);
@@ -56,7 +61,7 @@ class RecurringRunner
                 'invoice_number' => Invoice::nextNumberFor($profile->team_id),
                 'date' => $on->toDateString(),
                 'due_date' => $on->addDays((int) ($t['terms_days'] ?? 14))->toDateString(),
-                'status' => $profile->auto_send ? 'sent' : 'draft',
+                'status' => $email || ($profile->auto_send && ! $wantsEmail) ? 'sent' : 'draft',
                 'items' => $t['items'] ?? [],
             ]);
             $invoice->forceFill(['recurring_profile_id' => $profile->id])->saveQuietly();
@@ -71,11 +76,15 @@ class RecurringRunner
 
             activity('invoice')->performedOn($invoice)->event('recurring')->withProperties(['actor' => config('app.name')])
                 ->log("created {$invoice->invoice_number} from a recurring schedule");
+            if ($wantsEmail && ! $email) {
+                activity('invoice')->performedOn($invoice)->event('recurring')->withProperties(['actor' => config('app.name')])
+                    ->log("kept {$invoice->invoice_number} as a draft: the daily email limit was reached");
+            }
 
             return $invoice;
         });
 
-        if ($profile->auto_send && $profile->client->email) {
+        if ($email) {
             $mail = DocumentEmail::defaults($invoice);
             Mail::to($profile->client->email)->queue(new DocumentMail($invoice, $mail['subject'], $mail['message']));
             activity('invoice')->performedOn($invoice)->event('emailed')->withProperties(['to' => $profile->client->email, 'actor' => config('app.name')])

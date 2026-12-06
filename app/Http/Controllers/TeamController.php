@@ -6,6 +6,7 @@ use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
 use App\Notifications\TeamInvitationNotification;
+use App\Support\EmailQuota;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
@@ -112,6 +113,7 @@ class TeamController extends Controller
             'role' => ['required', Rule::in(Team::ASSIGNABLE_ROLES)],
         ], ['email.unique' => 'They’ve already been invited.']);
 
+        EmailQuota::takeOrFail($team, 1, 'email');
         $invitation = $team->invitations()->create([...$data, 'email' => strtolower($data['email'])]);
         $this->sendInvitation($invitation);
         $this->log($team, "invited {$invitation->email} as {$this->roleName($invitation->role)}");
@@ -124,6 +126,11 @@ class TeamController extends Controller
     {
         Gate::authorize('manage', $invitation->team);
 
+        if (! EmailQuota::take($invitation->team)) {
+            $this->toast(EmailQuota::message($invitation->team), 'error');
+
+            return back();
+        }
         $this->sendInvitation($invitation);
         $this->toast("Invitation sent again to {$invitation->email}.");
 

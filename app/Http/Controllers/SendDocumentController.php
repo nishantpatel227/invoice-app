@@ -6,6 +6,7 @@ use App\Mail\DocumentMail;
 use App\Models\Estimate;
 use App\Models\Invoice;
 use App\Models\InvoiceReminder;
+use App\Support\EmailQuota;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
@@ -36,6 +37,7 @@ class SendDocumentController extends Controller
             'reminder' => 'boolean',
         ]);
         $reminder = $request->boolean('reminder') && $doc::TYPE === 'invoice';
+        EmailQuota::takeOrFail($doc->team, filled($data['cc'] ?? null) ? 2 : 1);
 
         if ($doc->status === 'draft') {
             $doc->update(['status' => 'sent', 'sent_at' => now()]);

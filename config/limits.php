@@ -1,0 +1,16 @@
+<?php
+
+// Abuse limits. Generous for real use, tight enough that a stolen or throwaway account can't send spam.
+return [
+    // Emails a team can send per day: invoices, estimates, reminders and invitations (each address counts)
+    'daily_emails' => (int) env('DAILY_EMAIL_LIMIT', 200),
+
+    // Until the team owner confirms their email address
+    'unverified_daily_emails' => (int) env('UNVERIFIED_DAILY_EMAIL_LIMIT', 10),
+
+    // New accounts per hour from one IP address
+    'signups_per_hour' => (int) env('SIGNUPS_PER_HOUR', 10),
+
+    // Password reset emails per hour from one IP address
+    'password_resets_per_hour' => (int) env('PASSWORD_RESETS_PER_HOUR', 10),
+];

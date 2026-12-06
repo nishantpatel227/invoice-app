@@ -6,6 +6,7 @@ use App\Mail\DocumentMail;
 use App\Models\Invoice;
 use App\Models\InvoiceReminder;
 use App\Support\DocumentEmail;
+use App\Support\EmailQuota;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Mail;
 
@@ -44,6 +45,13 @@ class SendOverdueReminders extends Command
 
                     $this->line("{$invoice->invoice_number} ({$invoice->team->name}): {$late} days late → {$invoice->billToEmail()}");
                     if ($this->option('dry-run')) {
+                        continue;
+                    }
+
+                    // Over the team's daily email limit: try again tomorrow
+                    if (! EmailQuota::take($invoice->team)) {
+                        $this->warn("  skipped: {$invoice->team->name} reached today's email limit");
+
                         continue;
                     }
 

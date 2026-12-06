@@ -6,12 +6,15 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Http\Controllers\Auth\SocialLoginController;
+use App\Http\Responses\PasswordResetLinkFailed;
+use App\Rules\Turnstile;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Inertia;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\RegisterResponse;
 use Laravel\Fortify\Fortify;
 
@@ -22,6 +25,9 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // The forgot-password form never reveals whether an email has an account
+        $this->app->bind(FailedPasswordResetLinkRequestResponse::class, PasswordResetLinkFailed::class);
+
         // New accounts go to the setup page (business name, province, logo) before anything else
         $this->app->instance(RegisterResponse::class, new class implements RegisterResponse
         {
@@ -50,6 +56,7 @@ class FortifyServiceProvider extends ServiceProvider
         ]));
         Fortify::registerView(fn () => Inertia::render('Auth/Register', [
             'socialProviders' => SocialLoginController::enabledProviders(),
+            'turnstileSiteKey' => Turnstile::enabled() ? config('services.turnstile.site_key') : null,
         ]));
         Fortify::requestPasswordResetLinkView(fn (Request $request) => Inertia::render('Auth/ForgotPassword', [
             'status' => $request->session()->get('status'),

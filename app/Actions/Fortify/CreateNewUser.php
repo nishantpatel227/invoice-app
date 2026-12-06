@@ -3,6 +3,7 @@
 namespace App\Actions\Fortify;
 
 use App\Models\User;
+use App\Rules\Turnstile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -32,6 +33,10 @@ class CreateNewUser implements CreatesNewUsers
                 Rule::unique(User::class),
             ],
             'password' => $this->passwordRules(),
+            // The bot check, when keys are set (Cloudflare's test keys locally, real ones in production)
+            'cf-turnstile-response' => Turnstile::enabled() ? ['required', new Turnstile(request()->ip())] : [],
+        ], [
+            'cf-turnstile-response.required' => 'Wait a moment for the bot check to finish, then try again.',
         ])->validate();
 
         return User::create([

@@ -35,6 +35,13 @@ return [
         ],
     ],
 
+    // Cloudflare Turnstile: the bot check on sign-up. Leave the keys empty to turn it off.
+    // Local: Cloudflare's test keys (always pass). Production: real keys from the Cloudflare dashboard.
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
+        'secret_key' => env('TURNSTILE_SECRET_KEY'),
+    ],
+
     // Sign in with Google / Microsoft. Leave the ids empty to hide the buttons.
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
