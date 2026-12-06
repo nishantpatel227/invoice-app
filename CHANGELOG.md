@@ -1,0 +1,121 @@
+# Changelog
+
+All notable changes to InvoFlow are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
+[Semantic Versioning](https://semver.org/).
+
+Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
+
+## [Unreleased]
+
+### Changed
+- Invoice and estimate PDF redesigned: Work Sans font embedded, brand accent bar,
+  monogram when there's no logo, summary strip with bill-to, dates, terms and a
+  highlighted amount due, aligned line-item columns, balance due shown when partly
+  paid and amount paid shown on paid invoices.
+
+### Added
+- Browser tests for account, clients and settings, invoices, the client portal,
+  and recurring invoices, reports and the dashboard.
+- App version in the footer of signed-in and sign-in pages, read from
+  `config('app.version')` (override with `APP_VERSION`).
+
+### Fixed
+- The full browser test suite now finishes and passes: animations are off while
+  testing so buttons are still when clicked, and Playwright is pinned to 1.56.1
+  (newer versions hang with the current Pest browser plugin).
+
+## [1.0.0] - planned
+
+Public launch. See the launch plan for scope (free instant invoice without
+sign-up, free plan, paid plan).
+
+## [0.8.0] - 2026-12-04 - Quality tooling
+
+### Added
+- TypeScript across the front end (strict `vue-tsc`), shared page types.
+- Wayfinder typed routes, replacing Ziggy.
+- Pest 4 unit, feature and Playwright browser tests; a totals fixture shared by
+  the PHP and TypeScript tests so the live preview and saved invoice always match.
+- Larastan (level 5), Pint, ESLint and Prettier.
+- GitHub Actions running lint, types, static analysis, tests and browser tests.
+
+### Fixed
+- Reports CSV links pointed at a route helper that didn't exist.
+- Invoice editor resize loop.
+- Confirm dialogs (empty trash, delete for good) sent empty requests.
+
+## [0.7.0] - 2026-12-04 - Business features
+
+### Added
+- Business settings: logo, address, GST/HST number, invoice defaults, numbering
+  prefixes, email templates and reminder schedule.
+- Canadian sales tax per line (GST, HST, QST, PST), defaulted from the client's province.
+- Payments, including partial payments; partly paid, viewed and overdue statuses.
+- Emailing invoices and estimates with the PDF and a private link; manual and
+  automatic overdue reminders.
+- Client portal: view, download, pay online, accept or decline estimates.
+- Stripe Checkout using each business's own keys, with a signed webhook.
+- Estimates that convert to invoices; products and services catalogue.
+- Recurring invoices, optionally emailed.
+- Reports: tax summary, aging and sales by client, with CSV export.
+
+## [0.6.0] - 2026-12-04 - Sessions and history
+
+### Added
+- Team activity log and a history panel on each invoice.
+- Sign-in history, including failed attempts and lockouts.
+- Signed-in devices: sign out one device or all others; new-device email alert.
+- Trash: invoices and clients can be restored for 30 days.
+- Remembered list filters and dashboard range.
+
+### Security
+- Encrypted sessions, secure cookies, idle sign-out and security headers.
+
+## [0.5.0] - 2026-12-04 - Sign-in and account security
+
+### Added
+- Two-factor sign-in with recovery codes, passkeys, and Google or Microsoft sign-in.
+- Breached passwords refused.
+- Teams with owner, accountant and viewer roles, invitations by email and a team switcher.
+
+## [0.4.0] - 2026-12-04 - Design upgrade
+
+### Added
+- New design system and app shell: collapsible sidebar, phone tab bar,
+  light/dark/device theme, toasts, confirm dialogs and a command palette.
+- New dashboard (KPIs, chart, needs attention, top clients, onboarding).
+- Invoice editor with live preview and draft autosave.
+- Server-side search, filters, sorting, pagination and bulk actions on lists.
+- Demo account seeder.
+
+## [0.3.0] - 2026-12-04 - Fixes and upgrades
+
+### Changed
+- Upgraded to Laravel 13, Inertia 3, Vite 8 and Tailwind CSS 4.
+- PDFs now made with DomPDF instead of wkhtmltopdf.
+
+### Fixed
+- Invoice and client access checks (policies and form requests).
+- Client active and email status not saving; currency display.
+- Duplicate client routes that broke `route:cache`.
+
+### Added
+- Email verification and a phone navigation drawer.
+
+## [0.2.0] - 2025-08-02 - Dashboard
+
+### Added
+- Dashboard with date ranges.
+- Vertical navigation bar.
+
+### Fixed
+- Users could reach other users' clients.
+
+## [0.1.0] - 2025-07-24 - First working version
+
+### Added
+- Sign up and sign in.
+- Create, edit, view and download invoices as PDF.
+- Clients linked to invoices.
+- Invoice list with pagination and sorting; form validation.

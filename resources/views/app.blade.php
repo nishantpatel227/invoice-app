@@ -18,6 +18,10 @@
 
         @vite(['resources/js/app.ts', "resources/js/Pages/{$page['component']}.vue"])
         @inertiaHead
+        @env('testing')
+            {{-- Browser tests: no motion, so elements are still when they get clicked --}}
+            <style>*,*::before,*::after{transition:none!important;animation:none!important}</style>
+        @endenv
     </head>
     <body class="font-sans antialiased">
         @inertia

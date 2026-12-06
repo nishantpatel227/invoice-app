@@ -15,6 +15,10 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // Shown in the app footer. Bump it with each release (see CHANGELOG.md);
+    // APP_VERSION overrides it, e.g. to add a build number on a server.
+    'version' => env('APP_VERSION', '0.9.0'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

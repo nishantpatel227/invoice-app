@@ -53,6 +53,7 @@ class HandleInertiaRequests extends Middleware
                     'manageTeam' => (bool) $user?->ownsTeam($user->currentTeam),
                 ],
             ],
+            'appVersion' => config('app.version'),
             // Minutes of inactivity before sign-out; none for "keep me signed in"
             'idleMinutes' => $user && ! $request->session()->get('auth.remembered') ? (int) config('session.lifetime') : null,
             // Badge on the Invoices nav item and tab
