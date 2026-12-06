@@ -65,6 +65,10 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
             <li>Hosting and storage, where the app and its database run.</li>
             <li>Email delivery, to send the emails you ask us to send.</li>
             <li>Error monitoring, so we can fix problems. Reports can include the page you were on and your account ID.</li>
+            <li>
+                Cloudflare Turnstile, which checks that a person, not a bot, is creating an account. It sees your IP address and some browser details
+                when you sign up.
+            </li>
             <li>Stripe, when your client pays an invoice online. Payments go to your own Stripe account, and we never see card numbers.</li>
         </ul>
         <p>

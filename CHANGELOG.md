@@ -36,6 +36,14 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   default in Business settings.
 - Bill someone without a saved client: type a name, email and address on the
   invoice. Emails, reminders, the PDF, the portal, search and reports use them.
+- Bot check on sign-up (Cloudflare Turnstile). Usually invisible. Keys come from
+  `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`; leave them empty to turn it off.
+- Daily email limit per team: 200 emails a day (invoices, estimates, reminders,
+  invitations; a cc counts as one more), or 10 until the owner confirms their
+  email. Automatic reminders over the limit go the next day; recurring invoices
+  wait as drafts. Change with `DAILY_EMAIL_LIMIT` and `UNVERIFIED_DAILY_EMAIL_LIMIT`.
+- Limits per network on sign-ups (10 an hour) and password reset emails
+  (10 an hour).
 
 ### Changed
 - New home page: hero with a sample invoice, features, how it works and a
@@ -43,7 +51,13 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
 - Dashboard step 1 now opens the business setup instead of the profile, and
   its buttons go full width on phones.
 
+### Security
+- The forgot-password form gives the same answer whether or not an account uses
+  that email, so it can't be used to find out who has an account.
+
 ### Fixed
+- Random test failures when running in parallel: one test turned on maintenance
+  mode for every process. Maintenance mode is now kept in memory during tests.
 - The full browser test suite now finishes and passes: animations are off while
   testing so buttons are still when clicked, and Playwright is pinned to 1.56.1
   (newer versions hang with the current Pest browser plugin).

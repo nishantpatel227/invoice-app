@@ -5,13 +5,22 @@ import { Eye, EyeOff } from 'lucide-vue-next';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import Field from '@/Components/ui/Field.vue';
 import SocialButtons from '@/Components/ui/SocialButtons.vue';
+import TurnstileWidget from '@/Components/ui/TurnstileWidget.vue';
 import { login, register } from '@/routes';
 
-withDefaults(defineProps<{ socialProviders?: { key: string; label: string }[] }>(), { socialProviders: () => [] });
+withDefaults(defineProps<{ socialProviders?: { key: string; label: string }[]; turnstileSiteKey?: string | null }>(), {
+    socialProviders: () => [],
+    turnstileSiteKey: null,
+});
 
-const form = useForm({ name: '', email: '', password: '', password_confirmation: '' });
+const form = useForm({ name: '', email: '', password: '', password_confirmation: '', 'cf-turnstile-response': '' });
 const show = ref(false);
-const submit = () => form.post(register().url, { onFinish: () => form.reset('password', 'password_confirmation') });
+const turnstile = ref<InstanceType<typeof TurnstileWidget> | null>(null);
+const submit = () =>
+    form.post(register().url, {
+        onError: () => turnstile.value?.reset(), // each check token works once
+        onFinish: () => form.reset('password', 'password_confirmation'),
+    });
 </script>
 
 <template>
@@ -68,6 +77,10 @@ const submit = () => form.post(register().url, { onFinish: () => form.reset('pas
                     autocomplete="new-password"
                 />
             </Field>
+            <div v-if="turnstileSiteKey">
+                <TurnstileWidget ref="turnstile" v-model="form['cf-turnstile-response']" :site-key="turnstileSiteKey" />
+                <p v-if="form.errors['cf-turnstile-response']" class="err" role="alert">{{ form.errors['cf-turnstile-response'] }}</p>
+            </div>
             <button type="submit" class="btn-primary btn-lg mt-2 w-full" :disabled="form.processing">Create account</button>
         </form>
         <p class="mt-8 text-center text-sm text-muted-foreground">
