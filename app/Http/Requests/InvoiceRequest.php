@@ -38,7 +38,11 @@ class InvoiceRequest extends FormRequest
 
         return [
             'from_name' => 'nullable|string|max:255',
-            'client_id' => ['required', Rule::exists('clients', 'id')->where('team_id', $teamId)->whereNull('deleted_at')],
+            // A saved client, or a typed name (and optional email and address) for one-off jobs
+            'client_id' => ['nullable', 'required_without:to_name', Rule::exists('clients', 'id')->where('team_id', $teamId)->whereNull('deleted_at')],
+            'to_name' => 'nullable|string|max:255',
+            'to_email' => 'nullable|email|max:255',
+            'to_address' => 'nullable|string|max:1000',
             'invoice_number' => [
                 'required', 'string', 'max:255',
                 Rule::unique('invoices')->where('team_id', $teamId)->ignore($this->document()?->id),
@@ -49,6 +53,7 @@ class InvoiceRequest extends FormRequest
             'payment_terms' => 'nullable|string|max:255',
             'po_number' => 'nullable|string|max:255',
             'tax_percent' => 'nullable|numeric|min:0|max:100',
+            'tax_name' => 'nullable|string|max:40',
             'discount' => 'nullable|numeric|min:0|max:100',
             'shipping' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string|max:5000',
@@ -64,11 +69,23 @@ class InvoiceRequest extends FormRequest
         ];
     }
 
+    /** A line set to "Custom rate" needs the rate. */
+    public function after(): array
+    {
+        return [function ($validator) {
+            $custom = collect($this->input('items', []))->contains(fn ($i) => is_array($i) && ($i['tax_code'] ?? null) === 'custom');
+            if ($custom && (float) $this->input('tax_percent') <= 0) {
+                $validator->errors()->add('tax_percent', 'Enter the custom tax rate, or choose another tax for those lines.');
+            }
+        }];
+    }
+
     public function messages(): array
     {
         return [
             'invoice_number.unique' => 'Another invoice or estimate already uses this number (check the trash too).',
             'client_id.exists' => 'Choose one of your clients.',
+            'client_id.required_without' => 'Choose a client, or type who you’re billing.',
         ];
     }
 }

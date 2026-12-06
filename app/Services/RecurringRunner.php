@@ -27,6 +27,7 @@ class RecurringRunner
             'discount' => $invoice->discount,
             'shipping' => $invoice->shipping,
             'tax_percent' => $invoice->tax_percent,
+            'tax_name' => $invoice->tax_name,
             'notes' => $invoice->notes,
             'terms' => $invoice->terms,
             'terms_days' => $invoice->date && $invoice->due_date ? (int) $invoice->date->diffInDays($invoice->due_date) : ($invoice->team?->default_terms_days ?? 14),

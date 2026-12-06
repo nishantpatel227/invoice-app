@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
-import { CircleCheck, Download, Ellipsis, Eye, FileText, Pencil, Plus, Search, Send, Trash2, X } from 'lucide-vue-next';
+import { CircleCheck, Copy, Download, Ellipsis, Eye, FileText, Pencil, Plus, Search, Send, Trash2, X } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatusBadge from '@/Components/ui/StatusBadge.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
@@ -228,7 +228,7 @@ function clearFilters() {
                                     <td class="px-2 py-3 font-medium">
                                         <Link :href="invoicesRoutes.show(inv.id).url" class="hover:text-primary">{{ inv.invoice_number }}</Link>
                                     </td>
-                                    <td class="max-w-56 truncate px-2 py-3">{{ inv.client?.name ?? '—' }}</td>
+                                    <td class="max-w-56 truncate px-2 py-3">{{ inv.client?.name ?? inv.to_name ?? '—' }}</td>
                                     <td class="px-2 py-3"><StatusBadge :status="inv.display_status" /></td>
                                     <td class="px-2 py-3 whitespace-nowrap text-muted-foreground">{{ formatDate(inv.date) }}</td>
                                     <td
@@ -278,6 +278,9 @@ function clearFilters() {
                                                         <DropdownMenuItem v-if="inv.status === 'sent'" class="menu-i" @select="setStatus(inv, 'paid')"
                                                             ><CircleCheck class="ic text-muted-foreground" />Mark paid in full</DropdownMenuItem
                                                         >
+                                                        <DropdownMenuItem class="menu-i" @select="router.post(invoicesRoutes.duplicate(inv.id).url)"
+                                                            ><Copy class="ic text-muted-foreground" />Duplicate</DropdownMenuItem
+                                                        >
                                                         <DropdownMenuItem
                                                             class="menu-i text-destructive"
                                                             @select="askDelete([inv.id], inv.invoice_number)"
@@ -301,7 +304,7 @@ function clearFilters() {
                                 class="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/60"
                             >
                                 <div class="min-w-0">
-                                    <div class="truncate text-sm font-medium">{{ inv.client?.name ?? '—' }}</div>
+                                    <div class="truncate text-sm font-medium">{{ inv.client?.name ?? inv.to_name ?? '—' }}</div>
                                     <div class="text-xs text-muted-foreground">
                                         {{ inv.invoice_number }} · due {{ formatDate(inv.due_date, { month: 'short', day: 'numeric' }) }}
                                     </div>

@@ -58,14 +58,14 @@ class ReportsController extends Controller
             'invoices' => [
                 ['Number', 'Client', 'Issued', 'Due', 'Status', 'Currency', 'Subtotal', 'Discount %', 'Shipping', 'Tax', 'Total', 'Paid', 'Balance'],
                 $this->invoices($team->id, $from, $to)->with('client:id,name')->orderBy('date')->get()->map(fn (Invoice $i) => [
-                    $i->invoice_number, $i->client?->name, $i->date?->toDateString(), $i->due_date?->toDateString(), $i->display_status,
+                    $i->invoice_number, $i->billToName(), $i->date?->toDateString(), $i->due_date?->toDateString(), $i->display_status,
                     $i->currency, $i->subtotal, $i->discount, $i->shipping, $i->tax_total, $i->total, $i->amount_paid, $i->balance,
                 ]),
             ],
             'payments' => [
                 ['Date', 'Invoice', 'Client', 'Method', 'Reference', 'Currency', 'Amount', 'Notes'],
                 $this->payments($team->id, $from, $to)->with('invoice.client:id,name')->orderBy('paid_at')->get()->map(fn (Payment $p) => [
-                    $p->paid_at->toDateString(), $p->invoice?->invoice_number, $p->invoice?->client?->name,
+                    $p->paid_at->toDateString(), $p->invoice?->invoice_number, $p->invoice?->billToName(),
                     Payment::METHODS[$p->method] ?? $p->method, $p->reference, $p->invoice?->currency, $p->amount, $p->notes,
                 ]),
             ],
@@ -173,8 +173,9 @@ class ReportsController extends Controller
             };
             $buckets[$bucket] += $invoice->balance;
 
-            $id = $invoice->client_id ?? 0;
-            $clients[$id] ??= ['id' => $id, 'name' => $invoice->client?->name ?? 'No client', 'buckets' => array_fill_keys(array_keys($buckets), 0.0), 'total' => 0.0];
+            // Invoices without a saved client are grouped by the name typed on them
+            $id = $invoice->client_id ?? 'name:'.mb_strtolower(trim((string) $invoice->to_name));
+            $clients[$id] ??= ['id' => $invoice->client_id, 'name' => $invoice->billToName() ?: 'No client', 'buckets' => array_fill_keys(array_keys($buckets), 0.0), 'total' => 0.0];
             $clients[$id]['buckets'][$bucket] += $invoice->balance;
             $clients[$id]['total'] += $invoice->balance;
         }

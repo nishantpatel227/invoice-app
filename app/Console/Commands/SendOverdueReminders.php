@@ -25,7 +25,9 @@ class SendOverdueReminders extends Command
 
         Invoice::query()->overdue()
             ->whereHas('team', fn ($q) => $q->where('reminders_enabled', true))
-            ->whereHas('client', fn ($q) => $q->whereNotNull('email')->where('email', '!=', ''))
+            // Someone to send it to: the saved client's email, or the one typed on the invoice
+            ->where(fn ($q) => $q->whereHas('client', fn ($c) => $c->whereNotNull('email')->where('email', '!=', ''))
+                ->orWhere(fn ($q) => $q->whereNull('client_id')->whereNotNull('to_email')->where('to_email', '!=', '')))
             ->with(['team', 'client'])
             ->chunkById(100, function ($invoices) use (&$sent) {
                 foreach ($invoices as $invoice) {
@@ -40,16 +42,16 @@ class SendOverdueReminders extends Command
                         continue;
                     }
 
-                    $this->line("{$invoice->invoice_number} ({$invoice->team->name}): {$late} days late → {$invoice->client->email}");
+                    $this->line("{$invoice->invoice_number} ({$invoice->team->name}): {$late} days late → {$invoice->billToEmail()}");
                     if ($this->option('dry-run')) {
                         continue;
                     }
 
                     $mail = DocumentEmail::defaults($invoice);
-                    Mail::to($invoice->client->email)->queue(new DocumentMail($invoice, $mail['reminder_subject'], $mail['reminder_message'], true, true));
+                    Mail::to($invoice->billToEmail())->queue(new DocumentMail($invoice, $mail['reminder_subject'], $mail['reminder_message'], true, true));
                     InvoiceReminder::create(['invoice_id' => $invoice->id, 'days_overdue' => $step, 'sent_at' => now()]);
-                    activity('invoice')->performedOn($invoice)->event('reminded')->withProperties(['to' => $invoice->client->email, 'actor' => config('app.name')])
-                        ->log("sent an automatic reminder for {$invoice->invoice_number} to {$invoice->client->email}");
+                    activity('invoice')->performedOn($invoice)->event('reminded')->withProperties(['to' => $invoice->billToEmail(), 'actor' => config('app.name')])
+                        ->log("sent an automatic reminder for {$invoice->invoice_number} to {$invoice->billToEmail()}");
                     $sent++;
                 }
             });

@@ -64,6 +64,9 @@ export interface Invoice {
     invoice_number: string;
     client_id: number | null;
     client?: Client | null;
+    to_name?: string | null;
+    to_email?: string | null;
+    to_address?: string | null;
     from_name?: string | null;
     date: string | null;
     due_date: string | null;
@@ -76,6 +79,7 @@ export interface Invoice {
     discount: number;
     shipping: number;
     tax_percent: number;
+    tax_name?: string | null;
     tax_total: number;
     tax_breakdown: TaxLine[] | null;
     total: number;

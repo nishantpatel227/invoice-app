@@ -410,6 +410,16 @@
         pointer-events: none;
         background: radial-gradient(600px 120px at 85% -40%, rgb(255 255 255 / 0.28), transparent 60%);
     }
+    /* Two or three choices side by side, like the dashboard's period switch */
+    .seg {
+        @apply flex max-w-full gap-1 overflow-x-auto rounded-xl bg-muted p-1 text-sm;
+    }
+    .seg > button {
+        @apply rounded-lg px-3 py-1.5 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground;
+    }
+    .seg > button.on {
+        @apply bg-card font-medium text-foreground shadow-sm;
+    }
     .tab {
         display: grid;
         justify-items: center;

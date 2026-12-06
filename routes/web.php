@@ -17,6 +17,7 @@ use App\Http\Controllers\RecurringController;
 use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SendDocumentController;
+use App\Http\Controllers\SetupController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TrashController;
@@ -83,6 +84,11 @@ Route::middleware('auth')->group(function () {
     // Command palette
     Route::get('/search', SearchController::class)->name('search');
 
+    // First sign-in: business details, then the first invoice
+    Route::get('/setup', [SetupController::class, 'show'])->name('setup');
+    Route::post('/setup', [SetupController::class, 'store'])->name('setup.store');
+    Route::post('/setup/skip', [SetupController::class, 'skip'])->name('setup.skip');
+
     // Team: people, roles and invitations
     Route::get('/team', [TeamController::class, 'show'])->name('team.show');
     Route::post('/teams', [TeamController::class, 'store'])->name('teams.store');
@@ -99,6 +105,7 @@ Route::middleware('auth')->group(function () {
     // Invoices
     Route::post('/invoices/bulk', [InvoiceController::class, 'bulk'])->name('invoices.bulk');
     Route::resource('invoices', InvoiceController::class);
+    Route::post('/invoices/{invoice}/duplicate', [InvoiceController::class, 'duplicate'])->name('invoices.duplicate');
     Route::put('/invoices/{invoice}/autosave', [InvoiceController::class, 'autosave'])->name('invoices.autosave');
     Route::put('/invoices/{invoice}/status', [InvoiceController::class, 'updateStatus'])->name('invoices.updateStatus');
     Route::get('/invoices/{invoice}/download', [InvoiceController::class, 'download'])->name('invoices.download');
@@ -109,6 +116,7 @@ Route::middleware('auth')->group(function () {
 
     // Estimates (quotes) that turn into invoices
     Route::resource('estimates', EstimateController::class);
+    Route::post('/estimates/{estimate}/duplicate', [EstimateController::class, 'duplicate'])->name('estimates.duplicate');
     Route::put('/estimates/{estimate}/autosave', [EstimateController::class, 'autosave'])->name('estimates.autosave');
     Route::put('/estimates/{estimate}/status', [EstimateController::class, 'updateStatus'])->name('estimates.updateStatus');
     Route::post('/estimates/{estimate}/convert', [EstimateController::class, 'convert'])->name('estimates.convert');

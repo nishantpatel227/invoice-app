@@ -44,6 +44,9 @@ type Item = {
 type SaveState = 'new' | 'dirty' | 'saving' | 'saved' | 'error' | 'local';
 type FormData = {
     client_id: number | null;
+    to_name: string;
+    to_email: string;
+    to_address: string;
     from_name: string;
     invoice_number: string;
     date: string;
@@ -53,6 +56,7 @@ type FormData = {
     po_number: string;
     discount: number | string;
     tax_percent: number | string;
+    tax_name: string;
     shipping: number | string;
     notes: string;
     terms: string;
@@ -87,7 +91,7 @@ const provinceCode = (text: unknown) => {
     if (props.taxByProvince[code]) return code;
     return Object.entries(props.provinces).find(([, name]) => name.toLowerCase() === t.toLowerCase())?.[0] ?? null;
 };
-const client = computed(() => props.clients.find((c) => c.id === form.client_id) ?? null);
+const client = computed(() => (billMode.value === 'client' ? (props.clients.find((c) => c.id === form.client_id) ?? null) : null));
 const defaultTax = computed(() => {
     const c = client.value;
     const code = provinceCode(c?.billing_state);
@@ -112,6 +116,9 @@ function initialState(): FormData {
     if (!inv) {
         return {
             client_id: props.clientId,
+            to_name: '',
+            to_email: '',
+            to_address: '',
             from_name: props.defaults.from_name ?? props.user?.name ?? '',
             invoice_number: props.nextInvoiceNumber ?? '',
             date: today(),
@@ -121,6 +128,7 @@ function initialState(): FormData {
             po_number: '',
             discount: 0,
             tax_percent: 0,
+            tax_name: '',
             shipping: 0,
             notes: props.defaults.notes ?? '',
             terms: props.defaults.terms ?? '',
@@ -130,6 +138,9 @@ function initialState(): FormData {
     }
     return {
         client_id: inv.client_id,
+        to_name: inv.to_name ?? '',
+        to_email: inv.to_email ?? '',
+        to_address: inv.to_address ?? '',
         from_name: inv.from_name ?? '',
         invoice_number: inv.invoice_number,
         date: inv.date ?? today(),
@@ -139,6 +150,7 @@ function initialState(): FormData {
         po_number: inv.po_number ?? '',
         discount: inv.discount ?? 0,
         tax_percent: inv.tax_percent ?? 0,
+        tax_name: inv.tax_name ?? '',
         shipping: inv.shipping ?? 0,
         notes: inv.notes ?? '',
         terms: inv.terms ?? '',
@@ -157,6 +169,10 @@ function initialState(): FormData {
 }
 
 const form = useForm<FormData>(initialState());
+
+// Bill a saved client, or type who it's for (one-off jobs, or before adding them as a client)
+const billMode = ref<'client' | 'typed'>(form.client_id || (props.clients.length && !form.to_name) ? 'client' : 'typed');
+const hasBillTo = computed(() => (billMode.value === 'client' ? !!form.client_id : !!form.to_name.trim()));
 // A new document's first line takes the default once the client (and so the province) is known
 if (!props.invoice) form.items[0].tax_code = defaultTax.value;
 
@@ -168,8 +184,21 @@ watch(defaultTax, (now, before) => {
     });
 });
 
-// Older invoices used one tax for the whole invoice; they keep it until a line gets its own
+// The invoice's own rate: for lines set to "Custom rate" (VAT, US sales tax…). Older invoices used one tax
+// for the whole invoice; they keep it until a line gets its own.
+const usesCustomTax = computed(() => form.items.some((i) => i.tax_code === 'custom'));
+// The first line set to "Custom rate" brings in the business's default rate and name
+watch(
+    usesCustomTax,
+    (on) => {
+        if (!on || num(form.tax_percent) > 0) return;
+        form.tax_percent = props.defaults.tax_percent ?? '';
+        form.tax_name = form.tax_name || props.defaults.tax_name || '';
+    },
+    { immediate: true },
+);
 const legacyTax = computed(() => (form.items.some((i) => i.tax_code) ? 0 : num(form.tax_percent)));
+const invoiceRate = computed(() => (usesCustomTax.value || !form.items.some((i) => i.tax_code) ? num(form.tax_percent) : 0));
 
 // Terms select ↔ payment_terms text + due date
 const termsChoice = ref(TERMS.find((t) => t.label === form.payment_terms)?.value ?? (form.due_date ? 'custom' : String(termsDays)));
@@ -189,7 +218,11 @@ const currency = computed(() => {
     return /^[A-Za-z]{3}$/.test(code) ? code.toUpperCase() : props.defaults.currency || 'CAD';
 });
 const totals = computed(() =>
-    calculateTotals(form.items, { discount: form.discount, shipping: form.shipping, taxPercent: legacyTax.value }, props.taxCodes),
+    calculateTotals(
+        form.items,
+        { discount: form.discount, shipping: form.shipping, taxPercent: invoiceRate.value, taxName: form.tax_name },
+        props.taxCodes,
+    ),
 );
 
 // ---- Validation shown while typing ----
@@ -267,9 +300,11 @@ onMounted(() => {
 // ---- Saving ----
 const payload = (status?: string) => ({
     ...form.data(),
+    ...(billMode.value === 'client' ? { to_name: '', to_email: '', to_address: '' } : { client_id: null }),
     status: status ?? form.status,
     discount: num(form.discount),
-    tax_percent: legacyTax.value,
+    tax_percent: invoiceRate.value,
+    tax_name: invoiceRate.value > 0 ? form.tax_name : '',
     shipping: num(form.shipping),
     due_date: isEstimate.value ? null : form.due_date || null,
     valid_until: isEstimate.value ? form.valid_until || null : null,
@@ -316,7 +351,7 @@ async function autosave() {
         saveState.value = 'local';
         return;
     }
-    if (!isDraft.value || !form.client_id || duplicateNumber.value) return;
+    if (!isDraft.value || !hasBillTo.value || duplicateNumber.value) return;
 
     saveState.value = 'saving';
     try {
@@ -452,16 +487,71 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 <section class="panel rise" style="--i: 1" aria-labelledby="h-bill">
                     <div class="mb-4 flex items-center justify-between gap-3">
                         <h3 id="h-bill" class="text-lg font-semibold">Bill to</h3>
-                        <Link v-if="client" :href="clientsRoutes.edit(client.id).url" class="text-sm font-medium text-primary hover:underline"
+                        <Link
+                            v-if="client && billMode === 'client'"
+                            :href="clientsRoutes.edit(client.id).url"
+                            class="text-sm font-medium text-primary hover:underline"
                             >Edit client</Link
                         >
                     </div>
-                    <div v-if="!clients.length" class="soft-brand rounded-lg p-4 text-sm">
+                    <div class="seg mb-4 w-max" role="radiogroup" aria-label="Who you're billing">
+                        <button
+                            type="button"
+                            role="radio"
+                            :aria-checked="billMode === 'client'"
+                            :class="billMode === 'client' && 'on'"
+                            @click="billMode = 'client'"
+                        >
+                            Saved client
+                        </button>
+                        <button
+                            type="button"
+                            role="radio"
+                            :aria-checked="billMode === 'typed'"
+                            :class="billMode === 'typed' && 'on'"
+                            @click="billMode = 'typed'"
+                        >
+                            Someone else
+                        </button>
+                    </div>
+                    <div v-if="billMode === 'typed'" class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="e-to-name" class="lbl">Name</label>
+                            <input
+                                id="e-to-name"
+                                v-model="form.to_name"
+                                class="field"
+                                :class="(form.errors.to_name || form.errors.client_id) && 'field-err'"
+                                placeholder="Person or business"
+                                autocomplete="off"
+                            />
+                            <p v-if="form.errors.to_name || form.errors.client_id" class="err" role="alert">
+                                {{ form.errors.to_name || form.errors.client_id }}
+                            </p>
+                        </div>
+                        <div>
+                            <label for="e-to-email" class="lbl">Email <span class="font-normal text-muted-foreground">(optional)</span></label>
+                            <input
+                                id="e-to-email"
+                                v-model="form.to_email"
+                                type="email"
+                                class="field"
+                                :class="form.errors.to_email && 'field-err'"
+                                autocomplete="off"
+                            />
+                            <p v-if="form.errors.to_email" class="err" role="alert">{{ form.errors.to_email }}</p>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="e-to-address" class="lbl">Address <span class="font-normal text-muted-foreground">(optional)</span></label>
+                            <textarea id="e-to-address" v-model="form.to_address" rows="3" class="field"></textarea>
+                        </div>
+                    </div>
+                    <div v-else-if="!clients.length" class="soft-brand rounded-lg p-4 text-sm">
                         You have no clients yet.
                         <Link :href="clientsRoutes.create({ query: { return: 'invoice' } }).url" class="font-medium text-primary underline"
                             >Add your first client</Link
                         >
-                        and you'll come straight back here.
+                        and you'll come straight back here, or choose <em>Someone else</em> to type a name.
                     </div>
                     <template v-else>
                         <ClientPicker v-model="form.client_id" :clients="clients" :invalid="!!form.errors.client_id" />
@@ -560,7 +650,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         <h3 id="h-items" class="text-lg font-semibold">Line items</h3>
                         <span class="hidden text-xs text-muted-foreground md:inline">Enter in Rate adds a line</span>
                     </div>
-                    <div v-if="legacyTax" class="mb-3 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                    <div v-if="legacyTax > 0" class="mb-3 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
                         <Info class="ic mt-0.5 shrink-0" />This {{ noun }} uses one {{ legacyTax }}% tax for everything. Choose a tax on a line to
                         switch to per-line taxes.
                     </div>
@@ -703,6 +793,30 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                                     >%</span
                                 >
                             </div>
+                        </div>
+                        <div v-if="usesCustomTax" class="grid gap-2 rounded-lg bg-muted/60 p-3">
+                            <span class="text-xs font-medium text-muted-foreground">Custom rate</span>
+                            <div class="flex gap-2">
+                                <input
+                                    id="e-taxname"
+                                    v-model="form.tax_name"
+                                    class="field min-w-0 flex-1"
+                                    maxlength="40"
+                                    placeholder="Tax"
+                                    aria-label="Custom tax name"
+                                />
+                                <div class="relative w-24">
+                                    <input
+                                        id="e-taxrate"
+                                        v-model="form.tax_percent"
+                                        inputmode="decimal"
+                                        class="field num pr-7 text-right"
+                                        :class="form.errors.tax_percent && 'field-err'"
+                                        aria-label="Custom tax rate"
+                                    /><span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground">%</span>
+                                </div>
+                            </div>
+                            <p v-if="form.errors.tax_percent" class="err" role="alert">{{ form.errors.tax_percent }}</p>
                         </div>
                         <div v-for="t in totals.taxes" :key="t.label" class="flex items-center justify-between">
                             <span class="text-muted-foreground">{{ t.label }}</span><span class="num">{{ formatMoney(t.amount, currency) }}</span>

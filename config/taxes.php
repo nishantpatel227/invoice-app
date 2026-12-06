@@ -16,6 +16,8 @@ return [
         'gst_pst_bc' => ['label' => 'GST 5% + PST 7% (BC)', 'parts' => [['GST', 5], ['PST', 7]]],
         'gst_pst_sk' => ['label' => 'GST 5% + PST 6% (SK)', 'parts' => [['GST', 5], ['PST', 6]]],
         'gst_rst_mb' => ['label' => 'GST 5% + RST 7% (MB)', 'parts' => [['GST', 5], ['RST', 7]]],
+        // Outside Canada (VAT, US sales tax…): the rate and name are set on each invoice
+        'custom' => ['label' => 'Custom rate', 'parts' => []],
     ],
 
     // A sensible default from the client's province (services are usually taxed where the client is).

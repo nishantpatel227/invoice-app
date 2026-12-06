@@ -77,13 +77,7 @@
 @php
     $money = fn ($amount) => \App\Support\Money::format($amount, $invoice->currency);
     $qty = fn ($q) => rtrim(rtrim(number_format((float) $q, 2), '0'), '.');
-    $c = $invoice->client;
-    $billTo = collect([
-        $c?->company_name && $c->company_name !== $c->name ? $c->company_name : null,
-        $c?->billing_address_line1, $c?->billing_address_line2,
-        trim(collect([$c?->billing_city ? $c->billing_city.($c->billing_state ? ',' : '') : null, $c?->billing_state, $c?->billing_postal_code])->filter()->implode(' ')),
-        $c?->billing_country && strcasecmp($c->billing_country, 'Canada') !== 0 ? $c->billing_country : null,
-    ])->filter();
+    $billTo = $invoice->billTo();
     $isEstimate = $invoice::TYPE === 'estimate';
     $status = $invoice->display_status;
     $statusLabel = ['draft' => 'Draft', 'sent' => 'Sent', 'viewed' => 'Sent', 'partial' => 'Partly paid', 'paid' => 'Paid', 'overdue' => 'Overdue',
@@ -134,9 +128,9 @@
     <tr>
         <td class="cell first" style="width: 36%;">
             <div class="label">Bill to</div>
-            <div class="bill-name">{{ $c?->name ?? $invoice->to_name ?? '—' }}</div>
-            @foreach ($billTo as $line)<div class="muted">{{ $line }}</div>@endforeach
-            @if ($c?->email)<div class="muted">{{ $c->email }}</div>@endif
+            <div class="bill-name">{{ $billTo['name'] ?: '—' }}</div>
+            @foreach ($billTo['lines'] as $line)<div class="muted">{{ $line }}</div>@endforeach
+            @if ($billTo['email'])<div class="muted">{{ $billTo['email'] }}</div>@endif
         </td>
         <td class="cell" style="width: 20%;">
             <div class="label">Issued</div>

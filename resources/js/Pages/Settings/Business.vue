@@ -25,6 +25,8 @@ interface BusinessSettings {
     default_currency: string | null;
     default_terms_days: number | null;
     default_tax_code: string | null;
+    custom_tax_name: string | null;
+    custom_tax_rate: number | null;
     default_notes: string | null;
     default_terms: string | null;
     invoice_prefix: string | null;
@@ -64,6 +66,8 @@ const form = useForm({
     default_currency: b.default_currency ?? 'CAD',
     default_terms_days: b.default_terms_days ?? 14,
     default_tax_code: (b.default_tax_code ?? null) as string | null,
+    custom_tax_name: b.custom_tax_name ?? '',
+    custom_tax_rate: (b.custom_tax_rate ?? '') as number | string,
     default_notes: b.default_notes ?? '',
     default_terms: b.default_terms ?? '',
     invoice_prefix: b.invoice_prefix ?? 'INV-',
@@ -231,6 +235,19 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                                 <option v-for="(t, k) in taxCodes" :key="k" :value="k">{{ t.label }}</option></SelectField
                             >
                         </Field>
+                        <template v-if="form.default_tax_code === 'custom'">
+                            <Field label="Tax name" for="d-ctn" :error="form.errors.custom_tax_name" hint="For example VAT or Sales tax.">
+                                <input id="d-ctn" v-model="form.custom_tax_name" class="field" maxlength="40" placeholder="Tax" />
+                            </Field>
+                            <Field label="Rate" for="d-ctr" :error="form.errors.custom_tax_rate">
+                                <div class="relative">
+                                    <input id="d-ctr" v-model="form.custom_tax_rate" inputmode="decimal" class="field num pr-8" /><span
+                                        class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground"
+                                        >%</span
+                                    >
+                                </div>
+                            </Field>
+                        </template>
                         <Field label="Notes" for="d-notes" :error="form.errors.default_notes" class="sm:col-span-3">
                             <textarea
                                 id="d-notes"

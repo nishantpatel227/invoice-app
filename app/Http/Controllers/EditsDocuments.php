@@ -9,7 +9,9 @@ use App\Models\Team;
 use App\Services\InvoiceWriter;
 use App\Support\DocumentEmail;
 use App\Support\Taxes;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 /** What the invoice and estimate controllers share: editor data, autosave, email defaults. */
 trait EditsDocuments
@@ -33,6 +35,8 @@ trait EditsDocuments
                 'currency' => $team->default_currency ?: 'CAD',
                 'terms_days' => $team->default_terms_days ?? 14,
                 'tax_code' => $team->default_tax_code ?: Taxes::defaultFor($team->province, $team->country, 'none'),
+                'tax_name' => $team->custom_tax_name,
+                'tax_percent' => $team->custom_tax_rate,
                 'notes' => $team->default_notes ?? 'Thank you for your business!',
                 'terms' => $team->default_terms ?? '',
             ],
@@ -64,6 +68,34 @@ trait EditsDocuments
             'items' => $doc->items()->get(['id', 'description', 'quantity', 'rate', 'amount', 'tax_code']),
             'totals' => $doc->only('subtotal', 'tax_total', 'tax_breakdown', 'total'),
         ]);
+    }
+
+    /** A new draft with the same client and lines, dated today, with the next number. */
+    private function duplicateDocument(Request $request, Invoice $doc): RedirectResponse
+    {
+        Gate::authorize('view', $doc);
+        Gate::authorize('create', $doc::class);
+
+        $team = $request->user()->currentTeam;
+        $isEstimate = $doc::TYPE === 'estimate';
+        $end = $isEstimate ? $doc->valid_until : $doc->due_date;
+        $days = $doc->date && $end ? (int) $doc->date->diffInDays($end) : ($isEstimate ? 30 : (int) ($team->default_terms_days ?? 14));
+
+        $copy = app(InvoiceWriter::class)->create($doc::class, $request->user(), [
+            ...$doc->only('client_id', 'to_name', 'to_email', 'to_address', 'from_name', 'payment_terms', 'po_number', 'discount', 'shipping', 'tax_percent', 'tax_name', 'notes', 'terms'),
+            'invoice_number' => $doc::nextNumberFor($team->id),
+            'date' => today()->toDateString(),
+            'due_date' => $isEstimate ? null : today()->addDays($days)->toDateString(),
+            'valid_until' => $isEstimate ? today()->addDays($days)->toDateString() : null,
+            'status' => 'draft',
+            'items' => $doc->items->map(fn ($i) => $i->only('description', 'quantity', 'rate', 'tax_code', 'product_id'))->all(),
+        ]);
+        activity($doc::TYPE)->performedOn($copy)->causedBy($request->user())->event('created')
+            ->log("duplicated {$doc->invoice_number} as {$copy->invoice_number}");
+
+        $this->toast("{$copy->invoice_number} is a copy of {$doc->invoice_number}. Check it over, then send it.");
+
+        return redirect()->route($isEstimate ? 'estimates.edit' : 'invoices.edit', $copy);
     }
 
     private function emailDefaults(Invoice $doc, Team $team): array

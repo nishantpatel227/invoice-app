@@ -21,22 +21,22 @@ class TrashController extends Controller
 
         return Inertia::render('Trash/Index', [
             'invoices' => $user->invoices()->onlyTrashed()->with('client:id,name')->latest('deleted_at')
-                ->get(['id', 'client_id', 'invoice_number', 'status', 'total', 'currency', 'deleted_at'])
+                ->get(['id', 'client_id', 'to_name', 'invoice_number', 'status', 'total', 'currency', 'deleted_at'])
                 ->map(fn (Invoice $i) => [
                     'id' => $i->id,
                     'title' => $i->invoice_number,
-                    'subtitle' => $i->client?->name ?? 'No client',
+                    'subtitle' => $i->billToName() ?: 'No client',
                     'total' => $i->total,
                     'currency' => $i->currency,
                     'deleted_at' => $i->deleted_at->toIso8601String(),
                     'days_left' => $daysLeft($i),
                 ]),
             'estimates' => $user->estimates()->onlyTrashed()->with('client:id,name')->latest('deleted_at')
-                ->get(['id', 'client_id', 'invoice_number', 'status', 'total', 'currency', 'deleted_at'])
+                ->get(['id', 'client_id', 'to_name', 'invoice_number', 'status', 'total', 'currency', 'deleted_at'])
                 ->map(fn (Estimate $i) => [
                     'id' => $i->id,
                     'title' => $i->invoice_number,
-                    'subtitle' => $i->client?->name ?? 'No client',
+                    'subtitle' => $i->billToName() ?: 'No client',
                     'total' => $i->total,
                     'currency' => $i->currency,
                     'deleted_at' => $i->deleted_at->toIso8601String(),

@@ -27,7 +27,7 @@ class StripeCheckout
                 'mode' => 'payment',
                 'success_url' => $invoice->publicUrl().'?paid=1',
                 'cancel_url' => $invoice->publicUrl(),
-                'customer_email' => $invoice->client?->email ?: null,
+                'customer_email' => $invoice->billToEmail(),
                 'client_reference_id' => (string) $invoice->id,
                 'metadata' => ['invoice_id' => $invoice->id, 'team_id' => $team->id],
                 'payment_intent_data' => [
@@ -94,7 +94,7 @@ class StripeCheckout
         ]);
 
         if ($payment->wasRecentlyCreated) {
-            activity('invoice')->performedOn($invoice)->event('payment')->withProperties(['actor' => $invoice->client?->name ?? 'The client'])
+            activity('invoice')->performedOn($invoice)->event('payment')->withProperties(['actor' => $invoice->billToName() ?: 'The client'])
                 ->log('paid '.Money::format($payment->amount, $invoice->currency).' online for '.$invoice->invoice_number);
         }
 

@@ -10,10 +10,10 @@ import { formatMoney, formatWhole } from '@/lib/money';
 import { formatDate } from '@/lib/dates';
 import { plural } from '@/lib/utils';
 import { useCan } from '@/lib/can';
-import { dashboard } from '@/routes';
+import { dashboard, setup } from '@/routes';
 import clientsRoutes from '@/routes/clients';
 import invoicesRoutes from '@/routes/invoices';
-import profileRoutes from '@/routes/profile';
+import businessRoutes from '@/routes/business';
 import type { Invoice } from '@/types';
 import type { AttentionRow, ChartBucket, Kpi, TopClient } from '@/types/dashboard';
 
@@ -129,16 +129,16 @@ function markSent(row: AttentionRow) {
 const steps = computed(() => [
     {
         icon: User,
-        title: 'Add your business details',
-        text: 'Your name appears on every invoice you send.',
-        cta: 'Add details',
-        href: profileRoutes.edit().url,
+        title: 'Set up your business',
+        text: 'Your business name, province and logo go on every invoice you send.',
+        cta: 'Set up',
+        href: props.hasBusinessName ? businessRoutes.edit().url : setup().url,
         done: props.hasBusinessName,
     },
     {
         icon: Users,
         title: 'Add your first client',
-        text: 'Save their email and address once; reuse them on every invoice.',
+        text: 'Save their email and address once and reuse them. Optional: you can also type a name on the invoice.',
         cta: 'Add client',
         href: clientsRoutes.create().url,
         done: props.hasClients,
@@ -177,7 +177,9 @@ const steps = computed(() => [
                         <div class="font-semibold">{{ s.title }}</div>
                         <p class="text-sm text-muted-foreground">{{ s.text }}</p>
                     </div>
-                    <Link :href="s.href" :class="s.done ? 'btn-secondary' : 'btn-primary'">{{ s.cta }}<ArrowRight class="ic" /></Link>
+                    <Link :href="s.href" class="w-full justify-center sm:w-auto" :class="s.done ? 'btn-secondary' : 'btn-primary'"
+                        >{{ s.cta }}<ArrowRight class="ic"
+                    /></Link>
                 </li>
             </ol>
         </template>
@@ -319,7 +321,7 @@ const steps = computed(() => [
                                     <td class="px-5 py-3 font-medium">
                                         <Link :href="invoicesRoutes.show(r.id).url" @click.stop>{{ r.invoice_number }}</Link>
                                     </td>
-                                    <td class="max-w-48 truncate px-2 py-3">{{ r.client?.name ?? '—' }}</td>
+                                    <td class="max-w-48 truncate px-2 py-3">{{ r.client?.name ?? r.to_name ?? '—' }}</td>
                                     <td class="px-2 py-3"><StatusBadge :status="r.display_status" /></td>
                                     <td class="px-2 py-3 whitespace-nowrap text-muted-foreground">
                                         {{ formatDate(r.due_date, { month: 'short', day: 'numeric' }) }}
@@ -336,7 +338,7 @@ const steps = computed(() => [
                                 class="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-muted/60"
                             >
                                 <div class="min-w-0">
-                                    <div class="truncate text-sm font-medium">{{ r.client?.name ?? '—' }}</div>
+                                    <div class="truncate text-sm font-medium">{{ r.client?.name ?? r.to_name ?? '—' }}</div>
                                     <div class="text-xs text-muted-foreground">
                                         {{ r.invoice_number }} · due {{ formatDate(r.due_date, { month: 'short', day: 'numeric' }) }}
                                     </div>

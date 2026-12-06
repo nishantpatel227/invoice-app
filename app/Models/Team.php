@@ -30,7 +30,7 @@ class Team extends Model
     protected $fillable = [
         'name', 'personal_team', 'logo_path', 'business_email', 'phone', 'website', 'address_line1', 'address_line2',
         'city', 'province', 'postal_code', 'country', 'tax_number', 'default_currency', 'default_terms_days',
-        'default_tax_code', 'default_notes', 'default_terms', 'invoice_prefix', 'estimate_prefix', 'number_padding',
+        'default_tax_code', 'custom_tax_name', 'custom_tax_rate', 'setup_completed_at', 'default_notes', 'default_terms', 'invoice_prefix', 'estimate_prefix', 'number_padding',
         'reminders_enabled', 'reminder_days', 'email_subject', 'email_message', 'stripe_secret', 'stripe_webhook_secret',
     ];
 
@@ -44,6 +44,8 @@ class Team extends Model
             'reminder_days' => 'array',
             'default_terms_days' => 'integer',
             'number_padding' => 'integer',
+            'custom_tax_rate' => 'float',
+            'setup_completed_at' => 'datetime',
             'stripe_secret' => 'encrypted',
             'stripe_webhook_secret' => 'encrypted',
         ];

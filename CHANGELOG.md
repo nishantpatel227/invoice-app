@@ -28,9 +28,20 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
 - "Download my data" on Profile: one JSON file with the account, sign-in history
   and everything in the teams you own. Secrets are never included.
 
+- Setup after sign-up: business name, province (or country, currency and tax
+  outside Canada) and logo, then straight into the first invoice. Can be skipped.
+- Duplicate an invoice or estimate from its page or the invoice list.
+- Custom tax rate for businesses outside Canada (VAT, US sales tax…): a
+  "Custom rate" line tax with its own name and rate, up to 3 decimals, with a
+  default in Business settings.
+- Bill someone without a saved client: type a name, email and address on the
+  invoice. Emails, reminders, the PDF, the portal, search and reports use them.
+
 ### Changed
 - New home page: hero with a sample invoice, features, how it works and a
   call to action.
+- Dashboard step 1 now opens the business setup instead of the profile, and
+  its buttons go full width on phones.
 
 ### Fixed
 - The full browser test suite now finishes and passes: animations are off while

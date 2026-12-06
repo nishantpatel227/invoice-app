@@ -98,6 +98,11 @@ class EstimateController extends Controller
         return redirect()->route('estimates.show', $estimate);
     }
 
+    public function duplicate(Request $request, Estimate $estimate)
+    {
+        return $this->duplicateDocument($request, $estimate->load('items'));
+    }
+
     public function autosave(InvoiceRequest $request, Estimate $estimate)
     {
         return $this->autosaveDocument($request, $estimate);
@@ -139,6 +144,7 @@ class EstimateController extends Controller
                 'discount' => $estimate->discount,
                 'shipping' => $estimate->shipping,
                 'tax_percent' => $estimate->tax_percent,
+                'tax_name' => $estimate->tax_name,
                 'notes' => $estimate->notes,
                 'terms' => $team->default_terms ?? '',
                 'status' => 'draft',

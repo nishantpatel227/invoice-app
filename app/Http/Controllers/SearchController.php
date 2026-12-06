@@ -18,11 +18,11 @@ class SearchController extends Controller
 
         return response()->json([
             'invoices' => $user->invoices()->with('client:id,name')->search($term)->latest()->take(5)
-                ->get(['id', 'client_id', 'invoice_number', 'status', 'total', 'currency', 'due_date'])
+                ->get(['id', 'client_id', 'to_name', 'invoice_number', 'status', 'total', 'amount_paid', 'currency', 'due_date', 'viewed_at'])
                 ->map(fn ($i) => [
                     'id' => $i->id,
                     'number' => $i->invoice_number,
-                    'client' => $i->client?->name,
+                    'client' => $i->billToName(),
                     'status' => $i->display_status,
                     'total' => $i->total,
                     'currency' => $i->currency,
