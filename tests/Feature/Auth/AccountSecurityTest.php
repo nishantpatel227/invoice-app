@@ -103,7 +103,8 @@ class AccountSecurityTest extends TestCase
     {
         $this->fakeSocialUser('pat@example.com');
 
-        $this->get(route('social.callback', 'google'))->assertRedirect(route('dashboard'));
+        // New accounts set up their business first
+        $this->get(route('social.callback', 'google'))->assertRedirect(route('setup'));
 
         $user = User::where('email', 'pat@example.com')->firstOrFail();
         $this->assertAuthenticatedAs($user);

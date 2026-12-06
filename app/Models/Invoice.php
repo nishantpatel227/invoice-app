@@ -31,8 +31,8 @@ class Invoice extends Model
     protected $table = 'invoices';
 
     protected $fillable = [
-        'team_id', 'user_id', 'client_id', 'from_name', 'to_name', 'invoice_number', 'date', 'due_date',
-        'payment_terms', 'po_number', 'subtotal', 'tax_percent', 'tax_total', 'tax_breakdown', 'discount',
+        'team_id', 'user_id', 'client_id', 'from_name', 'to_name', 'to_email', 'to_address', 'invoice_number', 'date', 'due_date',
+        'payment_terms', 'po_number', 'subtotal', 'tax_percent', 'tax_name', 'tax_total', 'tax_breakdown', 'discount',
         'shipping', 'amount_paid', 'total', 'currency', 'notes', 'terms', 'status', 'sent_at', 'viewed_at',
         'paid_at', 'valid_until', 'estimate_id', 'converted_invoice_id', 'recurring_profile_id',
     ];
@@ -151,8 +151,56 @@ class Invoice extends Model
         return $query->where(function ($q) use ($term) {
             $q->where('invoice_number', 'like', "%{$term}%")
                 ->orWhere('po_number', 'like', "%{$term}%")
+                ->orWhere('to_name', 'like', "%{$term}%")
                 ->orWhereHas('client', fn ($c) => $c->where('name', 'like', "%{$term}%")->orWhere('company_name', 'like', "%{$term}%"));
         });
+    }
+
+    // ---- Who it's billed to: the saved client, or the name and address typed on it ----
+
+    public function billToName(): ?string
+    {
+        return $this->client_id ? $this->client?->name : $this->to_name;
+    }
+
+    public function billToEmail(): ?string
+    {
+        return ($this->client_id ? $this->client?->email : $this->to_email) ?: null;
+    }
+
+    /** Who to greet in emails: the client's contact person, else the name. */
+    public function billToGreeting(): ?string
+    {
+        return $this->client_id ? ($this->client?->contact_person ?: $this->client?->name) : $this->to_name;
+    }
+
+    /**
+     * Name and address lines for the PDF and portal.
+     *
+     * @return array{name: ?string, lines: array<int, string>, email: ?string}
+     */
+    public function billTo(): array
+    {
+        if (! $this->client_id) {
+            return [
+                'name' => $this->to_name,
+                'lines' => collect(preg_split('/\R/', (string) $this->to_address))->map(fn ($l) => trim($l))->filter()->values()->all(),
+                'email' => $this->to_email ?: null,
+            ];
+        }
+
+        $c = $this->client;
+
+        return [
+            'name' => $c?->name,
+            'lines' => collect([
+                $c?->company_name && $c->company_name !== $c->name ? $c->company_name : null,
+                $c?->billing_address_line1, $c?->billing_address_line2,
+                trim(collect([$c?->billing_city ? $c->billing_city.($c->billing_state ? ',' : '') : null, $c?->billing_state, $c?->billing_postal_code])->filter()->implode(' ')),
+                $c?->billing_country && strcasecmp($c->billing_country, 'Canada') !== 0 ? $c->billing_country : null,
+            ])->filter()->values()->all(),
+            'email' => $c?->email ?: null,
+        ];
     }
 
     // ---- Relations ----

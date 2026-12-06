@@ -50,7 +50,8 @@ class DashboardController extends Controller
             ],
             'hasInvoices' => $user->invoices()->exists(),
             'hasClients' => $user->clients()->exists(),
-            'hasBusinessName' => filled($user->name),
+            // Step 1 is done once the business is set up (or the person can't change it)
+            'hasBusinessName' => (bool) $user->currentTeam?->setup_completed_at || ! $user->can('manage', $user->currentTeam),
             'kpis' => [
                 'collected' => ['value' => round((float) $payments->sum('amount'), 2), 'previous' => round((float) $paidIn($prevStart, $prevEnd)->sum('amount'), 2)],
                 'outstanding' => [
@@ -65,7 +66,7 @@ class DashboardController extends Controller
             ],
             'attention' => $this->attention($user),
             'recent' => $user->invoices()->with('client:id,name')->latest()->latest('id')->take(6)
-                ->get(['id', 'client_id', 'invoice_number', 'status', 'total', 'amount_paid', 'currency', 'date', 'due_date', 'viewed_at']),
+                ->get(['id', 'client_id', 'to_name', 'invoice_number', 'status', 'total', 'amount_paid', 'currency', 'date', 'due_date', 'viewed_at']),
             // Loaded after the first paint; the page shows skeletons meanwhile
             'chart' => Inertia::defer(fn () => $this->chart($current, $payments, $start, $end), 'insights'),
             'topClients' => Inertia::defer(fn () => $this->topClients($payments), 'insights'),
@@ -163,7 +164,7 @@ class DashboardController extends Controller
     private function attention($user): array
     {
         $today = CarbonImmutable::today();
-        $columns = ['id', 'client_id', 'invoice_number', 'status', 'total', 'amount_paid', 'currency', 'date', 'due_date', 'viewed_at', 'created_at'];
+        $columns = ['id', 'client_id', 'to_name', 'invoice_number', 'status', 'total', 'amount_paid', 'currency', 'date', 'due_date', 'viewed_at', 'created_at'];
 
         $overdue = $user->invoices()->overdue()->with('client:id,name')->orderBy('due_date')->take(6)->get($columns)
             ->map(function (Invoice $i) use ($today) {
@@ -192,7 +193,7 @@ class DashboardController extends Controller
         return [
             'id' => $invoice->id,
             'number' => $invoice->invoice_number,
-            'client' => $invoice->client?->name ?? 'No client',
+            'client' => $invoice->billToName() ?: 'No client',
             'total' => $invoice->status === 'sent' ? $invoice->balance : $invoice->total,
             'currency' => $invoice->currency,
             'tone' => $tone,

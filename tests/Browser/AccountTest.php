@@ -17,22 +17,30 @@ beforeEach(function () {
 
 // ---- Auth ----
 
-it('registers a new account and lands in the app with a verify banner', function () {
+it('registers a new account, sets up the business and lands on the first invoice', function () {
     visit('/register')
         ->type('name', 'Jamie Fresh')
         ->type('email', 'jamie@example.test')
         ->type('password', 'a-long-unique-pass-2026')
         ->type('password_confirmation', 'a-long-unique-pass-2026')
         ->press('Create account')
-        ->assertPathIs('/dashboard')
+        ->assertPathIs('/setup')
+        ->assertSee('Set up your business')
+        ->type('#s-name', 'Jamie Fresh Design')
+        ->select('#s-prov', 'BC')
+        ->click('button[type=submit]')
+        ->assertPathIs('/invoices/create')
         ->assertSee('Verify your email to send invoices')
+        ->assertSee('Here’s your first invoice')
         ->assertNoJavaScriptErrors();
 
     $user = User::where('email', 'jamie@example.test')->first();
     expect($user)->not->toBeNull()
         ->and($user->name)->toBe('Jamie Fresh')
         ->and($user->email_verified_at)->toBeNull()
-        ->and($user->currentTeam)->not->toBeNull();
+        ->and($user->currentTeam)->not->toBeNull()
+        ->and($user->currentTeam->name)->toBe('Jamie Fresh Design')
+        ->and($user->currentTeam->province)->toBe('BC');
 });
 
 it('shows an error for a wrong password and stays signed out', function () {

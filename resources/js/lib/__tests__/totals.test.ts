@@ -9,7 +9,7 @@ describe('calculateTotals matches the server', () => {
         it(c.name, () => {
             const r = calculateTotals(
                 c.items,
-                { discount: c.discount, shipping: c.shipping, taxPercent: c.taxPercent },
+                { discount: c.discount, shipping: c.shipping, taxPercent: c.taxPercent, taxName: c.taxName },
                 fixture.taxCodes as unknown as TaxCodes,
             );
             expect({

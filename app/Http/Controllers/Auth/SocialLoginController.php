@@ -101,7 +101,8 @@ class SocialLoginController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'));
+        // Brand-new accounts set up their business first
+        return $user->wasRecentlyCreated ? redirect()->route('setup') : redirect()->intended(route('dashboard'));
     }
 
     /** Google says whether it verified the address; Microsoft's multi-tenant sign-in doesn't guarantee it. */

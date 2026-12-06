@@ -1,5 +1,5 @@
 {
-    "_comment": "Shared by tests\/Unit\/InvoiceTotalsTest.php and resources\/js\/lib\/__tests__\/totals.test.ts so the server and the live preview agree. taxCodes must match config\/taxes.php.",
+    "_comment": "Shared by tests/Unit/InvoiceTotalsTest.php and resources/js/lib/__tests__/totals.test.ts so the server and the live preview agree. taxCodes must match config/taxes.php.",
     "taxCodes": {
         "none": {
             "label": "No tax",
@@ -92,6 +92,10 @@
                     7
                 ]
             ]
+        },
+        "custom": {
+            "label": "Custom rate",
+            "parts": []
         }
     },
     "cases": [
@@ -109,7 +113,8 @@
                 "shipping": 0.0,
                 "total": 0.0,
                 "lines": []
-            }
+            },
+            "taxName": null
         },
         {
             "name": "no tax, rounding per line",
@@ -139,7 +144,8 @@
                     100.0,
                     29.99
                 ]
-            }
+            },
+            "taxName": null
         },
         {
             "name": "Ontario HST",
@@ -168,7 +174,8 @@
                 "lines": [
                     1250.0
                 ]
-            }
+            },
+            "taxName": null
         },
         {
             "name": "Quebec GST + QST with discount and shipping",
@@ -207,7 +214,8 @@
                     1187.5,
                     49.99
                 ]
-            }
+            },
+            "taxName": null
         },
         {
             "name": "mixed codes merge shared GST",
@@ -252,7 +260,8 @@
                     250.0,
                     80.0
                 ]
-            }
+            },
+            "taxName": null
         },
         {
             "name": "legacy invoice-wide rate",
@@ -281,7 +290,8 @@
                 "lines": [
                     302.0
                 ]
-            }
+            },
+            "taxName": null
         },
         {
             "name": "line codes win over legacy rate",
@@ -310,7 +320,8 @@
                 "lines": [
                     100.0
                 ]
-            }
+            },
+            "taxName": null
         },
         {
             "name": "discount over 100 is capped, negative shipping ignored",
@@ -338,6 +349,138 @@
                 "total": 0.0,
                 "lines": [
                     500.0
+                ]
+            },
+            "taxName": null
+        },
+        {
+            "name": "custom rate with a name",
+            "items": [
+                {
+                    "quantity": 2,
+                    "rate": 150,
+                    "tax_code": "custom"
+                },
+                {
+                    "quantity": 1,
+                    "rate": 40,
+                    "tax_code": "none"
+                }
+            ],
+            "discount": 10,
+            "shipping": 5,
+            "taxPercent": 20,
+            "taxName": "VAT",
+            "expected": {
+                "subtotal": 340.0,
+                "discount": 34.0,
+                "taxes": [
+                    {
+                        "label": "VAT 20%",
+                        "amount": 54.0
+                    }
+                ],
+                "taxTotal": 54.0,
+                "shipping": 5.0,
+                "total": 365.0,
+                "lines": [
+                    300.0,
+                    40.0
+                ]
+            }
+        },
+        {
+            "name": "custom rate with 3 decimals and no name",
+            "items": [
+                {
+                    "quantity": 1,
+                    "rate": 99.99,
+                    "tax_code": "custom"
+                }
+            ],
+            "discount": 0,
+            "shipping": 0,
+            "taxPercent": 8.875,
+            "taxName": "",
+            "expected": {
+                "subtotal": 99.99,
+                "discount": 0.0,
+                "taxes": [
+                    {
+                        "label": "Tax 8.875%",
+                        "amount": 8.87
+                    }
+                ],
+                "taxTotal": 8.87,
+                "shipping": 0.0,
+                "total": 108.86,
+                "lines": [
+                    99.99
+                ]
+            }
+        },
+        {
+            "name": "custom code with no rate adds no tax",
+            "items": [
+                {
+                    "quantity": 1,
+                    "rate": 100,
+                    "tax_code": "custom"
+                }
+            ],
+            "discount": 0,
+            "shipping": 0,
+            "taxPercent": 0,
+            "taxName": "VAT",
+            "expected": {
+                "subtotal": 100.0,
+                "discount": 0.0,
+                "taxes": [],
+                "taxTotal": 0.0,
+                "shipping": 0.0,
+                "total": 100.0,
+                "lines": [
+                    100.0
+                ]
+            }
+        },
+        {
+            "name": "custom and Canadian codes together",
+            "items": [
+                {
+                    "quantity": 1,
+                    "rate": 100,
+                    "tax_code": "custom"
+                },
+                {
+                    "quantity": 1,
+                    "rate": 100,
+                    "tax_code": "gst"
+                }
+            ],
+            "discount": 0,
+            "shipping": 0,
+            "taxPercent": 7,
+            "taxName": "Sales tax",
+            "expected": {
+                "subtotal": 200.0,
+                "discount": 0.0,
+                "taxes": [
+                    {
+                        "label": "Sales tax 7%",
+                        "amount": 7.0
+                    },
+                    {
+                        "label": "GST 5%",
+                        "amount": 5.0
+                    }
+                ],
+                "taxTotal": 12.0,
+                "shipping": 0.0,
+                "total": 212.0,
+                "lines": [
+                    100.0,
+                    100.0
                 ]
             }
         }

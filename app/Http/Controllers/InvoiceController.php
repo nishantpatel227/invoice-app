@@ -152,6 +152,11 @@ class InvoiceController extends Controller
         return redirect()->route('invoices.show', $invoice);
     }
 
+    public function duplicate(Request $request, Invoice $invoice)
+    {
+        return $this->duplicateDocument($request, $invoice->load('items'));
+    }
+
     /** Autosave for drafts: same rules as update, answers with JSON instead of a redirect. */
     public function autosave(InvoiceRequest $request, Invoice $invoice)
     {

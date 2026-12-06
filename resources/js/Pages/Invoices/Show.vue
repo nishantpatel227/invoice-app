@@ -13,6 +13,7 @@ import {
     Pencil,
     Plus,
     Repeat,
+    Copy,
     Send,
     Trash2,
     Undo2,
@@ -60,7 +61,7 @@ const totals = computed<Totals>(() => {
     const taxes: TaxLine[] = inv.value.tax_breakdown?.length
         ? inv.value.tax_breakdown
         : inv.value.tax_percent > 0
-          ? [{ label: `Tax ${inv.value.tax_percent}%`, amount: Number(inv.value.tax_total) }]
+          ? [{ label: `${inv.value.tax_name || 'Tax'} ${inv.value.tax_percent}%`, amount: Number(inv.value.tax_total) }]
           : [];
     return {
         subtotal,
@@ -106,11 +107,14 @@ function removePayment() {
         onFinish: () => (removingPayment.value = null),
     });
 }
+
+// A new draft with the same client and lines, dated today
+const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
 </script>
 
 <template>
     <AuthenticatedLayout :title="inv.invoice_number" :crumbs="[{ label: 'Invoices', href: invoicesRoutes.index().url }]" wide>
-        <template #subtitle>{{ inv.client?.name ?? 'No client' }} · {{ formatMoney(inv.total, inv.currency) }}</template>
+        <template #subtitle>{{ inv.client?.name ?? inv.to_name ?? 'No client' }} · {{ formatMoney(inv.total, inv.currency) }}</template>
         <template #actions>
             <a :href="invoicesRoutes.download(inv.id).url" target="_blank" class="btn-secondary"
                 ><Download class="ic" /><span class="hidden sm:inline">PDF</span></a
@@ -148,7 +152,8 @@ function removePayment() {
                         <DropdownMenuItem v-if="isOpen" class="menu-i" @select="setStatus('paid')"
                             ><CircleCheck class="ic text-muted-foreground" />Mark paid in full</DropdownMenuItem
                         >
-                        <DropdownMenuItem class="menu-i" @select="scheduling = true"
+                        <DropdownMenuItem class="menu-i" @select="duplicate"><Copy class="ic text-muted-foreground" />Duplicate</DropdownMenuItem>
+                        <DropdownMenuItem v-if="inv.client_id || recurring" class="menu-i" @select="scheduling = true"
                             ><Repeat class="ic text-muted-foreground" />{{ recurring ? 'Recurring schedule' : 'Make recurring' }}</DropdownMenuItem
                         >
                         <DropdownMenuItem v-if="inv.status === 'sent' && !payments.length" class="menu-i" @select="setStatus('draft')"
@@ -249,7 +254,7 @@ function removePayment() {
                                     v-if="inv.client"
                                     :href="clientsRoutes.show(inv.client.id).url"
                                     class="font-medium text-primary hover:underline"
-                                    >{{ inv.client.name }}</Link><span v-else>—</span>
+                                    >{{ inv.client.name }}</Link><span v-else>{{ inv.to_name || '—' }}</span>
                             </dd>
                         </div>
                         <div class="flex justify-between gap-3">

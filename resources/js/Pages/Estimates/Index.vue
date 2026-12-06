@@ -106,7 +106,7 @@ const filtered = computed(() => filters.q || filters.status !== 'all');
                                     <td class="py-3 pr-2 pl-4 font-medium">
                                         <Link :href="estimatesRoutes.show(e.id).url" class="hover:text-primary">{{ e.invoice_number }}</Link>
                                     </td>
-                                    <td class="max-w-56 truncate px-2 py-3">{{ e.client?.name ?? '—' }}</td>
+                                    <td class="max-w-56 truncate px-2 py-3">{{ e.client?.name ?? e.to_name ?? '—' }}</td>
                                     <td class="px-2 py-3"><StatusBadge :status="e.display_status" /></td>
                                     <td class="px-2 py-3 whitespace-nowrap text-muted-foreground">{{ formatDate(e.date) }}</td>
                                     <td
@@ -129,7 +129,7 @@ const filtered = computed(() => filters.q || filters.status !== 'all');
                                 class="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/60"
                             >
                                 <div class="min-w-0">
-                                    <div class="truncate text-sm font-medium">{{ e.client?.name ?? '—' }}</div>
+                                    <div class="truncate text-sm font-medium">{{ e.client?.name ?? e.to_name ?? '—' }}</div>
                                     <div class="text-xs text-muted-foreground">
                                         {{ e.invoice_number }} · valid to {{ formatDate(e.valid_until, { month: 'short', day: 'numeric' }) }}
                                     </div>

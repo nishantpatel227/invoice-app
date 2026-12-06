@@ -74,8 +74,8 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
         <div class="mt-5 grid grid-cols-3 gap-3 border-y border-slate-200 py-3">
             <div class="min-w-0">
                 <div class="text-[10px] font-medium text-slate-400">{{ isEstimate ? 'For' : 'Bill to' }}</div>
-                <div class="font-medium text-slate-900">{{ client?.name ?? '—' }}</div>
-                <div class="whitespace-pre-line text-slate-500">{{ address(client) }}</div>
+                <div class="font-medium text-slate-900">{{ client?.name ?? invoice.to_name ?? '—' }}</div>
+                <div class="whitespace-pre-line text-slate-500">{{ client ? address(client) : invoice.to_address }}</div>
             </div>
             <div>
                 <div class="text-[10px] font-medium text-slate-400">Issued</div>

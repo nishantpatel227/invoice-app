@@ -5,6 +5,8 @@ export interface EditorDefaults {
     currency?: string;
     terms_days?: number;
     tax_code?: string;
+    tax_name?: string | null;
+    tax_percent?: number | null;
     notes?: string;
     terms?: string;
 }
@@ -34,6 +36,8 @@ export interface EditorProps {
 /** The fields InvoicePaper draws; a saved Invoice or the editor's form both fit. */
 export interface PaperInvoice {
     from_name?: string | null;
+    to_name?: string | null;
+    to_address?: string | null;
     invoice_number: string;
     date: string | null;
     due_date?: string | null;

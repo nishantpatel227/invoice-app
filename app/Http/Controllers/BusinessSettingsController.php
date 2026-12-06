@@ -24,6 +24,7 @@ class BusinessSettingsController extends Controller
                 ...$team->only([
                     'name', 'business_email', 'phone', 'website', 'address_line1', 'address_line2', 'city', 'province',
                     'postal_code', 'country', 'tax_number', 'default_currency', 'default_terms_days', 'default_tax_code',
+                    'custom_tax_name', 'custom_tax_rate',
                     'default_notes', 'default_terms', 'invoice_prefix', 'estimate_prefix', 'number_padding',
                     'reminders_enabled', 'email_subject', 'email_message',
                 ]),
@@ -63,6 +64,8 @@ class BusinessSettingsController extends Controller
             'default_currency' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
             'default_terms_days' => 'required|integer|min:0|max:365',
             'default_tax_code' => ['nullable', Rule::in(array_keys(config('taxes.codes')))],
+            'custom_tax_name' => 'nullable|string|max:40',
+            'custom_tax_rate' => 'nullable|numeric|min:0|max:100|required_if:default_tax_code,custom',
             'default_notes' => 'nullable|string|max:2000',
             'default_terms' => 'nullable|string|max:2000',
             'invoice_prefix' => ['required', 'string', 'max:20', 'regex:/^[A-Za-z0-9{}\-\/#_ .]*$/'],
@@ -73,7 +76,10 @@ class BusinessSettingsController extends Controller
             'reminder_days.*' => 'integer|min:1|max:365',
             'email_subject' => 'nullable|string|max:255',
             'email_message' => 'nullable|string|max:5000',
-        ], ['estimate_prefix.different' => 'Use a different prefix from invoices, so numbers never clash.']);
+        ], [
+            'estimate_prefix.different' => 'Use a different prefix from invoices, so numbers never clash.',
+            'custom_tax_rate.required_if' => 'Enter the rate for your custom tax.',
+        ]);
 
         $data['default_currency'] = strtoupper($data['default_currency']);
         $data['reminder_days'] = collect($data['reminder_days'] ?? [])->map(fn ($d) => (int) $d)->unique()->sort()->values()->all();

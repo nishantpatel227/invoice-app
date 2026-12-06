@@ -19,7 +19,7 @@ class DocumentEmail
             '{type_lower}' => strtolower($label),
             '{number}' => $doc->invoice_number,
             '{business}' => $team?->name ?? $doc->from_name,
-            '{client}' => $doc->client?->contact_person ?: $doc->client?->name ?: 'there',
+            '{client}' => $doc->billToGreeting() ?: 'there',
             '{amount}' => Money::format($doc->balance ?: $doc->total, $doc->currency),
             '{due}' => $doc instanceof Estimate
                 ? ($doc->valid_until ? ', valid until '.$doc->valid_until->format('M j, Y') : '')
@@ -27,7 +27,7 @@ class DocumentEmail
         ];
 
         return [
-            'to' => $doc->client?->email,
+            'to' => $doc->billToEmail(),
             'subject' => strtr($subject, $vars),
             'message' => strtr($message, $vars),
             'reminder_subject' => "Reminder: {$label} {$doc->invoice_number} is overdue",

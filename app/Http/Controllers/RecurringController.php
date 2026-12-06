@@ -45,6 +45,11 @@ class RecurringController extends Controller
     public function store(Request $request, Invoice $invoice)
     {
         Gate::authorize('update', $invoice);
+        if (! $invoice->client_id) {
+            $this->toast('Recurring invoices need a saved client. Pick one on the invoice first.', 'error');
+
+            return back();
+        }
         $data = $this->validated($request, true);
 
         $profile = RecurringProfile::create([
@@ -129,8 +134,7 @@ class RecurringController extends Controller
     {
         $t = $p->template;
         $items = $t['items'] ?? [];
-        $legacy = collect($items)->contains(fn ($i) => ! empty($i['tax_code'])) ? 0 : (float) ($t['tax_percent'] ?? 0);
 
-        return InvoiceTotals::calculate($items, (float) ($t['discount'] ?? 0), (float) ($t['shipping'] ?? 0), $legacy)['total'];
+        return InvoiceTotals::calculate($items, (float) ($t['discount'] ?? 0), (float) ($t['shipping'] ?? 0), (float) ($t['tax_percent'] ?? 0), $t['tax_name'] ?? null)['total'];
     }
 }

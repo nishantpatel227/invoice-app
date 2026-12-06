@@ -49,7 +49,7 @@ class PortalController extends Controller
             'business' => $team->businessProfile(),
             'type' => $doc::TYPE,
             'document' => [
-                ...$doc->only(['invoice_number', 'from_name', 'po_number', 'payment_terms', 'notes', 'terms', 'subtotal', 'discount', 'shipping', 'tax_total', 'tax_breakdown', 'total', 'balance', 'amount_paid', 'currency', 'display_status', 'status']),
+                ...$doc->only(['invoice_number', 'from_name', 'to_name', 'to_address', 'po_number', 'payment_terms', 'notes', 'terms', 'subtotal', 'discount', 'shipping', 'tax_total', 'tax_breakdown', 'total', 'balance', 'amount_paid', 'currency', 'display_status', 'status']),
                 'date' => $doc->date?->toDateString(),
                 'due_date' => $doc->due_date?->toDateString(),
                 'valid_until' => $doc->valid_until?->toDateString(),
@@ -99,7 +99,7 @@ class PortalController extends Controller
 
         $doc->update(['status' => $data['decision']]);
         activity('estimate')->performedOn($doc)->event($data['decision'])
-            ->withProperties(array_filter(['actor' => $doc->client?->name ?? 'The client', 'comment' => $data['comment'] ?? null]))
+            ->withProperties(array_filter(['actor' => $doc->billToName() ?: 'The client', 'comment' => $data['comment'] ?? null]))
             ->log($data['decision'].' '.$doc->invoice_number);
 
         $this->toast($data['decision'] === 'accepted'
@@ -129,7 +129,7 @@ class PortalController extends Controller
         }
 
         $doc->forceFill(['viewed_at' => now()])->saveQuietly();
-        activity($doc::TYPE)->performedOn($doc)->event('viewed')->withProperties(['actor' => $doc->client?->name ?? 'The client'])
+        activity($doc::TYPE)->performedOn($doc)->event('viewed')->withProperties(['actor' => $doc->billToName() ?: 'The client'])
             ->log('viewed '.$doc->invoice_number);
     }
 }

@@ -36,21 +36,31 @@ class InvoiceWriter
     private function fill(Invoice $doc, array $data): Invoice
     {
         $items = array_values($data['items']);
-        // An invoice-wide custom rate only survives on older invoices that never used line taxes
-        $legacyRate = collect($items)->contains(fn ($i) => ! empty($i['tax_code'])) ? 0.0 : (float) ($data['tax_percent'] ?? $doc->tax_percent ?? 0);
-        $totals = InvoiceTotals::calculate($items, (float) ($data['discount'] ?? 0), (float) ($data['shipping'] ?? 0), $legacyRate);
+        // The invoice's own rate: for lines with the "custom" code, or, on older invoices with no line taxes, for everything
+        $usesCodes = collect($items)->contains(fn ($i) => ! empty($i['tax_code']));
+        $usesCustom = collect($items)->contains(fn ($i) => ($i['tax_code'] ?? null) === 'custom');
+        $rate = $usesCodes && ! $usesCustom ? 0.0 : (float) ($data['tax_percent'] ?? $doc->tax_percent ?? 0);
+        $taxName = $rate > 0 ? (trim((string) ($data['tax_name'] ?? $doc->tax_name ?? '')) ?: null) : null;
+        $totals = InvoiceTotals::calculate($items, (float) ($data['discount'] ?? 0), (float) ($data['shipping'] ?? 0), $rate, $taxName);
 
         $status = $data['status'] ?? $doc->status ?? 'draft';
         if (! $doc instanceof Estimate && $status === 'paid' && $doc->status !== 'paid') {
             $status = 'sent'; // paid comes from payments, not the editor
         }
 
+        // A saved client wins; otherwise the typed name, email and address are kept
+        $billTo = ! empty($data['client_id'])
+            ? ['to_name' => null, 'to_email' => null, 'to_address' => null]
+            : ['client_id' => null, ...Arr::only($data, ['to_name', 'to_email', 'to_address'])];
+
         $doc->fill([
             ...Arr::only($data, self::FIELDS),
+            ...(array_key_exists('client_id', $data) || array_key_exists('to_name', $data) ? $billTo : []),
             'status' => $status,
             'from_name' => $data['from_name'] ?? $doc->from_name ?? '',
             'currency' => $this->currencyFor($data['client_id'] ?? $doc->client_id, $doc),
-            'tax_percent' => $legacyRate,
+            'tax_percent' => $rate,
+            'tax_name' => $taxName,
             'subtotal' => $totals['subtotal'],
             'tax_total' => $totals['tax_total'],
             'tax_breakdown' => $totals['taxes'],

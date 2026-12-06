@@ -2,7 +2,21 @@
 import { computed, ref } from 'vue';
 import { Deferred, Link, router } from '@inertiajs/vue3';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
-import { ArrowRightLeft, CircleCheck, CircleX, Download, Ellipsis, FileText, History, Mail, Pencil, Send, Trash2, Undo2 } from 'lucide-vue-next';
+import {
+    ArrowRightLeft,
+    CircleCheck,
+    Copy,
+    CircleX,
+    Download,
+    Ellipsis,
+    FileText,
+    History,
+    Mail,
+    Pencil,
+    Send,
+    Trash2,
+    Undo2,
+} from 'lucide-vue-next';
 import ActivityTimeline from '@/Components/activity/ActivityTimeline.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
@@ -67,7 +81,7 @@ function destroy() {
 
 <template>
     <AuthenticatedLayout :title="est.invoice_number" :crumbs="[{ label: 'Estimates', href: estimatesRoutes.index().url }]" wide>
-        <template #subtitle>{{ est.client?.name ?? 'No client' }} · {{ formatMoney(est.total, est.currency) }}</template>
+        <template #subtitle>{{ est.client?.name ?? est.to_name ?? 'No client' }} · {{ formatMoney(est.total, est.currency) }}</template>
         <template #actions>
             <a :href="estimatesRoutes.download(est.id).url" target="_blank" class="btn-secondary"
                 ><Download class="ic" /><span class="hidden sm:inline">PDF</span></a
@@ -107,6 +121,9 @@ function destroy() {
                         >
                         <DropdownMenuItem v-if="est.status !== 'draft'" class="menu-i" @select="setStatus('draft')"
                             ><Undo2 class="ic text-muted-foreground" />Back to draft</DropdownMenuItem
+                        >
+                        <DropdownMenuItem class="menu-i" @select="router.post(estimatesRoutes.duplicate(est.id).url)"
+                            ><Copy class="ic text-muted-foreground" />Duplicate</DropdownMenuItem
                         >
                         <DropdownMenuSeparator class="my-1 h-px bg-border" />
                         <DropdownMenuItem class="menu-i text-destructive" @select="confirmDelete = true"
@@ -153,7 +170,7 @@ function destroy() {
                                     v-if="est.client"
                                     :href="clientsRoutes.show(est.client.id).url"
                                     class="font-medium text-primary hover:underline"
-                                    >{{ est.client.name }}</Link><span v-else>—</span>
+                                    >{{ est.client.name }}</Link><span v-else>{{ est.to_name || '—' }}</span>
                             </dd>
                         </div>
                         <div class="flex justify-between gap-3">

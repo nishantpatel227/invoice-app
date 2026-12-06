@@ -1,6 +1,7 @@
 import type { LineItem, TaxCodes, TaxLine, Totals } from '@/types';
 
 // Same maths as app/Support/InvoiceTotals.php, for the live preview. The server's numbers are what get saved.
+// Lines with the "custom" code use the invoice's own rate and name (taxPercent, taxName).
 export const num = (v: unknown): number => Number(String(v ?? '').replace(/[^0-9.-]/g, '')) || 0;
 const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 const rateLabel = (r: number) => `${Number(r.toFixed(3))}%`;
@@ -9,12 +10,14 @@ interface Adjustments {
     discount?: number | string;
     shipping?: number | string;
     taxPercent?: number | string;
+    /** Name for the custom rate, e.g. VAT. Defaults to Tax. */
+    taxName?: string | null;
 }
 
 /** taxCodes: { code: { label, parts: [[name, rate]] } } */
 export function calculateTotals(
     items: Pick<LineItem, 'quantity' | 'rate' | 'tax_code'>[],
-    { discount = 0, shipping = 0, taxPercent = 0 }: Adjustments = {},
+    { discount = 0, shipping = 0, taxPercent = 0, taxName = null }: Adjustments = {},
     taxCodes: TaxCodes = {},
 ): Totals & { lines: number[] } {
     const pct = Math.max(0, Math.min(100, num(discount)));
@@ -23,21 +26,25 @@ export function calculateTotals(
     const discountAmount = round((subtotal * pct) / 100);
     const keep = 1 - pct / 100;
 
+    const rateIn = Math.max(0, num(taxPercent));
+    const nameIn = (taxName ?? '').trim() || 'Tax';
     const taxes = new Map<string, TaxLine & { name: string; rate: number }>();
     if (items.some((i) => i.tax_code)) {
         items.forEach((item, n) => {
-            for (const [name, rate] of taxCodes[item.tax_code || 'none']?.parts ?? []) {
+            const parts: [string, number][] =
+                item.tax_code === 'custom' ? (rateIn > 0 ? [[nameIn, rateIn]] : []) : (taxCodes[item.tax_code || 'none']?.parts ?? []);
+            for (const [name, rate] of parts) {
                 const key = `${name}|${rate}`;
                 if (!taxes.has(key)) taxes.set(key, { label: `${name} ${rateLabel(rate)}`, name, rate, amount: 0 });
                 taxes.get(key)!.amount += (lines[n] * keep * rate) / 100;
             }
         });
-    } else if (num(taxPercent) > 0) {
+    } else if (rateIn > 0) {
         taxes.set('legacy', {
-            label: `Tax ${rateLabel(num(taxPercent))}`,
-            name: 'Tax',
-            rate: num(taxPercent),
-            amount: ((subtotal - discountAmount) * num(taxPercent)) / 100,
+            label: `${nameIn} ${rateLabel(rateIn)}`,
+            name: nameIn,
+            rate: rateIn,
+            amount: ((subtotal - discountAmount) * rateIn) / 100,
         });
     }
 
