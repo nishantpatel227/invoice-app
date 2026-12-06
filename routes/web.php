@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\SocialLoginController;
 use App\Http\Controllers\BusinessSettingsController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DataExportController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\EstimateController;
 use App\Http\Controllers\InvoiceController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TrashController;
 use App\Models\RecurringProfile;
+use App\Support\LegalPage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +36,10 @@ Route::get('/', function () {
         'canRegister' => Route::has('register'),
     ]);
 });
+
+// Privacy Policy and Terms of Service
+Route::get('/privacy', fn () => Inertia::render('Legal/Privacy', LegalPage::props()))->name('privacy');
+Route::get('/terms', fn () => Inertia::render('Legal/Terms', LegalPage::props()))->name('terms');
 
 // Sign in with Google / Microsoft (or connect one from Profile when signed in)
 Route::get('/auth/{provider}/redirect', [SocialLoginController::class, 'redirect'])->middleware('throttle:20,1')->name('social.redirect');
@@ -61,6 +67,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::get('/profile/export', DataExportController::class)->middleware('throttle:5,1')->name('profile.export');
     Route::delete('/profile/social/{account}', [ProfileController::class, 'disconnectSocial'])->name('profile.social.destroy');
     Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
     Route::post('/devices/sign-out-others', [DeviceController::class, 'destroyOthers'])->middleware('throttle:6,1')->name('devices.destroy-others');

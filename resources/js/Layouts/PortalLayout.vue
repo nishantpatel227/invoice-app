@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppFooter from '@/Components/AppFooter.vue';
 import { Head } from '@inertiajs/vue3';
 import Toaster from '@/Components/ui/Toaster.vue';
 import InvoFlowMark from '@/Components/InvoFlowMark.vue';
@@ -28,6 +29,7 @@ defineProps<{ title: string; business: Business }>();
         <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10"><slot /></main>
         <footer class="pb-8 text-center text-xs text-muted-foreground">
             <span class="inline-flex items-center gap-1.5"><InvoFlowMark class="h-3.5 w-3.5" />Sent with InvoFlow · this page is private to you</span>
+            <AppFooter class="mt-2" center />
         </footer>
     </div>
     <Toaster />

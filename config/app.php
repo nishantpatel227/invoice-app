@@ -19,6 +19,11 @@ return [
     // APP_VERSION overrides it, e.g. to add a build number on a server.
     'version' => env('APP_VERSION', '0.9.0'),
 
+    // Who runs the service and how to reach them, shown on the Privacy and Terms pages
+    'legal_name' => env('LEGAL_NAME', 'InvoFlow'),
+    'contact_email' => env('CONTACT_EMAIL', 'privacy@invoflow.app'),
+    'legal_updated' => '2026-12-05',
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment
