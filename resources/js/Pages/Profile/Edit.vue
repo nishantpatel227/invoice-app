@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
-import { KeyRound, Link2, Shield, Trash2 } from 'lucide-vue-next';
+import { Download, KeyRound, Link2, Shield, Trash2 } from 'lucide-vue-next';
 import TwoFactorCard from '@/Components/profile/TwoFactorCard.vue';
 import PasskeysCard from '@/Components/profile/PasskeysCard.vue';
 import DevicesCard from '@/Components/profile/DevicesCard.vue';
@@ -146,11 +146,20 @@ function deleteAccount() {
                 </div>
             </section>
 
-            <section class="panel rise border-destructive/30" style="--i: 4" aria-labelledby="h-del">
+            <section class="panel rise" style="--i: 4" aria-labelledby="h-data">
+                <h3 id="h-data" class="flex items-center gap-2 text-lg font-semibold"><Download class="h-5 w-5 text-muted-foreground" />Your data</h3>
+                <p class="mt-1 mb-4 text-sm text-muted-foreground">
+                    One JSON file with your account, sign-in history and everything in the teams you own: clients, products, invoices, estimates,
+                    payments and recurring invoices. Passwords, security keys and Stripe keys are never included.
+                </p>
+                <a :href="profileRoutes.export().url" class="btn-secondary" download><Download class="ic" />Download my data</a>
+            </section>
+
+            <section class="panel rise border-destructive/30" style="--i: 5" aria-labelledby="h-del">
                 <h3 id="h-del" class="flex items-center gap-2 text-lg font-semibold text-destructive"><Trash2 class="h-5 w-5" />Delete account</h3>
                 <p class="mt-1 mb-4 text-sm text-muted-foreground">
                     Removes your account and the teams you own, with their clients and invoices. Teams you were invited to keep their invoices.
-                    Download any PDFs you need first.
+                    Download your data first if you want a copy.
                 </p>
                 <button type="button" class="btn-danger" @click="deleting = true">Delete account</button>
             </section>

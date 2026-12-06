@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppFooter from '@/Components/AppFooter.vue';
 import { computed, onMounted, onUnmounted, ref, watch, type Component } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
@@ -328,7 +329,7 @@ function resend() {
                         <div v-if="$slots.actions" class="flex flex-wrap gap-2"><slot name="actions" /></div>
                     </div>
                     <slot />
-                    <footer class="mt-12 text-xs text-muted-foreground">InvoFlow v{{ page.props.appVersion }}</footer>
+                    <AppFooter class="mt-12" />
                 </div>
             </main>
         </div>

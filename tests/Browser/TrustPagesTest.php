@@ -1,0 +1,39 @@
+<?php
+
+use App\Models\User;
+
+// The home page, Privacy, Terms, error pages and "Download my data", in a real browser
+
+it('shows the home page and links to Privacy and Terms from the footer', function () {
+    visit('/')
+        ->assertSee('Send the invoice. Get paid. Get back to work.')
+        ->assertSee('Canadian taxes built in')
+        ->assertSee('Your first invoice in a few minutes')
+        ->click('Privacy')
+        ->assertPathIs('/privacy')
+        ->assertSee('Privacy Policy')
+        ->assertSee('Office of the Privacy Commissioner of Canada')
+        ->click('main a:has-text("Terms of Service")')
+        ->assertPathIs('/terms')
+        ->assertSee('Acceptable use')
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows the app error page for a missing page', function () {
+    visit('/no-such-page')
+        ->assertSee('Page not found')
+        ->assertSee('Error 404')
+        ->click('Home')
+        ->assertPathIs('/')
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows the version and legal links in the signed-in footer, and offers the data download', function () {
+    $this->actingAs(User::factory()->create());
+
+    visit('/profile')
+        ->assertSee('InvoFlow v'.config('app.version'))
+        ->assertSee('Your data')
+        ->assertAttribute('a:has-text("Download my data")', 'href', '/profile/export')
+        ->assertNoJavaScriptErrors();
+});

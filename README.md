@@ -45,6 +45,7 @@ In production, run a queue worker and add the scheduler to cron: `* * * * * php 
 - **Google / Microsoft sign-in:** set `GOOGLE_*` and `MICROSOFT_*` in `.env`. The callback URLs are `APP_URL/auth/google/callback` and `APP_URL/auth/microsoft/callback`.
 - **Stripe "Pay now" links:** each team adds its own keys under Settings → Business. The page shows the webhook URL to add in Stripe.
 - **Email:** `MAIL_MAILER=log` writes emails to `storage/logs`. Set real SMTP or another mailer to send them.
+- **Privacy and Terms pages:** set `LEGAL_NAME` (who runs the service) and `CONTACT_EMAIL` (privacy contact) in `.env`. Have the text reviewed before launch.
 
 ## Checks
 

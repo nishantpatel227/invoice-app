@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
+import AppFooter from '@/Components/AppFooter.vue';
 import { CircleCheck } from 'lucide-vue-next';
 import InvoFlowLogo from '@/Components/InvoFlowLogo.vue';
 import Toaster from '@/Components/ui/Toaster.vue';
 
 defineProps({ title: { type: String, required: true }, subtitle: String });
-
-const page = usePage();
 </script>
 
 <template>
@@ -49,7 +48,7 @@ const page = usePage();
                 <p v-if="subtitle" class="rise mt-1.5 text-sm text-muted-foreground" style="--i: 2">{{ subtitle }}</p>
                 <div class="rise mt-8" style="--i: 3"><slot /></div>
             </div>
-            <footer class="mt-10 text-center text-xs text-muted-foreground">InvoFlow v{{ page.props.appVersion }}</footer>
+            <AppFooter class="mt-10" center />
         </main>
     </div>
     <Toaster />

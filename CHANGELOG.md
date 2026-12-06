@@ -19,6 +19,18 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   and recurring invoices, reports and the dashboard.
 - App version in the footer of signed-in and sign-in pages, read from
   `config('app.version')` (override with `APP_VERSION`).
+- Error pages in the app's style for 403, 404, 419 (page expired), 429, 500 and
+  503 (maintenance). With `APP_DEBUG` on, server errors still show the stack trace.
+- Privacy Policy (PIPEDA) and Terms of Service pages at `/privacy` and `/terms`.
+  Company name and contact email come from `LEGAL_NAME` and `CONTACT_EMAIL`.
+- Footer with Privacy, Terms and the version on public, sign-in, portal and
+  signed-in pages.
+- "Download my data" on Profile: one JSON file with the account, sign-in history
+  and everything in the teams you own. Secrets are never included.
+
+### Changed
+- New home page: hero with a sample invoice, features, how it works and a
+  call to action.
 
 ### Fixed
 - The full browser test suite now finishes and passes: animations are off while
