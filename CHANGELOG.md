@@ -27,7 +27,6 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   signed-in pages.
 - "Download my data" on Profile: one JSON file with the account, sign-in history
   and everything in the teams you own. Secrets are never included.
-
 - Setup after sign-up: business name, province (or country, currency and tax
   outside Canada) and logo, then straight into the first invoice. Can be skipped.
 - Duplicate an invoice or estimate from its page or the invoice list.
