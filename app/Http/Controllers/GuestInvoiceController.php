@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Invoice;
+use App\Support\DailyCount;
 use App\Support\InvoicePdf;
 use App\Support\InvoiceTotals;
 use Illuminate\Http\Request;
@@ -75,12 +76,16 @@ class GuestInvoiceController extends Controller
         $upload = $request->file('logo');
         $logo = $upload ? 'data:'.$upload->getMimeType().';base64,'.base64_encode($upload->get()) : null;
 
-        return InvoicePdf::render($invoice, [
+        $pdf = InvoicePdf::render($invoice, [
             'name' => $data['from_name'],
             'address' => preg_split('/\R/', $data['from_address'] ?? '', -1, PREG_SPLIT_NO_EMPTY),
             'tax_number' => $data['tax_number'] ?? null,
         ], $logo, guest: true)->download(InvoicePdf::filename($invoice))->withHeaders([
             'Cache-Control' => 'no-store, private',
         ]);
+
+        DailyCount::increment(DailyCount::GUEST_PDF);
+
+        return $pdf;
     }
 }
