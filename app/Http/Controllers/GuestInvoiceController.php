@@ -10,15 +10,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
 
 class GuestInvoiceController extends Controller
 {
-    public function show()
-    {
-        return Inertia::render('GuestInvoice', ['taxCodes' => config('taxes.codes')]);
-    }
-
     public function download(Request $request)
     {
         $data = $request->validate([

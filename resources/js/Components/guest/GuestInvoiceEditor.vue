@@ -1,16 +1,18 @@
 <script setup lang="ts">
+// The free invoice editor (no account needed): form, live preview and PDF download.
+// Used on the home page.
 import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import { clearGuestDraft, dataUrlToFile, fileToDataUrl, loadGuestDraft, saveGuestDraft } from '@/lib/guestDraft';
 import { formatMoney } from '@/lib/money';
 import { calculateTotals } from '@/lib/totals';
-import { login, register } from '@/routes';
+import { register } from '@/routes';
 import { download } from '@/routes/guest-invoice';
 import type { LineItem, TaxCodes } from '@/types';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { CircleCheck, Download, Plus, RotateCcw, Trash2 } from 'lucide-vue-next';
-import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
 const props = defineProps<{ taxCodes: TaxCodes }>();
 const today = new Intl.DateTimeFormat('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit' }).format();
@@ -84,6 +86,18 @@ watch(
     { deep: true },
 );
 onUnmounted(() => window.clearTimeout(saveTimer));
+
+// On phones the Download bar is pinned to the bottom of the screen, but only while
+// the editor is on screen, not over the rest of the home page.
+const root = ref<HTMLElement | null>(null);
+const editorInView = ref(true);
+let observer: IntersectionObserver | undefined;
+onMounted(() => {
+    if (!root.value || typeof IntersectionObserver === 'undefined') return;
+    observer = new IntersectionObserver(([entry]) => (editorInView.value = entry.isIntersecting));
+    observer.observe(root.value);
+});
+onUnmounted(() => observer?.disconnect());
 
 function startOver() {
     form.value = blankForm();
@@ -195,19 +209,11 @@ async function downloadPdf() {
 </script>
 
 <template>
-    <Head title="Free Invoice Generator" />
-    <div class="guest-editor mx-auto max-w-7xl px-4 pt-5 pb-32 sm:px-8 lg:pb-5">
-        <header class="mb-7 flex items-center justify-between border-b border-border pb-4">
-            <Link href="/" class="font-semibold">InvoFlow</Link>
-            <Link :href="login().url" class="btn-ghost">Sign in</Link>
-        </header>
-
+    <div ref="root" class="guest-editor">
         <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
-                <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Create an invoice</h1>
-                <p class="mt-2 text-sm text-muted-foreground">
-                    Download a free PDF. No account required. Your invoice is kept in this browser only, never on our servers.
-                </p>
+                <h2 id="create-invoice" class="text-2xl font-semibold tracking-tight sm:text-3xl">Create your invoice</h2>
+                <p class="mt-2 text-sm text-muted-foreground">Fill in your details. The preview updates as you type.</p>
             </div>
             <button class="btn-ghost" type="button" @click="confirmStartOver = true">
                 <RotateCcw class="ic" aria-hidden="true" />Start new invoice
@@ -431,7 +437,10 @@ async function downloadPdf() {
                 />
             </section>
         </div>
-        <div class="fixed inset-x-0 bottom-0 z-20 border-t border-input bg-card px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div
+            v-show="editorInView"
+            class="fixed inset-x-0 bottom-0 z-20 border-t border-input bg-card px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
+        >
             <div class="mx-auto grid max-w-md grid-cols-2 gap-x-3 gap-y-1">
                 <p class="col-span-2 text-sm text-muted-foreground">
                     Total <strong class="ml-1 text-foreground">{{ formatMoney(taxes.total, form.currency) }}</strong>
