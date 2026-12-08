@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
+import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
+import { clearGuestDraft, dataUrlToFile, fileToDataUrl, loadGuestDraft, saveGuestDraft } from '@/lib/guestDraft';
 import { formatMoney } from '@/lib/money';
 import { calculateTotals } from '@/lib/totals';
 import { login, register } from '@/routes';
@@ -7,14 +9,14 @@ import { download } from '@/routes/guest-invoice';
 import type { LineItem, TaxCodes } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { CircleCheck, Download, Plus, Trash2 } from 'lucide-vue-next';
-import { computed, nextTick, onUnmounted, ref } from 'vue';
+import { CircleCheck, Download, Plus, RotateCcw, Trash2 } from 'lucide-vue-next';
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 
 const props = defineProps<{ taxCodes: TaxCodes }>();
 const today = new Intl.DateTimeFormat('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit' }).format();
 let nextItemKey = 0;
 const newItem = (): LineItem & { key: number } => ({ key: nextItemKey++, description: '', quantity: 1, rate: '', tax_code: null });
-const form = ref({
+const blankForm = () => ({
     from_name: '',
     from_address: '',
     tax_number: '',
@@ -32,14 +34,65 @@ const form = ref({
     terms: '',
     items: [newItem()],
 });
-const logo = ref<File | null>(null);
+type GuestForm = ReturnType<typeof blankForm>;
+const withoutKeys = (f: GuestForm) => JSON.stringify({ ...f, items: f.items.map((item) => ({ ...item, key: 0 })) });
+const blank = withoutKeys(blankForm());
+const form = ref(blankForm());
+/** The logo as a data: URL, so it can be kept with the draft and shown in the preview. */
 const logoUrl = ref('');
+const logoInput = ref<HTMLInputElement | null>(null);
+const draftNotice = ref('');
+const confirmStartOver = ref(false);
 const busy = ref(false);
 const signupPrompt = ref<HTMLDialogElement | null>(null);
 const page = usePage();
 const error = ref('');
 const invoiceTax = ref('none');
 const showOverrides = ref(false);
+
+// Pick up where the visitor left off: the draft lives only in this browser.
+const saved = loadGuestDraft<GuestForm>();
+if (saved) {
+    const items = saved.form.items.map((item) => ({ ...newItem(), ...item, key: nextItemKey++ }));
+    form.value = { ...blankForm(), ...saved.form, items: items.length ? items : [newItem()] };
+    invoiceTax.value = saved.invoiceTax;
+    logoUrl.value = saved.logo ?? '';
+}
+
+let saveTimer: number | undefined;
+watch(
+    [form, invoiceTax, logoUrl],
+    () => {
+        window.clearTimeout(saveTimer);
+        saveTimer = window.setTimeout(() => {
+            // Nothing typed yet (or just started over): keep nothing.
+            if (withoutKeys(form.value) === blank && invoiceTax.value === 'none' && !logoUrl.value) {
+                clearGuestDraft();
+                draftNotice.value = '';
+                return;
+            }
+
+            const result = saveGuestDraft({ form: form.value, invoiceTax: invoiceTax.value, logo: logoUrl.value || null });
+            draftNotice.value =
+                result === 'saved-without-logo'
+                    ? 'Your browser is out of space, so the logo won’t be remembered next time.'
+                    : result === 'failed'
+                      ? 'This browser isn’t letting us save your invoice. Download it before you leave.'
+                      : '';
+        }, 400);
+    },
+    { deep: true },
+);
+onUnmounted(() => window.clearTimeout(saveTimer));
+
+function startOver() {
+    form.value = blankForm();
+    invoiceTax.value = 'none';
+    showOverrides.value = false;
+    removeLogo();
+    error.value = '';
+    clearGuestDraft(); // the watcher then sees a blank form and keeps nothing
+}
 const items = computed(() =>
     form.value.items.map(({ description, quantity, rate, tax_code }) => ({
         description,
@@ -77,12 +130,10 @@ async function addItem() {
     document.getElementById(`guest-item-${item.key}`)?.focus();
 }
 
-function selectLogo(event: Event) {
+async function selectLogo(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
 
-    URL.revokeObjectURL(logoUrl.value);
-    logo.value = null;
     logoUrl.value = '';
     error.value = '';
 
@@ -93,11 +144,13 @@ function selectLogo(event: Event) {
         return;
     }
 
-    logo.value = file;
-    logoUrl.value = URL.createObjectURL(file);
+    logoUrl.value = await fileToDataUrl(file);
 }
 
-onUnmounted(() => URL.revokeObjectURL(logoUrl.value));
+function removeLogo() {
+    logoUrl.value = '';
+    if (logoInput.value) logoInput.value.value = '';
+}
 
 async function downloadPdf() {
     busy.value = true;
@@ -109,7 +162,7 @@ async function downloadPdf() {
             {
                 ...form.value,
                 items: items.value,
-                ...(logo.value ? { logo: logo.value } : {}),
+                ...(logoUrl.value ? { logo: dataUrlToFile(logoUrl.value) } : {}),
             },
             { responseType: 'blob', headers: { Accept: 'application/json' } },
         );
@@ -149,10 +202,18 @@ async function downloadPdf() {
             <Link :href="login().url" class="btn-ghost">Sign in</Link>
         </header>
 
-        <div class="mb-6">
-            <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Create an invoice</h1>
-            <p class="mt-2 text-sm text-muted-foreground">Download a free PDF. No account required.</p>
+        <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Create an invoice</h1>
+                <p class="mt-2 text-sm text-muted-foreground">
+                    Download a free PDF. No account required. Your invoice is kept in this browser only, never on our servers.
+                </p>
+            </div>
+            <button class="btn-ghost" type="button" @click="confirmStartOver = true">
+                <RotateCcw class="ic" aria-hidden="true" />Start new invoice
+            </button>
         </div>
+        <p v-if="draftNotice" role="status" class="panel mb-5 p-3 text-sm text-muted-foreground">{{ draftNotice }}</p>
 
         <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
             <form id="guest-invoice-form" class="min-w-0 space-y-5" @submit.prevent="downloadPdf">
@@ -184,8 +245,12 @@ async function downloadPdf() {
                             <label class="block text-sm">GST/HST number<input v-model="form.tax_number" class="field mt-1" maxlength="60" /></label>
                             <label class="block text-sm"
                                 >Logo <span class="text-xs text-muted-foreground">PNG or JPEG, up to 500 KB</span
-                                ><input type="file" accept="image/png,image/jpeg" class="field mt-1" @change="selectLogo"
+                                ><input ref="logoInput" type="file" accept="image/png,image/jpeg" class="field mt-1" @change="selectLogo"
                             /></label>
+                            <div v-if="logoUrl" class="flex items-center gap-3 text-sm">
+                                <img :src="logoUrl" alt="Your logo" class="h-10 w-auto max-w-32 rounded border border-border object-contain" />
+                                <button class="btn-ghost" type="button" @click="removeLogo">Remove logo</button>
+                            </div>
                         </fieldset>
                         <fieldset class="min-w-0 space-y-3">
                             <legend class="mb-2 text-sm font-semibold">Bill to</legend>
@@ -378,6 +443,14 @@ async function downloadPdf() {
             </div>
         </div>
     </div>
+
+    <ConfirmDialog
+        v-model:open="confirmStartOver"
+        title="Start a new invoice?"
+        description="This clears everything you've entered, including the logo. Download the PDF first if you need it."
+        confirm-label="Clear and start new"
+        @confirm="startOver"
+    />
 
     <dialog
         ref="signupPrompt"

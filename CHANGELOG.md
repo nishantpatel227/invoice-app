@@ -15,6 +15,14 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   paid and amount paid shown on paid invoices.
 
 ### Added
+- Free invoice generator at `/free-invoice-generator`: make an invoice and download
+  the PDF without an account, with a live preview, logo, Canadian or custom tax,
+  discount, shipping, notes and payment instructions. Nothing is stored on the server.
+- The free invoice is kept in the visitor's own browser, so it's still there after
+  closing the tab. "Start new invoice" clears it. If the browser has no room, the
+  logo is dropped first.
+- Daily count of guest PDFs downloaded (only the day and a number, nothing about
+  the visitor). See it with `php artisan stats:daily`.
 - `TRUSTED_PROXIES` setting so the app works through a tunnel (`herd share`,
   Tailscale Serve, Cloudflare Tunnel) or a load balancer: links, styles and
   forms use the tunnel's https address, and sign-in history and rate limits see

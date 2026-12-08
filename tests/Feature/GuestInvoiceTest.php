@@ -2,6 +2,7 @@
 
 use App\Models\Invoice;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 
 function guestInvoicePayload(): array
 {
@@ -50,4 +51,23 @@ it('limits guest PDF requests', function () {
     }
 
     $this->postJson(route('guest-invoice.download'), [])->assertTooManyRequests();
+});
+
+it('counts guest PDFs per day without storing anything about the visitor', function () {
+    $this->travelTo('2026-12-08 10:00');
+    $this->post(route('guest-invoice.download'), guestInvoicePayload())->assertOk();
+    $this->post(route('guest-invoice.download'), guestInvoicePayload())->assertOk();
+    $this->postJson(route('guest-invoice.download'), [])->assertUnprocessable();
+
+    $this->assertDatabaseCount('daily_counts', 1);
+    $this->assertDatabaseHas('daily_counts', ['day' => '2026-12-08', 'metric' => 'guest_pdf', 'count' => 2]);
+    expect(array_keys((array) DB::table('daily_counts')->first()))->toEqualCanonicalizing(['day', 'metric', 'count']);
+
+    $this->travelTo('2026-12-09 10:00');
+    $this->post(route('guest-invoice.download'), guestInvoicePayload())->assertOk();
+
+    $this->artisan('stats:daily', ['--days' => 2])
+        ->expectsTable(['Day', 'Guest PDFs'], [['2026-12-08', 2], ['2026-12-09', 1]])
+        ->expectsOutput('Total guest PDFs: 3')
+        ->assertSuccessful();
 });
