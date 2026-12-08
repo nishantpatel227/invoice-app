@@ -34,3 +34,17 @@ export function formatShort(amount: number | string | null | undefined): string 
     if (n >= 1000) return '$' + (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'k';
     return '$' + n;
 }
+
+/** The symbol for a currency code, e.g. "$" for CAD, "€" for EUR. Falls back to "$". */
+export function currencySymbol(currency: string | null | undefined): string {
+    try {
+        const parts = new Intl.NumberFormat('en-CA', {
+            style: 'currency',
+            currency: String(currency || 'CAD').toUpperCase(),
+            currencyDisplay: 'narrowSymbol',
+        }).formatToParts(0);
+        return parts.find((p) => p.type === 'currency')?.value ?? '$';
+    } catch {
+        return '$';
+    }
+}

@@ -483,6 +483,109 @@
                     100.0
                 ]
             }
+        },
+        {
+            "name": "amount discount spread over lines with different taxes",
+            "items": [
+                {
+                    "quantity": 2,
+                    "rate": 100,
+                    "tax_code": "hst13"
+                },
+                {
+                    "quantity": 1,
+                    "rate": 50,
+                    "tax_code": "gst"
+                }
+            ],
+            "discount": 25,
+            "discountType": "amount",
+            "shipping": 0,
+            "taxPercent": 0,
+            "taxName": null,
+            "expected": {
+                "subtotal": 250.0,
+                "discount": 25.0,
+                "taxes": [
+                    {
+                        "label": "HST 13%",
+                        "amount": 23.4
+                    },
+                    {
+                        "label": "GST 5%",
+                        "amount": 2.25
+                    }
+                ],
+                "taxTotal": 25.65,
+                "shipping": 0.0,
+                "total": 250.65,
+                "lines": [
+                    200.0,
+                    50.0
+                ]
+            }
+        },
+        {
+            "name": "amount discount larger than the subtotal stops at the subtotal",
+            "items": [
+                {
+                    "quantity": 1,
+                    "rate": 40,
+                    "tax_code": "gst"
+                }
+            ],
+            "discount": 100,
+            "discountType": "amount",
+            "shipping": 5,
+            "taxPercent": 0,
+            "taxName": null,
+            "expected": {
+                "subtotal": 40.0,
+                "discount": 40.0,
+                "taxes": [
+                    {
+                        "label": "GST 5%",
+                        "amount": 0.0
+                    }
+                ],
+                "taxTotal": 0.0,
+                "shipping": 5.0,
+                "total": 5.0,
+                "lines": [
+                    40.0
+                ]
+            }
+        },
+        {
+            "name": "amount discount with a custom rate and shipping",
+            "items": [
+                {
+                    "quantity": 3,
+                    "rate": 33.33,
+                    "tax_code": "custom"
+                }
+            ],
+            "discount": 10.5,
+            "discountType": "amount",
+            "shipping": 15,
+            "taxPercent": 20,
+            "taxName": "VAT",
+            "expected": {
+                "subtotal": 99.99,
+                "discount": 10.5,
+                "taxes": [
+                    {
+                        "label": "VAT 20%",
+                        "amount": 17.9
+                    }
+                ],
+                "taxTotal": 17.9,
+                "shipping": 15.0,
+                "total": 122.39,
+                "lines": [
+                    99.99
+                ]
+            }
         }
     ]
 }

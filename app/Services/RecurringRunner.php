@@ -26,6 +26,7 @@ class RecurringRunner
             'payment_terms' => $invoice->payment_terms,
             'po_number' => $invoice->po_number,
             'discount' => $invoice->discount,
+            'discount_type' => $invoice->discount_type ?? 'percent',
             'shipping' => $invoice->shipping,
             'tax_percent' => $invoice->tax_percent,
             'tax_name' => $invoice->tax_name,

@@ -17,7 +17,7 @@ const props = withDefaults(
         business?: Business | null;
         kind?: string;
         taxCodes?: TaxCodes;
-        payments?: { id?: number; amount: number; paid_at: string }[];
+        payments?: { id?: number; amount: number | string; paid_at?: string | null }[];
         status?: string | null;
         hideStatus?: boolean;
     }>(),
@@ -77,6 +77,10 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                 <div class="text-[10px] font-medium text-slate-600">{{ isEstimate ? 'For' : 'Bill to' }}</div>
                 <div class="font-medium text-slate-900">{{ client?.name ?? invoice.to_name ?? '—' }}</div>
                 <div class="whitespace-pre-line text-slate-500">{{ client ? address(client) : invoice.to_address }}</div>
+                <template v-if="invoice.ship_to"
+                    ><div class="mt-1.5 text-[10px] font-medium text-slate-600">Ship to</div>
+                    <div class="whitespace-pre-line text-slate-500">{{ invoice.ship_to }}</div></template
+                >
             </div>
             <div>
                 <div class="text-[10px] font-medium text-slate-600">Issued</div>
@@ -87,7 +91,8 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                 >
                 <template v-else
                     ><div class="mt-1.5 text-[10px] font-medium text-slate-600">Due</div>
-                    <div>{{ formatDate(invoice.due_date) }}</div></template
+                    <div>{{ formatDate(invoice.due_date) }}</div>
+                    <div v-if="invoice.payment_terms" class="text-[10px] text-slate-500">{{ invoice.payment_terms }}</div></template
                 >
             </div>
             <div class="text-right">
@@ -128,7 +133,11 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                 <span class="text-slate-500">Subtotal</span><span>{{ formatMoney(totals.subtotal, currency) }}</span>
             </div>
             <div v-if="totals.discount" class="flex justify-between">
-                <span class="text-slate-500">Discount</span><span>−{{ formatMoney(totals.discount, currency) }}</span>
+                <span class="text-slate-500"
+                    >Discount<template v-if="invoice.discount_type !== 'amount' && num(invoice.discount) > 0">
+                        ({{ num(invoice.discount) }}%)</template
+                    ></span
+                ><span>−{{ formatMoney(totals.discount, currency) }}</span>
             </div>
             <div v-for="t in totals.taxes" :key="t.label" class="flex justify-between">
                 <span class="text-slate-500">{{ t.label }}</span><span>{{ formatMoney(t.amount, currency) }}</span>
@@ -140,9 +149,8 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                 <span>Total</span><span>{{ formatMoney(totals.total, currency) }}</span>
             </div>
             <template v-if="!isEstimate && payments.length">
-                <div v-for="p in payments" :key="p.id ?? p.paid_at" class="flex justify-between text-slate-500">
-                    <span>Paid {{ formatDate(p.paid_at) }}</span
-                    ><span>−{{ formatMoney(p.amount, currency) }}</span>
+                <div v-for="(p, i) in payments" :key="p.id ?? i" class="flex justify-between text-slate-500">
+                    <span>{{ p.paid_at ? `Paid ${formatDate(p.paid_at)}` : 'Amount paid' }}</span><span>−{{ formatMoney(p.amount, currency) }}</span>
                 </div>
                 <div class="flex justify-between border-t border-slate-200 pt-1.5 text-sm font-semibold text-slate-900">
                     <span>Balance due</span><span>{{ formatMoney(balance, currency) }}</span>

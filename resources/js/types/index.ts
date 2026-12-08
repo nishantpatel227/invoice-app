@@ -73,10 +73,12 @@ export interface Invoice {
     valid_until?: string | null;
     payment_terms?: string | null;
     po_number?: string | null;
+    ship_to?: string | null;
     status: InvoiceStatus | EstimateStatus;
     display_status: DisplayStatus;
     subtotal: number;
     discount: number;
+    discount_type?: 'percent' | 'amount' | null;
     shipping: number;
     tax_percent: number;
     tax_name?: string | null;
