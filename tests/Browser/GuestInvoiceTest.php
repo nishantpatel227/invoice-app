@@ -21,10 +21,8 @@ it('keeps a guest invoice after a reload and clears it on start new', function (
 });
 
 it('fills the due date from payment terms and shows the balance after an amount discount and a payment', function (string $device) {
-    $page = visit('/');
-    if ($device === 'mobile') {
-        $page = visit('/')->on()->mobile();
-    }
+    // Resolve the page once: each call on a pending mobile page would open a new one.
+    $page = ($device === 'mobile' ? visit('/')->on()->mobile() : visit('/'))->assertSee('Create your invoice');
 
     $page->type('#guest-date', '2026-12-01')
         ->select('#guest-terms', 'Net 30')
