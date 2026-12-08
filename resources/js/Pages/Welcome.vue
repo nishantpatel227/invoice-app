@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { ArrowRight, BarChart3, Bell, CircleCheck, CreditCard, Eye, FileText, Percent, Repeat, ShieldCheck, Users } from 'lucide-vue-next';
+import { ArrowRight, BarChart3, Bell, CreditCard, Eye, FileText, Percent, Repeat, ShieldCheck, Users } from 'lucide-vue-next';
 import AppFooter from '@/Components/AppFooter.vue';
 import InvoFlowLogo from '@/Components/InvoFlowLogo.vue';
 import { dashboard, login, register } from '@/routes';
+import { show as guestInvoice } from '@/routes/guest-invoice';
 
 defineProps({ canLogin: Boolean, canRegister: Boolean });
 const user = usePage().props.auth.user;
 
 const features = [
-    { icon: Eye, title: 'Live preview', text: 'See the invoice exactly as your client will while you type. Drafts save on their own.' },
+    { icon: Eye, title: 'Live preview', text: 'See your invoice take shape as you type.' },
     { icon: Percent, title: 'Canadian taxes built in', text: 'GST, HST, PST and QST on each line, with your tax numbers on every invoice.' },
     { icon: CreditCard, title: 'Get paid online', text: 'Connect Stripe and every invoice gets a Pay now button. Payments mark it paid for you.' },
     { icon: Bell, title: 'Reminders that send themselves', text: 'Polite emails go out when an invoice is overdue, so you don’t have to chase.' },
@@ -23,52 +24,66 @@ const features = [
 
 const steps = [
     { title: 'Add your business', text: 'Your logo, address and tax numbers go on every invoice.' },
-    { title: 'Create and send', text: 'Pick a client, add lines, and email it with a private link and PDF.' },
-    { title: 'Get paid', text: 'Your client pays online or you record the payment. The dashboard shows what’s still owed.' },
+    { title: 'Add your client and line items', text: 'Enter what you charged and apply tax if needed.' },
+    { title: 'Download your PDF', text: 'Review the invoice, download it, and share it with your client.' },
 ];
 </script>
 
 <template>
-    <Head title="Invoicing for freelancers and small businesses" />
+    <Head title="Free Invoice Generator">
+        <meta
+            head-key="description"
+            name="description"
+            content="Create and download a free invoice PDF with Canadian taxes. Works on your phone and requires no signup."
+        />
+    </Head>
     <div class="min-h-dvh bg-background">
         <!-- Hero -->
         <section class="glass-brand relative overflow-hidden">
             <div class="hdr-glow"></div>
             <div class="absolute -right-32 -bottom-32 h-[28rem] w-[28rem] rounded-full bg-white/10 blur-3xl"></div>
-            <header class="relative mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
+            <header class="relative mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-6 sm:py-6">
                 <span class="rounded-xl bg-white px-3 py-2 text-slate-900"><InvoFlowLogo class="h-7 w-auto" /></span>
-                <nav v-if="canLogin" class="flex items-center gap-2">
+                <nav v-if="canLogin" class="flex items-center gap-1 sm:gap-2">
                     <Link v-if="user" :href="dashboard().url" class="btn-on-brand">Open dashboard<ArrowRight class="ic" /></Link>
                     <template v-else>
-                        <Link :href="login().url" class="rounded-lg px-4 py-2 text-sm font-medium text-white/90 hover:bg-white/15">Sign in</Link>
-                        <Link v-if="canRegister" :href="register().url" class="btn-on-brand">Get started</Link>
+                        <Link
+                            :href="login().url"
+                            class="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10"
+                            >Sign in</Link
+                        >
+                        <Link
+                            v-if="canRegister"
+                            :href="register().url"
+                            class="hidden min-h-11 items-center rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10 sm:inline-flex"
+                            >Create account</Link
+                        >
                     </template>
                 </nav>
             </header>
 
-            <div class="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-6 pt-10 pb-20 lg:grid-cols-[1.1fr_1fr] lg:pt-16 lg:pb-28">
+            <div
+                class="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pt-8 pb-12 sm:px-6 sm:pt-10 sm:pb-20 lg:grid-cols-[1.1fr_1fr] lg:pt-16 lg:pb-28"
+            >
                 <div>
-                    <h1 class="rise text-5xl leading-[1.05] font-semibold tracking-tight md:text-6xl" style="--i: 1">
-                        Send the invoice. Get paid. Get back to work.
+                    <h1 class="rise text-4xl leading-[1.09] font-semibold tracking-tight sm:text-5xl md:text-6xl" style="--i: 1">
+                        Free invoice generator
                     </h1>
                     <p class="rise mt-6 max-w-xl text-lg text-white/85" style="--i: 2">
-                        Invoicing for Canadian freelancers and small businesses: a live preview while you type, taxes built in, online payments and a
-                        dashboard that shows what’s overdue.
+                        Create a professional invoice on your phone or computer. Add your details, apply Canadian taxes, and download a PDF. No signup
+                        required.
                     </p>
-                    <div class="rise mt-10 flex flex-wrap gap-3" style="--i: 3">
-                        <Link :href="user ? dashboard().url : register().url" class="btn-on-brand btn-lg"
-                            >{{ user ? 'Open dashboard' : 'Create a free account' }}<ArrowRight class="ic"
-                        /></Link>
-                    </div>
-                    <ul class="rise mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-white/85" style="--i: 4">
-                        <li
-                            v-for="t in ['Free while in early access', 'No card needed', 'Works on your phone']"
-                            :key="t"
-                            class="flex items-center gap-2"
+                    <div class="rise mt-7 flex flex-col items-start gap-3 sm:flex-row sm:items-center" style="--i: 3">
+                        <Link :href="guestInvoice().url" class="btn-on-brand btn-lg w-full sm:w-auto">
+                            Create a free invoice<ArrowRight class="ic" aria-hidden="true" />
+                        </Link>
+                        <Link
+                            v-if="user"
+                            :href="dashboard().url"
+                            class="inline-flex min-h-11 items-center px-3 text-sm font-medium text-white hover:underline"
+                            >Open dashboard</Link
                         >
-                            <CircleCheck class="h-4 w-4 text-sky-200" />{{ t }}
-                        </li>
-                    </ul>
+                    </div>
                 </div>
 
                 <!-- A sample invoice, drawn in HTML -->
@@ -183,10 +198,8 @@ const steps = [
 
         <!-- Call to action -->
         <section class="mx-auto max-w-6xl px-6 py-20 text-center">
-            <h2 class="text-3xl font-semibold tracking-tight">Ready to send your next invoice?</h2>
-            <p class="mx-auto mt-3 max-w-xl text-muted-foreground">
-                Free while InvoFlow is in early access. Your data stays yours, and you can download it any time.
-            </p>
+            <h2 class="text-3xl font-semibold tracking-tight">Want to keep an invoice history?</h2>
+            <p class="mx-auto mt-3 max-w-xl text-muted-foreground">Create a free account to manage clients and keep future invoices in one place.</p>
             <Link :href="user ? dashboard().url : register().url" class="btn-primary btn-lg mt-8"
                 >{{ user ? 'Open dashboard' : 'Create a free account' }}<ArrowRight class="ic"
             /></Link>

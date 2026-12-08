@@ -118,7 +118,7 @@
         <td class="r">
             <p class="doc-title">{{ $invoice->label() }}</p>
             <div class="doc-number">#{{ $invoice->invoice_number }}</div>
-            <span class="pill {{ $status }}">{{ $statusLabel }}</span>
+            @unless ($guest ?? false)<span class="pill {{ $status }}">{{ $statusLabel }}</span>@endunless
         </td>
     </tr>
 </table>
