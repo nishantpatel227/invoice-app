@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Invoice;
+use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -18,10 +19,18 @@ function guestInvoicePayload(): array
     ];
 }
 
-it('opens the invoice generator without an account', function () {
-    $this->get(route('guest-invoice.show'))
+it('shows the invoice generator on the home page without an account', function () {
+    $this->get('/')
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('GuestInvoice')->has('taxCodes.hst13'));
+        ->assertInertia(fn ($page) => $page->component('Welcome')->has('taxCodes.hst13'));
+});
+
+it('sends the old generator address to the home page', function () {
+    $this->get('/free-invoice-generator')->assertMovedPermanently()->assertRedirect('/');
+});
+
+it('sends signed-in users from the home page to their dashboard', function () {
+    $this->actingAs(User::factory()->create())->get('/')->assertRedirect(route('dashboard'));
 });
 
 it('downloads a guest PDF without saving an invoice', function () {

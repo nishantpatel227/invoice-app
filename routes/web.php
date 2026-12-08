@@ -18,12 +18,14 @@ use App\Http\Controllers\RecurringController;
 use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SendDocumentController;
+use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TrashController;
 use App\Models\RecurringProfile;
 use App\Support\LegalPage;
+use App\Support\PageMeta;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -31,21 +33,35 @@ use Inertia\Inertia;
 
 Route::model('recurring', RecurringProfile::class);
 
-// 🔹 Welcome Page
-Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-    ]);
-});
+// The home page is the free invoice generator. Signed-in users go to their dashboard.
+Route::get('/', function (Request $request) {
+    if ($request->user()) {
+        return redirect()->route('dashboard');
+    }
 
-Route::get('/free-invoice-generator', [GuestInvoiceController::class, 'show'])->name('guest-invoice.show');
+    return Inertia::render('Welcome', [
+        'canRegister' => Route::has('register'),
+        'taxCodes' => config('taxes.codes'),
+    ])->withViewData(['meta' => PageMeta::page(
+        'Free Invoice Generator for Canada',
+        'Make a professional invoice and download it as a PDF. GST, HST, PST and QST built in. Free, no sign-up, and your invoice stays in your browser.',
+        '/',
+    )]);
+})->name('home');
+
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
+
+// The generator moved to the home page; keep old links working
+Route::permanentRedirect('/free-invoice-generator', '/')->name('guest-invoice.show');
 Route::post('/free-invoice-generator/pdf', [GuestInvoiceController::class, 'download'])
     ->middleware('throttle:8,1')->name('guest-invoice.download');
 
 // Privacy Policy and Terms of Service
-Route::get('/privacy', fn () => Inertia::render('Legal/Privacy', LegalPage::props()))->name('privacy');
-Route::get('/terms', fn () => Inertia::render('Legal/Terms', LegalPage::props()))->name('terms');
+Route::get('/privacy', fn () => Inertia::render('Legal/Privacy', LegalPage::props())
+    ->withViewData(['meta' => PageMeta::page('Privacy Policy', 'How InvoFlow collects, uses and protects your information.', '/privacy')]))->name('privacy');
+Route::get('/terms', fn () => Inertia::render('Legal/Terms', LegalPage::props())
+    ->withViewData(['meta' => PageMeta::page('Terms of Service', 'The terms for using InvoFlow.', '/terms')]))->name('terms');
 
 // Sign in with Google / Microsoft (or connect one from Profile when signed in)
 Route::get('/auth/{provider}/redirect', [SocialLoginController::class, 'redirect'])->middleware('throttle:20,1')->name('social.redirect');

@@ -1,9 +1,9 @@
 <?php
 
-// The free invoice generator keeps the visitor's draft in their own browser
+// The free invoice generator (the home page) keeps the visitor's draft in their own browser
 
 it('keeps a guest invoice after a reload and clears it on start new', function () {
-    $page = visit('/free-invoice-generator')
+    $page = visit('/')
         ->type('input[autocomplete="section-sender organization"]', 'Guest Studio')
         ->type('input[placeholder="e.g. Design services"]', 'Logo design')
         ->wait(1) // the draft is saved shortly after typing stops

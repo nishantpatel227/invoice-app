@@ -4,7 +4,22 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
-        <title inertia>{{ config('app.name', 'InvoFlow') }}</title>
+        {{-- Search engines and link previews read these from the server (see App\Support\PageMeta) --}}
+        @php($meta = array_merge(\App\Support\PageMeta::defaults(), $meta ?? []))
+        <title inertia>{{ $meta['title'] }}</title>
+        <meta name="description" content="{{ $meta['description'] }}">
+        <meta name="robots" content="{{ $meta['robots'] }}">
+        <link rel="canonical" href="{{ $meta['url'] }}">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="{{ config('app.name') }}">
+        <meta property="og:locale" content="en_CA">
+        <meta property="og:title" content="{{ $meta['title'] }}">
+        <meta property="og:description" content="{{ $meta['description'] }}">
+        <meta property="og:url" content="{{ $meta['url'] }}">
+        <meta property="og:image" content="{{ $meta['image'] }}">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta name="twitter:card" content="summary_large_image">
         <link rel="icon" type="image/png" href="/favicon.png">
 
         {{-- Day / Night / Match device, applied before paint so night mode never flashes white --}}
