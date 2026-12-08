@@ -98,3 +98,31 @@ it('fills the due date from payment terms and shows the balance after an amount 
         ->assertSeeIn('#guest-preview', 'Half upfront')
         ->assertNoJavaScriptErrors();
 })->with(['desktop', 'mobile']);
+
+it('saves the browser invoices to a new account after sign-up', function () {
+    $page = visit('/')->assertSee('Create your invoice');
+    $page->type('#guest-from-name', 'Guest Studio')
+        ->type('#guest-to-name', 'Imported Client')
+        ->type('input[placeholder="e.g. Design services"]', 'Brand workshop')
+        ->type('input[placeholder="0.00"]', '400')
+        ->wait(1) // saved in the browser shortly after typing stops
+        ->navigate('/register')
+        ->type('name', 'Jamie Guest')
+        ->type('email', 'jamie.guest@example.test')
+        ->type('password', 'a-long-unique-pass-2026')
+        ->type('password_confirmation', 'a-long-unique-pass-2026')
+        ->press('Create account')
+        ->assertPathIs('/setup')
+        ->type('#s-name', 'Guest Studio')
+        ->select('#s-prov', 'ON')
+        ->click('button[type=submit]')
+        ->assertSee('Save your invoice to your account?')
+        ->click('Save to my account')
+        ->assertPathIs('/invoices')
+        ->assertSee('Saved 1 invoice from this browser as a draft.')
+        ->assertSee('Imported Client')
+        ->assertNoJavaScriptErrors();
+
+    expect($page->script("localStorage.getItem('invoflow.guest-history.v1')"))->toBeNull();
+    $this->assertDatabaseHas('invoices', ['to_name' => 'Imported Client', 'status' => 'draft', 'from_name' => 'Guest Studio']);
+});

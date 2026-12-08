@@ -18,7 +18,7 @@ import {
 } from '@/lib/guestHistory';
 import { currencySymbol, formatMoney } from '@/lib/money';
 import { calculateTotals } from '@/lib/totals';
-import { register } from '@/routes';
+import { login, register } from '@/routes';
 import { download } from '@/routes/guest-invoice';
 import type { LineItem, TaxCodes } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
@@ -798,10 +798,11 @@ async function downloadPdf() {
         <CircleCheck class="mb-4 size-6 text-primary" aria-hidden="true" />
         <h2 id="guest-signup-heading" class="text-xl font-semibold">Your PDF is ready</h2>
         <p id="guest-signup-description" class="mt-2 text-sm text-muted-foreground">
-            Create a free account to keep a history of future invoices and manage your clients.
+            Save this invoice and find it later: create a free account, and the invoices in this browser come with you.
         </p>
         <div class="mt-6 grid gap-2 sm:flex sm:flex-wrap">
             <Link :href="register().url" class="btn-primary h-11 w-full sm:w-auto">Create a free account</Link>
+            <Link :href="login().url" class="btn-secondary h-11 w-full sm:w-auto">Sign in</Link>
             <form method="dialog">
                 <button type="submit" class="btn-secondary h-11 w-full sm:w-auto" autofocus>Continue without an account</button>
             </form>

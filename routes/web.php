@@ -8,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DataExportController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\EstimateController;
+use App\Http\Controllers\GuestImportController;
 use App\Http\Controllers\GuestInvoiceController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PaymentController;
@@ -124,6 +125,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/team/members/{member}', [TeamController::class, 'removeMember'])->name('team-members.destroy');
 
     // Invoices
+    Route::post('/guest-invoices/import', [GuestImportController::class, 'store'])->middleware('throttle:10,1')->name('guest-invoices.import');
     Route::post('/invoices/bulk', [InvoiceController::class, 'bulk'])->name('invoices.bulk');
     Route::resource('invoices', InvoiceController::class);
     Route::post('/invoices/{invoice}/duplicate', [InvoiceController::class, 'duplicate'])->name('invoices.duplicate');
