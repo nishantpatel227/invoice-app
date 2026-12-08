@@ -8,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DataExportController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\EstimateController;
+use App\Http\Controllers\GuestInvoiceController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PortalController;
@@ -37,6 +38,10 @@ Route::get('/', function () {
         'canRegister' => Route::has('register'),
     ]);
 });
+
+Route::get('/free-invoice-generator', [GuestInvoiceController::class, 'show'])->name('guest-invoice.show');
+Route::post('/free-invoice-generator/pdf', [GuestInvoiceController::class, 'download'])
+    ->middleware('throttle:8,1')->name('guest-invoice.download');
 
 // Privacy Policy and Terms of Service
 Route::get('/privacy', fn () => Inertia::render('Legal/Privacy', LegalPage::props()))->name('privacy');

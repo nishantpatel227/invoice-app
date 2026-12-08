@@ -6,7 +6,7 @@ use App\Models\User;
 
 it('shows the home page and links to Privacy and Terms from the footer', function () {
     visit('/')
-        ->assertSee('Send the invoice. Get paid. Get back to work.')
+        ->assertSee('Free invoice generator')
         ->assertSee('Canadian taxes built in')
         ->assertSee('Your first invoice in a few minutes')
         ->click('Privacy')

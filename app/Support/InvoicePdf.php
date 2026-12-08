@@ -21,12 +21,23 @@ class InvoicePdf
             $logo = 'data:'.$mime.';base64,'.base64_encode(Storage::disk('public')->get($team->logo_path));
         }
 
+        return self::render(
+            $doc,
+            $team?->businessProfile() ?? ['name' => $doc->from_name, 'address' => []],
+            $logo,
+            $doc::TYPE === 'invoice' && $doc->status !== 'draft' && $doc->balance > 0 ? $doc->publicUrl() : null,
+        );
+    }
+
+    public static function render(Invoice $doc, array $business, ?string $logo, ?string $payUrl = null, bool $guest = false)
+    {
         return Pdf::loadView('invoices.print', [
             'invoice' => $doc,
-            'business' => $team?->businessProfile() ?? ['name' => $doc->from_name, 'address' => []],
+            'business' => $business,
             'logo' => $logo,
             'taxLabels' => collect(config('taxes.codes'))->map(fn ($t) => $t['label']),
-            'payUrl' => $doc::TYPE === 'invoice' && $doc->status !== 'draft' && $doc->balance > 0 ? $doc->publicUrl() : null,
+            'payUrl' => $payUrl,
+            'guest' => $guest,
         ])->setPaper('letter');
     }
 

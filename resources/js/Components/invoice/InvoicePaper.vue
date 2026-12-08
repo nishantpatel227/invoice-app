@@ -19,6 +19,7 @@ const props = withDefaults(
         taxCodes?: TaxCodes;
         payments?: { id?: number; amount: number; paid_at: string }[];
         status?: string | null;
+        hideStatus?: boolean;
     }>(),
     {
         client: null,
@@ -67,33 +68,33 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
             <div class="shrink-0 text-right">
                 <div class="text-2xl font-semibold text-slate-900">{{ isEstimate ? 'Estimate' : 'Invoice' }}</div>
                 <div class="num text-slate-500">{{ invoice.invoice_number }}</div>
-                <span class="badge mt-2 bg-slate-100 text-slate-600">{{ statusLabels[status ?? invoice.status] ?? 'Draft' }}</span>
+                <span v-if="!hideStatus" class="badge mt-2 bg-slate-100 text-slate-600">{{ statusLabels[status ?? invoice.status] ?? 'Draft' }}</span>
             </div>
         </div>
 
         <div class="mt-5 grid grid-cols-3 gap-3 border-y border-slate-200 py-3">
             <div class="min-w-0">
-                <div class="text-[10px] font-medium text-slate-400">{{ isEstimate ? 'For' : 'Bill to' }}</div>
+                <div class="text-[10px] font-medium text-slate-600">{{ isEstimate ? 'For' : 'Bill to' }}</div>
                 <div class="font-medium text-slate-900">{{ client?.name ?? invoice.to_name ?? '—' }}</div>
                 <div class="whitespace-pre-line text-slate-500">{{ client ? address(client) : invoice.to_address }}</div>
             </div>
             <div>
-                <div class="text-[10px] font-medium text-slate-400">Issued</div>
+                <div class="text-[10px] font-medium text-slate-600">Issued</div>
                 <div>{{ formatDate(invoice.date) }}</div>
                 <template v-if="isEstimate"
-                    ><div class="mt-1.5 text-[10px] font-medium text-slate-400">Valid until</div>
+                    ><div class="mt-1.5 text-[10px] font-medium text-slate-600">Valid until</div>
                     <div>{{ formatDate(invoice.valid_until) }}</div></template
                 >
                 <template v-else
-                    ><div class="mt-1.5 text-[10px] font-medium text-slate-400">Due</div>
+                    ><div class="mt-1.5 text-[10px] font-medium text-slate-600">Due</div>
                     <div>{{ formatDate(invoice.due_date) }}</div></template
                 >
             </div>
             <div class="text-right">
-                <div class="text-[10px] font-medium text-slate-400">{{ isEstimate ? 'Total' : 'Amount due' }}</div>
+                <div class="text-[10px] font-medium text-slate-600">{{ isEstimate ? 'Total' : 'Amount due' }}</div>
                 <div class="num text-lg font-semibold text-slate-900">{{ formatMoney(isEstimate ? totals.total : balance, currency) }}</div>
                 <template v-if="invoice.po_number"
-                    ><div class="mt-1 text-[10px] font-medium text-slate-400">PO</div>
+                    ><div class="mt-1 text-[10px] font-medium text-slate-600">PO</div>
                     <div>{{ invoice.po_number }}</div></template
                 >
             </div>
@@ -101,7 +102,7 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
 
         <table class="mt-3 w-full">
             <thead>
-                <tr class="text-left text-[10px] text-slate-400">
+                <tr class="text-left text-[10px] text-slate-600">
                     <th class="py-1.5 font-medium">Item</th>
                     <th class="py-1.5 text-right font-medium">Qty</th>
                     <th class="py-1.5 text-right font-medium">Rate</th>
@@ -151,11 +152,11 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
 
         <div v-if="invoice.notes || invoice.terms" class="mt-5 grid grid-cols-2 gap-4 border-t border-slate-200 pt-3 text-slate-500">
             <div>
-                <div class="text-[10px] font-medium text-slate-400">Notes</div>
+                <div class="text-[10px] font-medium text-slate-600">Notes</div>
                 <div class="whitespace-pre-line">{{ invoice.notes }}</div>
             </div>
             <div>
-                <div class="text-[10px] font-medium text-slate-400">Terms</div>
+                <div class="text-[10px] font-medium text-slate-600">Terms</div>
                 <div class="whitespace-pre-line">{{ invoice.terms }}</div>
             </div>
         </div>

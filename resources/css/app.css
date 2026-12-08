@@ -19,7 +19,7 @@
     --muted: #f1f5f9;
     --muted-foreground: #64748b;
     --border: #e2e8f0;
-    --input: #cbd5e1;
+    --input: #64748b;
     --ring: #2563eb;
     --primary: #2563eb;
     --primary-hover: #1d4ed8;
@@ -42,9 +42,9 @@
     --overdue-bg: #fef2f2;
     --overdue-fg: #b91c1c;
     --void-bg: #f8fafc;
-    --void-fg: #94a3b8;
-    --gradient-brand: linear-gradient(120deg, #1e40af 0%, #2563eb 48%, #0ea5e9 100%);
-    --gradient-button: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+    --void-fg: #475569;
+    --gradient-brand: linear-gradient(120deg, #1e3a8a 0%, #1e40af 48%, #075985 100%);
+    --gradient-button: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
     --gradient-soft: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 60%, #ffffff 100%);
     --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.05);
     --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.1), 0 2px 4px -2px rgb(15 23 42 / 0.06);
@@ -65,15 +65,15 @@
     --muted: #1a2438;
     --muted-foreground: #94a3b8;
     --border: #1f2b42;
-    --input: #334155;
+    --input: #64748b;
     --ring: #60a5fa;
-    --primary: #3b82f6;
+    --primary: #60a5fa;
     --primary-hover: #60a5fa;
     --primary-foreground: #ffffff;
     --primary-soft: #172554;
     --primary-soft-foreground: #93c5fd;
     --accent: #38bdf8;
-    --destructive: #ef4444;
+    --destructive: #f87171;
     --destructive-soft: #2a1215;
     --draft-bg: #1e293b;
     --draft-fg: #cbd5e1;
@@ -88,9 +88,9 @@
     --overdue-bg: #2a1215;
     --overdue-fg: #fca5a5;
     --void-bg: #1e293b;
-    --void-fg: #64748b;
+    --void-fg: #94a3b8;
     --gradient-brand: linear-gradient(120deg, #172554 0%, #1e3a8a 50%, #0c4a6e 100%);
-    --gradient-button: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+    --gradient-button: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
     --gradient-soft: linear-gradient(135deg, #172554 0%, #111a2e 70%);
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.55);
@@ -237,7 +237,7 @@
         @apply text-foreground hover:bg-muted;
     }
     .btn-danger {
-        @apply bg-destructive text-white hover:opacity-90;
+        @apply bg-red-700 text-white hover:bg-red-800;
     }
     .btn-icon {
         @apply w-9 px-0 text-muted-foreground hover:bg-muted hover:text-foreground;
