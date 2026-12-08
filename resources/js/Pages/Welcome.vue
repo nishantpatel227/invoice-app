@@ -34,7 +34,7 @@ const faqs = [
     },
     {
         q: 'Do you keep my invoice?',
-        a: 'No. What you type stays in your own browser, so it’s still here if you close the tab. It’s sent to our server only to make the PDF, and isn’t stored there. “Start new invoice” clears it from your browser.',
+        a: 'No. What you type stays in your own browser, so it’s still here if you close the tab. It’s sent to our server only to make the PDF, and isn’t stored there. Up to 50 invoices are kept under “Your invoices”, where you can reopen, copy or delete them.',
     },
     {
         q: 'Which taxes can I add?',

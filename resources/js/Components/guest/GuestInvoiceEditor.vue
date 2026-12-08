@@ -3,7 +3,19 @@
 // Used on the home page.
 import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
-import { clearGuestDraft, dataUrlToFile, fileToDataUrl, loadGuestDraft, saveGuestDraft } from '@/lib/guestDraft';
+import {
+    dataUrlToFile,
+    fileToDataUrl,
+    GUEST_HISTORY_LIMIT,
+    type GuestInvoiceEntry,
+    loadGuestHistory,
+    loadGuestLogo,
+    newEntryId,
+    nextInvoiceNumber,
+    saveGuestHistory,
+    saveGuestLogo,
+    type SaveResult,
+} from '@/lib/guestHistory';
 import { currencySymbol, formatMoney } from '@/lib/money';
 import { calculateTotals } from '@/lib/totals';
 import { register } from '@/routes';
@@ -11,7 +23,7 @@ import { download } from '@/routes/guest-invoice';
 import type { LineItem, TaxCodes } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { CircleCheck, Download, Plus, RotateCcw, Trash2 } from 'lucide-vue-next';
+import { CircleCheck, Copy, Download, FilePlus, History, Plus, Trash2 } from 'lucide-vue-next';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
 const props = defineProps<{ taxCodes: TaxCodes }>();
@@ -42,14 +54,25 @@ const blankForm = () => ({
     items: [newItem()],
 });
 type GuestForm = ReturnType<typeof blankForm>;
-const withoutKeys = (f: GuestForm) => JSON.stringify({ ...f, items: f.items.map((item) => ({ ...item, key: 0 })) });
-const blank = withoutKeys(blankForm());
+type GuestEntry = GuestInvoiceEntry<GuestForm>;
+/** The form as it is stored: line items without the keys the editor uses for v-for. */
+const stored = (f: GuestForm) => ({
+    ...f,
+    items: f.items.map((item) => {
+        const copy: Partial<typeof item> = { ...item };
+        delete copy.key;
+        return copy;
+    }),
+});
+const sameForm = (a: object, b: object) => JSON.stringify(a) === JSON.stringify(b);
+const withKeys = (f: GuestForm): GuestForm => {
+    const items = (f.items ?? []).map((item) => ({ ...newItem(), ...item, key: nextItemKey++ }));
+    return { ...blankForm(), ...f, items: items.length ? items : [newItem()] };
+};
 const form = ref(blankForm());
-/** The logo as a data: URL, so it can be kept with the draft and shown in the preview. */
+/** The logo as a data: URL, kept once in this browser for every invoice and shown in the preview. */
 const logoUrl = ref('');
 const logoInput = ref<HTMLInputElement | null>(null);
-const draftNotice = ref('');
-const confirmStartOver = ref(false);
 const busy = ref(false);
 const signupPrompt = ref<HTMLDialogElement | null>(null);
 const page = usePage();
@@ -82,42 +105,171 @@ const termsChoice = computed({
     },
 });
 
-// Pick up where the visitor left off: the draft lives only in this browser.
-const saved = loadGuestDraft<GuestForm>();
-if (saved) {
-    const items = saved.form.items.map((item) => ({ ...newItem(), ...item, key: nextItemKey++ }));
-    form.value = { ...blankForm(), ...saved.form, items: items.length ? items : [newItem()] };
-    invoiceTax.value = saved.invoiceTax;
-    logoUrl.value = saved.logo ?? '';
+// The visitor's invoices live only in this browser. The one open in the editor is saved as
+// they type; a new invoice is only kept once something has been typed into it.
+const history = ref(loadGuestHistory<GuestForm>());
+const currentId = ref<string | null>(history.value.currentId);
+/** A new, unsaved invoice as it started, to tell whether anything has been typed yet. */
+let startingPoint = '';
+const historyNotice = ref('');
+const logoNotice = ref('');
+const showHistory = ref(false);
+const confirmDelete = ref<GuestEntry | null>(null);
+const historyFull = computed(() => history.value.invoices.length >= GUEST_HISTORY_LIMIT);
+
+function show(f: GuestForm, tax: string) {
+    form.value = withKeys(f);
+    invoiceTax.value = tax;
+    showOverrides.value = form.value.items.some((item) => item.tax_code !== null);
     moreFields.value = Boolean(form.value.ship_to || form.value.po_number);
     customTerms.value = Boolean(form.value.payment_terms) && !(form.value.payment_terms in paymentTerms);
+    error.value = '';
+}
+
+function noticeFor(result: SaveResult): string {
+    if (result === 'full') return 'Your browser is out of space, so recent changes aren’t saved. Delete an old invoice or download this one.';
+    if (result === 'failed') return 'This browser isn’t letting us save your invoices. Download each one before you leave.';
+    return '';
+}
+
+function writeHistory() {
+    historyNotice.value = noticeFor(saveGuestHistory({ invoices: history.value.invoices, currentId: currentId.value }));
+}
+
+/** Save the open invoice into the history now (if there's anything to save). */
+function saveCurrent() {
+    window.clearTimeout(saveTimer);
+    const current = history.value.invoices.find((entry) => entry.id === currentId.value);
+    const data = stored(form.value);
+
+    if (current) {
+        if (sameForm(current.form, data) && current.invoiceTax === invoiceTax.value) return;
+    } else {
+        if (JSON.stringify([data, invoiceTax.value]) === startingPoint) return;
+        if (historyFull.value) {
+            historyNotice.value = `You have ${GUEST_HISTORY_LIMIT} invoices in this browser, the most it keeps. Delete one to save this invoice.`;
+            return;
+        }
+        currentId.value = newEntryId();
+    }
+
+    const entry: GuestEntry = { id: currentId.value!, updatedAt: new Date().toISOString(), invoiceTax: invoiceTax.value, form: data as GuestForm };
+    history.value.invoices = [entry, ...history.value.invoices.filter((other) => other.id !== entry.id)];
+    writeHistory();
+}
+
+/** Start a new invoice with the next number and the visitor's business details. */
+function startNew(from: GuestForm = form.value, tax = invoiceTax.value) {
+    const fresh = blankForm();
+    const copied: GuestForm = {
+        ...fresh,
+        from_name: from.from_name,
+        from_address: from.from_address,
+        tax_number: from.tax_number,
+        currency: from.currency || fresh.currency,
+        terms: from.terms,
+        invoice_number: nextInvoiceNumber(
+            from.invoice_number || fresh.invoice_number,
+            history.value.invoices.map((entry) => entry.form.invoice_number),
+        ),
+    };
+    if (!history.value.invoices.length) copied.invoice_number = from.invoice_number || fresh.invoice_number;
+
+    currentId.value = null;
+    show(copied, tax);
+    startingPoint = JSON.stringify([stored(form.value), invoiceTax.value]);
+    writeHistory();
+}
+
+function newInvoice() {
+    saveCurrent();
+    startNew();
+    document.getElementById('guest-invoice-form')?.scrollIntoView({ block: 'start' });
+}
+
+function openInvoice(entry: GuestEntry) {
+    saveCurrent();
+    currentId.value = entry.id;
+    show(entry.form, entry.invoiceTax);
+    writeHistory();
+    showHistory.value = false;
+    document.getElementById('guest-invoice-form')?.scrollIntoView({ block: 'start' });
+}
+
+/** A copy with the next number, dated today and not yet paid. */
+function duplicateInvoice(entry: GuestEntry) {
+    saveCurrent();
+    if (historyFull.value) {
+        historyNotice.value = `You have ${GUEST_HISTORY_LIMIT} invoices in this browser, the most it keeps. Delete one to make a copy.`;
+        return;
+    }
+
+    currentId.value = null;
+    show(
+        {
+            ...entry.form,
+            invoice_number: nextInvoiceNumber(
+                entry.form.invoice_number,
+                history.value.invoices.map((other) => other.form.invoice_number),
+            ),
+            date: today,
+            due_date: '',
+            amount_paid: 0,
+        },
+        entry.invoiceTax,
+    );
+    applyTerms();
+    startingPoint = '';
+    saveCurrent();
+    showHistory.value = false;
+}
+
+function deleteInvoice(entry: GuestEntry) {
+    saveCurrent();
+    history.value.invoices = history.value.invoices.filter((other) => other.id !== entry.id);
+    if (entry.id === currentId.value) {
+        startNew(entry.form, entry.invoiceTax);
+    } else {
+        writeHistory();
+    }
+}
+
+// Pick up where the visitor left off.
+const open = history.value.invoices.find((entry) => entry.id === currentId.value);
+logoUrl.value = loadGuestLogo() ?? '';
+if (open) {
+    show(open.form, open.invoiceTax);
+} else if (history.value.invoices.length) {
+    startNew(history.value.invoices[0].form, history.value.invoices[0].invoiceTax);
+} else {
+    startingPoint = JSON.stringify([stored(form.value), invoiceTax.value]);
 }
 
 let saveTimer: number | undefined;
 watch(
-    [form, invoiceTax, logoUrl],
+    [form, invoiceTax],
     () => {
         window.clearTimeout(saveTimer);
-        saveTimer = window.setTimeout(() => {
-            // Nothing typed yet (or just started over): keep nothing.
-            if (withoutKeys(form.value) === blank && invoiceTax.value === 'none' && !logoUrl.value) {
-                clearGuestDraft();
-                draftNotice.value = '';
-                return;
-            }
-
-            const result = saveGuestDraft({ form: form.value, invoiceTax: invoiceTax.value, logo: logoUrl.value || null });
-            draftNotice.value =
-                result === 'saved-without-logo'
-                    ? 'Your browser is out of space, so the logo won’t be remembered next time.'
-                    : result === 'failed'
-                      ? 'This browser isn’t letting us save your invoice. Download it before you leave.'
-                      : '';
-        }, 400);
+        saveTimer = window.setTimeout(saveCurrent, 400);
     },
     { deep: true },
 );
+watch(logoUrl, (logo) => {
+    const result = saveGuestLogo(logo || null);
+    logoNotice.value = result === 'saved' ? '' : 'Your browser is out of space, so the logo won’t be remembered next time.';
+});
 onUnmounted(() => window.clearTimeout(saveTimer));
+
+function entryTotal(entry: GuestEntry) {
+    const f = entry.form;
+    return calculateTotals(
+        f.items.map((item) => ({ ...item, tax_code: item.tax_code ?? entry.invoiceTax })),
+        { discount: f.discount, discountType: f.discount_type, shipping: f.shipping, taxPercent: f.tax_percent, taxName: f.tax_name },
+        props.taxCodes,
+    ).total;
+}
+const formatDate = (date: string) =>
+    date ? new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(date)) : '';
 
 // On phones the Download bar is pinned to the bottom of the screen, but only while
 // the editor is on screen, not over the rest of the home page.
@@ -131,16 +283,6 @@ onMounted(() => {
 });
 onUnmounted(() => observer?.disconnect());
 
-function startOver() {
-    form.value = blankForm();
-    invoiceTax.value = 'none';
-    showOverrides.value = false;
-    moreFields.value = false;
-    customTerms.value = false;
-    removeLogo();
-    error.value = '';
-    clearGuestDraft(); // the watcher then sees a blank form and keeps nothing
-}
 const items = computed(() =>
     form.value.items.map(({ description, quantity, rate, tax_code }) => ({
         description,
@@ -261,11 +403,72 @@ async function downloadPdf() {
                 <h2 id="create-invoice" class="text-2xl font-semibold tracking-tight sm:text-3xl">Create your invoice</h2>
                 <p class="mt-2 text-sm text-muted-foreground">Fill in your details. The preview updates as you type.</p>
             </div>
-            <button class="btn-ghost" type="button" @click="confirmStartOver = true">
-                <RotateCcw class="ic" aria-hidden="true" />Start new invoice
-            </button>
+            <div class="flex flex-wrap gap-2">
+                <button
+                    v-if="history.invoices.length"
+                    class="btn-secondary"
+                    type="button"
+                    :aria-expanded="showHistory"
+                    aria-controls="guest-history"
+                    @click="showHistory = !showHistory"
+                >
+                    <History class="ic" aria-hidden="true" />Your invoices ({{ history.invoices.length }})
+                </button>
+                <button class="btn-secondary" type="button" @click="newInvoice"><FilePlus class="ic" aria-hidden="true" />New invoice</button>
+            </div>
         </div>
-        <p v-if="draftNotice" role="status" class="panel mb-5 p-3 text-sm text-muted-foreground">{{ draftNotice }}</p>
+        <p v-if="historyNotice || logoNotice" role="status" class="panel mb-5 p-3 text-sm text-muted-foreground">
+            {{ historyNotice || logoNotice }}
+        </p>
+
+        <section
+            v-if="showHistory && history.invoices.length"
+            id="guest-history"
+            class="panel mb-6 p-4 sm:p-6"
+            aria-labelledby="guest-history-heading"
+        >
+            <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h3 id="guest-history-heading" class="text-lg font-semibold">Your invoices</h3>
+                <p class="text-xs text-muted-foreground">
+                    Saved in this browser only, up to {{ GUEST_HISTORY_LIMIT }}. Clearing your browser data removes them.
+                </p>
+            </div>
+            <ul class="divide-y divide-border">
+                <li v-for="entry in history.invoices" :key="entry.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                    <button type="button" class="min-w-0 flex-1 text-left" @click="openInvoice(entry)">
+                        <span class="block truncate font-medium"
+                            >{{ entry.form.invoice_number || 'No number'
+                            }}<span v-if="entry.form.to_name" class="font-normal text-muted-foreground"> · {{ entry.form.to_name }}</span></span
+                        >
+                        <span class="block text-xs text-muted-foreground">
+                            {{ formatDate(entry.form.date) }}<template v-if="entry.id === currentId"> · Open now</template>
+                        </span>
+                    </button>
+                    <span class="num text-sm font-medium">{{ formatMoney(entryTotal(entry), entry.form.currency) }}</span>
+                    <div class="flex gap-1">
+                        <button
+                            type="button"
+                            class="btn-icon"
+                            :disabled="historyFull"
+                            :aria-label="`Duplicate ${entry.form.invoice_number}`"
+                            :title="historyFull ? `Delete an invoice first: this browser keeps up to ${GUEST_HISTORY_LIMIT}` : 'Duplicate'"
+                            @click="duplicateInvoice(entry)"
+                        >
+                            <Copy class="ic" aria-hidden="true" />
+                        </button>
+                        <button
+                            type="button"
+                            class="btn-icon"
+                            :aria-label="`Delete ${entry.form.invoice_number}`"
+                            title="Delete"
+                            @click="confirmDelete = entry"
+                        >
+                            <Trash2 class="ic" aria-hidden="true" />
+                        </button>
+                    </div>
+                </li>
+            </ul>
+        </section>
 
         <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
             <form id="guest-invoice-form" class="min-w-0 space-y-5" @submit.prevent="downloadPdf">
@@ -279,6 +482,7 @@ async function downloadPdf() {
                             <legend class="mb-2 text-sm font-semibold">From</legend>
                             <label class="block text-sm"
                                 >Business name *<input
+                                    id="guest-from-name"
                                     v-model="form.from_name"
                                     class="field mt-1"
                                     required
@@ -307,7 +511,13 @@ async function downloadPdf() {
                         <fieldset class="min-w-0 space-y-3">
                             <legend class="mb-2 text-sm font-semibold">Bill to</legend>
                             <label class="block text-sm"
-                                >Client name *<input v-model="form.to_name" class="field mt-1" required maxlength="160"
+                                >Client name *<input
+                                    id="guest-to-name"
+                                    v-model="form.to_name"
+                                    class="field mt-1"
+                                    required
+                                    maxlength="160"
+                                    autocomplete="section-client organization"
                             /></label>
                             <label class="block text-sm"
                                 >Billing address<textarea
@@ -322,7 +532,7 @@ async function downloadPdf() {
                     </div>
                     <div class="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-5">
                         <label class="min-w-0 text-sm"
-                            >Invoice number *<input v-model="form.invoice_number" class="field mt-1" required maxlength="60"
+                            >Invoice number *<input id="guest-number" v-model="form.invoice_number" class="field mt-1" required maxlength="60"
                         /></label>
                         <label class="min-w-0 text-sm"
                             >Currency *<input
@@ -571,11 +781,12 @@ async function downloadPdf() {
     </div>
 
     <ConfirmDialog
-        v-model:open="confirmStartOver"
-        title="Start a new invoice?"
-        description="This clears everything you've entered, including the logo. Download the PDF first if you need it."
-        confirm-label="Clear and start new"
-        @confirm="startOver"
+        :open="confirmDelete !== null"
+        :title="`Delete ${confirmDelete?.form.invoice_number || 'this invoice'}?`"
+        description="It will be removed from this browser. Download the PDF first if you need it."
+        confirm-label="Delete invoice"
+        @update:open="(open: boolean) => !open && (confirmDelete = null)"
+        @confirm="confirmDelete && deleteInvoice(confirmDelete)"
     />
 
     <dialog
