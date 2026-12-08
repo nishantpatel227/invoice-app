@@ -15,6 +15,10 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   paid and amount paid shown on paid invoices.
 
 ### Added
+- `TRUSTED_PROXIES` setting so the app works through a tunnel (`herd share`,
+  Tailscale Serve, Cloudflare Tunnel) or a load balancer: links, styles and
+  forms use the tunnel's https address, and sign-in history and rate limits see
+  the visitor's real address. Off by default.
 - Browser tests for account, clients and settings, invoices, the client portal,
   and recurring invoices, reports and the dashboard.
 - App version in the footer of signed-in and sign-in pages, read from
