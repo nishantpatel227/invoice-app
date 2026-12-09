@@ -24,6 +24,12 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   INV-002, keeping the visitor's prefix) and copies their business details. The logo
   is stored once for all of them. An invoice saved before the list existed is moved
   into it.
+- Save free invoices to an account: after signing up or signing in (email, Google
+  or Microsoft), InvoFlow offers to save the invoices kept in the browser to the
+  account as drafts, with their payments, and the logo if the business has none yet.
+  They're then removed from the browser. Numbers the account already uses are
+  replaced with the next one. `php artisan stats:daily` also shows how many new
+  accounts saved guest invoices each day (a daily total only).
 - Home page rebuilt around the generator: the editor first, then how it works,
   Canadian tax rates, questions and what an account adds. Signed-in users go to
   their dashboard. The old `/free-invoice-generator` address redirects to it.

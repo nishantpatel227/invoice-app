@@ -130,7 +130,7 @@ it('counts guest PDFs per day without storing anything about the visitor', funct
     $this->post(route('guest-invoice.download'), guestInvoicePayload())->assertOk();
 
     $this->artisan('stats:daily', ['--days' => 2])
-        ->expectsTable(['Day', 'Guest PDFs'], [['2026-12-08', 2], ['2026-12-09', 1]])
+        ->expectsTable(['Day', 'Guest PDFs', 'Sign-ups from guest invoices'], [['2026-12-08', 2, 0], ['2026-12-09', 1, 0]])
         ->expectsOutput('Total guest PDFs: 3')
         ->assertSuccessful();
 });

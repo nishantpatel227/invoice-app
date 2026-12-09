@@ -40,6 +40,7 @@ import ThemeMenu from '@/Components/ui/ThemeMenu.vue';
 import ConfirmPasswordModal from '@/Components/ui/ConfirmPasswordModal.vue';
 import TeamSwitcher from '@/Components/team/TeamSwitcher.vue';
 import IdleTimeout from '@/Components/ui/IdleTimeout.vue';
+import GuestImportPrompt from '@/Components/guest/GuestImportPrompt.vue';
 import { roleLabels, useCan } from '@/lib/can';
 import { initials } from '@/lib/utils';
 import { themeOptions, useTheme } from '@/lib/theme';
@@ -469,6 +470,7 @@ function resend() {
         <CommandPalette v-model:open="palette" />
         <ConfirmPasswordModal />
         <IdleTimeout />
+        <GuestImportPrompt />
         <Toaster />
     </div>
 </template>

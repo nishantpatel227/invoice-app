@@ -14,6 +14,9 @@ class DailyCount
 {
     public const GUEST_PDF = 'guest_pdf';
 
+    /** New accounts whose first invoices were saved from the free generator. */
+    public const GUEST_SIGNUP = 'guest_signup';
+
     public static function increment(string $metric): void
     {
         $day = today()->toDateString();
