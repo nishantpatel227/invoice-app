@@ -4,7 +4,7 @@
 import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import { clearGuestDraft, dataUrlToFile, fileToDataUrl, loadGuestDraft, saveGuestDraft } from '@/lib/guestDraft';
-import { formatMoney } from '@/lib/money';
+import { currencySymbol, formatMoney } from '@/lib/money';
 import { calculateTotals } from '@/lib/totals';
 import { register } from '@/routes';
 import { download } from '@/routes/guest-invoice';
@@ -24,11 +24,16 @@ const blankForm = () => ({
     tax_number: '',
     to_name: '',
     to_address: '',
+    ship_to: '',
     invoice_number: 'INV-001',
+    po_number: '',
     date: today,
+    payment_terms: '',
     due_date: '',
     currency: 'CAD',
-    discount: 0,
+    discount: 0 as number | string,
+    discount_type: 'percent' as 'percent' | 'amount',
+    amount_paid: 0 as number | string,
     shipping: 0,
     tax_percent: 0,
     tax_name: '',
@@ -51,6 +56,31 @@ const page = usePage();
 const error = ref('');
 const invoiceTax = ref('none');
 const showOverrides = ref(false);
+/** Optional fields most service businesses don't need: PO number and ship to. */
+const moreFields = ref(false);
+const customTerms = ref(false);
+
+/** Payment terms the visitor can pick; picking one sets the due date from the issue date. */
+const paymentTerms: Record<string, number> = { 'Due on receipt': 0, 'Net 7': 7, 'Net 15': 15, 'Net 30': 30, 'Net 60': 60 };
+function addDays(date: string, days: number): string {
+    const [y, m, d] = date.split('-').map(Number);
+    if (!y || !m || !d) return '';
+    const due = new Date(Date.UTC(y, m - 1, d + days));
+    return due.toISOString().slice(0, 10);
+}
+function applyTerms() {
+    const days = paymentTerms[form.value.payment_terms];
+    if (!customTerms.value && days !== undefined && form.value.date) form.value.due_date = addDays(form.value.date, days);
+}
+watch(() => form.value.date, applyTerms);
+const termsChoice = computed({
+    get: () => (customTerms.value ? 'custom' : form.value.payment_terms),
+    set: (choice: string) => {
+        customTerms.value = choice === 'custom';
+        form.value.payment_terms = customTerms.value ? '' : choice;
+        applyTerms();
+    },
+});
 
 // Pick up where the visitor left off: the draft lives only in this browser.
 const saved = loadGuestDraft<GuestForm>();
@@ -59,6 +89,8 @@ if (saved) {
     form.value = { ...blankForm(), ...saved.form, items: items.length ? items : [newItem()] };
     invoiceTax.value = saved.invoiceTax;
     logoUrl.value = saved.logo ?? '';
+    moreFields.value = Boolean(form.value.ship_to || form.value.po_number);
+    customTerms.value = Boolean(form.value.payment_terms) && !(form.value.payment_terms in paymentTerms);
 }
 
 let saveTimer: number | undefined;
@@ -103,6 +135,8 @@ function startOver() {
     form.value = blankForm();
     invoiceTax.value = 'none';
     showOverrides.value = false;
+    moreFields.value = false;
+    customTerms.value = false;
     removeLogo();
     error.value = '';
     clearGuestDraft(); // the watcher then sees a blank form and keeps nothing
@@ -120,6 +154,7 @@ const taxes = computed(() =>
         items.value,
         {
             discount: form.value.discount,
+            discountType: form.value.discount_type,
             shipping: form.value.shipping,
             taxPercent: form.value.tax_percent,
             taxName: form.value.tax_name,
@@ -133,6 +168,12 @@ const business = computed(() => ({
     tax_number: form.value.tax_number,
     logo_url: logoUrl.value,
 }));
+// The amount already paid shows on the PDF as a payment, with the balance due below it.
+const payments = computed(() => {
+    const paid = Number(form.value.amount_paid) || 0;
+    return paid > 0 ? [{ amount: paid, paid_at: null }] : [];
+});
+const overpaid = computed(() => (Number(form.value.amount_paid) || 0) > taxes.value.total);
 const customTax = computed(() => items.value.some((item) => item.tax_code === 'custom'));
 
 async function addItem() {
@@ -167,6 +208,11 @@ function removeLogo() {
 }
 
 async function downloadPdf() {
+    if (overpaid.value) {
+        error.value = 'The amount paid can’t be more than the invoice total.';
+        return;
+    }
+
     busy.value = true;
     error.value = '';
 
@@ -287,10 +333,47 @@ async function downloadPdf() {
                                 maxlength="3"
                                 @input="form.currency = ($event.target as HTMLInputElement).value.toUpperCase()"
                         /></label>
-                        <label class="min-w-0 text-sm">Issue date *<input v-model="form.date" type="date" class="field mt-1" required /></label>
                         <label class="min-w-0 text-sm"
-                            >Due date<input v-model="form.due_date" type="date" class="field mt-1" :min="form.date"
+                            >Issue date *<input id="guest-date" v-model="form.date" type="date" class="field mt-1" required
                         /></label>
+                        <label class="min-w-0 text-sm"
+                            >Payment terms<select id="guest-terms" v-model="termsChoice" class="field mt-1">
+                                <option value="">None</option>
+                                <option v-for="label in Object.keys(paymentTerms)" :key="label" :value="label">{{ label }}</option>
+                                <option value="custom">Custom…</option>
+                            </select></label
+                        >
+                        <label class="min-w-0 text-sm"
+                            >Due date<input id="guest-due" v-model="form.due_date" type="date" class="field mt-1" :min="form.date"
+                        /></label>
+                        <label v-if="customTerms" class="col-span-2 min-w-0 text-sm"
+                            >Custom terms<input v-model="form.payment_terms" class="field mt-1" maxlength="60" placeholder="e.g. 50% upfront"
+                        /></label>
+                    </div>
+                    <button
+                        type="button"
+                        class="mt-4 text-sm font-medium text-primary hover:underline"
+                        :aria-expanded="moreFields"
+                        aria-controls="guest-more-fields"
+                        @click="moreFields = !moreFields"
+                    >
+                        {{ moreFields ? 'Fewer fields' : 'More fields: PO number, ship to' }}
+                    </button>
+                    <div v-show="moreFields" id="guest-more-fields" class="mt-3 grid gap-3 sm:grid-cols-2">
+                        <label class="min-w-0 text-sm"
+                            >PO number <span class="text-xs text-muted-foreground">optional</span
+                            ><input v-model="form.po_number" class="field mt-1" maxlength="60"
+                        /></label>
+                        <label class="min-w-0 text-sm"
+                            >Ship to <span class="text-xs text-muted-foreground">optional</span
+                            ><textarea
+                                v-model="form.ship_to"
+                                class="field mt-1"
+                                rows="2"
+                                maxlength="255"
+                                autocomplete="section-client shipping street-address"
+                            />
+                        </label>
                     </div>
                 </section>
 
@@ -401,12 +484,45 @@ async function downloadPdf() {
                                     required
                             /></label>
                         </template>
-                        <label class="block text-sm"
-                            >Discount (%)<input v-model.number="form.discount" type="number" min="0" max="100" step=".01" class="field mt-1"
-                        /></label>
+                        <div class="text-sm">
+                            <label for="guest-discount">Discount</label>
+                            <div class="mt-1 flex gap-1">
+                                <input
+                                    id="guest-discount"
+                                    v-model.number="form.discount"
+                                    type="number"
+                                    min="0"
+                                    :max="form.discount_type === 'amount' ? 10000000 : 100"
+                                    step=".01"
+                                    class="field min-w-0 flex-1"
+                                />
+                                <select v-model="form.discount_type" class="field w-20" aria-label="Discount type">
+                                    <option value="percent">%</option>
+                                    <option value="amount">{{ currencySymbol(form.currency) }}</option>
+                                </select>
+                            </div>
+                        </div>
                         <label class="block text-sm"
                             >Shipping<input v-model.number="form.shipping" type="number" min="0" max="10000000" step=".01" class="field mt-1"
                         /></label>
+                        <label class="block text-sm"
+                            >Amount paid <span class="text-xs text-muted-foreground">optional</span
+                            ><input
+                                v-model.number="form.amount_paid"
+                                type="number"
+                                min="0"
+                                :max="taxes.total"
+                                step=".01"
+                                class="field mt-1"
+                                :aria-invalid="overpaid"
+                                aria-describedby="guest-paid-help"
+                            /><span
+                                id="guest-paid-help"
+                                class="mt-1 block text-xs"
+                                :class="overpaid ? 'text-destructive' : 'text-muted-foreground'"
+                                >{{ overpaid ? 'More than the invoice total.' : 'Shows a balance due on the invoice.' }}</span
+                            ></label
+                        >
                         <label class="block text-sm">Notes<textarea v-model="form.notes" class="field mt-1" rows="2" maxlength="2000" /></label>
                         <label class="block text-sm"
                             >Payment instructions<textarea v-model="form.terms" class="field mt-1" rows="2" maxlength="2000" />
@@ -432,6 +548,7 @@ async function downloadPdf() {
                     :business="business"
                     :currency="form.currency"
                     :totals="taxes"
+                    :payments="payments"
                     :tax-codes="taxCodes"
                     hide-status
                 />

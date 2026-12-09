@@ -44,6 +44,10 @@ export interface PaperInvoice {
     valid_until?: string | null;
     terms_label?: string | null;
     po_number?: string | null;
+    payment_terms?: string | null;
+    ship_to?: string | null;
+    discount?: number | string | null;
+    discount_type?: string | null;
     notes?: string | null;
     terms?: string | null;
     status: string;

@@ -46,6 +46,26 @@ class InvoiceTest extends TestCase
         $this->assertCount(1, $invoice->items);
     }
 
+    public function test_invoice_can_take_a_discount_as_an_amount(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user)
+            ->post(route('invoices.store'), $this->payload($client, ['discount_type' => 'amount', 'discount' => 150, 'ship_to' => 'Dock 4']))
+            ->assertSessionHasNoErrors();
+
+        $invoice = Invoice::firstOrFail();
+        $this->assertSame('amount', $invoice->discount_type);
+        $this->assertSame('Dock 4', $invoice->ship_to);
+        $this->assertEqualsWithDelta(150, $invoice->discount_amount, 0.001);
+        $this->assertEqualsWithDelta(50, $invoice->subtotal - $invoice->discount_amount, 0.001);
+
+        $this->actingAs($user)
+            ->post(route('invoices.store'), $this->payload($client, ['invoice_number' => 'INV-00002', 'discount' => 150]))
+            ->assertSessionHasErrors('discount');
+    }
+
     public function test_invoice_currency_falls_back_to_cad_for_invalid_client_currency(): void
     {
         $user = User::factory()->create();

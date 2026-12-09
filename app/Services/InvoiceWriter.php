@@ -15,7 +15,7 @@ class InvoiceWriter
 {
     private const FIELDS = [
         'from_name', 'client_id', 'invoice_number', 'date', 'due_date', 'valid_until', 'payment_terms',
-        'po_number', 'discount', 'shipping', 'notes', 'terms', 'status',
+        'po_number', 'ship_to', 'discount', 'discount_type', 'shipping', 'notes', 'terms', 'status',
     ];
 
     /** @param  class-string<Invoice>  $class */
@@ -41,7 +41,9 @@ class InvoiceWriter
         $usesCustom = collect($items)->contains(fn ($i) => ($i['tax_code'] ?? null) === 'custom');
         $rate = $usesCodes && ! $usesCustom ? 0.0 : (float) ($data['tax_percent'] ?? $doc->tax_percent ?? 0);
         $taxName = $rate > 0 ? (trim((string) ($data['tax_name'] ?? $doc->tax_name ?? '')) ?: null) : null;
-        $totals = InvoiceTotals::calculate($items, (float) ($data['discount'] ?? 0), (float) ($data['shipping'] ?? 0), $rate, $taxName);
+        $discountType = ($data['discount_type'] ?? $doc->discount_type ?? 'percent') === 'amount' ? 'amount' : 'percent';
+        $data['discount_type'] = $discountType;
+        $totals = InvoiceTotals::calculate($items, (float) ($data['discount'] ?? 0), (float) ($data['shipping'] ?? 0), $rate, $taxName, $discountType);
 
         $status = $data['status'] ?? $doc->status ?? 'draft';
         if (! $doc instanceof Estimate && $status === 'paid' && $doc->status !== 'paid') {

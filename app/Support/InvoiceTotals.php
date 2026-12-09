@@ -4,7 +4,8 @@ namespace App\Support;
 
 /**
  * The money on an invoice, worked out on the server (resources/js/lib/totals.ts mirrors it for the live preview).
- * Discount is a percentage off every line. Each line's tax code adds its parts (GST, PST, HST…), shown separately.
+ * Discount is a percentage off every line, or a fixed amount spread over the lines in proportion
+ * (so each line's tax is worked out on its share after the discount). Each line's tax code adds its parts (GST, PST, HST…), shown separately.
  * Lines with the "custom" code use the invoice's own rate and name ($taxPercent, $taxName), e.g. VAT 20%.
  * Older invoices with an invoice-wide rate and no line codes at all keep that single rate on everything.
  */
@@ -14,13 +15,18 @@ class InvoiceTotals
      * @param  array<int, array{quantity: mixed, rate: mixed, tax_code?: ?string}>  $items
      * @return array{subtotal: float, discount: float, taxes: array<int, array{label: string, name: string, rate: float, amount: float}>, tax_total: float, shipping: float, total: float, lines: array<int, float>}
      */
-    public static function calculate(array $items, float $discountPercent = 0, float $shipping = 0, float $taxPercent = 0, ?string $taxName = null): array
+    public static function calculate(array $items, float $discount = 0, float $shipping = 0, float $taxPercent = 0, ?string $taxName = null, string $discountType = 'percent'): array
     {
-        $discountPercent = max(0, min(100, $discountPercent));
         $lines = array_map(fn ($i) => round((float) ($i['quantity'] ?? 0) * (float) ($i['rate'] ?? 0), 2), $items);
         $subtotal = round(array_sum($lines), 2);
-        $discount = round($subtotal * $discountPercent / 100, 2);
-        $keep = 1 - $discountPercent / 100;
+        if ($discountType === 'amount') {
+            $discount = round(min(max(0, $discount), max(0, $subtotal)), 2);
+            $keep = $subtotal > 0 ? 1 - $discount / $subtotal : 1;
+        } else {
+            $percent = max(0, min(100, $discount));
+            $discount = round($subtotal * $percent / 100, 2);
+            $keep = 1 - $percent / 100;
+        }
 
         $taxPercent = max(0, $taxPercent);
         $taxName = trim((string) $taxName) ?: 'Tax';

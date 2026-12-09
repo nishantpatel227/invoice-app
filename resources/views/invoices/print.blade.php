@@ -131,6 +131,10 @@
             <div class="bill-name">{{ $billTo['name'] ?: '—' }}</div>
             @foreach ($billTo['lines'] as $line)<div class="muted">{{ $line }}</div>@endforeach
             @if ($billTo['email'])<div class="muted">{{ $billTo['email'] }}</div>@endif
+            @if ($invoice->ship_to)
+                <div class="label gap">Ship to</div>
+                @foreach (preg_split('/\R/', $invoice->ship_to, -1, PREG_SPLIT_NO_EMPTY) as $line)<div class="muted">{{ $line }}</div>@endforeach
+            @endif
         </td>
         <td class="cell" style="width: 20%;">
             <div class="label">Issued</div>
@@ -202,8 +206,8 @@
         <td>
             <table class="totals">
                 <tr><td class="muted">Subtotal</td><td class="r dark">{{ $money($invoice->subtotal) }}</td></tr>
-                @if ($invoice->discount > 0)
-                    <tr><td class="muted">Discount ({{ $qty($invoice->discount) }}%)</td><td class="r dark">-{{ $money(round($invoice->subtotal * $invoice->discount / 100, 2)) }}</td></tr>
+                @if ($invoice->discount_amount > 0)
+                    <tr><td class="muted">Discount{{ $invoice->discount_type === 'amount' ? '' : ' ('.$qty($invoice->discount).'%)' }}</td><td class="r dark">-{{ $money($invoice->discount_amount) }}</td></tr>
                 @endif
                 @foreach ($invoice->tax_breakdown ?? [] as $tax)
                     <tr><td class="muted">{{ $tax['label'] }}</td><td class="r dark">{{ $money($tax['amount']) }}</td></tr>
@@ -214,7 +218,7 @@
                 <tr class="total"><td>Total</td><td class="r">{{ $money($invoice->total) }}</td></tr>
                 @if (! $isEstimate)
                     @foreach ($invoice->payments as $payment)
-                        <tr><td class="muted">Paid {{ $payment->paid_at->format('M j, Y') }}</td><td class="r dark">-{{ $money($payment->amount) }}</td></tr>
+                        <tr><td class="muted">{{ $payment->paid_at ? 'Paid '.$payment->paid_at->format('M j, Y') : 'Amount paid' }}</td><td class="r dark">-{{ $money($payment->amount) }}</td></tr>
                     @endforeach
                 @endif
             </table>

@@ -28,6 +28,13 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   preview image rendered on the server, a sitemap at `/sitemap.xml` and a
   `/robots.txt` that keeps crawlers out of private client links. Pages other than
   the home page, Privacy and Terms are marked noindex.
+- More fields in the free invoice editor: payment terms (Due on receipt, Net 7,
+  15, 30, 60 or custom; picking one fills in the due date), amount paid with the
+  balance due on the preview and PDF, and, under "More fields", a PO number and a
+  ship-to address.
+- Discounts can be a fixed amount as well as a percentage, in the free editor and
+  the signed-in editor. The amount is spread across lines so each tax is worked out
+  on the discounted price, and it never goes below zero.
 - Daily count of guest PDFs downloaded (only the day and a number, nothing about
   the visitor). See it with `php artisan stats:daily`.
 - `TRUSTED_PROXIES` setting so the app works through a tunnel (`herd share`,

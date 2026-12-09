@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Invoice;
+use App\Models\Payment;
 use App\Support\DailyCount;
 use App\Support\InvoicePdf;
 use App\Support\InvoiceTotals;
@@ -21,11 +22,16 @@ class GuestInvoiceController extends Controller
             'tax_number' => ['nullable', 'string', 'max:60'],
             'to_name' => ['required', 'string', 'max:160'],
             'to_address' => ['nullable', 'string', 'max:500'],
+            'ship_to' => ['nullable', 'string', 'max:255'],
             'invoice_number' => ['required', 'string', 'max:60'],
+            'po_number' => ['nullable', 'string', 'max:60'],
             'date' => ['required', 'date_format:Y-m-d'],
+            'payment_terms' => ['nullable', 'string', 'max:60'],
             'due_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date'],
             'currency' => ['required', 'regex:/^[A-Z]{3}$/'],
-            'discount' => ['nullable', 'numeric', 'between:0,100'],
+            'discount_type' => ['nullable', Rule::in(['percent', 'amount'])],
+            'discount' => ['nullable', 'numeric', $request->input('discount_type') === 'amount' ? 'between:0,10000000' : 'between:0,100', 'decimal:0,2'],
+            'amount_paid' => ['nullable', 'numeric', 'between:0,100000000', 'decimal:0,2'],
             'shipping' => ['nullable', 'numeric', 'between:0,10000000'],
             'tax_percent' => ['nullable', 'numeric', 'between:0,100', 'decimal:0,3'],
             'tax_name' => ['nullable', 'string', 'max:40'],
@@ -52,7 +58,15 @@ class GuestInvoiceController extends Controller
             (float) ($data['shipping'] ?? 0),
             (float) ($data['tax_percent'] ?? 0),
             $data['tax_name'] ?? null,
+            $data['discount_type'] ?? 'percent',
         );
+
+        $paid = round((float) ($data['amount_paid'] ?? 0), 2);
+        if ($paid > $totals['total']) {
+            throw ValidationException::withMessages([
+                'amount_paid' => 'The amount paid can’t be more than the invoice total.',
+            ]);
+        }
 
         $invoice = new Invoice([
             ...Arr::except($data, ['items', 'logo', 'from_address', 'tax_number']),
@@ -61,8 +75,11 @@ class GuestInvoiceController extends Controller
             'shipping' => $totals['shipping'],
             'tax_breakdown' => $totals['taxes'],
             'total' => $totals['total'],
+            'discount_type' => $data['discount_type'] ?? 'percent',
+            'amount_paid' => $paid,
         ]);
-        $invoice->setRelation('payments', collect());
+        // What the visitor already received shows as one payment, with the balance due below it.
+        $invoice->setRelation('payments', $paid > 0 ? collect([new Payment(['amount' => $paid])]) : collect());
         $invoice->setRelation('items', collect($data['items'])->values()->map(
             fn (array $item, int $index) => (object) [...$item, 'amount' => $totals['lines'][$index]],
         ));

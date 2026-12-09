@@ -9,7 +9,7 @@ import ClientPicker from './ClientPicker.vue';
 import InvoicePaper from './InvoicePaper.vue';
 import Modal from '@/Components/ui/Modal.vue';
 import SelectField from '@/Components/ui/SelectField.vue';
-import { formatMoney } from '@/lib/money';
+import { currencySymbol, formatMoney } from '@/lib/money';
 import { addDays, formatDate, toISODate, today } from '@/lib/dates';
 import { calculateTotals, num } from '@/lib/totals';
 import { toast } from '@/lib/toast';
@@ -55,6 +55,7 @@ type FormData = {
     payment_terms: string;
     po_number: string;
     discount: number | string;
+    discount_type: 'percent' | 'amount';
     tax_percent: number | string;
     tax_name: string;
     shipping: number | string;
@@ -127,6 +128,7 @@ function initialState(): FormData {
             payment_terms: termsDays === 0 ? 'Due on receipt' : `Net ${termsDays}`,
             po_number: '',
             discount: 0,
+            discount_type: 'percent',
             tax_percent: 0,
             tax_name: '',
             shipping: 0,
@@ -149,6 +151,7 @@ function initialState(): FormData {
         payment_terms: inv.payment_terms ?? '',
         po_number: inv.po_number ?? '',
         discount: inv.discount ?? 0,
+        discount_type: inv.discount_type === 'amount' ? 'amount' : 'percent',
         tax_percent: inv.tax_percent ?? 0,
         tax_name: inv.tax_name ?? '',
         shipping: inv.shipping ?? 0,
@@ -220,7 +223,13 @@ const currency = computed(() => {
 const totals = computed(() =>
     calculateTotals(
         form.items,
-        { discount: form.discount, shipping: form.shipping, taxPercent: invoiceRate.value, taxName: form.tax_name },
+        {
+            discount: form.discount,
+            discountType: form.discount_type,
+            shipping: form.shipping,
+            taxPercent: invoiceRate.value,
+            taxName: form.tax_name,
+        },
         props.taxCodes,
     ),
 );
@@ -787,11 +796,12 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         </div>
                         <div class="flex items-center justify-between gap-3">
                             <label for="e-disc" class="text-muted-foreground">Discount</label>
-                            <div class="relative w-28">
-                                <input id="e-disc" v-model="form.discount" inputmode="decimal" class="field num pr-7 text-right" /><span
-                                    class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground"
-                                    >%</span
-                                >
+                            <div class="flex w-40 gap-1">
+                                <input id="e-disc" v-model="form.discount" inputmode="decimal" class="field num min-w-0 flex-1 text-right" />
+                                <select v-model="form.discount_type" class="field w-16 px-2" aria-label="Discount type">
+                                    <option value="percent">%</option>
+                                    <option value="amount">{{ currencySymbol(currency) }}</option>
+                                </select>
                             </div>
                         </div>
                         <div v-if="usesCustomTax" class="grid gap-2 rounded-lg bg-muted/60 p-3">

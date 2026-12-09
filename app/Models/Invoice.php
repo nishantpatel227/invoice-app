@@ -32,7 +32,7 @@ class Invoice extends Model
 
     protected $fillable = [
         'team_id', 'user_id', 'client_id', 'from_name', 'to_name', 'to_email', 'to_address', 'invoice_number', 'date', 'due_date',
-        'payment_terms', 'po_number', 'subtotal', 'tax_percent', 'tax_name', 'tax_total', 'tax_breakdown', 'discount',
+        'payment_terms', 'po_number', 'ship_to', 'subtotal', 'tax_percent', 'tax_name', 'tax_total', 'tax_breakdown', 'discount', 'discount_type',
         'shipping', 'amount_paid', 'total', 'currency', 'notes', 'terms', 'status', 'sent_at', 'viewed_at',
         'paid_at', 'valid_until', 'estimate_id', 'converted_invoice_id', 'recurring_profile_id',
     ];
@@ -92,6 +92,18 @@ class Invoice extends Model
     }
 
     // ---- What people see ----
+
+    /**
+     * The discount in money: a percentage of the subtotal, or a fixed amount (never more than the subtotal).
+     *
+     * @return Attribute<float, never>
+     */
+    protected function discountAmount(): Attribute
+    {
+        return Attribute::get(fn () => $this->discount_type === 'amount'
+            ? round(min(max(0, (float) $this->discount), max(0, (float) $this->subtotal)), 2)
+            : round((float) $this->subtotal * max(0, min(100, (float) $this->discount)) / 100, 2));
+    }
 
     /** @return Attribute<float, never> */
     protected function balance(): Attribute

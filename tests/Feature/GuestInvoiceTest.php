@@ -4,6 +4,7 @@ use App\Models\Invoice;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\View;
 
 function guestInvoicePayload(): array
 {
@@ -45,6 +46,59 @@ it('downloads a guest PDF without saving an invoice', function () {
         ->and($pdf->headers->getCacheControlDirective('no-store'))->toBeTrue();
     expect(Invoice::query()->exists())->toBeFalse();
     $this->assertDatabaseCount('invoice_items', 0);
+});
+
+it('prints terms, PO number, ship to, an amount discount and the balance due on the guest PDF', function () {
+    $printed = null;
+    View::composer('invoices.print', function ($view) use (&$printed) {
+        $printed ??= $view->getData();
+    });
+
+    $this->post(route('guest-invoice.download'), [
+        ...guestInvoicePayload(),
+        'payment_terms' => 'Net 15',
+        'due_date' => '2026-12-22',
+        'po_number' => 'PO-7788',
+        'ship_to' => "Warehouse 4\n12 Dock Road",
+        'discount_type' => 'amount',
+        'discount' => 50,
+        'amount_paid' => 100,
+    ])->assertOk();
+
+    // 250 − 50 = 200, plus 13% HST = 226; 100 paid leaves 126.
+    expect($printed['invoice']->total)->toBe(226.0)
+        ->and($printed['invoice']->balance)->toBe(126.0);
+
+    $html = view('invoices.print', $printed)->render();
+    expect($html)
+        ->toContain('Net 15')
+        ->toContain('PO-7788')
+        ->toContain('Ship to')
+        ->toContain('Warehouse 4')
+        ->toContain('12 Dock Road')
+        ->toContain('-$50.00')
+        ->toContain('Amount paid')
+        ->toContain('Balance due')
+        ->toContain('$126.00')
+        ->not->toContain('(50%)');
+});
+
+it('validates the extra guest fields', function () {
+    $this->postJson(route('guest-invoice.download'), [
+        ...guestInvoicePayload(),
+        'discount_type' => 'fixed',
+        'discount' => 150,
+        'po_number' => str_repeat('x', 61),
+        'ship_to' => str_repeat('x', 256),
+        'payment_terms' => str_repeat('x', 61),
+    ])->assertUnprocessable()->assertJsonValidationErrors(['discount_type', 'discount', 'po_number', 'ship_to', 'payment_terms']);
+
+    // An amount discount may be more than 100; the totals stop it at the subtotal.
+    $this->post(route('guest-invoice.download'), [...guestInvoicePayload(), 'discount_type' => 'amount', 'discount' => 150])->assertOk();
+
+    $this->postJson(route('guest-invoice.download'), [...guestInvoicePayload(), 'amount_paid' => 283])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['amount_paid']);
 });
 
 it('rejects unsupported invoice data before generating a PDF', function () {

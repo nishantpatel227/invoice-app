@@ -10,7 +10,7 @@ it('uses the tax codes from config', function () use ($fixture) {
 });
 
 it('adds up an invoice', function (array $case) {
-    $r = InvoiceTotals::calculate($case['items'], $case['discount'], $case['shipping'], $case['taxPercent'], $case['taxName']);
+    $r = InvoiceTotals::calculate($case['items'], $case['discount'], $case['shipping'], $case['taxPercent'], $case['taxName'], $case['discountType'] ?? 'percent');
 
     expect([
         'subtotal' => $r['subtotal'],

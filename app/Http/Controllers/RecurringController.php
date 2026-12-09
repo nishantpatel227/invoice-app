@@ -135,6 +135,6 @@ class RecurringController extends Controller
         $t = $p->template;
         $items = $t['items'] ?? [];
 
-        return InvoiceTotals::calculate($items, (float) ($t['discount'] ?? 0), (float) ($t['shipping'] ?? 0), (float) ($t['tax_percent'] ?? 0), $t['tax_name'] ?? null)['total'];
+        return InvoiceTotals::calculate($items, (float) ($t['discount'] ?? 0), (float) ($t['shipping'] ?? 0), (float) ($t['tax_percent'] ?? 0), $t['tax_name'] ?? null, $t['discount_type'] ?? 'percent')['total'];
     }
 }

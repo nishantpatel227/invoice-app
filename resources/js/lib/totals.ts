@@ -8,6 +8,8 @@ const rateLabel = (r: number) => `${Number(r.toFixed(3))}%`;
 
 interface Adjustments {
     discount?: number | string;
+    /** 'percent' (default) or 'amount': a fixed amount off, spread over the lines in proportion. */
+    discountType?: string | null;
     shipping?: number | string;
     taxPercent?: number | string;
     /** Name for the custom rate, e.g. VAT. Defaults to Tax. */
@@ -17,14 +19,21 @@ interface Adjustments {
 /** taxCodes: { code: { label, parts: [[name, rate]] } } */
 export function calculateTotals(
     items: Pick<LineItem, 'quantity' | 'rate' | 'tax_code'>[],
-    { discount = 0, shipping = 0, taxPercent = 0, taxName = null }: Adjustments = {},
+    { discount = 0, discountType = 'percent', shipping = 0, taxPercent = 0, taxName = null }: Adjustments = {},
     taxCodes: TaxCodes = {},
 ): Totals & { lines: number[] } {
-    const pct = Math.max(0, Math.min(100, num(discount)));
     const lines = items.map((i) => round(num(i.quantity) * num(i.rate)));
     const subtotal = round(lines.reduce((s, x) => s + x, 0));
-    const discountAmount = round((subtotal * pct) / 100);
-    const keep = 1 - pct / 100;
+    let discountAmount: number;
+    let keep: number;
+    if (discountType === 'amount') {
+        discountAmount = round(Math.min(Math.max(0, num(discount)), Math.max(0, subtotal)));
+        keep = subtotal > 0 ? 1 - discountAmount / subtotal : 1;
+    } else {
+        const pct = Math.max(0, Math.min(100, num(discount)));
+        discountAmount = round((subtotal * pct) / 100);
+        keep = 1 - pct / 100;
+    }
 
     const rateIn = Math.max(0, num(taxPercent));
     const nameIn = (taxName ?? '').trim() || 'Tax';
