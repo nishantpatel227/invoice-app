@@ -2,22 +2,74 @@
 
 // The free invoice generator (the home page) keeps the visitor's draft in their own browser
 
-it('keeps a guest invoice after a reload and clears it on start new', function () {
-    $page = visit('/')
-        ->type('input[autocomplete="section-sender organization"]', 'Guest Studio')
-        ->type('input[placeholder="e.g. Design services"]', 'Logo design')
-        ->wait(1) // the draft is saved shortly after typing stops
-        ->refresh()
-        ->assertValue('input[autocomplete="section-sender organization"]', 'Guest Studio')
-        ->assertValue('input[placeholder="e.g. Design services"]', 'Logo design');
+it('keeps a history of guest invoices to reopen, duplicate and delete', function (string $device) {
+    $business = '#guest-from-name';
+    $client = '#guest-to-name';
+    $number = '#guest-number';
+    $history = 'button[aria-controls="guest-history"]';
 
-    $page->click('Start new invoice')
-        ->click('Clear and start new')
-        ->assertValue('input[autocomplete="section-sender organization"]', '')
-        ->wait(1)
+    // Resolve the page once: each call on a pending mobile page would open a new one.
+    $page = ($device === 'mobile' ? visit('/')->on()->mobile() : visit('/'))->assertSee('Create your invoice');
+    $page->type($business, 'Guest Studio')
+        ->type($client, 'Client A')
+        ->type('input[placeholder="e.g. Design services"]', 'Logo design')
+        ->wait(1) // saved shortly after typing stops
         ->refresh()
-        ->assertValue('input[autocomplete="section-sender organization"]', '')
+        ->assertValue($business, 'Guest Studio')
+        ->assertValue($client, 'Client A');
+
+    // A new invoice keeps the business details and takes the next number.
+    $page->click('New invoice')
+        ->assertValue($business, 'Guest Studio')
+        ->assertValue($client, '')
+        ->assertValue($number, 'INV-002')
+        ->type($client, 'Client B')
+        ->type('input[placeholder="e.g. Design services"]', 'Website')
+        ->click($history)
+        ->assertSeeIn('#guest-history', 'INV-002')
+        ->assertSeeIn('#guest-history', 'Client B')
+        ->assertSeeIn('#guest-history', 'INV-001');
+
+    // Reopen the first one (newest first, so it is second).
+    $page->click('#guest-history li:nth-child(2) > button')
+        ->assertValue($client, 'Client A')
+        ->assertValue($number, 'INV-001');
+
+    // A copy gets the next free number.
+    $page->click($history)
+        ->click('button[aria-label="Duplicate INV-001"]')
+        ->assertValue($number, 'INV-003')
+        ->assertValue($client, 'Client A')
+        ->assertSeeIn($history, 'Your invoices (3)');
+
+    // Delete asks first.
+    $page->click($history)
+        ->click('button[aria-label="Delete INV-002"]')
+        ->click('Delete invoice')
+        ->assertSeeIn($history, 'Your invoices (2)')
+        ->assertDontSeeIn('#guest-history', 'Client B')
+        ->refresh()
+        ->assertSeeIn($history, 'Your invoices (2)')
+        ->assertValue($number, 'INV-003')
         ->assertNoJavaScriptErrors();
+})->with(['desktop', 'mobile']);
+
+it('moves the single saved invoice from before the history into it', function () {
+    $page = visit('/');
+    $page->script(<<<'JS'
+        localStorage.setItem('invoflow.guest-invoice.v1', JSON.stringify({
+            form: { from_name: 'Old Studio', to_name: 'Old Client', invoice_number: 'OLD-7', items: [{ description: 'Kept', quantity: 1, rate: 10, tax_code: null }] },
+            invoiceTax: 'none',
+            logo: null,
+        }));
+    JS);
+
+    $page->refresh()
+        ->assertValue('#guest-from-name', 'Old Studio')
+        ->assertValue('#guest-number', 'OLD-7')
+        ->assertSeeIn('button[aria-controls="guest-history"]', 'Your invoices (1)')
+        ->assertNoJavaScriptErrors();
+    expect($page->script("localStorage.getItem('invoflow.guest-invoice.v1')"))->toBeNull();
 });
 
 it('fills the due date from payment terms and shows the balance after an amount discount and a payment', function (string $device) {
@@ -46,3 +98,31 @@ it('fills the due date from payment terms and shows the balance after an amount 
         ->assertSeeIn('#guest-preview', 'Half upfront')
         ->assertNoJavaScriptErrors();
 })->with(['desktop', 'mobile']);
+
+it('saves the browser invoices to a new account after sign-up', function () {
+    $page = visit('/')->assertSee('Create your invoice');
+    $page->type('#guest-from-name', 'Guest Studio')
+        ->type('#guest-to-name', 'Imported Client')
+        ->type('input[placeholder="e.g. Design services"]', 'Brand workshop')
+        ->type('input[placeholder="0.00"]', '400')
+        ->wait(1) // saved in the browser shortly after typing stops
+        ->navigate('/register')
+        ->type('name', 'Jamie Guest')
+        ->type('email', 'jamie.guest@example.test')
+        ->type('password', 'a-long-unique-pass-2026')
+        ->type('password_confirmation', 'a-long-unique-pass-2026')
+        ->press('Create account')
+        ->assertPathIs('/setup')
+        ->type('#s-name', 'Guest Studio')
+        ->select('#s-prov', 'ON')
+        ->click('button[type=submit]')
+        ->assertSee('Save your invoice to your account?')
+        ->click('Save to my account')
+        ->assertPathIs('/invoices')
+        ->assertSee('Saved 1 invoice from this browser as a draft.')
+        ->assertSee('Imported Client')
+        ->assertNoJavaScriptErrors();
+
+    expect($page->script("localStorage.getItem('invoflow.guest-history.v1')"))->toBeNull();
+    $this->assertDatabaseHas('invoices', ['to_name' => 'Imported Client', 'status' => 'draft', 'from_name' => 'Guest Studio']);
+});

@@ -18,9 +18,18 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
 - Free invoice generator on the home page: make an invoice and download
   the PDF without an account, with a live preview, logo, Canadian or custom tax,
   discount, shipping, notes and payment instructions. Nothing is stored on the server.
-- The free invoice is kept in the visitor's own browser, so it's still there after
-  closing the tab. "Start new invoice" clears it. If the browser has no room, the
-  logo is dropped first.
+- The free invoices are kept in the visitor's own browser, so they're still there
+  after closing the tab. "Your invoices" lists up to 50 of them, newest first, to
+  reopen, duplicate or delete. "New invoice" takes the next number (INV-001 →
+  INV-002, keeping the visitor's prefix) and copies their business details. The logo
+  is stored once for all of them. An invoice saved before the list existed is moved
+  into it.
+- Save free invoices to an account: after signing up or signing in (email, Google
+  or Microsoft), InvoFlow offers to save the invoices kept in the browser to the
+  account as drafts, with their payments, and the logo if the business has none yet.
+  They're then removed from the browser. Numbers the account already uses are
+  replaced with the next one. `php artisan stats:daily` also shows how many new
+  accounts saved guest invoices each day (a daily total only).
 - Home page rebuilt around the generator: the editor first, then how it works,
   Canadian tax rates, questions and what an account adds. Signed-in users go to
   their dashboard. The old `/free-invoice-generator` address redirects to it.
