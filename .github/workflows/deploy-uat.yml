@@ -1,0 +1,53 @@
+name: Deploy Hostinger UAT
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
+permissions:
+  contents: read
+concurrency:
+  group: hostinger-uat
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: hostinger-uat
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Build tested revision
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci
+          npm run build
+      - name: Deploy and verify
+        env:
+          UAT_DEPLOY_CONFIG: ${{ secrets.UAT_DEPLOY_CONFIG }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          : "${UAT_DEPLOY_CONFIG:?}"
+          UAT_HOST=$(jq -er .host <<< "$UAT_DEPLOY_CONFIG")
+          UAT_USER=$(jq -er .user <<< "$UAT_DEPLOY_CONFIG")
+          UAT_PORT=$(jq -er .port <<< "$UAT_DEPLOY_CONFIG")
+          UAT_URL=$(jq -er .url <<< "$UAT_DEPLOY_CONFIG")
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf "$ssh_dir"' EXIT
+          jq -er .key <<< "$UAT_DEPLOY_CONFIG" > "$ssh_dir/key"
+          jq -er .knownHosts <<< "$UAT_DEPLOY_CONFIG" > "$ssh_dir/known_hosts"
+          tar -C public -czf - build | ssh -T -p "$UAT_PORT" -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" "$UAT_USER@$UAT_HOST" "$RELEASE_SHA"
+          curl --fail --silent --show-error --retry 3 --max-time 20 "$UAT_URL/up" > /dev/null
