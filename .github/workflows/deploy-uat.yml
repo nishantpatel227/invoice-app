@@ -33,7 +33,7 @@ jobs:
           composer install --no-interaction --prefer-dist --no-progress
           npm ci
           npm run build
-      - name: Deploy and verify
+      - name: Deploy to Hostinger
         env:
           UAT_DEPLOY_CONFIG: ${{ secrets.UAT_DEPLOY_CONFIG }}
           RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
@@ -43,11 +43,42 @@ jobs:
           UAT_HOST=$(jq -er .host <<< "$UAT_DEPLOY_CONFIG")
           UAT_USER=$(jq -er .user <<< "$UAT_DEPLOY_CONFIG")
           UAT_PORT=$(jq -er .port <<< "$UAT_DEPLOY_CONFIG")
-          UAT_URL=$(jq -er .url <<< "$UAT_DEPLOY_CONFIG")
           umask 077
           ssh_dir=$(mktemp -d)
           trap 'rm -rf "$ssh_dir"' EXIT
           jq -er .key <<< "$UAT_DEPLOY_CONFIG" > "$ssh_dir/key"
           jq -er .knownHosts <<< "$UAT_DEPLOY_CONFIG" > "$ssh_dir/known_hosts"
           tar -C public -czf - build | ssh -T -p "$UAT_PORT" -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" "$UAT_USER@$UAT_HOST" "$RELEASE_SHA"
-          curl --fail --silent --show-error --retry 3 --max-time 20 "$UAT_URL/up" > /dev/null
+
+      - name: Verify branded UAT and no-index header
+        env:
+          UAT_URL: https://uat.aagnatech.com
+        run: |
+          set -euo pipefail
+          headers=$(mktemp)
+          trap 'rm -f "$headers"' EXIT
+
+          for path in /up /; do
+            url="$UAT_URL$path"
+            status=$(curl --fail --silent --show-error --retry 3 --max-time 20 \
+              --dump-header "$headers" --output /dev/null --write-out '%{http_code}' "$url")
+            if [[ "$status" != 200 ]]; then
+              printf 'Expected HTTP 200 from %s, got %s\n' "$url" "$status" >&2
+              exit 1
+            fi
+            if ! awk '
+              /^HTTP\// { noindex = 0 }
+              tolower($0) ~ /^x-robots-tag:/ {
+                value = tolower($0)
+                sub(/^[^:]*:/, "", value)
+                if (value !~ /:/ && value ~ /(^|[[:space:],])noindex([[:space:],]|$)/) {
+                  noindex = 1
+                }
+              }
+              END { exit !noindex }
+            ' "$headers"; then
+              printf 'Missing X-Robots-Tag: noindex on %s\n' "$url" >&2
+              exit 1
+            fi
+            printf 'Verified HTTP 200 and X-Robots-Tag: noindex on %s\n' "$url"
+          done
