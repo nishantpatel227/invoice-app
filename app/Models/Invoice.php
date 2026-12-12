@@ -52,9 +52,10 @@ class Invoice extends Model
         'sent_at' => 'datetime',
         'viewed_at' => 'datetime',
         'paid_at' => 'datetime',
+        'checkout_expires_at' => 'datetime',
     ];
 
-    protected $hidden = ['public_token'];
+    protected $hidden = ['public_token', 'checkout_session_id', 'checkout_url', 'checkout_amount', 'checkout_expires_at'];
 
     /** Sent to the browser with every invoice. */
     protected $appends = ['display_status', 'balance'];
@@ -284,6 +285,23 @@ class Invoice extends Model
         }
 
         return route('portal.document', $this->public_token);
+    }
+
+    /**
+     * The invoice's stable pay link, for the PDF and email: it opens Stripe Checkout for what's owed at the moment
+     * it's clicked, or the invoice page with a note when it can't be paid online (PortalController::payLink).
+     */
+    public function payUrl(): string
+    {
+        $this->publicUrl(); // makes the token if there isn't one
+
+        return route('portal.pay-link', $this->public_token);
+    }
+
+    /** Sent, something left to pay, and the business takes card payments on a plan that includes them. */
+    public function canBePaidOnline(): bool
+    {
+        return static::TYPE === 'invoice' && $this->status === 'sent' && $this->balance > 0 && (bool) $this->team?->takesOnlinePayments();
     }
 
     /** "Invoice" or "Estimate", for emails and PDFs. */

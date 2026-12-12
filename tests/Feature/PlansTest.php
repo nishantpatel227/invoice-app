@@ -431,9 +431,9 @@ class PlansTest extends TestCase
         $user->currentTeam->update(['stripe_secret' => 'sk_test_abc', 'stripe_webhook_secret' => 'whsec_abc']);
         $invoice = $this->invoice($user)->load('team');
 
-        $this->assertStringNotContainsString('View and pay', (new DocumentMail($invoice, 'Hi', 'Hi'))->render());
+        $this->assertStringNotContainsString('$500.00 online', (new DocumentMail($invoice, 'Hi', 'Hi'))->render());
 
         $invoice->team->update(['plan' => 'paid']);
-        $this->assertStringContainsString('View and pay', (new DocumentMail($invoice->fresh()->load('team'), 'Hi', 'Hi'))->render());
+        $this->assertStringContainsString('Pay $500.00 online', (new DocumentMail($invoice->fresh()->load('team'), 'Hi', 'Hi'))->render());
     }
 }

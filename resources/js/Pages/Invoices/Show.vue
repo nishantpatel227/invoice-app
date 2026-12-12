@@ -46,6 +46,7 @@ const props = defineProps<{
     payments: Payment[];
     paymentMethods: Record<string, string>;
     portalUrl: string | null;
+    payUrl: string | null;
     emailDefaults: EmailDefaults;
     recurring: RecurringSchedule | null;
     frequencies: Record<string, string>;
@@ -208,8 +209,10 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                             {{ formatMoney(inv.amount_paid, inv.currency) }} of {{ formatMoney(inv.total, inv.currency) }} paid
                         </p>
                     </div>
-                    <div v-if="portalUrl" class="mt-4 border-t border-border pt-4">
-                        <CopyLink :url="portalUrl" label="Link for your client to view and pay" />
+                    <div v-if="portalUrl" class="mt-4 grid gap-3 border-t border-border pt-4">
+                        <CopyLink :url="portalUrl" :label="payUrl ? 'Link for your client to view the invoice' : 'Link for your client to view it'" />
+                        <!-- Straight to card payment for what's owed; also on the PDF and in the email -->
+                        <CopyLink v-if="payUrl" :url="payUrl" label="Pay link (card payment by Stripe)" />
                     </div>
                 </section>
 

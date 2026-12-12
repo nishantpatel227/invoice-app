@@ -15,6 +15,16 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   paid and amount paid shown on paid invoices.
 
 ### Added
+- Pay links on invoices: a stable link, `/i/{token}/pay`, goes straight to Stripe
+  Checkout for what's owed at that moment. It's on the PDF ("Pay online · Pay $X by
+  card at …"), the email's button ("Pay $X online", with the invoice page as a text
+  link), and the invoice page in the app to copy. Paid invoices, businesses without
+  Stripe or on the free plan get the invoice page with a note instead; drafts and
+  deleted invoices aren't found. Each invoice keeps one open Checkout session (for
+  23 hours), reused while the amount is the same and expired first when it changes,
+  so a client can't pay twice through two sessions. Payments that arrive for an
+  invoice moved to the trash are still recorded. Without online payments, the PDF
+  says "View online" instead of "Pay online".
 - Paid plan subscriptions with Stripe, on InvoFlow's own Stripe account
   (`STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`,
   `STRIPE_PRICE_YEARLY`; with any missing, the paid plan can't be bought and the

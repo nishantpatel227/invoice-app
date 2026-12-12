@@ -43,18 +43,21 @@ class DocumentMail extends Mailable implements ShouldQueue
     {
         $doc = $this->doc;
         $isEstimate = $doc::TYPE === 'estimate';
+        // Payable by card: the button goes straight to the stable pay link, with the invoice page as a text link
+        $payable = $doc->canBePaidOnline();
 
         return new Content(markdown: 'mail.document', with: [
             'business' => $doc->team?->businessProfile() ?? ['name' => $doc->from_name],
             'body' => $this->body,
-            'url' => $doc->publicUrl(),
+            'url' => $payable ? $doc->payUrl() : $doc->publicUrl(),
+            'viewUrl' => $payable ? $doc->publicUrl() : null,
             'label' => $doc->label(),
             'number' => $doc->invoice_number,
             'amountLabel' => $isEstimate ? 'Total' : 'Amount due',
             'amount' => Money::format($isEstimate ? $doc->total : $doc->balance, $doc->currency),
             'dateLabel' => $isEstimate ? 'Valid until' : 'Due',
             'date' => ($isEstimate ? $doc->valid_until : $doc->due_date)?->format('M j, Y'),
-            'button' => $isEstimate ? 'View and accept' : ($doc->team?->takesOnlinePayments() && $doc->balance > 0 ? 'View and pay' : 'View invoice'),
+            'button' => $isEstimate ? 'View and accept' : ($payable ? 'Pay '.Money::format($doc->balance, $doc->currency).' online' : 'View invoice'),
         ]);
     }
 
