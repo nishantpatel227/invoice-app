@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Feature;
 use App\Models\Estimate;
 use App\Models\Invoice;
 use Illuminate\Foundation\Http\FormRequest;
@@ -39,7 +40,15 @@ class InvoiceRequest extends FormRequest
         return [
             'from_name' => 'nullable|string|max:255',
             // A saved client, or a typed name (and optional email and address) for one-off jobs
-            'client_id' => ['nullable', 'required_without:to_name', Rule::exists('clients', 'id')->where('team_id', $teamId)->whereNull('deleted_at')],
+            'client_id' => [
+                'nullable', 'required_without:to_name', Rule::exists('clients', 'id')->where('team_id', $teamId)->whereNull('deleted_at'),
+                // Free plan: "Bill to" is typed; a document keeps the saved client it already had
+                function ($attribute, $value, $fail) {
+                    if ($value && ! $this->user()->currentTeam->canUse(Feature::Clients) && (int) $value !== $this->document()?->client_id) {
+                        $fail(Feature::Clients->upgradeMessage().' Type the name and address under Bill to instead.');
+                    }
+                },
+            ],
             'to_name' => 'nullable|string|max:255',
             'to_email' => 'nullable|email|max:255',
             'to_address' => 'nullable|string|max:1000',

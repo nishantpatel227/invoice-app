@@ -67,6 +67,8 @@ class DemoSeeder extends Seeder
                 'postal_code' => 'M5H 1K4', 'country' => 'Canada', 'tax_number' => '784512369 RT0001',
                 'default_terms_days' => 14, 'default_terms' => 'Payment by Interac e-Transfer to hello@alexmartin.design.',
                 'reminders_enabled' => true, 'reminder_days' => [3, 10, 30],
+                // The demo shows every feature, so it's on the paid plan rather than a trial that runs out
+                'plan' => 'paid', 'trial_ends_at' => null,
             ]);
             foreach ([
                 ['Design hours', 'Design work, billed by the hour', 95, 'hour'], ['Monthly retainer', 'Up to 16 hours of design a month', 1500, 'month'],

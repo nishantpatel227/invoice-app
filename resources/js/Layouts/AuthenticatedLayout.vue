@@ -23,6 +23,7 @@ import {
     Plus,
     Search,
     Shield,
+    Sparkles,
     User,
     Users,
     UsersRound,
@@ -41,11 +42,16 @@ import ConfirmPasswordModal from '@/Components/ui/ConfirmPasswordModal.vue';
 import TeamSwitcher from '@/Components/team/TeamSwitcher.vue';
 import IdleTimeout from '@/Components/ui/IdleTimeout.vue';
 import GuestImportPrompt from '@/Components/guest/GuestImportPrompt.vue';
+import ProBadge from '@/Components/plan/ProBadge.vue';
+import TrialBanner from '@/Components/plan/TrialBanner.vue';
+import UpgradeDialog from '@/Components/plan/UpgradeDialog.vue';
+import { openUpgrade } from '@/lib/plan';
+import type { Feature } from '@/types';
 import { roleLabels, useCan } from '@/lib/can';
 import { initials } from '@/lib/utils';
 import { themeOptions, useTheme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
-import { dashboard, logout } from '@/routes';
+import { dashboard, logout, pricing } from '@/routes';
 import activityRoutes from '@/routes/activity';
 import businessRoutes from '@/routes/business';
 import clientsRoutes from '@/routes/clients';
@@ -81,21 +87,34 @@ const teams = computed(() => page.props.auth.teams ?? []);
 const can = useCan();
 const switchTeam = (t: { id: number }) => t.id !== team.value?.id && router.put(currentTeamRoutes.update().url, { team_id: t.id });
 
-const nav = [
+// `feature`: a paid feature, marked Pro on the free plan. `locked`: the page itself needs it, so on the free
+// plan the item opens the upgrade dialog instead (the others still open, to see what was made before).
+type NavItem = { label: string; short?: string; href: string; icon: Component; badge?: boolean; feature?: Feature; locked?: boolean };
+const nav: NavItem[] = [
     { label: 'Dashboard', short: 'Home', href: dashboard().url, icon: LayoutDashboard },
     { label: 'Invoices', short: 'Invoices', href: invoicesRoutes.index().url, icon: FileText, badge: true },
-    { label: 'Clients', short: 'Clients', href: clientsRoutes.index().url, icon: Users },
-    { label: 'Estimates', short: 'Estimates', href: estimatesRoutes.index().url, icon: FileSignature },
-    { label: 'Recurring', short: 'Recurring', href: recurringRoutes.index().url, icon: Repeat },
-    { label: 'Reports', short: 'Reports', href: reportsRoutes.index().url, icon: BarChart3 },
+    { label: 'Clients', short: 'Clients', href: clientsRoutes.index().url, icon: Users, feature: 'clients' },
+    { label: 'Estimates', short: 'Estimates', href: estimatesRoutes.index().url, icon: FileSignature, feature: 'estimates' },
+    { label: 'Recurring', short: 'Recurring', href: recurringRoutes.index().url, icon: Repeat, feature: 'recurring' },
+    { label: 'Reports', short: 'Reports', href: reportsRoutes.index().url, icon: BarChart3, feature: 'reports', locked: true },
 ];
-const more = [
-    { label: 'Products & services', href: productsRoutes.index().url, icon: BookOpen },
+const more: NavItem[] = [
+    { label: 'Products & services', href: productsRoutes.index().url, icon: BookOpen, feature: 'products' },
     { label: 'Business settings', href: businessRoutes.edit().url, icon: Building2 },
-    { label: 'Team', href: teamRoutes.show().url, icon: UsersRound },
+    { label: 'Team', href: teamRoutes.show().url, icon: UsersRound, feature: 'teams' },
     { label: 'Activity', href: activityRoutes.index().url, icon: History },
     { label: 'Trash', href: trashRoutes.index().url, icon: Trash2 },
 ];
+const plan = computed(() => page.props.auth.plan);
+const planLabel = computed(() => (!plan.value ? '' : plan.value.onTrial ? 'Trial' : plan.value.name === 'paid' ? 'Paid' : 'Free'));
+const isPro = (item: NavItem) => !!item.feature && plan.value?.features[item.feature] === false;
+function onNav(e: MouseEvent, item: NavItem) {
+    if (item.locked && isPro(item)) {
+        e.preventDefault();
+        openUpgrade(item.feature!);
+    }
+}
+
 // Highlighted when the address is the item's page or one under it (/invoices/12/edit → Invoices)
 const isOn = (item: { href: string }) => {
     const path = page.url.split(/[?#]/)[0];
@@ -180,10 +199,12 @@ function resend() {
                     :style="{ '--i': i + 1 }"
                     :title="rail ? item.label : undefined"
                     :aria-current="isOn(item) ? 'page' : undefined"
+                    @click="onNav($event, item)"
                 >
                     <component :is="item.icon" class="ic" />
                     <template v-if="!rail">
                         <span>{{ item.label }}</span>
+                        <ProBadge v-if="isPro(item)" class="ml-auto" />
                         <span v-if="item.badge && overdue" class="ml-auto rounded-full bg-(--overdue-bg) px-2 text-xs font-medium text-(--overdue-fg)"
                             >{{ overdue }} overdue</span
                         >
@@ -199,9 +220,13 @@ function resend() {
                     :style="{ '--i': nav.length + i + 1 }"
                     :title="rail ? item.label : undefined"
                     :aria-current="isOn(item) ? 'page' : undefined"
+                    @click="onNav($event, item)"
                 >
                     <component :is="item.icon" class="ic" />
-                    <span v-if="!rail">{{ item.label }}</span>
+                    <template v-if="!rail"
+                        ><span>{{ item.label }}</span
+                        ><ProBadge v-if="isPro(item)" class="ml-auto"
+                    /></template>
                 </Link>
             </nav>
             <div class="mt-auto border-t border-border p-3">
@@ -229,6 +254,14 @@ function resend() {
                             <DropdownMenuItem as-child
                                 ><Link :href="profileRoutes.edit().url + '#security'" class="menu-i"
                                     ><Shield class="ic text-muted-foreground" />Security &amp; sessions</Link
+                                ></DropdownMenuItem
+                            >
+                            <DropdownMenuItem as-child
+                                ><Link :href="pricing().url" class="menu-i"
+                                    ><Sparkles class="ic text-muted-foreground" />Plan &amp; pricing<span
+                                        class="ml-auto text-xs text-muted-foreground"
+                                        >{{ planLabel }}</span
+                                    ></Link
                                 ></DropdownMenuItem
                             >
                             <DropdownMenuSeparator class="my-1 h-px bg-border" />
@@ -306,6 +339,8 @@ function resend() {
                     <X class="ic" />
                 </button>
             </div>
+
+            <TrialBanner />
 
             <div
                 v-if="team && !can.edit"
@@ -426,8 +461,9 @@ function resend() {
                             :key="item.href"
                             :href="item.href"
                             class="flex items-center gap-3 border-t border-border px-4 py-3.5 text-sm transition-colors hover:bg-muted"
+                            @click="onNav($event, item)"
                             ><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span
-                            ><ChevronRight class="ic text-muted-foreground"
+                            ><ProBadge v-if="isPro(item)" /><ChevronRight class="ic text-muted-foreground"
                         /></Link>
                     </div>
                 </template>
@@ -439,6 +475,13 @@ function resend() {
                         :href="profileRoutes.edit().url + '#security'"
                         class="flex items-center gap-3 border-t border-border px-4 py-3.5 text-sm transition-colors hover:bg-muted"
                         ><Shield class="ic text-muted-foreground" /><span class="flex-1">Security &amp; sessions</span
+                        ><ChevronRight class="ic text-muted-foreground"
+                    /></Link>
+                    <Link
+                        :href="pricing().url"
+                        class="flex items-center gap-3 border-t border-border px-4 py-3.5 text-sm transition-colors hover:bg-muted"
+                        ><Sparkles class="ic text-muted-foreground" /><span class="flex-1">Plan &amp; pricing</span
+                        ><span class="text-xs text-muted-foreground">{{ planLabel }}</span
                         ><ChevronRight class="ic text-muted-foreground"
                     /></Link>
                 </div>
@@ -471,6 +514,7 @@ function resend() {
         <ConfirmPasswordModal />
         <IdleTimeout />
         <GuestImportPrompt />
+        <UpgradeDialog />
         <Toaster />
     </div>
 </template>

@@ -13,6 +13,7 @@ use App\Http\Controllers\GuestInvoiceController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\PricingController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecurringController;
@@ -49,6 +50,8 @@ Route::get('/', function (Request $request) {
         '/',
     )]);
 })->name('home');
+
+Route::get('/pricing', PricingController::class)->name('pricing');
 
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
@@ -132,33 +135,41 @@ Route::middleware('auth')->group(function () {
     Route::put('/invoices/{invoice}/autosave', [InvoiceController::class, 'autosave'])->name('invoices.autosave');
     Route::put('/invoices/{invoice}/status', [InvoiceController::class, 'updateStatus'])->name('invoices.updateStatus');
     Route::get('/invoices/{invoice}/download', [InvoiceController::class, 'download'])->name('invoices.download');
-    Route::post('/invoices/{invoice}/send', [SendDocumentController::class, 'invoice'])->middleware('throttle:20,1')->name('invoices.send');
+    Route::post('/invoices/{invoice}/send', [SendDocumentController::class, 'invoice'])->middleware(['feature:emailing', 'throttle:20,1'])->name('invoices.send');
     Route::post('/invoices/{invoice}/payments', [PaymentController::class, 'store'])->name('payments.store');
     Route::delete('/invoices/{invoice}/payments/{payment}', [PaymentController::class, 'destroy'])->name('payments.destroy');
-    Route::post('/invoices/{invoice}/recurring', [RecurringController::class, 'store'])->name('recurring.store');
+    Route::post('/invoices/{invoice}/recurring', [RecurringController::class, 'store'])->middleware('feature:recurring')->name('recurring.store');
 
     // Estimates (quotes) that turn into invoices
-    Route::resource('estimates', EstimateController::class);
-    Route::post('/estimates/{estimate}/duplicate', [EstimateController::class, 'duplicate'])->name('estimates.duplicate');
-    Route::put('/estimates/{estimate}/autosave', [EstimateController::class, 'autosave'])->name('estimates.autosave');
-    Route::put('/estimates/{estimate}/status', [EstimateController::class, 'updateStatus'])->name('estimates.updateStatus');
-    Route::post('/estimates/{estimate}/convert', [EstimateController::class, 'convert'])->name('estimates.convert');
+    // Making and changing estimates needs the paid plan; on the free plan, ones already made can still be
+    // opened, downloaded and deleted. The paid routes come first so /estimates/create isn't read as an estimate.
+    Route::middleware('feature:estimates')->group(function () {
+        Route::resource('estimates', EstimateController::class)->only(['create', 'store', 'edit', 'update']);
+        Route::post('/estimates/{estimate}/duplicate', [EstimateController::class, 'duplicate'])->name('estimates.duplicate');
+        Route::put('/estimates/{estimate}/autosave', [EstimateController::class, 'autosave'])->name('estimates.autosave');
+        Route::put('/estimates/{estimate}/status', [EstimateController::class, 'updateStatus'])->name('estimates.updateStatus');
+        Route::post('/estimates/{estimate}/convert', [EstimateController::class, 'convert'])->name('estimates.convert');
+        Route::post('/estimates/{estimate}/send', [SendDocumentController::class, 'estimate'])->middleware(['feature:emailing', 'throttle:20,1'])->name('estimates.send');
+    });
+    Route::resource('estimates', EstimateController::class)->only(['index', 'show', 'destroy']);
     Route::get('/estimates/{estimate}/download', [EstimateController::class, 'download'])->name('estimates.download');
-    Route::post('/estimates/{estimate}/send', [SendDocumentController::class, 'estimate'])->middleware('throttle:20,1')->name('estimates.send');
 
     // Recurring invoices
     Route::get('/recurring', [RecurringController::class, 'index'])->name('recurring.index');
-    Route::put('/recurring/{recurring}', [RecurringController::class, 'update'])->name('recurring.update');
+    Route::put('/recurring/{recurring}', [RecurringController::class, 'update'])->middleware('feature:recurring')->name('recurring.update');
     Route::post('/recurring/{recurring}/toggle', [RecurringController::class, 'toggle'])->name('recurring.toggle');
-    Route::post('/recurring/{recurring}/run', [RecurringController::class, 'runNow'])->name('recurring.run');
+    Route::post('/recurring/{recurring}/run', [RecurringController::class, 'runNow'])->middleware('feature:recurring')->name('recurring.run');
     Route::delete('/recurring/{recurring}', [RecurringController::class, 'destroy'])->name('recurring.destroy');
 
     // Products and services
-    Route::resource('products', ProductController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('products', ProductController::class)->only(['index', 'destroy']);
+    Route::resource('products', ProductController::class)->only(['store', 'update'])->middleware('feature:products');
 
     // Reports
-    Route::get('/reports', [ReportsController::class, 'index'])->name('reports.index');
-    Route::get('/reports/{report}.csv', [ReportsController::class, 'export'])->name('reports.export');
+    Route::middleware('feature:reports')->group(function () {
+        Route::get('/reports', [ReportsController::class, 'index'])->name('reports.index');
+        Route::get('/reports/{report}.csv', [ReportsController::class, 'export'])->name('reports.export');
+    });
 
     // Business settings: details, logo, defaults, numbering, emails, reminders, online payments
     Route::get('/settings/business', [BusinessSettingsController::class, 'edit'])->name('business.edit');
@@ -169,7 +180,9 @@ Route::middleware('auth')->group(function () {
 
     // Clients
     Route::post('/clients/bulk', [ClientController::class, 'bulk'])->name('clients.bulk');
-    Route::resource('clients', ClientController::class);
+    // On the free plan, saved clients can still be opened and deleted, but not added or changed
+    Route::resource('clients', ClientController::class)->only(['create', 'store', 'edit', 'update'])->middleware('feature:clients');
+    Route::resource('clients', ClientController::class)->only(['index', 'show', 'destroy']);
 
     Route::get('/activity', [ActivityController::class, 'index'])->name('activity.index');
 

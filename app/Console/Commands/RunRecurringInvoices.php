@@ -18,7 +18,21 @@ class RunRecurringInvoices extends Command
     {
         $made = 0;
 
+        // Recurring invoices are a paid feature. A free team's schedules that come due are paused rather than
+        // left waiting, so upgrading later doesn't make a pile of back-dated invoices; the owner resumes them.
         RecurringProfile::where('is_active', true)->whereDate('next_run_on', '<=', today())
+            ->whereDoesntHave('team', fn ($q) => $q->withPaidFeatures())
+            ->with('team')
+            ->each(function (RecurringProfile $profile) {
+                $profile->update(['is_active' => false]);
+                activity('team')->performedOn($profile->team)->tap(fn ($a) => $a->team_id = $profile->team_id)
+                    ->withProperties(['actor' => config('app.name')])
+                    ->log('paused the recurring schedule '.($profile->name ?: "#{$profile->id}").' (recurring invoices need the paid plan)');
+                $this->line("Paused schedule {$profile->id} ({$profile->team->name}): free plan");
+            });
+
+        RecurringProfile::where('is_active', true)->whereDate('next_run_on', '<=', today())
+            ->whereHas('team', fn ($q) => $q->withPaidFeatures())
             ->with(['team', 'client', 'user'])
             ->chunkById(50, function ($profiles) use ($runner, &$made) {
                 foreach ($profiles as $profile) {

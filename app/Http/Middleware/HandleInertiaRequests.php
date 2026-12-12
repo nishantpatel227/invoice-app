@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Feature;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -44,7 +45,8 @@ class HandleInertiaRequests extends Middleware
                     ...$user->currentTeam->only('id', 'name', 'personal_team'),
                     'role' => $user->teamRole(),
                 ] : null,
-                'teams' => $user ? $user->teams->sortBy('name')->map(fn ($t) => [
+                // Teams they can open (one over its seat limit is left out until there's room)
+                'teams' => $user ? $user->teams->filter(fn ($t) => $t->hasSeatFor($user))->sortBy('name')->map(fn ($t) => [
                     'id' => $t->id, 'name' => $t->name, 'role' => $t->pivot->role,
                 ])->values() : [],
                 // What the interface shows: viewers get no create, edit or delete controls
@@ -52,7 +54,16 @@ class HandleInertiaRequests extends Middleware
                     'edit' => (bool) $user?->canEditTeamData(),
                     'manageTeam' => (bool) $user?->ownsTeam($user->currentTeam),
                 ],
+                // The open team's plan: which paid features are on, the trial and seats (config/plans.php)
+                'plan' => $user?->currentTeam?->planSummary(),
             ],
+            // For the upgrade dialog: what the paid plan adds and what it costs (config/plans.php)
+            'paidPlan' => fn () => $user ? [
+                'prices' => config('plans.prices'),
+                'currency' => config('plans.currency'),
+                'seats' => (int) config('plans.plans.paid.seats'),
+                'features' => collect(Feature::cases())->mapWithKeys(fn (Feature $f) => [$f->value => ['label' => $f->label(), 'description' => $f->description()]]),
+            ] : null,
             'appVersion' => config('app.version'),
             // Minutes of inactivity before sign-out; none for "keep me signed in"
             'idleMinutes' => $user && ! $request->session()->get('auth.remembered') ? (int) config('session.lifetime') : null,

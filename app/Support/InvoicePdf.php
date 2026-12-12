@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\Feature;
 use App\Models\Invoice;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
@@ -25,7 +26,8 @@ class InvoicePdf
             $doc,
             $team?->businessProfile() ?? ['name' => $doc->from_name, 'address' => []],
             $logo,
-            $doc::TYPE === 'invoice' && $doc->status !== 'draft' && $doc->balance > 0 ? $doc->publicUrl() : null,
+            // The "view and pay online" link is part of the client portal (paid plan)
+            $doc::TYPE === 'invoice' && $doc->status !== 'draft' && $doc->balance > 0 && $team?->canUse(Feature::Portal) ? $doc->publicUrl() : null,
         );
     }
 

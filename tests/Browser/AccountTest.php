@@ -155,8 +155,23 @@ it('lists devices and signs out the others after confirming the password', funct
 
 // ---- Team ----
 
+it('says the team is full when the plan has no seat left', function () {
+    $this->actingAs($this->owner);
+
+    visit('/team')
+        ->type('[aria-label="Email"]', 'fourth@example.test')
+        ->select('[aria-label="Role"]', 'viewer')
+        ->press('Send invite')
+        ->assertSee('Your plan includes up to 3 people')
+        ->assertNoJavaScriptErrors();
+
+    expect(TeamInvitation::where('email', 'fourth@example.test')->exists())->toBeFalse();
+});
+
 it('invites someone by email', function () {
     $this->actingAs($this->owner);
+    // The paid plan holds 3 people: the owner, Sam and Priya's pending invitation. Make room.
+    $this->team->invitations()->delete();
 
     visit('/team')
         ->type('[aria-label="Email"]', 'newbie@example.test')

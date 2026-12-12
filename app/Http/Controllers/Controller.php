@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Feature;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Inertia\Inertia;
@@ -15,6 +16,12 @@ abstract class Controller
     protected function toast(string $message, string $type = 'success', ?array $action = null): void
     {
         Inertia::flash('toast', array_filter(['type' => $type, 'message' => $message, 'action' => $action]));
+    }
+
+    /** Open the upgrade dialog on the next page: what the paid plan adds, and how to get it. */
+    protected function upgradePrompt(Feature $feature): void
+    {
+        Inertia::flash('upgrade', ['feature' => $feature->value, 'message' => $feature->upgradeMessage()]);
     }
 
     /**

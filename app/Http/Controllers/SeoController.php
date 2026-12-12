@@ -7,7 +7,7 @@ use Illuminate\Http\Response;
 class SeoController extends Controller
 {
     /** Public pages for search engines. */
-    public const PUBLIC_PATHS = ['/', '/privacy', '/terms'];
+    public const PUBLIC_PATHS = ['/', '/pricing', '/privacy', '/terms'];
 
     public function sitemap(): Response
     {

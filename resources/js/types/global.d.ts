@@ -12,6 +12,8 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: SharedProps;
         flashDataType: {
+            // A paid feature on the free plan: opens the upgrade dialog (EnsureTeamCanUse, Controller::upgradePrompt)
+            upgrade?: { feature: import('./index').Feature; message: string };
             toast?: {
                 type?: 'success' | 'error' | 'info';
                 message: string;
