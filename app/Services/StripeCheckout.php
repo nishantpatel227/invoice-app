@@ -16,15 +16,35 @@ class StripeCheckout
 {
     private const API = 'https://api.stripe.com/v1';
 
-    /** A Checkout page for what's left on the invoice; returns its URL. */
-    public function createSession(Invoice $invoice): string
+    /**
+     * A Checkout page for what's left on the invoice; returns its URL. The invoice's open session is reused while
+     * the amount is the same. One for an old amount is expired first, so two sessions can't both be paid. Returns
+     * null when the previous session has just been paid and the webhook hasn't recorded it yet.
+     */
+    public function createSession(Invoice $invoice): ?string
     {
         $team = $invoice->team;
         $cents = (int) round($invoice->balance * 100);
+        $api = fn () => Http::withToken($team->stripe_secret)->asForm()->timeout(15);
 
-        $response = Http::withToken($team->stripe_secret)->asForm()->timeout(15)
+        if ($invoice->checkout_session_id) {
+            if ((int) $invoice->checkout_amount === $cents && $invoice->checkout_expires_at?->gt(now()->addMinutes(10))) {
+                return $invoice->checkout_url;
+            }
+
+            // Expiring fails if it was already paid (or has expired by itself): check which
+            if ($api()->post(self::API.'/checkout/sessions/'.$invoice->checkout_session_id.'/expire')->failed()
+                && $api()->get(self::API.'/checkout/sessions/'.$invoice->checkout_session_id)->json('status') === 'complete') {
+                return null;
+            }
+        }
+
+        // Stripe allows 30 minutes to 24 hours; a day covers a client who opens it and comes back later
+        $expires = now()->addHours(23)->startOfMinute();
+        $response = $api()
             ->post(self::API.'/checkout/sessions', [
                 'mode' => 'payment',
+                'expires_at' => $expires->timestamp,
                 'success_url' => $invoice->publicUrl().'?paid=1',
                 'cancel_url' => $invoice->publicUrl(),
                 'customer_email' => $invoice->billToEmail(),
@@ -46,7 +66,21 @@ class StripeCheckout
 
         $response->throw();
 
+        $invoice->forceFill([
+            'checkout_session_id' => $response->json('id'),
+            'checkout_url' => $response->json('url'),
+            'checkout_amount' => $cents,
+            'checkout_expires_at' => $expires,
+        ])->saveQuietly();
+
         return (string) $response->json('url');
+    }
+
+    /** checkout.session.expired: forget the session if it's still the invoice's open one. */
+    public function forgetSession(Team $team, array $session): void
+    {
+        Invoice::withTrashed()->where('team_id', $team->id)->where('checkout_session_id', $session['id'] ?? '')
+            ->update(['checkout_session_id' => null, 'checkout_url' => null, 'checkout_amount' => null, 'checkout_expires_at' => null]);
     }
 
     /** Is this webhook really from Stripe, for this team? (Stripe-Signature: t=…,v1=…) */
@@ -71,14 +105,18 @@ class StripeCheckout
         return collect($parts['v1'] ?? [])->contains(fn ($sig) => hash_equals($expected, $sig));
     }
 
-    /** checkout.session.completed → a payment on the invoice (once, however often Stripe retries). */
+    /**
+     * checkout.session.completed → a payment on the invoice (once, however often Stripe retries). Money that
+     * arrived is always recorded: on an invoice moved to the trash meanwhile too, and above the balance if the
+     * client paid twice.
+     */
     public function recordPayment(Team $team, array $session): ?Payment
     {
         if (($session['payment_status'] ?? null) !== 'paid') {
             return null;
         }
 
-        $invoice = Invoice::where('team_id', $team->id)->find((int) ($session['metadata']['invoice_id'] ?? 0));
+        $invoice = Invoice::withTrashed()->where('team_id', $team->id)->find((int) ($session['metadata']['invoice_id'] ?? 0));
         if (! $invoice) {
             return null;
         }
@@ -92,6 +130,10 @@ class StripeCheckout
             'reference' => $session['payment_intent'] ?? null,
             'notes' => 'Paid online with Stripe',
         ]);
+
+        if ($invoice->checkout_session_id === $session['id']) {
+            $invoice->forceFill(['checkout_session_id' => null, 'checkout_url' => null, 'checkout_amount' => null, 'checkout_expires_at' => null])->saveQuietly();
+        }
 
         if ($payment->wasRecentlyCreated) {
             activity('invoice')->performedOn($invoice)->event('payment')->withProperties(['actor' => $invoice->billToName() ?: 'The client'])

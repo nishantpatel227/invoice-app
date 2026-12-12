@@ -60,7 +60,7 @@ class PortalController extends Controller
             ],
             'client' => $doc->client?->only('name', 'company_name', 'email', 'billing_address_line1', 'billing_address_line2', 'billing_city', 'billing_state', 'billing_postal_code', 'billing_country'),
             'payments' => $isEstimate ? [] : $doc->payments->map(fn ($p) => ['amount' => $p->amount, 'paid_at' => $p->paid_at->toDateString(), 'method' => $p->method]),
-            'canPay' => ! $isEstimate && $doc->status === 'sent' && $doc->balance > 0 && $team->takesOnlinePayments(),
+            'canPay' => $doc->canBePaidOnline(),
             'canRespond' => $isEstimate && $team->canUse(Feature::Estimates) && $doc->status === 'sent' && ! $doc->converted_invoice_id && ! ($doc->valid_until?->lt(today())),
             'justPaid' => $request->boolean('paid'),
             'portalUrl' => $team->canUse(Feature::Portal) ? $doc->client?->portalUrl() : null,
@@ -78,19 +78,59 @@ class PortalController extends Controller
         return InvoicePdf::stream($this->find($token));
     }
 
+    /** The Pay button on the invoice page. */
     public function pay(string $token, StripeCheckout $stripe)
     {
         $doc = $this->find($token);
-        abort_unless(! $doc instanceof Estimate && $doc->status === 'sent' && $doc->balance > 0 && $doc->team->takesOnlinePayments(), 404);
+        abort_unless($doc->canBePaidOnline(), 404);
 
+        $url = $this->checkout($doc, $stripe);
+
+        return $url ? Inertia::location($url) : back();
+    }
+
+    /**
+     * The stable pay link printed on the PDF and in the email: straight to Stripe Checkout for what's owed now.
+     * When it can't be paid online (paid already, Stripe disconnected, not on a plan with online payments),
+     * the client lands on the invoice with a note instead. Drafts and deleted invoices aren't found.
+     */
+    public function payLink(string $token, StripeCheckout $stripe)
+    {
+        $doc = $this->find($token);
+        abort_if($doc instanceof Estimate, 404);
+        $page = redirect()->route('portal.document', $token);
+
+        if ($doc->status === 'paid' || $doc->balance <= 0) {
+            $this->toast('This invoice is already paid. Thank you!', 'info');
+
+            return $page;
+        }
+        if (! $doc->canBePaidOnline()) {
+            $this->toast('Online payment isn’t available for this invoice. Contact '.$doc->team->name.' to pay another way.', 'info');
+
+            return $page;
+        }
+
+        $url = $this->checkout($doc, $stripe);
+
+        return $url ? redirect()->away($url) : $page;
+    }
+
+    /** Stripe Checkout's URL, or null with a message for the next page. */
+    private function checkout(Invoice $doc, StripeCheckout $stripe): ?string
+    {
         try {
-            return Inertia::location($stripe->createSession($doc));
+            $url = $stripe->createSession($doc);
+            if (! $url) {
+                $this->toast('Your payment is going through. This page updates once Stripe confirms it.', 'info');
+            }
+
+            return $url;
         } catch (\Throwable $e) {
             report($e);
-
             $this->toast('Online payment isn’t available right now. Please try again later or contact '.$doc->team->name.'.', 'error');
 
-            return back();
+            return null;
         }
     }
 

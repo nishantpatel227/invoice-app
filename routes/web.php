@@ -78,6 +78,8 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('/i/{token}', [PortalController::class, 'document'])->name('portal.document');
     Route::get('/i/{token}/pdf', [PortalController::class, 'pdf'])->name('portal.pdf');
     Route::post('/i/{token}/pay', [PortalController::class, 'pay'])->middleware('throttle:10,1')->name('portal.pay');
+    // The stable pay link on PDFs and emails (opens Stripe Checkout)
+    Route::get('/i/{token}/pay', [PortalController::class, 'payLink'])->middleware('throttle:10,1')->name('portal.pay-link');
     Route::post('/i/{token}/respond', [PortalController::class, 'respond'])->middleware('throttle:10,1')->name('portal.respond');
     Route::get('/portal/{token}', [PortalController::class, 'client'])->name('portal.client');
 });

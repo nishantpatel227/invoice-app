@@ -20,6 +20,8 @@ class StripeWebhookController extends Controller
         $event = json_decode($payload, true);
         if (in_array($event['type'] ?? null, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)) {
             $stripe->recordPayment($team, $event['data']['object'] ?? []);
+        } elseif (($event['type'] ?? null) === 'checkout.session.expired') {
+            $stripe->forgetSession($team, $event['data']['object'] ?? []);
         }
 
         return response()->json(['received' => true]);

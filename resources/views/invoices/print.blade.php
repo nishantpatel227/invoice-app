@@ -231,11 +231,16 @@
     </tr>
 </table>
 
-@if ($payUrl)
+@if ($link)
     <div class="pay">
-        <span class="dark" style="font-weight: 600;">Pay online</span>
-        <span class="muted">&nbsp;·&nbsp;View and pay this invoice at</span>
-        <a href="{{ $payUrl }}">{{ $payUrl }}</a>
+        @if ($link['pay'])
+            <span class="dark" style="font-weight: 600;">Pay online</span>
+            <span class="muted">&nbsp;·&nbsp;Pay {{ $money($invoice->balance) }} by card at</span>
+        @else
+            <span class="dark" style="font-weight: 600;">View online</span>
+            <span class="muted">&nbsp;·&nbsp;See this invoice and its payments at</span>
+        @endif
+        <a href="{{ $link['url'] }}">{{ $link['url'] }}</a>
     </div>
 @endif
 
