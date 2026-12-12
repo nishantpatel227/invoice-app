@@ -70,6 +70,10 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
                 when you sign up.
             </li>
             <li>Stripe, when your client pays an invoice online. Payments go to your own Stripe account, and we never see card numbers.</li>
+            <li>
+                Stripe, when you pay for the paid plan. Stripe keeps your card details and billing address; we keep your plan, its renewal date and
+                your receipts’ details, never the card number.
+            </li>
         </ul>
         <p>
             Some of these providers may store or process information outside Canada, for example in the United States, where it is subject to that

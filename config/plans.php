@@ -11,12 +11,10 @@ use App\Enums\Feature;
 return [
     'trial_days' => 30,
 
-    // Paid plan prices in CAD; Paddle adds sales tax at checkout where it applies (#39)
+    // Paid plan prices in CAD, as shown on the pricing page. What's charged comes from the Stripe prices
+    // in config/services.php (STRIPE_PRICE_MONTHLY / STRIPE_PRICE_YEARLY): keep the two in step.
     'currency' => 'CAD',
     'prices' => ['monthly' => 5.99, 'yearly' => 59],
-
-    // Paddle checkout (#39). Until then the pricing page shows the plans without a checkout button.
-    'checkout_enabled' => (bool) env('PLANS_CHECKOUT_ENABLED', false),
 
     'plans' => [
         'free' => [

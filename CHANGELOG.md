@@ -15,10 +15,21 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   paid and amount paid shown on paid invoices.
 
 ### Added
+- Paid plan subscriptions with Stripe, on InvoFlow's own Stripe account
+  (`STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`,
+  `STRIPE_PRICE_YEARLY`; with any missing, the paid plan can't be bought and the
+  pages say so). Settings › Billing (owners only) shows the plan, renewal date and
+  receipts; subscribes through Stripe Checkout (on a trial, the first charge waits
+  until it ends); switches monthly ↔ yearly; cancels at the end of the paid period
+  or takes that back; and opens Stripe's billing portal for the card. The webhook
+  at `/stripe/billing-webhook` keeps the plan in step: started, renewed, payment
+  failed, cancelled, ended. While Stripe retries a failed payment the plan stays
+  paid, every page shows a banner and the owner is emailed once per attempt.
+  Deleting a team cancels its subscription. Terms and Privacy cover the paid plan.
 - Pricing page at `/pricing`: free vs paid, monthly ($5.99) or yearly ($59, CAD),
   the 30-day trial and questions, linked from the home page header, the footer and
-  the account menu ("Plan & pricing"). Checkout opens with Paddle (#39); until then
-  the paid button says so (`PLANS_CHECKOUT_ENABLED`).
+  the account menu ("Plan & pricing", or "Plan & billing" for owners). Owners
+  upgrade from it straight to Stripe Checkout.
 - Upgrade prompts: on the free plan, paid features in the sidebar carry a Pro
   badge, and using one opens a dialog with what the paid plan adds and its price
   instead of an error. Teammates who aren't the owner are asked to check with the

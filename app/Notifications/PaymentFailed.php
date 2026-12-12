@@ -6,10 +6,10 @@ use App\Models\Team;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** To the owner when Paddle couldn't take a subscription payment. Sent by the billing webhooks (#39). */
+/** To the owner when Stripe couldn't take a paid plan payment (BillingWebhookController, invoice.payment_failed). */
 class PaymentFailed extends Notification
 {
-    public function __construct(public Team $team, public string $updateUrl, public ?\DateTimeInterface $graceEndsAt = null) {}
+    public function __construct(public Team $team, public string $updateUrl, public ?\DateTimeInterface $retryAt = null) {}
 
     public function via(object $notifiable): array
     {
@@ -21,12 +21,9 @@ class PaymentFailed extends Notification
         $mail = (new MailMessage)
             ->subject('We couldn’t take your InvoFlow payment')
             ->greeting('Your payment didn’t go through')
-            ->line("The payment for {$this->team->name}’s paid plan was declined. This often happens when a card expires or is replaced.");
+            ->line("The payment for {$this->team->name}’s paid plan was declined. This often happens when a card expires or is replaced.")
+            ->line('Everything keeps working while we try again'.($this->retryAt ? ' on '.$this->retryAt->format('F j') : '').'. If the payment still fails, the team moves to the free plan. Nothing is deleted.');
 
-        if ($this->graceEndsAt) {
-            $mail->line('Everything keeps working until '.$this->graceEndsAt->format('F j').'. After that the team moves to the free plan. Nothing is deleted.');
-        }
-
-        return $mail->action('Update your payment method', $this->updateUrl);
+        return $mail->action('Update your card', $this->updateUrl);
     }
 }

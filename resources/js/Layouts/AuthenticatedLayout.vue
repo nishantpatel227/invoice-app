@@ -43,7 +43,7 @@ import TeamSwitcher from '@/Components/team/TeamSwitcher.vue';
 import IdleTimeout from '@/Components/ui/IdleTimeout.vue';
 import GuestImportPrompt from '@/Components/guest/GuestImportPrompt.vue';
 import ProBadge from '@/Components/plan/ProBadge.vue';
-import TrialBanner from '@/Components/plan/TrialBanner.vue';
+import PlanBanner from '@/Components/plan/PlanBanner.vue';
 import UpgradeDialog from '@/Components/plan/UpgradeDialog.vue';
 import { openUpgrade } from '@/lib/plan';
 import type { Feature } from '@/types';
@@ -54,6 +54,7 @@ import { toast } from '@/lib/toast';
 import { dashboard, logout, pricing } from '@/routes';
 import activityRoutes from '@/routes/activity';
 import businessRoutes from '@/routes/business';
+import planBillingRoutes from '@/routes/billing';
 import clientsRoutes from '@/routes/clients';
 import currentTeamRoutes from '@/routes/current-team';
 import estimatesRoutes from '@/routes/estimates';
@@ -106,6 +107,10 @@ const more: NavItem[] = [
     { label: 'Trash', href: trashRoutes.index().url, icon: Trash2 },
 ];
 const plan = computed(() => page.props.auth.plan);
+// Owners manage the plan on Billing; everyone else can compare plans
+const planLink = computed(() =>
+    can.value.manageTeam ? { label: 'Plan & billing', href: planBillingRoutes.show().url } : { label: 'Plan & pricing', href: pricing().url },
+);
 const planLabel = computed(() => (!plan.value ? '' : plan.value.onTrial ? 'Trial' : plan.value.name === 'paid' ? 'Paid' : 'Free'));
 const isPro = (item: NavItem) => !!item.feature && plan.value?.features[item.feature] === false;
 function onNav(e: MouseEvent, item: NavItem) {
@@ -257,11 +262,9 @@ function resend() {
                                 ></DropdownMenuItem
                             >
                             <DropdownMenuItem as-child
-                                ><Link :href="pricing().url" class="menu-i"
-                                    ><Sparkles class="ic text-muted-foreground" />Plan &amp; pricing<span
-                                        class="ml-auto text-xs text-muted-foreground"
-                                        >{{ planLabel }}</span
-                                    ></Link
+                                ><Link :href="planLink.href" class="menu-i"
+                                    ><Sparkles class="ic text-muted-foreground" />{{ planLink.label
+                                    }}<span class="ml-auto text-xs text-muted-foreground">{{ planLabel }}</span></Link
                                 ></DropdownMenuItem
                             >
                             <DropdownMenuSeparator class="my-1 h-px bg-border" />
@@ -340,7 +343,7 @@ function resend() {
                 </button>
             </div>
 
-            <TrialBanner />
+            <PlanBanner />
 
             <div
                 v-if="team && !can.edit"
@@ -478,9 +481,9 @@ function resend() {
                         ><ChevronRight class="ic text-muted-foreground"
                     /></Link>
                     <Link
-                        :href="pricing().url"
+                        :href="planLink.href"
                         class="flex items-center gap-3 border-t border-border px-4 py-3.5 text-sm transition-colors hover:bg-muted"
-                        ><Sparkles class="ic text-muted-foreground" /><span class="flex-1">Plan &amp; pricing</span
+                        ><Sparkles class="ic text-muted-foreground" /><span class="flex-1">{{ planLink.label }}</span
                         ><span class="text-xs text-muted-foreground">{{ planLabel }}</span
                         ><ChevronRight class="ic text-muted-foreground"
                     /></Link>

@@ -30,7 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['feature' => EnsureTeamCanUse::class]);
 
         // Stripe can't send a CSRF token; the webhook checks Stripe's signature instead
-        $middleware->validateCsrfTokens(except: ['stripe/webhook/*']);
+        $middleware->validateCsrfTokens(except: ['stripe/webhook/*', 'stripe/billing-webhook']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Error pages in the app's style. With APP_DEBUG on, server errors still show the stack trace.
