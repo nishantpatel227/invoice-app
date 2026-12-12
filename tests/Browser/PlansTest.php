@@ -19,7 +19,7 @@ it('shows the pricing page with monthly and yearly prices', function () {
         ->assertSee('Simple pricing')
         ->assertSee('$5.99')
         ->assertSee('Start your 30-day free trial')
-        ->click('Yearly')
+        ->click('@period-yearly')
         ->assertSee('$59.00')
         ->assertSee('billed yearly')
         ->assertNoJavaScriptErrors();
@@ -46,7 +46,7 @@ it('opens the upgrade prompt when the server turns down a paid feature', functio
         ->click('New client')
         ->assertSee('Saved clients: part of the paid plan')
         ->assertPathIs('/clients')
-        ->click('Not now')
+        ->click('@upgrade-not-now')
         ->assertDontSee('Saved clients: part of the paid plan')
         ->assertNoJavaScriptErrors();
 });

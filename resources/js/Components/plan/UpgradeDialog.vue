@@ -27,7 +27,8 @@ const others = computed(() =>
 const price = computed(() => (paid.value ? formatMoney(paid.value.prices.monthly, paid.value.currency) : ''));
 const saving = computed(() => (paid.value ? yearlySaving(paid.value.prices.monthly, paid.value.prices.yearly) : 0));
 
-const off = router.on('navigate', () => (upgradeFor.value = null));
+// Close when a new visit starts (not on 'navigate': the server's redirect that opens the dialog is a navigation too)
+const off = router.on('start', () => (upgradeFor.value = null));
 onUnmounted(off);
 </script>
 
@@ -52,7 +53,7 @@ onUnmounted(off);
             <p class="text-sm text-muted-foreground">Unlimited invoices and PDFs stay free. Nothing you’ve made is ever deleted.</p>
             <div class="flex flex-wrap justify-end gap-2">
                 <template v-if="can.manageTeam">
-                    <button type="button" class="btn-secondary" @click="open = false">Not now</button>
+                    <button type="button" class="btn-secondary" data-test="upgrade-not-now" @click="open = false">Not now</button>
                     <Link :href="pricing().url" class="btn-primary">See plans</Link>
                 </template>
                 <template v-else>

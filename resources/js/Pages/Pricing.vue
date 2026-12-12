@@ -108,6 +108,7 @@ const faqs = computed(() => [
                         class="rounded-lg px-4 py-2"
                         :class="period === 'yearly' ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground'"
                         :aria-pressed="period === 'yearly'"
+                        data-test="period-yearly"
                         @click="period = 'yearly'"
                     >
                         Yearly <span class="text-primary">save {{ saving }}%</span>
