@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Feature;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /** The open team: its name, people and invitations. Owners manage; everyone else sees who's on it. */
@@ -32,6 +34,8 @@ class TeamController extends Controller
                     'email' => $m->email,
                     'role' => $m->pivot->role,
                     'is_you' => $m->id === $user->id,
+                    // Over the plan's seat limit: still listed, but can't open the team
+                    'has_seat' => $team->hasSeatFor($m),
                 ]),
             'invitations' => $user->can('manage', $team)
                 ? $team->invitations()->latest()->get(['id', 'email', 'role', 'created_at'])
@@ -113,6 +117,10 @@ class TeamController extends Controller
             'role' => ['required', Rule::in(Team::ASSIGNABLE_ROLES)],
         ], ['email.unique' => 'They’ve already been invited.']);
 
+        if (! $team->hasRoomForAnother()) {
+            throw ValidationException::withMessages(['email' => $this->seatMessage($team)]);
+        }
+
         EmailQuota::takeOrFail($team, 1, 'email');
         $invitation = $team->invitations()->create([...$data, 'email' => strtolower($data['email'])]);
         $this->sendInvitation($invitation);
@@ -160,6 +168,12 @@ class TeamController extends Controller
         }
 
         $team = $invitation->team;
+        // The plan may have changed since the invitation went out (trial ended, people added)
+        if (! $user->belongsToTeam($team) && $team->users()->count() >= $team->seatLimit()) {
+            $this->toast("{$team->name} has no room for another person on its plan. Ask {$team->owner->name} to upgrade or make room.", 'error');
+
+            return redirect()->route('dashboard');
+        }
         if (! $user->belongsToTeam($team)) {
             $team->users()->attach($user, ['role' => $invitation->role]);
             $this->log($team, "joined as {$this->roleName($invitation->role)}");
@@ -213,6 +227,15 @@ class TeamController extends Controller
     private function log(Team $team, string $description): void
     {
         activity('team')->performedOn($team)->causedBy(auth()->user())->tap(fn ($a) => $a->team_id = $team->id)->log($description);
+    }
+
+    private function seatMessage(Team $team): string
+    {
+        $seats = $team->seatLimit();
+
+        return $seats <= 1
+            ? Feature::Teams->upgradeMessage().' The paid plan includes up to '.config('plans.plans.paid.seats').' people.'
+            : "Your plan includes up to {$seats} people, counting you and pending invitations. Remove someone or cancel an invitation to make room.";
     }
 
     private function roleName(string $role): string

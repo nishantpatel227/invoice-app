@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Feature;
 use App\Models\Estimate;
 use App\Models\Invoice;
 use App\Support\Taxes;
@@ -127,6 +128,12 @@ class BusinessSettingsController extends Controller
         if ($request->boolean('disconnect')) {
             $team->update(['stripe_secret' => null, 'stripe_webhook_secret' => null]);
             $this->toast('Online payments turned off.');
+
+            return back();
+        }
+
+        if (! $team->canUse(Feature::OnlinePayments)) {
+            $this->toast(Feature::OnlinePayments->upgradeMessage(), 'error');
 
             return back();
         }

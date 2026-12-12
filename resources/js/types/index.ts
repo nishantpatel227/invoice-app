@@ -5,12 +5,27 @@ export type InvoiceStatus = 'draft' | 'sent' | 'paid';
 export type EstimateStatus = 'draft' | 'sent' | 'accepted' | 'declined';
 export type DisplayStatus = 'draft' | 'sent' | 'viewed' | 'partial' | 'paid' | 'overdue' | 'accepted' | 'declined' | 'expired' | 'converted';
 
+/** Paid-plan features (App\\Enums\\Feature). Everything else is free. */
+export type Feature =
+    'clients' | 'products' | 'estimates' | 'emailing' | 'portal' | 'online_payments' | 'recurring' | 'reminders' | 'reports' | 'teams';
+
+/** The open team's plan: "paid" while subscribed or on the 30-day trial. */
+export interface Plan {
+    name: 'free' | 'paid';
+    subscribed: boolean;
+    onTrial: boolean;
+    trialEndsAt: string | null;
+    seats: number;
+    features: Record<Feature, boolean>;
+}
+
 export interface SharedProps {
     auth: {
         user: { id: number; name: string; email: string; email_verified_at: string | null } | null;
         team: { id: number; name: string; personal_team: boolean; role: Role } | null;
         teams: { id: number; name: string; role: Role }[];
         can: { edit: boolean; manageTeam: boolean };
+        plan: Plan | null;
     };
     appVersion: string;
     idleMinutes: number | null;

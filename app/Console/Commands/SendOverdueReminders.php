@@ -25,7 +25,8 @@ class SendOverdueReminders extends Command
         $sent = 0;
 
         Invoice::query()->overdue()
-            ->whereHas('team', fn ($q) => $q->where('reminders_enabled', true))
+            // Automatic reminders are a paid feature
+            ->whereHas('team', fn ($q) => $q->where('reminders_enabled', true)->withPaidFeatures())
             // Someone to send it to: the saved client's email, or the one typed on the invoice
             ->where(fn ($q) => $q->whereHas('client', fn ($c) => $c->whereNotNull('email')->where('email', '!=', ''))
                 ->orWhere(fn ($q) => $q->whereNull('client_id')->whereNotNull('to_email')->where('to_email', '!=', '')))

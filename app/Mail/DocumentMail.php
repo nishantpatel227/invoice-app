@@ -54,7 +54,7 @@ class DocumentMail extends Mailable implements ShouldQueue
             'amount' => Money::format($isEstimate ? $doc->total : $doc->balance, $doc->currency),
             'dateLabel' => $isEstimate ? 'Valid until' : 'Due',
             'date' => ($isEstimate ? $doc->valid_until : $doc->due_date)?->format('M j, Y'),
-            'button' => $isEstimate ? 'View and accept' : ($doc->team?->acceptsOnlinePayments() && $doc->balance > 0 ? 'View and pay' : 'View invoice'),
+            'button' => $isEstimate ? 'View and accept' : ($doc->team?->takesOnlinePayments() && $doc->balance > 0 ? 'View and pay' : 'View invoice'),
         ]);
     }
 

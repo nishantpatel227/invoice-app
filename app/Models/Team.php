@@ -2,16 +2,21 @@
 
 namespace App\Models;
 
+use App\Enums\Feature;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
  * @property-read Membership $pivot The membership row (with role) when loaded through a team/member relation
+ * @property string $plan free or paid (the subscription; a trial is trial_ends_at)
+ * @property Carbon|null $trial_ends_at
  */
 class Team extends Model
 {
@@ -28,7 +33,7 @@ class Team extends Model
     public const ASSIGNABLE_ROLES = ['accountant', 'viewer'];
 
     protected $fillable = [
-        'name', 'personal_team', 'logo_path', 'business_email', 'phone', 'website', 'address_line1', 'address_line2',
+        'name', 'personal_team', 'plan', 'trial_ends_at', 'logo_path', 'business_email', 'phone', 'website', 'address_line1', 'address_line2',
         'city', 'province', 'postal_code', 'country', 'tax_number', 'default_currency', 'default_terms_days',
         'default_tax_code', 'custom_tax_name', 'custom_tax_rate', 'setup_completed_at', 'default_notes', 'default_terms', 'invoice_prefix', 'estimate_prefix', 'number_padding',
         'reminders_enabled', 'reminder_days', 'email_subject', 'email_message', 'stripe_secret', 'stripe_webhook_secret',
@@ -46,8 +51,75 @@ class Team extends Model
             'number_padding' => 'integer',
             'custom_tax_rate' => 'float',
             'setup_completed_at' => 'datetime',
+            'trial_ends_at' => 'datetime',
             'stripe_secret' => 'encrypted',
             'stripe_webhook_secret' => 'encrypted',
+        ];
+    }
+
+    /** Who has a seat, worked out once per seat limit: see seatedUserIds(). */
+    private array $seatedIds = [];
+
+    public function onTrial(): bool
+    {
+        return $this->plan !== 'paid' && $this->trial_ends_at?->isFuture() === true;
+    }
+
+    /** The plan whose features and seats apply now: paid while subscribed or on trial, otherwise free. */
+    public function currentPlan(): string
+    {
+        return $this->plan === 'paid' || $this->onTrial() ? 'paid' : 'free';
+    }
+
+    public function canUse(Feature $feature): bool
+    {
+        return in_array($feature->value, config("plans.plans.{$this->currentPlan()}.features", []), true);
+    }
+
+    /** People who can use the team, the owner included. */
+    public function seatLimit(): int
+    {
+        return (int) config("plans.plans.{$this->currentPlan()}.seats", 1);
+    }
+
+    /**
+     * The owner, then teammates in the order they joined, up to the seat limit. People past the limit stay
+     * members (the owner sees them on the team page) but can't open the team until there's room again.
+     *
+     * @return list<int>
+     */
+    public function seatedUserIds(): array
+    {
+        $limit = $this->seatLimit();
+
+        return $this->seatedIds[$limit] ??= $this->users()
+            ->orderByRaw('users.id = ? desc', [$this->user_id])
+            ->orderBy('team_user.created_at')->orderBy('team_user.id')
+            ->limit($limit)
+            ->pluck('users.id')->all();
+    }
+
+    public function hasSeatFor(User $user): bool
+    {
+        return $user->id === $this->user_id || in_array($user->id, $this->seatedUserIds(), true);
+    }
+
+    /** Room to invite someone: members and pending invitations together stay within the seat limit. */
+    public function hasRoomForAnother(): bool
+    {
+        return $this->users()->count() + $this->invitations()->count() < $this->seatLimit();
+    }
+
+    /** The plan as the front end sees it: which features are on, the trial and the seats. */
+    public function planSummary(): array
+    {
+        return [
+            'name' => $this->currentPlan(),
+            'subscribed' => $this->plan === 'paid',
+            'onTrial' => $this->onTrial(),
+            'trialEndsAt' => $this->onTrial() ? $this->trial_ends_at->toIso8601String() : null,
+            'seats' => $this->seatLimit(),
+            'features' => collect(Feature::cases())->mapWithKeys(fn (Feature $f) => [$f->value => $this->canUse($f)])->all(),
         ];
     }
 
@@ -92,6 +164,18 @@ class Team extends Model
     public function acceptsOnlinePayments(): bool
     {
         return filled($this->stripe_secret) && filled($this->stripe_webhook_secret);
+    }
+
+    /** Keys saved and the plan includes online payments: clients see "Pay now". */
+    public function takesOnlinePayments(): bool
+    {
+        return $this->acceptsOnlinePayments() && $this->canUse(Feature::OnlinePayments);
+    }
+
+    /** Teams on the paid plan or a trial, for scheduled jobs (same rule as currentPlan()). */
+    public function scopeWithPaidFeatures(Builder $query): Builder
+    {
+        return $query->where(fn ($q) => $q->where('plan', 'paid')->orWhere('trial_ends_at', '>', now()));
     }
 
     /** @return BelongsTo<User, $this> */

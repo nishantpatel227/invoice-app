@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Feature;
 use App\Http\Requests\InvoiceRequest;
 use App\Models\Activity;
 use App\Models\Estimate;
@@ -69,7 +70,7 @@ class EstimateController extends Controller
         return Inertia::render('Estimates/Show', [
             'estimate' => $estimate->load(['items', 'client', 'convertedInvoice:id,invoice_number']),
             'business' => $team->businessProfile(),
-            'portalUrl' => $estimate->status !== 'draft' ? $estimate->publicUrl() : null,
+            'portalUrl' => $estimate->status !== 'draft' && $team->canUse(Feature::Portal) ? $estimate->publicUrl() : null,
             'emailDefaults' => $this->emailDefaults($estimate, $team),
             'taxCodes' => config('taxes.codes'),
             'history' => Inertia::defer(fn () => ActivityPresenter::many(
@@ -84,7 +85,7 @@ class EstimateController extends Controller
         Gate::authorize('update', $estimate);
 
         return Inertia::render('Estimates/Edit', [
-            ...$this->editorProps($request),
+            ...$this->editorProps($request, $estimate),
             'invoice' => $estimate->load('items'),
             'usedNumbers' => $this->usedNumbers($request, $estimate),
         ]);
