@@ -9,13 +9,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
  * @property-read Membership $pivot The membership row (with role) when loaded through a team/member relation
  * @property string $plan free or paid (the subscription; a trial is trial_ends_at)
- * @property \Illuminate\Support\Carbon|null $trial_ends_at
+ * @property Carbon|null $trial_ends_at
  */
 class Team extends Model
 {
