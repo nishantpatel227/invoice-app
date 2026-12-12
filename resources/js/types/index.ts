@@ -17,6 +17,10 @@ export interface Plan {
     trialEndsAt: string | null;
     /** Set once the trial has ended and the team is on the free plan. */
     trialEndedAt: string | null;
+    /** A subscription payment failed and Stripe is retrying: still paid, the card needs updating. */
+    pastDue: boolean;
+    /** Cancelled: paid until this date. */
+    endsAt: string | null;
     seats: number;
     features: Record<Feature, boolean>;
 }

@@ -22,7 +22,7 @@ return [
     // Who runs the service and how to reach them, shown on the Privacy and Terms pages
     'legal_name' => env('LEGAL_NAME', 'InvoFlow'),
     'contact_email' => env('CONTACT_EMAIL', 'privacy@invoflow.app'),
-    'legal_updated' => '2026-12-05',
+    'legal_updated' => '2026-12-12',
 
     /*
     |--------------------------------------------------------------------------

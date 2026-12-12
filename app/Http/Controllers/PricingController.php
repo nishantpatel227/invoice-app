@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Feature;
+use App\Services\StripeBilling;
 use App\Support\PageMeta;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,7 +19,7 @@ class PricingController extends Controller
             'trialDays' => (int) config('plans.trial_days'),
             'seats' => (int) config('plans.plans.paid.seats'),
             'paidFeatures' => collect(Feature::cases())->map(fn (Feature $f) => ['key' => $f->value, 'label' => $f->label(), 'description' => $f->description()])->values(),
-            'checkoutEnabled' => (bool) config('plans.checkout_enabled'),
+            'checkoutEnabled' => StripeBilling::enabled(),
             'contactEmail' => (string) config('app.contact_email'),
             'canManage' => (bool) $request->user()?->ownsTeam($request->user()->currentTeam),
         ])->withViewData(['meta' => PageMeta::page(

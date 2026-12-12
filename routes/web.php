@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\Auth\SocialLoginController;
+use App\Http\Controllers\BillingController;
+use App\Http\Controllers\BillingWebhookController;
 use App\Http\Controllers\BusinessSettingsController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\DashboardController;
@@ -79,6 +81,9 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::post('/i/{token}/respond', [PortalController::class, 'respond'])->middleware('throttle:10,1')->name('portal.respond');
     Route::get('/portal/{token}', [PortalController::class, 'client'])->name('portal.client');
 });
+
+// InvoFlow's own Stripe account: the paid plan subscription changed (no CSRF, checked by signature)
+Route::post('/stripe/billing-webhook', BillingWebhookController::class)->middleware('throttle:120,1')->name('billing.webhook');
 
 // Stripe says a payment went through (one endpoint per business; no CSRF, checked by signature)
 Route::post('/stripe/webhook/{team}', StripeWebhookController::class)->middleware('throttle:120,1')->name('stripe.webhook');
@@ -177,6 +182,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/settings/business/logo', [BusinessSettingsController::class, 'logo'])->name('business.logo');
     Route::delete('/settings/business/logo', [BusinessSettingsController::class, 'removeLogo'])->name('business.logo.destroy');
     Route::put('/settings/business/stripe', [BusinessSettingsController::class, 'stripe'])->name('business.stripe');
+
+    // Billing: the team's paid plan subscription (owners)
+    Route::get('/settings/billing', [BillingController::class, 'show'])->name('billing.show');
+    Route::post('/settings/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:10,1')->name('billing.checkout');
+    Route::post('/settings/billing/portal', [BillingController::class, 'portal'])->middleware('throttle:10,1')->name('billing.portal');
+    Route::put('/settings/billing/interval', [BillingController::class, 'interval'])->middleware('throttle:10,1')->name('billing.interval');
+    Route::post('/settings/billing/cancel', [BillingController::class, 'cancel'])->middleware('throttle:10,1')->name('billing.cancel');
+    Route::post('/settings/billing/resume', [BillingController::class, 'resume'])->middleware('throttle:10,1')->name('billing.resume');
 
     // Clients
     Route::post('/clients/bulk', [ClientController::class, 'bulk'])->name('clients.bulk');
