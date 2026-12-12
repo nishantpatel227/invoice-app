@@ -15,6 +15,19 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   paid and amount paid shown on paid invoices.
 
 ### Added
+- Pricing page at `/pricing`: free vs paid, monthly ($5.99) or yearly ($59, CAD),
+  the 30-day trial and questions, linked from the home page header, the footer and
+  the account menu ("Plan & pricing"). Checkout opens with Paddle (#39); until then
+  the paid button says so (`PLANS_CHECKOUT_ENABLED`).
+- Upgrade prompts: on the free plan, paid features in the sidebar carry a Pro
+  badge, and using one opens a dialog with what the paid plan adds and its price
+  instead of an error. Teammates who aren't the owner are asked to check with the
+  owner.
+- Trial banner with the days left (hidden until the next day when dismissed), and a
+  one-time message when the trial has ended.
+- Emails to the owner 3 days before the trial ends and once it has ended
+  (`plans:send-trial-emails`, daily at 10:00), and a payment-failed email for the
+  billing work in #39.
 - Plans: every team is on the free or the paid plan (`config/plans.php`). New
   accounts get the paid features free for 30 days on the team made at sign-up;
   teams made later start on the free plan. Teams that already existed get a fresh

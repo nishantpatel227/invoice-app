@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Route middleware `feature:<name>`: the open team's plan must include the feature.
- * Pages and forms go back with a message; JSON requests (autosave) get a 403.
+ * Pages and forms go back and open the upgrade dialog; JSON requests (autosave) get a 403.
  */
 class EnsureTeamCanUse
 {
@@ -27,7 +27,8 @@ class EnsureTeamCanUse
             abort(403, $feature->upgradeMessage());
         }
 
-        Inertia::flash('toast', ['type' => 'error', 'message' => $feature->upgradeMessage()]);
+        // The page opens the upgrade dialog (UpgradeDialog.vue) instead of showing an error
+        Inertia::flash('upgrade', ['feature' => $feature->value, 'message' => $feature->upgradeMessage()]);
 
         return redirect()->back(fallback: route('dashboard'));
     }

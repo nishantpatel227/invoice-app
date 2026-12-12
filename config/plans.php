@@ -11,6 +11,13 @@ use App\Enums\Feature;
 return [
     'trial_days' => 30,
 
+    // Paid plan prices in CAD; Paddle adds sales tax at checkout where it applies (#39)
+    'currency' => 'CAD',
+    'prices' => ['monthly' => 5.99, 'yearly' => 59],
+
+    // Paddle checkout (#39). Until then the pricing page shows the plans without a checkout button.
+    'checkout_enabled' => (bool) env('PLANS_CHECKOUT_ENABLED', false),
+
     'plans' => [
         'free' => [
             'label' => 'Free',

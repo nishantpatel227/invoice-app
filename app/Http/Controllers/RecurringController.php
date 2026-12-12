@@ -85,7 +85,7 @@ class RecurringController extends Controller
         $this->authorizeProfile($request, $recurring);
         // Pausing is always allowed; resuming needs the paid plan
         if (! $recurring->is_active && ! $request->user()->currentTeam->canUse(Feature::Recurring)) {
-            $this->toast(Feature::Recurring->upgradeMessage(), 'error');
+            $this->upgradePrompt(Feature::Recurring);
 
             return back();
         }

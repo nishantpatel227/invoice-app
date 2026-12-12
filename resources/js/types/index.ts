@@ -15,6 +15,8 @@ export interface Plan {
     subscribed: boolean;
     onTrial: boolean;
     trialEndsAt: string | null;
+    /** Set once the trial has ended and the team is on the free plan. */
+    trialEndedAt: string | null;
     seats: number;
     features: Record<Feature, boolean>;
 }
@@ -27,6 +29,13 @@ export interface SharedProps {
         can: { edit: boolean; manageTeam: boolean };
         plan: Plan | null;
     };
+    /** What the paid plan adds and costs, for the upgrade dialog (signed in only). */
+    paidPlan: {
+        prices: { monthly: number; yearly: number };
+        currency: string;
+        seats: number;
+        features: Record<Feature, { label: string; description: string }>;
+    } | null;
     appVersion: string;
     idleMinutes: number | null;
     overdueCount: number;
