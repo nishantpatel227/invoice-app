@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Feature;
 use App\Models\Client;
 use App\Models\Estimate;
 use App\Models\Invoice;
@@ -20,6 +21,8 @@ class PortalController extends Controller
     {
         $client = Client::where('portal_token', $token)->firstOrFail();
         $team = $client->team;
+        // The client's own page is a paid feature; links to single invoices keep working
+        abort_unless($team?->canUse(Feature::Portal), 404);
 
         $invoices = Invoice::where('client_id', $client->id)->where('status', '!=', 'draft')->latest('date')->latest('id')->get();
         $estimates = Estimate::where('client_id', $client->id)->where('status', '!=', 'draft')->latest('date')->latest('id')->get();
@@ -57,10 +60,10 @@ class PortalController extends Controller
             ],
             'client' => $doc->client?->only('name', 'company_name', 'email', 'billing_address_line1', 'billing_address_line2', 'billing_city', 'billing_state', 'billing_postal_code', 'billing_country'),
             'payments' => $isEstimate ? [] : $doc->payments->map(fn ($p) => ['amount' => $p->amount, 'paid_at' => $p->paid_at->toDateString(), 'method' => $p->method]),
-            'canPay' => ! $isEstimate && $doc->status === 'sent' && $doc->balance > 0 && $team->acceptsOnlinePayments(),
-            'canRespond' => $isEstimate && $doc->status === 'sent' && ! $doc->converted_invoice_id && ! ($doc->valid_until?->lt(today())),
+            'canPay' => ! $isEstimate && $doc->status === 'sent' && $doc->balance > 0 && $team->takesOnlinePayments(),
+            'canRespond' => $isEstimate && $team->canUse(Feature::Estimates) && $doc->status === 'sent' && ! $doc->converted_invoice_id && ! ($doc->valid_until?->lt(today())),
             'justPaid' => $request->boolean('paid'),
-            'portalUrl' => $doc->client?->portalUrl(),
+            'portalUrl' => $team->canUse(Feature::Portal) ? $doc->client?->portalUrl() : null,
             'taxCodes' => config('taxes.codes'),
             'urls' => [
                 'pdf' => route('portal.pdf', $token),
@@ -78,7 +81,7 @@ class PortalController extends Controller
     public function pay(string $token, StripeCheckout $stripe)
     {
         $doc = $this->find($token);
-        abort_unless(! $doc instanceof Estimate && $doc->status === 'sent' && $doc->balance > 0 && $doc->team->acceptsOnlinePayments(), 404);
+        abort_unless(! $doc instanceof Estimate && $doc->status === 'sent' && $doc->balance > 0 && $doc->team->takesOnlinePayments(), 404);
 
         try {
             return Inertia::location($stripe->createSession($doc));
@@ -94,7 +97,7 @@ class PortalController extends Controller
     public function respond(Request $request, string $token)
     {
         $doc = $this->find($token);
-        abort_unless($doc instanceof Estimate && $doc->status === 'sent' && ! $doc->converted_invoice_id, 404);
+        abort_unless($doc instanceof Estimate && $doc->team->canUse(Feature::Estimates) && $doc->status === 'sent' && ! $doc->converted_invoice_id, 404);
         $data = $request->validate(['decision' => 'required|in:accepted,declined', 'comment' => 'nullable|string|max:1000']);
 
         $doc->update(['status' => $data['decision']]);

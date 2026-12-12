@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Feature;
 use App\Models\Invoice;
 use App\Models\RecurringProfile;
 use App\Services\RecurringRunner;
@@ -82,6 +83,12 @@ class RecurringController extends Controller
     public function toggle(Request $request, RecurringProfile $recurring)
     {
         $this->authorizeProfile($request, $recurring);
+        // Pausing is always allowed; resuming needs the paid plan
+        if (! $recurring->is_active && ! $request->user()->currentTeam->canUse(Feature::Recurring)) {
+            $this->toast(Feature::Recurring->upgradeMessage(), 'error');
+
+            return back();
+        }
         $recurring->update(['is_active' => ! $recurring->is_active]);
         $this->toast($recurring->is_active ? 'Schedule resumed.' : 'Schedule paused. No invoices will be made until you resume it.');
 

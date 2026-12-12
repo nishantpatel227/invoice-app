@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureTeamCanUse;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrackDevice;
@@ -24,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        // `feature:reports` etc.: the open team's plan must include it (config/plans.php)
+        $middleware->alias(['feature' => EnsureTeamCanUse::class]);
 
         // Stripe can't send a CSRF token; the webhook checks Stripe's signature instead
         $middleware->validateCsrfTokens(except: ['stripe/webhook/*']);

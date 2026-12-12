@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Feature;
 use App\Http\Requests\InvoiceRequest;
 use App\Models\Activity;
 use App\Models\Invoice;
@@ -121,7 +122,7 @@ class InvoiceController extends Controller
             'business' => $team->businessProfile(),
             'payments' => $invoice->payments()->with('user:id,name')->get(),
             'paymentMethods' => Payment::METHODS,
-            'portalUrl' => $invoice->status !== 'draft' ? $invoice->publicUrl() : null,
+            'portalUrl' => $invoice->status !== 'draft' && $team->canUse(Feature::Portal) ? $invoice->publicUrl() : null,
             'emailDefaults' => $this->emailDefaults($invoice, $team),
             'recurring' => $invoice->recurring_profile_id ? RecurringProfile::whereKey($invoice->recurring_profile_id)->first(['id', 'name', 'frequency', 'next_run_on', 'ends_on', 'auto_send', 'is_active']) : null,
             'frequencies' => RecurringProfile::FREQUENCIES,
@@ -138,7 +139,7 @@ class InvoiceController extends Controller
         Gate::authorize('update', $invoice);
 
         return Inertia::render('Invoices/Edit', [
-            ...$this->editorProps($request),
+            ...$this->editorProps($request, $invoice),
             'invoice' => $invoice->load('items'),
             'usedNumbers' => $this->usedNumbers($request, $invoice),
         ]);

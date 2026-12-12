@@ -15,6 +15,18 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   paid and amount paid shown on paid invoices.
 
 ### Added
+- Plans: every team is on the free or the paid plan (`config/plans.php`). New
+  accounts get the paid features free for 30 days on the team made at sign-up;
+  teams made later start on the free plan. Teams that already existed get a fresh
+  30-day trial. The free plan keeps unlimited invoices with a typed Bill to, PDFs,
+  duplicating, recording payments, trash, history, business settings, search and
+  data export. Saved clients and products, estimates, emailing, client portal
+  links, online payments, recurring invoices, reminders, reports and teammates
+  need the paid plan, checked on the server. When a trial ends nothing is deleted:
+  clients and estimates already made can still be opened and deleted, links
+  already sent to clients still open, and recurring schedules that come due are
+  paused. The paid plan has up to 3 people; past the limit, the latest to join
+  can't open the team until there's room, and they stay listed for the owner.
 - Free invoice generator on the home page: make an invoice and download
   the PDF without an account, with a live preview, logo, Canadian or custom tax,
   discount, shipping, notes and payment instructions. Nothing is stored on the server.

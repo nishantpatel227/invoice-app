@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Feature;
 use App\Http\Requests\InvoiceRequest;
 use App\Models\Activity;
 use App\Models\Invoice;
@@ -16,16 +17,23 @@ use Illuminate\Support\Facades\Gate;
 /** What the invoice and estimate controllers share: editor data, autosave, email defaults. */
 trait EditsDocuments
 {
-    /** Everything the editor needs besides the document itself. */
-    private function editorProps(Request $request): array
+    /**
+     * Everything the editor needs besides the document itself. On the free plan "Bill to" is typed:
+     * no saved clients to pick (except the one the document already has) and no saved products.
+     */
+    private function editorProps(Request $request, ?Invoice $doc = null): array
     {
         $user = $request->user();
         $team = $user->currentTeam;
 
         return [
             'user' => $user->only('id', 'name', 'email'),
-            'clients' => $user->clients()->orderBy('name')->get(),
-            'products' => $team->products()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'description', 'unit_price', 'unit', 'tax_code']),
+            'clients' => $user->clients()
+                ->when(! $team->canUse(Feature::Clients), fn ($q) => $q->whereKey($doc?->client_id ?? 0))
+                ->orderBy('name')->get(),
+            'products' => $team->canUse(Feature::Products)
+                ? $team->products()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'description', 'unit_price', 'unit', 'tax_code'])
+                : [],
             'taxCodes' => config('taxes.codes'),
             'taxByProvince' => config('taxes.by_province'),
             'provinces' => config('taxes.provinces'),

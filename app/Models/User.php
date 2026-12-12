@@ -37,7 +37,11 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     protected static function booted(): void
     {
         static::created(function (User $user) {
-            $team = $user->ownedTeams()->create(['name' => $user->name, 'personal_team' => true]);
+            // Only the sign-up team gets the trial; teams made later start on the free plan
+            $team = $user->ownedTeams()->create([
+                'name' => $user->name, 'personal_team' => true,
+                'trial_ends_at' => now()->addDays((int) config('plans.trial_days')),
+            ]);
             $team->users()->attach($user, ['role' => 'owner']);
             $user->forceFill(['current_team_id' => $team->id])->saveQuietly();
         });
@@ -133,9 +137,15 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $team !== null && $this->teams()->whereKey($team->id)->exists();
     }
 
+    /** A member with a seat: past the plan's seat limit, they can't open the team (see Team::seatedUserIds). */
+    public function canOpenTeam(?Team $team): bool
+    {
+        return $this->belongsToTeam($team) && $team->hasSeatFor($this);
+    }
+
     public function switchTeam(?Team $team): bool
     {
-        if (! $this->belongsToTeam($team)) {
+        if (! $this->canOpenTeam($team)) {
             return false;
         }
 
@@ -151,7 +161,10 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         $team ??= $this->currentTeam;
 
-        return $team ? $this->teams->firstWhere('id', $team->id)?->pivot->role : null;
+        $membership = $team ? $this->teams->firstWhere('id', $team->id) : null;
+
+        // No seat (the team is over its plan's limit): no role, so no access
+        return $membership && $membership->hasSeatFor($this) ? $membership->pivot->role : null;
     }
 
     /** Owners and accountants change invoices and clients; viewers only look. */
