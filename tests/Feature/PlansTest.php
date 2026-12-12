@@ -168,7 +168,7 @@ class PlansTest extends TestCase
         $user = $this->freeOwner();
         $client = $this->client($user);
 
-        $this->actingAs($user)->get(route('clients.create'))->assertRedirect()->assertSessionHas('inertia.flash_data.toast.message', 'Saved clients are part of the paid plan.');
+        $this->actingAs($user)->get(route('clients.create'))->assertRedirect()->assertSessionHas('inertia.flash_data.upgrade', ['feature' => 'clients', 'message' => 'Saved clients are part of the paid plan.']);
         $this->actingAs($user)->post(route('clients.store'), ['name' => 'New', 'type' => 'individual'])->assertRedirect();
         $this->actingAs($user)->put(route('clients.update', $client), ['name' => 'Renamed', 'type' => 'individual'])->assertRedirect();
 
@@ -238,7 +238,7 @@ class PlansTest extends TestCase
         $this->actingAs($user)->delete(route('products.destroy', $product))->assertRedirect();
         $this->assertSame(0, Product::count());
 
-        $this->actingAs($user)->get(route('reports.index'))->assertRedirect()->assertSessionHas('inertia.flash_data.toast.message', 'Reports are part of the paid plan.');
+        $this->actingAs($user)->get(route('reports.index'))->assertRedirect()->assertSessionHas('inertia.flash_data.upgrade.feature', 'reports');
         $this->actingAs($user)->get(route('reports.export', 'invoices'))->assertRedirect();
     }
 
@@ -335,7 +335,8 @@ class PlansTest extends TestCase
         $user = $this->freeOwner();
 
         $this->actingAs($user)->post(route('team-invitations.store'), ['email' => 'sam@example.com', 'role' => 'viewer'])
-            ->assertSessionHasErrors(['email' => 'Teammates are part of the paid plan. The paid plan includes up to 3 people.']);
+            ->assertSessionHasNoErrors()->assertSessionHas('inertia.flash_data.upgrade.feature', 'teams');
+        $this->assertSame(0, $user->currentTeam->invitations()->count());
         Notification::assertNothingSent();
     }
 

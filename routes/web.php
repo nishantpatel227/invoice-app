@@ -13,6 +13,7 @@ use App\Http\Controllers\GuestInvoiceController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\PricingController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecurringController;
@@ -49,6 +50,8 @@ Route::get('/', function (Request $request) {
         '/',
     )]);
 })->name('home');
+
+Route::get('/pricing', PricingController::class)->name('pricing');
 
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');

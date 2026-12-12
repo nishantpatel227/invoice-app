@@ -133,7 +133,7 @@ class BusinessSettingsController extends Controller
         }
 
         if (! $team->canUse(Feature::OnlinePayments)) {
-            $this->toast(Feature::OnlinePayments->upgradeMessage(), 'error');
+            $this->upgradePrompt(Feature::OnlinePayments);
 
             return back();
         }

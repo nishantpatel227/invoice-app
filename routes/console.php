@@ -17,3 +17,6 @@ Schedule::command('activitylog:clean')->weekly();
 // Recurring invoices due today, then reminders for overdue ones
 Schedule::command('invoices:run-recurring')->dailyAt('06:00')->withoutOverlapping();
 Schedule::command('invoices:send-reminders')->dailyAt('09:00')->withoutOverlapping();
+
+// Trial ends in 3 days / trial ended emails to team owners
+Schedule::command('plans:send-trial-emails')->dailyAt('10:00')->withoutOverlapping();

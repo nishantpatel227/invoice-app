@@ -33,7 +33,7 @@ class Team extends Model
     public const ASSIGNABLE_ROLES = ['accountant', 'viewer'];
 
     protected $fillable = [
-        'name', 'personal_team', 'plan', 'trial_ends_at', 'logo_path', 'business_email', 'phone', 'website', 'address_line1', 'address_line2',
+        'name', 'personal_team', 'plan', 'trial_ends_at', 'trial_reminder_sent_at', 'trial_ended_sent_at', 'logo_path', 'business_email', 'phone', 'website', 'address_line1', 'address_line2',
         'city', 'province', 'postal_code', 'country', 'tax_number', 'default_currency', 'default_terms_days',
         'default_tax_code', 'custom_tax_name', 'custom_tax_rate', 'setup_completed_at', 'default_notes', 'default_terms', 'invoice_prefix', 'estimate_prefix', 'number_padding',
         'reminders_enabled', 'reminder_days', 'email_subject', 'email_message', 'stripe_secret', 'stripe_webhook_secret',
@@ -52,6 +52,8 @@ class Team extends Model
             'custom_tax_rate' => 'float',
             'setup_completed_at' => 'datetime',
             'trial_ends_at' => 'datetime',
+            'trial_reminder_sent_at' => 'datetime',
+            'trial_ended_sent_at' => 'datetime',
             'stripe_secret' => 'encrypted',
             'stripe_webhook_secret' => 'encrypted',
         ];
@@ -118,6 +120,8 @@ class Team extends Model
             'subscribed' => $this->plan === 'paid',
             'onTrial' => $this->onTrial(),
             'trialEndsAt' => $this->onTrial() ? $this->trial_ends_at->toIso8601String() : null,
+            // For the "your trial ended" message: only when the team is now on the free plan
+            'trialEndedAt' => $this->currentPlan() === 'free' && $this->trial_ends_at?->isPast() ? $this->trial_ends_at->toIso8601String() : null,
             'seats' => $this->seatLimit(),
             'features' => collect(Feature::cases())->mapWithKeys(fn (Feature $f) => [$f->value => $this->canUse($f)])->all(),
         ];

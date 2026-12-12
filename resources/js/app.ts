@@ -5,12 +5,15 @@ import type { Method, RequestPayload } from '@inertiajs/core';
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, h, type DefineComponent } from 'vue';
+import { openUpgrade } from './lib/plan';
 import { toast } from './lib/toast';
 
 const appName = import.meta.env.VITE_APP_NAME || 'InvoFlow';
 
-// Server toasts: Controller::toast() sends Inertia flash data
+// Server toasts: Controller::toast() sends Inertia flash data. A paid feature on the free plan opens the upgrade dialog.
 router.on('flash', (event) => {
+    const upgrade = event.detail.flash?.upgrade;
+    if (upgrade?.feature) openUpgrade(upgrade.feature);
     const t = event.detail.flash?.toast;
     if (!t?.message) return;
     const a = t.action;

@@ -118,6 +118,12 @@ class TeamController extends Controller
         ], ['email.unique' => 'They’ve already been invited.']);
 
         if (! $team->hasRoomForAnother()) {
+            // Free plan: teammates are a paid feature, so offer the upgrade
+            if (! $team->canUse(Feature::Teams)) {
+                $this->upgradePrompt(Feature::Teams);
+
+                return back();
+            }
             throw ValidationException::withMessages(['email' => $this->seatMessage($team)]);
         }
 
@@ -231,11 +237,7 @@ class TeamController extends Controller
 
     private function seatMessage(Team $team): string
     {
-        $seats = $team->seatLimit();
-
-        return $seats <= 1
-            ? Feature::Teams->upgradeMessage().' The paid plan includes up to '.config('plans.plans.paid.seats').' people.'
-            : "Your plan includes up to {$seats} people, counting you and pending invitations. Remove someone or cancel an invitation to make room.";
+        return "Your plan includes up to {$team->seatLimit()} people, counting you and pending invitations. Remove someone or cancel an invitation to make room.";
     }
 
     private function roleName(string $role): string
