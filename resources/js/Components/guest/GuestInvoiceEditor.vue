@@ -680,7 +680,7 @@ async function downloadPdf() {
                     <div>
                         <label class="block text-sm">
                             Invoice tax
-                            <select v-model="invoiceTax" class="field mt-1">
+                            <select v-model="invoiceTax" class="field mt-1" data-test="invoice-tax">
                                 <option v-for="(tax, code) in availableTaxes" :key="code" :value="code">{{ tax.label }}</option>
                             </select>
                         </label>

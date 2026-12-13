@@ -131,18 +131,20 @@ it('saves the browser invoices to a new account after sign-up', function () {
 
 it('offers Canadian taxes only on invoices in Canadian dollars', function () {
     $currency = 'label:has-text("Currency") input';
-    $tax = 'label:has-text("Invoice tax") select';
+    // A closed select's options aren't "visible" text, so read them from the page
+    $options = "Array.from(document.querySelector('[data-test=invoice-tax]').options).map(o => o.text)";
 
-    visit('/')->assertSee('Create your invoice')
+    $page = visit('/')->assertSee('Create your invoice')
         ->type($currency, 'CAD')
         ->assertSee('GST/HST number')
-        ->select($tax, 'hst13')
-        ->assertSeeIn($tax, 'HST 13% (ON)')
-        ->type($currency, 'EUR')
+        ->select('@invoice-tax', 'hst13')
+        ->assertValue('@invoice-tax', 'hst13');
+    expect($page->script($options))->toContain('HST 13% (ON)');
+
+    $page->type($currency, 'EUR')
         ->assertSee('Tax number')
         ->assertDontSee('GST/HST number')
-        ->assertDontSeeIn($tax, 'HST 13% (ON)')
-        ->assertSeeIn($tax, 'Custom rate')
-        ->assertValue($tax, 'none')
+        ->assertValue('@invoice-tax', 'none')
         ->assertNoJavaScriptErrors();
+    expect($page->script($options))->not->toContain('HST 13% (ON)')->toContain('Custom rate');
 });
