@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DataExportController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\EstimateController;
+use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\GuestImportController;
 use App\Http\Controllers\GuestInvoiceController;
 use App\Http\Controllers\InvoiceController;
@@ -172,6 +173,16 @@ Route::middleware('auth')->group(function () {
     Route::resource('products', ProductController::class)->only(['index', 'destroy']);
     Route::resource('products', ProductController::class)->only(['store', 'update'])->middleware('feature:products');
 
+    // Expenses: logging and billing them on needs the paid plan; ones already logged can still be seen and deleted
+    Route::middleware('feature:expenses')->group(function () {
+        Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+        Route::put('/expenses/{expense}', [ExpenseController::class, 'update'])->name('expenses.update');
+        Route::post('/expenses/bill', [ExpenseController::class, 'bill'])->middleware('throttle:30,1')->name('expenses.bill');
+    });
+    Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+    Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
+    Route::get('/expenses/{expense}/receipt', [ExpenseController::class, 'receipt'])->name('expenses.receipt');
+
     // Reports
     Route::middleware('feature:reports')->group(function () {
         Route::get('/reports', [ReportsController::class, 'index'])->name('reports.index');
@@ -201,7 +212,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/activity', [ActivityController::class, 'index'])->name('activity.index');
 
-    // Trash: deleted invoices and clients, restorable for 30 days
+    // Trash: deleted invoices, estimates, clients and expenses, restorable for 30 days
     Route::get('/trash', [TrashController::class, 'index'])->name('trash.index');
     Route::post('/trash/restore', [TrashController::class, 'restore'])->name('trash.restore');
     Route::delete('/trash', [TrashController::class, 'destroy'])->name('trash.destroy');

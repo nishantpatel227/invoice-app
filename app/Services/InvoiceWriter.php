@@ -85,6 +85,9 @@ class InvoiceWriter
                 'tax_code' => $item['tax_code'] ?? null,
                 'product_id' => $item['product_id'] ?? null,
             ];
+            if (! empty($item['expense_id'])) {
+                $fields['expense_id'] = $item['expense_id']; // only from ExpenseBiller: the editor never sends it
+            }
             $existing = isset($item['id']) ? $doc->items()->find($item['id']) : null;
             $existing ? $existing->update($fields) : $doc->items()->create($fields);
         }

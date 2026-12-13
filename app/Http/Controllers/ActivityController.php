@@ -10,7 +10,7 @@ use Inertia\Inertia;
 /** Everything that happened in the open team, newest first. */
 class ActivityController extends Controller
 {
-    private const TYPES = ['all', 'invoice', 'client', 'team'];
+    private const TYPES = ['all', 'invoice', 'client', 'expense', 'team'];
 
     public function index(Request $request)
     {

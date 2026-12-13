@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Activity;
 use App\Models\Client;
 use App\Models\Estimate;
+use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Team;
 use Illuminate\Support\Collection;
@@ -15,11 +16,11 @@ class ActivityPresenter
     private const LABELS = [
         'invoice_number' => 'Number', 'total' => 'Total', 'client_id' => 'Client', 'date' => 'Issued',
         'due_date' => 'Due', 'currency' => 'Currency', 'name' => 'Name', 'company_name' => 'Company',
-        'email' => 'Email', 'is_active' => 'Active',
+        'email' => 'Email', 'is_active' => 'Active', 'vendor' => 'Vendor', 'amount' => 'Amount',
     ];
 
     /** Events whose description is already the sentence ("emailed INV-00031 to sam@…"). */
-    private const SENTENCES = ['payment', 'emailed', 'reminded', 'viewed', 'accepted', 'declined', 'converted', 'recurring'];
+    private const SENTENCES = ['payment', 'emailed', 'reminded', 'viewed', 'accepted', 'declined', 'converted', 'recurring', 'billed'];
 
     /** @param  Collection<int, Activity>  $activities */
     public static function many(Collection $activities, ?int $viewerId = null): array
@@ -38,10 +39,12 @@ class ActivityPresenter
         $subject = $a->subject;
         $attrs = (array) data_get($a->properties, 'attributes', []);
         $old = (array) data_get($a->properties, 'old', []);
+        $vendor = $subject instanceof Expense ? $subject->vendor : ($a->log_name === 'expense' ? ($attrs['vendor'] ?? null) : null);
         $name = match (true) {
             $subject instanceof Invoice => $subject->invoice_number,
             $subject instanceof Client => $subject->name,
             $subject instanceof Team => $subject->name,
+            $a->log_name === 'expense' => $vendor ? "the {$vendor} expense" : 'an expense',
             default => $attrs['invoice_number'] ?? $attrs['name'] ?? 'something',
         };
 
@@ -51,6 +54,7 @@ class ActivityPresenter
             in_array($a->event, self::SENTENCES, true) => [$a->description, $a->event],
             $a->description === 'edited the draft' => ["edited the draft of {$name}", 'updated'],
             $a->event === 'created' && $a->log_name === 'client' => ["added client {$name}", 'created'],
+            $a->event === 'created' && $a->log_name === 'expense' => [$vendor ? "added an expense from {$vendor}" : 'added an expense', 'created'],
             $a->event === 'created' => ["created {$name}", 'created'],
             $a->event === 'deleted' => ['moved '.($a->log_name === 'client' ? 'client ' : '')."{$name} to the trash", 'deleted'],
             $a->event === 'restored' => ["restored {$name}", 'restored'],
@@ -68,7 +72,7 @@ class ActivityPresenter
                 $changes[] = [
                     'label' => self::LABELS[$key],
                     'kind' => match ($key) {
-                        'total' => 'money', 'date', 'due_date' => 'date', default => 'text'
+                        'total', 'amount' => 'money', 'date', 'due_date' => 'date', default => 'text'
                     },
                     'from' => $key === 'client_id' ? ($clients[$from] ?? null) : $from,
                     'to' => $key === 'client_id' ? ($clients[$to] ?? null) : $to,
@@ -82,6 +86,7 @@ class ActivityPresenter
             $subject instanceof Invoice && ! $subject->trashed() => route('invoices.show', $subject->id),
             $subject instanceof Client && ! $subject->trashed() => route('clients.show', $subject->id),
             $subject instanceof Team => route('team.show'),
+            $subject instanceof Expense && ! $subject->trashed() => route('expenses.index'),
             default => null,
         };
 

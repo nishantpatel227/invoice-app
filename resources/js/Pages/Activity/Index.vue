@@ -13,6 +13,7 @@ const types = [
     { value: 'all', label: 'Everything' },
     { value: 'invoice', label: 'Invoices' },
     { value: 'client', label: 'Clients' },
+    { value: 'expense', label: 'Expenses' },
     { value: 'team', label: 'Team' },
 ];
 const show = (value: string) =>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
-import { FileText, RotateCcw, Trash2, Users } from 'lucide-vue-next';
+import { FileText, Receipt, RotateCcw, Trash2, Users } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import EmptyState from '@/Components/ui/EmptyState.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
@@ -24,15 +24,21 @@ interface ForeverTarget {
     label: string;
 }
 
-const props = withDefaults(defineProps<{ invoices: TrashRow[]; estimates?: TrashRow[]; clients: TrashRow[]; trashDays: number }>(), {
-    estimates: () => [],
-});
+const props = withDefaults(
+    defineProps<{ invoices: TrashRow[]; estimates?: TrashRow[]; clients: TrashRow[]; expenses?: TrashRow[]; trashDays: number }>(),
+    {
+        estimates: () => [],
+        expenses: () => [],
+    },
+);
 const tabs = [
     { key: 'invoice', label: 'Invoices', plural: 'invoices', one: 'an invoice' },
     { key: 'estimate', label: 'Estimates', plural: 'estimates', one: 'an estimate' },
     { key: 'client', label: 'Clients', plural: 'clients', one: 'a client' },
+    { key: 'expense', label: 'Expenses', plural: 'expenses', one: 'an expense' },
 ];
-const listFor = (key: string): TrashRow[] => ({ invoice: props.invoices, estimate: props.estimates, client: props.clients })[key] ?? [];
+const listFor = (key: string): TrashRow[] =>
+    ({ invoice: props.invoices, estimate: props.estimates, client: props.clients, expense: props.expenses })[key] ?? [];
 const can = useCan();
 
 const tab = ref(tabs.find((t) => listFor(t.key).length)?.key ?? 'invoice');
@@ -65,7 +71,7 @@ const askAll = () => (forever.value = { ids: rows.value.map((r) => r.id), label:
 <template>
     <AuthenticatedLayout
         title="Trash"
-        :subtitle="`Deleted invoices, estimates and clients stay here for ${trashDays} days, then they're gone for good.`"
+        :subtitle="`Deleted invoices, estimates, clients and expenses stay here for ${trashDays} days, then they're gone for good.`"
     >
         <template v-if="can.edit && rows.length" #actions>
             <button type="button" class="btn-secondary text-destructive" :disabled="busy" @click="askAll">
@@ -92,7 +98,7 @@ const askAll = () => (forever.value = { ids: rows.value.map((r) => r.id), label:
             <ul class="divide-y divide-border">
                 <li v-for="r in rows" :key="r.id" class="flex flex-wrap items-center gap-3 px-5 py-3.5">
                     <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"
-                        ><component :is="tab === 'client' ? Users : FileText" class="ic"
+                        ><component :is="tab === 'client' ? Users : tab === 'expense' ? Receipt : FileText" class="ic"
                     /></span>
                     <div class="min-w-40 flex-1">
                         <div class="truncate text-sm font-medium">

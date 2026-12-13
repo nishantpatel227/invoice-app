@@ -234,6 +234,12 @@ class Team extends Model
         return $this->hasMany(Payment::class);
     }
 
+    /** @return HasMany<Expense, $this> */
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
+
     /** @return HasMany<Product, $this> */
     public function products(): HasMany
     {
@@ -279,5 +285,7 @@ class Team extends Model
 
             $this->delete();
         });
+
+        Storage::disk('local')->deleteDirectory("receipts/{$this->id}");
     }
 }

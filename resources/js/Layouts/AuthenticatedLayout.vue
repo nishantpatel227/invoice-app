@@ -21,6 +21,7 @@ import {
     LogOut,
     PanelLeft,
     Plus,
+    Receipt,
     Search,
     Shield,
     Sparkles,
@@ -58,6 +59,7 @@ import planBillingRoutes from '@/routes/billing';
 import clientsRoutes from '@/routes/clients';
 import currentTeamRoutes from '@/routes/current-team';
 import estimatesRoutes from '@/routes/estimates';
+import expensesRoutes from '@/routes/expenses';
 import invoicesRoutes from '@/routes/invoices';
 import productsRoutes from '@/routes/products';
 import profileRoutes from '@/routes/profile';
@@ -101,6 +103,7 @@ const nav: NavItem[] = [
 ];
 const more: NavItem[] = [
     { label: 'Products & services', href: productsRoutes.index().url, icon: BookOpen, feature: 'products' },
+    { label: 'Expenses', href: expensesRoutes.index().url, icon: Receipt, feature: 'expenses' },
     { label: 'Business settings', href: businessRoutes.edit().url, icon: Building2 },
     { label: 'Team', href: teamRoutes.show().url, icon: UsersRound, feature: 'teams' },
     { label: 'Activity', href: activityRoutes.index().url, icon: History },
