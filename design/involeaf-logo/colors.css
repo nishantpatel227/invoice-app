@@ -1,0 +1,65 @@
+/* InvoLeaf Pine and lime, checked for WCAG AA contrast. Names match resources/css/app.css, plus --button. Not used by the app yet.
+   Lime (#a3d930) is for the logo and rare special cases only, never buttons, links or charts. */
+:root {
+    --background: #f6f6f3;
+    --foreground: #1f2421;
+    --card: #ffffff;
+    --muted: #eceeeb;
+    --muted-foreground: #59625d;
+    --border: #dde0dc;
+    --input: #7b847f;
+    --primary: #0a3a2c;
+    --primary-hover: #14523f;
+    --primary-foreground: #ffffff;
+    --primary-soft: #e4efe7;
+    --primary-soft-foreground: #0a3a2c;
+    --accent: #4c9676;
+    --button: #0a3a2c; /* main button fill, replaces --gradient-button; text is white */
+    --destructive: #b42318;
+    --draft-bg: #f6f6f3;
+    --draft-fg: #59625d;
+    --sent-bg: #eceeeb;
+    --sent-fg: #1f2421;
+    --partial-bg: #fff3d6;
+    --partial-fg: #8a4b08;
+    --paid-bg: #d3f5de;
+    --paid-fg: #14613a;
+    --overdue-bg: #fde7e4;
+    --overdue-fg: #a61b12;
+    --ring: #0a3a2c;
+}
+
+[data-theme='dark'] {
+    --background: #101512;
+    --foreground: #e6eae7;
+    --card: #19211c;
+    --muted: #242e28;
+    --muted-foreground: #a5afa9;
+    --border: #2d3932;
+    --input: #7d8982;
+    --primary: #a3cfba;
+    --primary-hover: #bbddcc;
+    --primary-foreground: #0a3a2c;
+    --primary-soft: #1d3a2b;
+    --primary-soft-foreground: #c3e2d3;
+    --button: #1f7d5b; /* main button fill, replaces --gradient-button; text is white */
+    --accent: #3a7858;
+    --destructive: #f98c82;
+    --draft-bg: #242e28;
+    --draft-fg: #a5afa9;
+    --sent-bg: #303c35;
+    --sent-fg: #e6eae7;
+    --partial-bg: #3a2a08;
+    --partial-fg: #fcd34d;
+    --paid-bg: #123823;
+    --paid-fg: #8fe3ae;
+    --overdue-bg: #401814;
+    --overdue-fg: #fdb0a8;
+    --ring: #a3cfba;
+}
+
+/* Found by testing on the real pages. Apply these during the rename:
+   - .btn-primary text must be white in both modes. In dark mode --primary-foreground is pine, which is unreadable on --button.
+   - The red count badge on the bottom navigation needs dark text in dark mode (white on --destructive is 2.3:1).
+   - On the pine header use logo-on-dark.svg / mark-on-dark.svg without the white box behind it.
+   - Replace the text-sky-200 ticks (Welcome.vue, GuestLayout.vue) with #c3e2d3. */

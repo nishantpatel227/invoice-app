@@ -65,6 +65,82 @@ class ExpensesTest extends TestCase
         ];
     }
 
+    public function test_subscription_repeats_once_per_period_without_copying_receipts_or_billing_links(): void
+    {
+        $this->travelTo(now()->setDate(2027, 1, 31));
+        $user = $this->owner();
+        $user->currentTeam->update(['trial_ends_at' => now()->addYear()]);
+        Storage::fake('local');
+        $payload = $this->payload(['date' => '2027-01-31', 'frequency' => 'month', 'category' => 'software']);
+        $this->actingAs($user)->post(route('expenses.store'), $payload + ['receipt' => UploadedFile::fake()->create('bill.pdf', 20)])
+            ->assertSessionHasNoErrors();
+        $source = Expense::sole();
+        $this->assertSame('2027-02-28', $source->next_run_on->toDateString());
+        $this->travelTo(now()->setDate(2027, 2, 27));
+        $this->artisan('expenses:run-recurring')->assertSuccessful();
+        $this->assertSame(1, Expense::count());
+        $this->travelTo(now()->setDate(2027, 2, 28));
+        $this->artisan('expenses:run-recurring')->assertSuccessful();
+        $this->assertSame(2, Expense::count());
+        $this->travelTo(now()->setDate(2027, 3, 31));
+        $this->artisan('expenses:run-recurring')->assertSuccessful();
+        $this->artisan('expenses:run-recurring')->assertSuccessful();
+        $this->assertSame(3, Expense::count());
+        $this->assertSame('2027-04-30', $source->fresh()->next_run_on->toDateString());
+        $child = Expense::whereDate('date', '2027-03-31')->sole();
+        $this->assertSame(54.81, $child->total());
+        $this->assertNull($child->receipt_path);
+        $this->assertNull($child->invoice_item_id);
+        $this->assertNull($child->frequency);
+        $this->put(route('expenses.update', $child), $payload)->assertSessionHasErrors('frequency');
+        $this->put(route('expenses.update', $source), [...$payload, 'frequency' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($source->fresh()->next_run_on);
+    }
+
+    public function test_recurrence_skips_past_periods_and_stops_on_downgrade(): void
+    {
+        $this->travelTo(now()->setDate(2027, 1, 2));
+        $user = $this->owner();
+        $this->actingAs($user)->post(route('expenses.store'), $this->payload(['frequency' => 'invalid']))->assertSessionHasErrors('frequency');
+        $this->post(route('expenses.store'), $this->payload(['frequency' => 'week']))->assertSessionHasNoErrors();
+        $source = Expense::sole();
+        $this->assertSame('2027-01-05', $source->next_run_on->toDateString());
+        $user->currentTeam->update(['trial_ends_at' => now()->subDay()]);
+        $this->travel(7)->days();
+        $this->artisan('expenses:run-recurring')->assertSuccessful();
+        $this->assertSame(1, Expense::count());
+        $this->assertNull($source->fresh()->frequency);
+    }
+
+    public function test_quarterly_billable_expense_never_reuses_an_invoice_line(): void
+    {
+        $this->travelTo(now()->setDate(2027, 1, 31));
+        $user = $this->owner();
+        $user->currentTeam->update(['trial_ends_at' => now()->addYear()]);
+        $client = $this->client($user);
+        $this->actingAs($user)->post(route('expenses.store'), $this->payload([
+            'frequency' => 'quarter', 'date' => '2027-01-31', 'billable' => true, 'client_id' => $client->id,
+        ]))->assertSessionHasNoErrors();
+        $original = Expense::sole();
+        $this->post(route('expenses.bill'), ['ids' => [$original->id]])->assertSessionHasNoErrors();
+        $this->assertTrue($original->fresh()->isBilled());
+        $this->travelTo(now()->setDate(2027, 4, 30));
+        $this->artisan('expenses:run-recurring')->assertSuccessful();
+        $next = Expense::unbilled()->sole();
+        $this->assertSame($client->id, $next->client_id);
+        $this->assertSame('2027-07-31', $original->fresh()->next_run_on->toDateString());
+        $this->get(route('expenses.index', ['status' => 'recurring']))->assertInertia(fn (Assert $page) => $page
+            ->has('expenses.data', 1)->where('expenses.data.0.id', $original->id));
+    }
+
+    public function test_yearly_repeats_keep_the_leap_day_anchor(): void
+    {
+        $expense = new Expense(['date' => '2024-02-29']);
+        $expense->frequency = 'year';
+        $this->assertSame('2025-02-28', $expense->nextOccurrence($expense->date)->toDateString());
+        $this->assertSame('2028-02-29', $expense->nextOccurrence(today()->setDate(2027, 2, 28))->toDateString());
+    }
+
     // ---- Logging expenses ----
 
     public function test_an_owner_logs_an_expense_with_a_private_receipt(): void

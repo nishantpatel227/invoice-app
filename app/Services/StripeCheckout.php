@@ -2,11 +2,14 @@
 
 namespace App\Services;
 
+use App\Mail\InvoicePaymentMail;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Team;
 use App\Support\Money;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * "Pay now" with Stripe Checkout, using each business's own Stripe keys (Settings › Business).
@@ -33,9 +36,16 @@ class StripeCheckout
             }
 
             // Expiring fails if it was already paid (or has expired by itself): check which
-            if ($api()->post(self::API.'/checkout/sessions/'.$invoice->checkout_session_id.'/expire')->failed()
-                && $api()->get(self::API.'/checkout/sessions/'.$invoice->checkout_session_id)->json('status') === 'complete') {
-                return null;
+            $endpoint = self::API.'/checkout/sessions/'.$invoice->checkout_session_id;
+            $expired = $api()->post($endpoint.'/expire');
+            if (! $expired->successful() || $expired->json('status') !== 'expired') {
+                $status = $api()->get($endpoint)->throw()->json('status');
+                if ($status === 'complete') {
+                    return null;
+                }
+                if ($status !== 'expired') {
+                    throw new \RuntimeException('Could not confirm expiry of the previous Checkout session.');
+                }
             }
         }
 
@@ -116,8 +126,17 @@ class StripeCheckout
             return null;
         }
 
-        $invoice = Invoice::withTrashed()->where('team_id', $team->id)->find((int) ($session['metadata']['invoice_id'] ?? 0));
-        if (! $invoice) {
+        if (blank($session['id'] ?? null) || ($session['amount_total'] ?? 0) <= 0) {
+            return null;
+        }
+
+        return DB::transaction(fn () => $this->savePayment($team, $session), 3);
+    }
+
+    private function savePayment(Team $team, array $session): ?Payment
+    {
+        $invoice = Invoice::withTrashed()->where('team_id', $team->id)->lockForUpdate()->find((int) ($session['metadata']['invoice_id'] ?? 0));
+        if (! $invoice || (isset($session['currency']) && strtoupper($session['currency']) !== strtoupper($invoice->currency ?: 'CAD'))) {
             return null;
         }
 
@@ -136,6 +155,16 @@ class StripeCheckout
         }
 
         if ($payment->wasRecentlyCreated) {
+            $invoice->refresh();
+            $receipt = InvoicePaymentMail::snapshot($invoice, $payment);
+            if ($team->owner?->email) {
+                Mail::to($team->owner->email)->queue(new InvoicePaymentMail($receipt, true));
+            }
+            $email = $invoice->billToEmail();
+            if ($email && filter_var($email, FILTER_VALIDATE_EMAIL) && $invoice->client?->receive_email !== false) {
+                Mail::to($email)->queue(new InvoicePaymentMail($receipt, false));
+            }
+
             activity('invoice')->performedOn($invoice)->event('payment')->withProperties(['actor' => $invoice->billToName() ?: 'The client'])
                 ->log('paid '.Money::format($payment->amount, $invoice->currency).' online for '.$invoice->invoice_number);
         }

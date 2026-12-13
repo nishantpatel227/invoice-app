@@ -6,7 +6,7 @@ import GuestLayout from '@/Layouts/GuestLayout.vue';
 import Field from '@/Components/ui/Field.vue';
 import SocialButtons from '@/Components/ui/SocialButtons.vue';
 import TurnstileWidget from '@/Components/ui/TurnstileWidget.vue';
-import { login, register } from '@/routes';
+import { login, register, privacy, terms } from '@/routes';
 
 withDefaults(defineProps<{ socialProviders?: { key: string; label: string }[]; turnstileSiteKey?: string | null }>(), {
     socialProviders: () => [],
@@ -30,6 +30,13 @@ const submit = () =>
         title="Create your account"
         :subtitle="trial ? 'Your free trial of the paid plan starts with your account. No card needed.' : 'Free to use. No card needed.'"
     >
+        <p class="mb-4 text-sm text-muted-foreground">
+            By creating an account, you agree to the
+            <a class="text-primary underline" :href="terms().url" target="_blank" rel="noopener">Terms of Service</a>, including the limits of
+            liability and service closure provisions. See the
+            <a class="text-primary underline" :href="privacy().url" target="_blank" rel="noopener">Privacy Policy</a> for how we handle data,
+            including processing outside Canada.
+        </p>
         <SocialButtons :providers="socialProviders" />
         <form class="grid gap-4" @submit.prevent="submit">
             <Field label="Your name or business name" for="name" hint="Shown on your invoices. You can change it later." :error="form.errors.name">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Expense;
 use App\Models\Invoice;
+use App\Models\RecurringProfile;
 use App\Services\ExpenseBiller;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -16,7 +17,7 @@ use Inertia\Inertia;
 /** Expenses (#36): what the business spent, with the receipt, and billing the billable ones on to clients. */
 class ExpenseController extends Controller
 {
-    private const STATUSES = ['all', 'unbilled', 'billed', 'internal'];
+    private const STATUSES = ['all', 'unbilled', 'billed', 'internal', 'recurring'];
 
     public function index(Request $request)
     {
@@ -36,6 +37,7 @@ class ExpenseController extends Controller
             ->when($filters['status'] === 'unbilled', fn ($q) => $q->unbilled())
             ->when($filters['status'] === 'billed', fn ($q) => $q->whereNotNull('invoice_item_id'))
             ->when($filters['status'] === 'internal', fn ($q) => $q->where('billable', false))
+            ->when($filters['status'] === 'recurring', fn ($q) => $q->whereNotNull('frequency'))
             ->orderByDesc('date')->orderByDesc('id')
             ->paginate(25)
             ->withQueryString()
@@ -63,6 +65,7 @@ class ExpenseController extends Controller
             // Drafts that expenses can be added to, matched to the client on the page
             'drafts' => $user->invoices()->where('status', 'draft')->whereNotNull('client_id')
                 ->latest('id')->limit(200)->get(['id', 'invoice_number', 'client_id', 'currency', 'total']),
+            'frequencies' => RecurringProfile::FREQUENCIES,
             'categories' => config('expenses.categories'),
             'currency' => $team->default_currency ?: 'CAD',
             'receiptTypes' => config('expenses.receipt_mimes'),
@@ -81,7 +84,7 @@ class ExpenseController extends Controller
         if ($request->file('receipt') instanceof UploadedFile) {
             $this->attachReceipt($expense, $request->file('receipt'));
         }
-        $expense->save();
+        $this->saveExpense($expense, $data);
 
         $this->toast("Expense from {$expense->vendor} saved.");
 
@@ -112,7 +115,7 @@ class ExpenseController extends Controller
         } elseif ($request->boolean('remove_receipt')) {
             $expense->forceFill(['receipt_path' => null, 'receipt_name' => null]);
         }
-        $expense->save();
+        $this->saveExpense($expense, $data);
         if ($old && $old !== $expense->receipt_path) {
             Storage::disk('local')->delete($old);
         }
@@ -179,6 +182,7 @@ class ExpenseController extends Controller
 
         return $request->validate([
             'date' => 'required|date',
+            'frequency' => ['nullable', Rule::in(array_keys(RecurringProfile::FREQUENCIES)), Rule::prohibitedIf((bool) $expense?->source_expense_id)],
             'vendor' => 'required|string|max:255',
             'category' => ['required', Rule::in(array_keys(config('expenses.categories')))],
             'description' => 'nullable|string|max:500',
@@ -192,6 +196,17 @@ class ExpenseController extends Controller
         ], [
             'client_id.required_if_accepted' => 'Pick the client to bill this to, or untick billable.',
         ]);
+    }
+
+    private function saveExpense(Expense $expense, array $data): void
+    {
+        if (array_key_exists('frequency', $data)) {
+            $expense->frequency = $data['frequency'];
+        }
+        if ($expense->isDirty(['frequency', 'date'])) {
+            $expense->next_run_on = $expense->frequency ? $expense->nextOccurrence(today()) : null;
+        }
+        $expense->save();
     }
 
     private function fields(array $data): array
@@ -224,6 +239,9 @@ class ExpenseController extends Controller
 
         return [
             'id' => $e->id,
+            'frequency' => $e->frequency,
+            'next_run_on' => $e->next_run_on?->toDateString(),
+            'generated' => (bool) $e->source_expense_id,
             'date' => $e->date->toDateString(),
             'vendor' => $e->vendor,
             'category' => $e->category,

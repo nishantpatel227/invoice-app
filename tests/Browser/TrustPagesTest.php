@@ -15,10 +15,15 @@ it('shows the home page and links to Privacy and Terms from the footer', functio
         ->click('Privacy')
         ->assertPathIs('/privacy')
         ->assertSee('Privacy Policy')
+        ->assertSee('Security and breach response')
+        ->assertSee('Retention, deletion and shutdown')
         ->assertSee('Office of the Privacy Commissioner of Canada')
         ->click('main a:has-text("Terms of Service")')
         ->assertPathIs('/terms')
         ->assertSee('Acceptable use')
+        ->assertSee('If we stop operating InvoFlow')
+        ->assertSee('Warranties and limits of liability')
+        ->assertDontSee('InvoFlow is free while it is in early access')
         ->assertNoJavaScriptErrors();
 });
 

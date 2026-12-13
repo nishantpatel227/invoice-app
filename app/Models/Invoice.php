@@ -28,12 +28,15 @@ class Invoice extends Model
     /** Days a deleted invoice stays in the trash. */
     public const TRASH_DAYS = 30;
 
+    /** What the quantity column can be called, by stored value. */
+    public const QUANTITY_LABELS = ['qty' => 'Qty', 'hours' => 'Hours', 'days' => 'Days'];
+
     protected $table = 'invoices';
 
     protected $fillable = [
         'team_id', 'user_id', 'client_id', 'from_name', 'to_name', 'to_email', 'to_address', 'invoice_number', 'date', 'due_date',
         'payment_terms', 'po_number', 'ship_to', 'subtotal', 'tax_percent', 'tax_name', 'tax_total', 'tax_breakdown', 'discount', 'discount_type',
-        'shipping', 'amount_paid', 'total', 'currency', 'notes', 'terms', 'status', 'sent_at', 'viewed_at',
+        'shipping', 'amount_paid', 'total', 'currency', 'quantity_label', 'notes', 'terms', 'status', 'sent_at', 'viewed_at',
         'paid_at', 'valid_until', 'estimate_id', 'converted_invoice_id', 'recurring_profile_id',
     ];
 

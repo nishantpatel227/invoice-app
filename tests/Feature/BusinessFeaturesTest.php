@@ -423,6 +423,23 @@ class BusinessFeaturesTest extends TestCase
         $this->assertSame(1, $profile->fresh()->invoices_created);
     }
 
+    public function test_recurring_invoice_stays_a_draft_if_the_client_has_no_email(): void
+    {
+        Mail::fake();
+        $user = $this->owner();
+        $invoice = $this->invoice($user);
+        $invoice->client->update(['email' => null]);
+        $invoice->items()->create(['description' => 'Hosting', 'quantity' => 1, 'rate' => 50, 'amount' => 50, 'tax_code' => 'none']);
+        $this->actingAs($user)->post(route('recurring.store', $invoice), [
+            'frequency' => 'month', 'next_run_on' => today()->toDateString(), 'auto_send' => true,
+        ])->assertSessionHasNoErrors();
+        $this->artisan('invoices:run-recurring')->assertSuccessful();
+        $made = RecurringProfile::sole()->lastInvoice;
+        $this->assertSame('draft', $made->status);
+        $this->assertNull($made->sent_at);
+        Mail::assertNothingQueued();
+    }
+
     public function test_paused_schedules_make_nothing(): void
     {
         $user = $this->owner();

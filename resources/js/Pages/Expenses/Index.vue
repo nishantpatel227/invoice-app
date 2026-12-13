@@ -42,6 +42,7 @@ const props = defineProps<{
     unbilled: UnbilledGroup[];
     clients: { id: number; name: string; currency: string | null }[];
     drafts: Draft[];
+    frequencies: Record<string, string>;
     categories: Record<string, string>;
     currency: string;
     receiptTypes: string[];
@@ -56,6 +57,7 @@ const { filters, loading } = useFilters(expensesRoutes.index().url, {
 const rows = computed(() => props.expenses.data);
 const statuses = [
     { value: 'all', label: 'All' },
+    { value: 'recurring', label: 'Recurring' },
     { value: 'unbilled', label: 'Unbilled' },
     { value: 'billed', label: 'Billed' },
     { value: 'internal', label: 'Not billable' },
@@ -71,6 +73,7 @@ const mixed = computed(() => new Set(chosen.value.map((e) => `${e.client?.id}-${
 const editing = ref<Expense | Record<string, never> | null>(null);
 const formOpen = computed({ get: () => editing.value !== null, set: (v) => !v && (editing.value = null) });
 type ExpenseForm = {
+    frequency: string;
     date: string;
     vendor: string;
     category: string;
@@ -84,6 +87,7 @@ type ExpenseForm = {
     remove_receipt: boolean;
 };
 const blank = (): ExpenseForm => ({
+    frequency: '',
     date: today(),
     vendor: '',
     category: 'office',
@@ -101,6 +105,7 @@ function edit(e: Expense | null = null) {
     form.defaults(
         e
             ? {
+                  frequency: e.frequency ?? '',
                   date: e.date,
                   vendor: e.vendor,
                   category: e.category,
@@ -283,6 +288,10 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                                     ><Paperclip class="ic"
                                 /></a>
                             </div>
+                            <div v-if="e.frequency && e.next_run_on" class="text-sm text-primary">
+                                {{ frequencies[e.frequency] }} · Next {{ formatDate(e.next_run_on) }}
+                            </div>
+                            <div v-else-if="e.generated" class="text-xs text-muted-foreground">Automatically recorded</div>
                             <div class="line-clamp-1 text-sm text-muted-foreground">
                                 {{ categoryLabel(e.category) }}<template v-if="e.description"> · {{ e.description }}</template>
                             </div>
@@ -331,6 +340,17 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                         ><input id="x-date" v-model="form.date" type="date" class="field" required
                     /></Field>
                 </div>
+                <Field v-if="!current?.generated" label="Repeat" for="x-frequency" :error="form.errors.frequency">
+                    <SelectField id="x-frequency" v-model="form.frequency">
+                        <option value="">Does not repeat</option>
+                        <option v-for="(label, key) in frequencies" :key="key" :value="key">{{ label }}</option>
+                    </SelectField>
+                    <p v-if="form.frequency" class="mt-1 text-sm text-muted-foreground">
+                        Future entries follow the expense date. Each uses the same amount and tax, without a receipt. No money moves. Edit this
+                        expense to change or stop repeats.
+                    </p>
+                </Field>
+                <p v-else class="text-sm text-muted-foreground">Changes apply only to this entry. Manage the schedule under Expenses → Recurring.</p>
                 <Field label="Category" for="x-category" :error="form.errors.category">
                     <SelectField id="x-category" v-model="form.category">
                         <option v-for="(label, key) in categories" :key="key" :value="key">{{ label }}</option>
@@ -424,9 +444,11 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
             v-model:open="removingOpen"
             :title="`Delete the ${removing?.vendor} expense?`"
             :description="
-                removing?.invoice
-                    ? `It stays in the trash for 30 days. ${removing.invoice.invoice_number} keeps its line.`
-                    : 'It stays in the trash for 30 days, with its receipt.'
+                removing?.frequency
+                    ? 'Future entries stop while this expense is in the trash. Restoring it resumes the schedule, including missed dates.'
+                    : removing?.invoice
+                      ? `It stays in the trash for 30 days. ${removing.invoice.invoice_number} keeps its line.`
+                      : 'It stays in the trash for 30 days, with its receipt.'
             "
             confirm-label="Delete"
             @confirm="remove"

@@ -36,3 +36,29 @@ export function yearlySaving(monthly: number, yearly: number): number {
     const full = monthly * 12;
     return full > 0 ? Math.round(((full - yearly) / full) * 100) : 0;
 }
+
+/** A plan receipt's status from Stripe (StripeBilling::toReceipt), as a label and badge class. */
+export const receiptStatus: Record<string, { label: string; badge: string }> = {
+    paid: { label: 'Paid', badge: 'b-paid' },
+    credit: { label: 'Credit', badge: 'b-sent' },
+    open: { label: 'Due', badge: 'b-sent' },
+    failed: { label: 'Payment failed', badge: 'b-overdue' },
+    uncollectible: { label: 'Unpaid', badge: 'b-overdue' },
+    void: { label: 'Void', badge: 'b-void' },
+};
+
+export interface PlanReceipt {
+    id: string;
+    number: string | null;
+    date: string;
+    paidAt: string | null;
+    periodStart: string | null;
+    periodEnd: string | null;
+    interval: 'month' | 'year';
+    total: number;
+    amountPaid: number;
+    currency: string;
+    status: string;
+    lines: { description: string; amount: number }[];
+    card?: { brand: string; last4: string } | null;
+}

@@ -48,6 +48,7 @@ export interface PaperInvoice {
     ship_to?: string | null;
     discount?: number | string | null;
     discount_type?: string | null;
+    quantity_label?: string | null;
     notes?: string | null;
     terms?: string | null;
     status: string;

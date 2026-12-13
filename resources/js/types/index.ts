@@ -119,6 +119,7 @@ export interface Invoice {
     amount_paid: number;
     balance: number;
     currency: string;
+    quantity_label?: string | null;
     notes?: string | null;
     terms?: string | null;
     viewed_at?: string | null;
@@ -149,6 +150,9 @@ export interface Product {
 
 /** A row on the Expenses page (ExpenseController::row). */
 export interface Expense {
+    frequency: string | null;
+    next_run_on: string | null;
+    generated: boolean;
     id: number;
     date: string;
     vendor: string;
