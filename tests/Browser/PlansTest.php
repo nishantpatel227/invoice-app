@@ -70,7 +70,7 @@ it('opens the upgrade prompt when the server turns down a paid feature', functio
 });
 
 it('shows the days left on the trial and hides the banner until tomorrow', function (string $device) {
-    $this->team->update(['plan' => 'free', 'trial_ends_at' => now()->addDays(5)->subHour()]);
+    $this->team->update(['plan' => 'free', 'trial_ends_at' => now()->addDays(5)]);
 
     $page = $device === 'mobile' ? visit('/dashboard')->on()->mobile() : visit('/dashboard');
     $page->assertSee('5 days left')
@@ -95,7 +95,7 @@ it('tells the team once that the trial has ended', function () {
 });
 
 it('shows the billing page with the trial and no checkout until Stripe is set up', function () {
-    $this->team->update(['plan' => 'free', 'trial_ends_at' => now()->addDays(10)->subHour()]);
+    $this->team->update(['plan' => 'free', 'trial_ends_at' => now()->addDays(10)]);
     config(['services.stripe.secret' => null]);
 
     visit('/settings/billing')

@@ -28,7 +28,7 @@ onMounted(() => {
     endedSeen.value = localStorage.getItem(endedKey.value) === '1';
 });
 
-const showCountdown = computed(() => plan.value?.onTrial && left.value > 0 && !hiddenToday.value);
+const showCountdown = computed(() => plan.value?.onTrial && !hiddenToday.value);
 const showEnded = computed(() => !!plan.value?.trialEndedAt && !endedSeen.value);
 
 function hideCountdown() {
@@ -62,8 +62,11 @@ function hideEnded() {
     >
         <Clock class="ic shrink-0" />
         <span class="flex-1">
-            <strong class="font-semibold">{{ plural(left, 'day') }} left</strong> in your free trial of the paid plan (ends
-            {{ formatDate(plan.trialEndsAt, { month: 'short', day: 'numeric' }) }}).
+            <template v-if="left > 0">
+                <strong class="font-semibold">{{ plural(left, 'day') }} left</strong> in your free trial of the paid plan (ends
+                {{ formatDate(plan.trialEndsAt, { month: 'short', day: 'numeric' }) }}).
+            </template>
+            <template v-else><strong class="font-semibold">Your free trial of the paid plan ends today.</strong></template>
             <Link v-if="can.manageTeam" :href="billingRoutes.show().url" class="font-medium underline underline-offset-2">Upgrade</Link>
         </span>
         <button type="button" class="btn-icon h-7 w-7 text-current" aria-label="Hide until tomorrow" @click="hideCountdown">

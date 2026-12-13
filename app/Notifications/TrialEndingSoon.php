@@ -25,11 +25,13 @@ class TrialEndingSoon extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $days = max(1, (int) ceil(now()->diffInDays($this->team->trial_ends_at)));
-        $date = $this->team->trial_ends_at->timezone(config('app.timezone'))->format('F j');
+        // Calendar days to the end date, so the count agrees with the date in the email
+        $ends = $this->team->trial_ends_at->timezone(config('app.timezone'));
+        $days = (int) now()->startOfDay()->diffInDays($ends->copy()->startOfDay());
+        $date = $ends->format('F j');
 
         return (new MailMessage)
-            ->subject("Your InvoFlow trial ends in {$days} ".str('day')->plural($days))
+            ->subject($days > 0 ? "Your InvoFlow trial ends in {$days} ".str('day')->plural($days) : 'Your InvoFlow trial ends today')
             ->greeting("Your trial ends on {$date}")
             ->line("{$this->team->name} has had every paid feature for free. On {$date} it moves to the free plan.")
             ->line('**Nothing is deleted.** You can keep making unlimited invoices and PDFs for free. Saved clients, estimates, emailing, online payments, recurring invoices, reminders, reports and teammates need the paid plan.')
