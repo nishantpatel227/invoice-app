@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Models\Estimate;
+use App\Models\Expense;
 use App\Models\Invoice;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
-/** Deleted invoices and clients wait here for Invoice::TRASH_DAYS days before they're gone for good. */
+/** Deleted invoices, estimates, clients and expenses wait here for Invoice::TRASH_DAYS days before they're gone for good. */
 class TrashController extends Controller
 {
     public function index(Request $request)
@@ -51,6 +52,17 @@ class TrashController extends Controller
                     'deleted_at' => $c->deleted_at->toIso8601String(),
                     'days_left' => $daysLeft($c),
                 ]),
+            'expenses' => $user->expenses()->onlyTrashed()->latest('deleted_at')
+                ->get(['id', 'vendor', 'date', 'amount', 'tax_amount', 'currency', 'deleted_at'])
+                ->map(fn (Expense $e) => [
+                    'id' => $e->id,
+                    'title' => $e->vendor,
+                    'subtitle' => $e->date->isoFormat('MMM D, YYYY'),
+                    'total' => $e->total(),
+                    'currency' => $e->currency,
+                    'deleted_at' => $e->deleted_at->toIso8601String(),
+                    'days_left' => $daysLeft($e),
+                ]),
             'trashDays' => Invoice::TRASH_DAYS,
         ]);
     }
@@ -61,9 +73,12 @@ class TrashController extends Controller
 
         DB::transaction(fn () => $items->each->restore());
         $count = $items->count();
-        $this->toast($count === 1 && $type !== 'client'
-            ? "{$items->first()->invoice_number} restored."
-            : ($count === 1 ? "{$items->first()->name} restored." : "{$count} {$type}s restored."));
+        $this->toast(match (true) {
+            $count !== 1 => "{$count} {$type}s restored.",
+            $type === 'client' => "{$items->first()->name} restored.",
+            $type === 'expense' => "The {$items->first()->vendor} expense restored.",
+            default => "{$items->first()->invoice_number} restored.",
+        });
 
         return back();
     }
@@ -75,7 +90,7 @@ class TrashController extends Controller
 
         DB::transaction(function () use ($items, $type) {
             foreach ($items as $item) {
-                if ($type !== 'client') {
+                if (in_array($type, ['invoice', 'estimate'], true)) {
                     $item->items()->delete();
                 }
                 $item->forceDelete();
@@ -93,7 +108,7 @@ class TrashController extends Controller
         Gate::authorize('create', Invoice::class); // owners and accountants
 
         $data = $request->validate([
-            'type' => 'required|in:invoice,estimate,client',
+            'type' => 'required|in:invoice,estimate,client,expense',
             'ids' => 'required|array|min:1|max:200',
             'ids.*' => 'integer',
         ]);
@@ -101,6 +116,7 @@ class TrashController extends Controller
         $query = match ($data['type']) {
             'invoice' => $request->user()->invoices(),
             'estimate' => $request->user()->estimates(),
+            'expense' => $request->user()->expenses(),
             default => $request->user()->clients(),
         };
 

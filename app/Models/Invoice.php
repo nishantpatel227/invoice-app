@@ -69,6 +69,18 @@ class Invoice extends Model
             $doc->type = static::TYPE;
             $doc->public_token ??= Str::random(48);
         });
+
+        // Expenses billed on an invoice in the trash can be billed again; restoring it takes back the ones still free
+        static::deleted(function (Invoice $doc) {
+            if (! $doc->isForceDeleting()) {
+                Expense::whereIn('invoice_item_id', $doc->items()->select('id'))->update(['invoice_item_id' => null]);
+            }
+        });
+        static::restored(function (Invoice $doc) {
+            foreach ($doc->items()->whereNotNull('expense_id')->get(['id', 'expense_id']) as $line) {
+                Expense::whereKey($line->expense_id)->whereNull('invoice_item_id')->update(['invoice_item_id' => $line->id]);
+            }
+        });
     }
 
     /** What the history shows: the fields people care about, only when they change. */

@@ -15,6 +15,22 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   paid and amount paid shown on paid invoices.
 
 ### Added
+- Expenses (paid plan): log what the business spent with date, vendor, category
+  (close to the CRA's T2125 lines), amount before tax, tax paid, currency, a note
+  and an optional receipt (photo or PDF up to 10 MB, kept on the private disk and
+  only served to the team). Mark one billable to a client and it waits under
+  "Ready to bill" until it goes on a new draft invoice or on a draft that client
+  already has in the same currency: one line per expense at cost, before tax, with
+  the tax of the client's province (or the draft's own). The line is a copy that
+  remembers its expense; editing the expense later doesn't change the invoice.
+  An expense is on one line at a time (rows locked, plus a unique link column), so
+  two people billing it at once can't both succeed. Removing the line, or moving
+  the invoice to the trash, makes the expense unbilled again; restoring the invoice
+  takes back the ones nobody billed since. Billed expenses keep their client,
+  billable setting and currency. Viewers see expenses; owners and accountants add,
+  change and bill them. Deleted expenses go to the trash with their receipt, and
+  expenses show in the activity history. On the free plan, expenses already
+  logged can still be seen and deleted.
 - Pay links on invoices: a stable link, `/i/{token}/pay`, goes straight to Stripe
   Checkout for what's owed at that moment. It's on the PDF ("Pay online · Pay $X by
   card at …"), the email's button ("Pay $X online", with the invoice page as a text

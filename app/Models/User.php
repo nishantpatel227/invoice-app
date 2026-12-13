@@ -100,6 +100,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * Expenses of the team the user has open.
+     *
+     * @return HasMany<Expense, $this>
+     */
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class, 'team_id', 'current_team_id');
+    }
+
+    /**
      * Estimates of the team the user has open.
      *
      * @return HasMany<Estimate, $this>

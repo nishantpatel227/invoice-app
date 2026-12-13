@@ -14,6 +14,7 @@ enum Feature: string
     case Recurring = 'recurring';
     case Reminders = 'reminders';
     case Reports = 'reports';
+    case Expenses = 'expenses';
     case Teams = 'teams';
 
     /** For messages: "Saved clients are part of the paid plan." */
@@ -29,6 +30,7 @@ enum Feature: string
             self::Recurring => 'Recurring invoices',
             self::Reminders => 'Automatic reminders',
             self::Reports => 'Reports',
+            self::Expenses => 'Expense tracking',
             self::Teams => 'Teammates',
         };
     }
@@ -46,12 +48,13 @@ enum Feature: string
             self::Recurring => 'Retainers and subscriptions made and sent on schedule.',
             self::Reminders => 'Polite emails when an invoice is overdue.',
             self::Reports => 'Tax collected, who owes what, and sales by client, with CSV exports.',
+            self::Expenses => 'Log what you spend with the receipt, and bill it on to a client at cost.',
             self::Teams => 'Bring in your accountant or a teammate.',
         };
     }
 
     public function upgradeMessage(): string
     {
-        return $this->label().($this === self::Emailing ? ' is' : ' are').' part of the paid plan.';
+        return $this->label().(in_array($this, [self::Emailing, self::Expenses], true) ? ' is' : ' are').' part of the paid plan.';
     }
 }

@@ -7,7 +7,7 @@ export type DisplayStatus = 'draft' | 'sent' | 'viewed' | 'partial' | 'paid' | '
 
 /** Paid-plan features (App\\Enums\\Feature). Everything else is free. */
 export type Feature =
-    'clients' | 'products' | 'estimates' | 'emailing' | 'portal' | 'online_payments' | 'recurring' | 'reminders' | 'reports' | 'teams';
+    'clients' | 'products' | 'estimates' | 'emailing' | 'portal' | 'online_payments' | 'recurring' | 'reminders' | 'reports' | 'expenses' | 'teams';
 
 /** The open team's plan: "paid" while subscribed or on the 30-day trial. */
 export interface Plan {
@@ -142,6 +142,23 @@ export interface Product {
     unit: string | null;
     tax_code: string | null;
     is_active?: boolean;
+}
+
+/** A row on the Expenses page (ExpenseController::row). */
+export interface Expense {
+    id: number;
+    date: string;
+    vendor: string;
+    category: string;
+    description: string | null;
+    amount: number;
+    tax_amount: number;
+    total: number;
+    currency: string;
+    billable: boolean;
+    client: { id: number; name: string } | null;
+    invoice: { id: number; invoice_number: string; status: string } | null;
+    receipt: { name: string | null; url: string } | null;
 }
 
 export interface Business {
