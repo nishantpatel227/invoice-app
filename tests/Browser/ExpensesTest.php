@@ -18,7 +18,8 @@ beforeEach(function () {
 it('logs a billable expense and bills it on a new invoice', function (string $device) {
     $page = $device === 'mobile' ? visit('/expenses')->on()->mobile() : visit('/expenses');
 
-    $page->click('@add-expense')
+    // Keep the page the chain returns: calling the pending one again would open a new page
+    $page = $page->click('@add-expense')
         ->type('#x-vendor', 'Hotel Germain')
         ->type('#x-amount', '240')
         ->type('#x-desc', 'Calgary shoot')
