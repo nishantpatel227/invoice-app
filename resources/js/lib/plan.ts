@@ -19,11 +19,16 @@ export function openUpgrade(feature: Feature): void {
     upgradeFor.value = feature;
 }
 
-/** Whole days left until an ISO timestamp, rounded up: 1 on the last day, 0 once it has passed. */
+/**
+ * Calendar days from today to the day an ISO timestamp falls on, in the viewer's time zone, so the count matches the
+ * date shown beside it ("29 days left, ends Jan 11" on Dec 13). 0 on the last day and once it has passed.
+ */
 export function daysLeft(iso: string | null | undefined, now: Date = new Date()): number {
     if (!iso) return 0;
-    const ms = new Date(iso).getTime() - now.getTime();
-    return ms <= 0 ? 0 : Math.ceil(ms / 86400000);
+    const end = new Date(iso);
+    if (end.getTime() <= now.getTime()) return 0;
+    const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    return Math.round((day(end) - day(now)) / 86400000);
 }
 
 /** How much paying yearly saves against twelve monthly payments, as a whole percentage. */

@@ -137,7 +137,8 @@ const statusLabel: Record<string, string> = { paid: 'Paid', open: 'Due', void: '
                             <template v-else-if="active">Renews on {{ formatDate(subscription?.renewsAt) }} for {{ intervalPrice }}.</template>
                             <template v-else-if="plan?.subscribed">Set up by InvoFlow, with nothing to pay.</template>
                             <template v-else-if="plan?.onTrial">
-                                {{ plural(trialDays, 'day') }} left. Subscribe now and you won’t be charged until the trial ends.
+                                {{ trialDays > 0 ? `${plural(trialDays, 'day')} left (ends ${formatDate(plan.trialEndsAt)})` : 'Ends today' }}.
+                                Subscribe now and you won’t be charged until the trial ends.
                             </template>
                             <template v-else-if="plan?.canStartTrial">
                                 Unlimited invoices and PDFs. Try clients, estimates, emailing, reminders and more free for {{ plan.trialDays }} days,

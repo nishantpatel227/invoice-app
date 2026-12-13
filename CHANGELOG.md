@@ -181,6 +181,10 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   its buttons go full width on phones.
 
 ### Fixed
+- The trial countdown counts calendar days to the end date, so it agrees with the
+  date beside it: "29 days left (ends Jan 11)" on Dec 13, where it used to round
+  the hours up and say 30. On the last day it says the trial ends today. The
+  "trial ends in N days" email counts the same way.
 - Signing in, signing up and asking for a password reset no longer fail when the
   email service does: the "confirm your email" and password reset messages, the
   new-device sign-in alert, team invitations, failed-payment, trial-ending and

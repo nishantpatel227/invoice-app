@@ -2,16 +2,26 @@ import { describe, expect, it } from 'vitest';
 import { daysLeft, openUpgrade, upgradeFor, yearlySaving } from '../plan';
 
 describe('daysLeft', () => {
-    const now = new Date('2026-12-12T12:00:00Z');
+    // Local times, so the calendar-day count doesn't depend on the machine's time zone
+    const now = new Date(2026, 11, 13, 12, 14); // Dec 13, 12:14
 
-    it('rounds up part days', () => {
-        expect(daysLeft('2026-12-15T12:00:00Z', now)).toBe(3);
-        expect(daysLeft('2026-12-15T13:00:00Z', now)).toBe(4);
-        expect(daysLeft('2026-12-12T13:00:00Z', now)).toBe(1);
+    it('counts calendar days to the end date, whatever the time of day', () => {
+        expect(daysLeft(new Date(2027, 0, 11, 12, 38).toISOString(), now)).toBe(29); // ends Jan 11 → 29 days
+        expect(daysLeft(new Date(2027, 0, 11, 9, 0).toISOString(), now)).toBe(29);
+        expect(daysLeft(new Date(2026, 11, 16, 0, 5).toISOString(), now)).toBe(3);
+        expect(daysLeft(new Date(2026, 11, 14, 23, 59).toISOString(), now)).toBe(1);
     });
 
-    it('is 0 once the date has passed or is missing', () => {
-        expect(daysLeft('2026-12-12T12:00:00Z', now)).toBe(0);
+    it('is 30 on the day a 30-day trial starts', () => {
+        const start = new Date(2026, 11, 13, 0, 46);
+        const end = new Date(start);
+        end.setDate(end.getDate() + 30);
+        expect(daysLeft(end.toISOString(), start)).toBe(30);
+    });
+
+    it('is 0 on the last day, once the date has passed, or when missing', () => {
+        expect(daysLeft(new Date(2026, 11, 13, 23, 0).toISOString(), now)).toBe(0);
+        expect(daysLeft(new Date(2026, 11, 13, 9, 0).toISOString(), now)).toBe(0);
         expect(daysLeft('2026-12-01T00:00:00Z', now)).toBe(0);
         expect(daysLeft(null, now)).toBe(0);
     });
