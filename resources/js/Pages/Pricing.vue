@@ -4,7 +4,7 @@
 import AppFooter from '@/Components/AppFooter.vue';
 import PublicHeader from '@/Components/PublicHeader.vue';
 import { formatMoney } from '@/lib/money';
-import { yearlySaving } from '@/lib/plan';
+import { startTrial, startingTrial, yearlySaving } from '@/lib/plan';
 import { dashboard, register } from '@/routes';
 import billingRoutes from '@/routes/billing';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
@@ -34,17 +34,18 @@ const perMonthOnYearly = computed(() => formatMoney(props.prices.yearly / 12, pr
 const freeFeatures = [
     'Unlimited invoices, saved to your account',
     'PDF download with your logo',
-    'Canadian GST, HST, PST and QST',
+    'Taxes, discounts and shipping',
     'Duplicate past invoices',
     'Record payments by hand',
     'Search, trash and history',
 ];
 
 // What the paid button does, depending on who's looking
-const paidAction = computed<{ label: string; href?: string; upgrade?: boolean }>(() => {
-    if (!user.value) return { label: `Start your ${props.trialDays}-day free trial`, href: register().url };
+const paidAction = computed<{ label: string; href?: string; upgrade?: boolean; trial?: boolean }>(() => {
+    if (!user.value) return { label: `Start your ${props.trialDays}-day free trial`, href: register({ query: { trial: 1 } }).url };
     if (plan.value?.subscribed)
         return props.canManage ? { label: 'Manage billing', href: billingRoutes.show().url } : { label: 'You’re on the paid plan' };
+    if (plan.value?.canStartTrial && props.canManage) return { label: `Start your ${props.trialDays}-day free trial`, trial: true };
     if (!props.checkoutEnabled) return { label: 'Upgrading opens soon' };
     if (!props.canManage) return { label: 'Ask the team owner to upgrade' };
     return { label: `Upgrade ${period.value === 'monthly' ? 'monthly' : 'yearly'}`, upgrade: true };
@@ -63,7 +64,7 @@ const currentLabel = computed(() => {
 const faqs = computed(() => [
     {
         q: 'Do I need a card for the trial?',
-        a: `No. Every new account gets the paid plan free for ${props.trialDays} days. Nothing is charged, and you don’t have to cancel anything.`,
+        a: `No. Start your ${props.trialDays}-day free trial of the paid plan whenever you like: from this page, or from Billing once you have an account. Nothing is charged, and you don’t have to cancel anything. Each account gets one trial.`,
     },
     {
         q: 'What happens when the trial ends?',
@@ -97,8 +98,8 @@ const faqs = computed(() => [
             <div class="mx-auto max-w-2xl text-center">
                 <h1 class="text-4xl font-semibold tracking-tight">Simple pricing</h1>
                 <p class="mt-3 text-lg text-muted-foreground">
-                    Invoicing is free. Everything else is {{ formatMoney(prices.monthly, currency) }} a month, and every new account gets it free for
-                    {{ trialDays }} days.
+                    Invoicing is free. Everything else is {{ formatMoney(prices.monthly, currency) }} a month, and you can try it free for
+                    {{ trialDays }} days, no card needed.
                 </p>
             </div>
 
@@ -190,8 +191,26 @@ const faqs = computed(() => [
                         >
                             {{ paidAction.label }}
                         </button>
+                        <button
+                            v-else-if="paidAction.trial"
+                            type="button"
+                            class="btn-primary w-full"
+                            :disabled="startingTrial"
+                            data-test="start-trial"
+                            @click="startTrial"
+                        >
+                            {{ paidAction.label }}
+                        </button>
                         <button v-else type="button" class="btn-primary w-full" disabled>{{ paidAction.label }}</button>
-                        <p v-if="paidAction.upgrade && plan?.onTrial" class="mt-2 text-center text-xs text-muted-foreground">
+                        <p v-if="paidAction.trial" class="mt-2 text-center text-xs text-muted-foreground">
+                            No card needed.<template v-if="checkoutEnabled">
+                                Or
+                                <button type="button" class="underline underline-offset-2" :disabled="busy" data-test="upgrade" @click="upgrade">
+                                    subscribe now</button
+                                >; your first payment is after the {{ trialDays }} days.</template
+                            >
+                        </p>
+                        <p v-else-if="paidAction.upgrade && plan?.onTrial" class="mt-2 text-center text-xs text-muted-foreground">
                             You won’t be charged until your trial ends.
                         </p>
                         <p v-else-if="user && !plan?.subscribed && !checkoutEnabled" class="mt-2 text-center text-xs text-muted-foreground">

@@ -59,8 +59,29 @@ class BillingController extends Controller
 
             return redirect()->route('billing.show');
         }
+        // Buying without having tried it: the trial starts now and the first charge waits until it ends
+        if ($team->canStartTrial()) {
+            $team->startTrial();
+        }
 
         return $this->toStripe(fn () => $this->billing->checkoutUrl($team, $interval));
+    }
+
+    /** The 30-day trial of the paid plan, no card: once per account, started when the owner asks for it. */
+    public function trial(Request $request)
+    {
+        $team = $request->user()->currentTeam;
+        Gate::authorize('manage', $team);
+
+        if (! $team->canStartTrial()) {
+            $this->toast($team->onTrial() ? 'Your free trial is already on.' : 'This team has already had its free trial.', 'info');
+
+            return back();
+        }
+        $team->startTrial();
+        $this->toast('Your free trial has started. Every paid feature is on until '.$team->trial_ends_at->format('M j').'.');
+
+        return back();
     }
 
     /** Stripe's page for the card on file, receipts and billing details. */

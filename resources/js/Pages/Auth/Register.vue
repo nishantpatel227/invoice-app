@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Link, useForm } from '@inertiajs/vue3';
+import { Link, useForm, usePage } from '@inertiajs/vue3';
 import { Eye, EyeOff } from 'lucide-vue-next';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import Field from '@/Components/ui/Field.vue';
@@ -13,7 +13,9 @@ withDefaults(defineProps<{ socialProviders?: { key: string; label: string }[]; t
     turnstileSiteKey: null,
 });
 
-const form = useForm({ name: '', email: '', password: '', password_confirmation: '', 'cf-turnstile-response': '' });
+// From the paid plan's "Start your free trial" (/register?trial=1): the trial starts with the account
+const trial = new URLSearchParams(usePage().url.split('?')[1] ?? '').has('trial');
+const form = useForm({ name: '', email: '', password: '', password_confirmation: '', 'cf-turnstile-response': '', trial });
 const show = ref(false);
 const turnstile = ref<InstanceType<typeof TurnstileWidget> | null>(null);
 const submit = () =>
@@ -24,7 +26,10 @@ const submit = () =>
 </script>
 
 <template>
-    <GuestLayout title="Create your account" subtitle="Free while you get started. No card needed.">
+    <GuestLayout
+        title="Create your account"
+        :subtitle="trial ? 'Your free trial of the paid plan starts with your account. No card needed.' : 'Free to use. No card needed.'"
+    >
         <SocialButtons :providers="socialProviders" />
         <form class="grid gap-4" @submit.prevent="submit">
             <Field label="Your name or business name" for="name" hint="Shown on your invoices. You can change it later." :error="form.errors.name">

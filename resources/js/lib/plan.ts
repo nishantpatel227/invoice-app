@@ -1,7 +1,16 @@
 // Plans on the front end: the upgrade dialog, trial countdown and pricing maths. The rules live on the server
 // (App\Enums\Feature, config/plans.php); this only decides what to show.
+import billingRoutes from '@/routes/billing';
 import type { Feature } from '@/types';
+import { router } from '@inertiajs/vue3';
 import { ref } from 'vue';
+
+/** Start the no-card trial of the paid plan (owners, once per account: BillingController::trial). */
+export const startingTrial = ref(false);
+export function startTrial(): void {
+    startingTrial.value = true;
+    router.post(billingRoutes.trial().url, {}, { preserveScroll: true, onFinish: () => (startingTrial.value = false) });
+}
 
 /** The feature the upgrade dialog is open for (null when closed). */
 export const upgradeFor = ref<Feature | null>(null);

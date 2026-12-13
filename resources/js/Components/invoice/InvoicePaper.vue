@@ -62,7 +62,7 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                 <div v-if="business" class="text-[11px] text-slate-500">
                     <div v-for="line in business.address" :key="line">{{ line }}</div>
                     <div v-if="contact.length">{{ contact.join(' · ') }}</div>
-                    <div v-if="business.tax_number">GST/HST {{ business.tax_number }}</div>
+                    <div v-if="business.tax_number">{{ business.tax_label || 'GST/HST' }} {{ business.tax_number }}</div>
                 </div>
             </div>
             <div class="shrink-0 text-right">

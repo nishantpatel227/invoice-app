@@ -22,6 +22,8 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- A running `npm run dev` would otherwise make every Inertia page ask its dev server to render -->
+        <env name="INERTIA_SSR_ENABLED" value="false"/>
         <!-- Maintenance mode in memory, so one test calling `down` doesn't take the other parallel processes down too -->
         <env name="APP_MAINTENANCE_DRIVER" value="cache"/>
         <env name="APP_MAINTENANCE_STORE" value="array"/>

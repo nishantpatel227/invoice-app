@@ -8,9 +8,18 @@ use App\Models\Invoice;
 use App\Models\LoginEvent;
 use App\Models\User;
 use App\Notifications\NewDeviceSignIn;
+use App\Notifications\PaymentFailed;
+use App\Notifications\QueuedResetPassword;
+use App\Notifications\QueuedVerifyEmail;
+use App\Notifications\TeamInvitationNotification;
+use App\Notifications\TrialEnded;
+use App\Notifications\TrialEndingSoon;
 use App\Support\Devices;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class ActivityAndSessionsTest extends TestCase
@@ -68,6 +77,39 @@ class ActivityAndSessionsTest extends TestCase
         // A new browser: alert
         $this->withCookie(Devices::COOKIE, 'phone')->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
         Notification::assertSentTo($user, NewDeviceSignIn::class);
+    }
+
+    public function test_a_failing_mail_service_never_blocks_signing_in(): void
+    {
+        Queue::fake();
+        $user = User::factory()->create();
+        $user->devices()->create(['device_id' => 'laptop', 'last_active_at' => now()->subDay()]);
+        $user->loginEvents()->create(['event' => 'signed_in', 'email' => $user->email]);
+
+        // The alert goes to the queue, so the sign-in answers whatever the mail service is doing
+        $this->withCookie(Devices::COOKIE, 'phone')->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect();
+
+        $this->assertAuthenticatedAs($user);
+        Queue::assertPushed(SendQueuedNotifications::class, fn ($job) => $job->notification instanceof NewDeviceSignIn);
+        foreach ([QueuedVerifyEmail::class, QueuedResetPassword::class, NewDeviceSignIn::class, PaymentFailed::class, TeamInvitationNotification::class, TrialEnded::class, TrialEndingSoon::class] as $class) {
+            $this->assertTrue(is_subclass_of($class, ShouldQueue::class), "{$class} should be queued");
+        }
+    }
+
+    public function test_a_failing_mail_service_never_blocks_signing_up_or_resetting_a_password(): void
+    {
+        Queue::fake();
+
+        $this->post('/register', [
+            'name' => 'Jamie Fresh', 'email' => 'jamie@example.test',
+            'password' => 'a-long-unique-pass-2026', 'password_confirmation' => 'a-long-unique-pass-2026',
+        ])->assertRedirect(route('setup'));
+        Queue::assertPushed(SendQueuedNotifications::class, fn ($job) => $job->notification instanceof QueuedVerifyEmail);
+
+        auth()->logout();
+        $this->post(route('password.email'), ['email' => 'jamie@example.test'])->assertSessionHasNoErrors();
+        Queue::assertPushed(SendQueuedNotifications::class, fn ($job) => $job->notification instanceof QueuedResetPassword);
     }
 
     public function test_signing_out_a_device_ends_its_next_visit(): void

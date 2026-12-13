@@ -15,6 +15,9 @@ export interface Plan {
     subscribed: boolean;
     onTrial: boolean;
     trialEndsAt: string | null;
+    /** Never had a trial: the owner can start one, no card (once per account). */
+    canStartTrial: boolean;
+    trialDays: number;
     /** Set once the trial has ended and the team is on the free plan. */
     trialEndedAt: string | null;
     /** A subscription payment failed and Stripe is retrying: still paid, the card needs updating. */
@@ -168,6 +171,8 @@ export interface Business {
     website?: string | null;
     address: string[];
     tax_number?: string | null;
+    /** What the tax number is called on the invoice: "GST/HST" (default) or "Tax no." */
+    tax_label?: string | null;
     logo_url?: string | null;
 }
 

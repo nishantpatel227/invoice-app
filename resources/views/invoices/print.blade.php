@@ -95,7 +95,7 @@
 <footer>
     <table>
         <tr>
-            <td>{{ $name }}@if (! empty($business['tax_number'])) &middot; GST/HST {{ $business['tax_number'] }}@endif</td>
+            <td>{{ $name }}@if (! empty($business['tax_number'])) &middot; {{ $business['tax_label'] ?? 'GST/HST' }} {{ $business['tax_number'] }}@endif</td>
             <td class="r">{{ $invoice->label() }} {{ $invoice->invoice_number }}</td>
         </tr>
     </table>
@@ -113,7 +113,7 @@
             <div class="brand-name">{{ $name }}</div>
             @foreach ($business['address'] ?? [] as $line)<div class="muted">{{ $line }}</div>@endforeach
             @if ($contact->isNotEmpty())<div class="muted">{{ $contact->implode('  ·  ') }}</div>@endif
-            @if (! empty($business['tax_number']))<div class="muted">GST/HST {{ $business['tax_number'] }}</div>@endif
+            @if (! empty($business['tax_number']))<div class="muted">{{ $business['tax_label'] ?? 'GST/HST' }} {{ $business['tax_number'] }}</div>@endif
         </td>
         <td class="r">
             <p class="doc-title">{{ $invoice->label() }}</p>

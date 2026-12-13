@@ -73,6 +73,25 @@ class Team extends Model
         return $this->plan !== 'paid' && $this->trial_ends_at?->isFuture() === true;
     }
 
+    /**
+     * The 30-day trial is offered once: to the team made at sign-up, if it has never had a trial or a subscription.
+     * Teams made later start on the free plan and stay there until they subscribe.
+     */
+    public function canStartTrial(): bool
+    {
+        return $this->personal_team && $this->trial_ends_at === null && $this->plan !== 'paid' && blank($this->stripe_subscription_id);
+    }
+
+    /** Start the trial now (check canStartTrial() first): every paid feature and seat until trial_ends_at. */
+    public function startTrial(): void
+    {
+        $this->forceFill([
+            'trial_ends_at' => now()->addDays((int) config('plans.trial_days')),
+            'trial_reminder_sent_at' => null,
+            'trial_ended_sent_at' => null,
+        ])->save();
+    }
+
     /** The plan whose features and seats apply now: paid while subscribed or on trial, otherwise free. */
     public function currentPlan(): string
     {
@@ -125,6 +144,9 @@ class Team extends Model
             'name' => $this->currentPlan(),
             'subscribed' => $this->plan === 'paid',
             'onTrial' => $this->onTrial(),
+            // Never had a trial: the upgrade prompts offer one
+            'canStartTrial' => $this->canStartTrial(),
+            'trialDays' => (int) config('plans.trial_days'),
             'trialEndsAt' => $this->onTrial() ? $this->trial_ends_at->toIso8601String() : null,
             // For the "your trial ended" message: only when the team is now on the free plan
             'trialEndedAt' => $this->currentPlan() === 'free' && $this->trial_ends_at?->isPast() ? $this->trial_ends_at->toIso8601String() : null,

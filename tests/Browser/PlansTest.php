@@ -30,13 +30,31 @@ it('marks paid features Pro on the free plan and opens the upgrade prompt from R
 
     visit('/dashboard')
         ->assertSee('Pro')
-        ->click('Reports')
+        ->click('@account-menu')
+        ->click('[role=menuitem]:has-text("Reports")')
         ->assertSee('Reports: part of the paid plan')
         ->assertSee('Also included')
         ->assertPathIs('/dashboard')
         ->click('See plans')
         ->assertPathIs('/pricing')
         ->assertNoJavaScriptErrors();
+});
+
+it('starts the free trial from the upgrade prompt, without a card', function () {
+    // Like a new sign-up: the free plan, never tried the paid one
+    $this->team->forceFill(['plan' => 'free', 'trial_ends_at' => null, 'stripe_subscription_id' => null, 'personal_team' => true])->save();
+
+    $page = visit('/dashboard')
+        ->click('@account-menu')
+        ->click('[role=menuitem]:has-text("Reports")')
+        ->assertSee('Reports: part of the paid plan')
+        ->assertSee('no card needed')
+        ->click('@start-trial')
+        ->assertSee('Your free trial has started')
+        ->assertSee('30 days left');
+
+    expect($this->team->fresh()->onTrial())->toBeTrue();
+    $page->navigate('/reports')->assertPathIs('/reports')->assertNoJavaScriptErrors();
 });
 
 it('opens the upgrade prompt when the server turns down a paid feature', function () {

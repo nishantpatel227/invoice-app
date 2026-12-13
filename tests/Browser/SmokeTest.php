@@ -41,3 +41,50 @@ it('works on a phone in dark mode', function () {
         ->assertSee('Invoices')
         ->assertNoJavaScriptErrors();
 });
+
+it('keeps the sidebar to the everyday pages and the rest in the account menu', function () {
+    $this->actingAs(User::where('email', 'demo@invoflow.test')->first());
+
+    visit('/dashboard')->on()->desktop()
+        ->assertSeeIn('aside nav', 'Invoices')
+        ->assertSeeIn('aside nav', 'Expenses')
+        ->assertSeeIn('aside nav', 'Clients')
+        ->assertDontSeeIn('aside nav', 'Estimates')
+        ->assertDontSeeIn('aside nav', 'Trash')
+        ->click('@account-menu')
+        ->click('[role=menuitem]:has-text("Estimates")')
+        ->assertPathIs('/estimates')
+        ->assertNoJavaScriptErrors();
+});
+
+it('reaches every page from the phone’s Me sheet', function () {
+    $this->actingAs(User::where('email', 'demo@invoflow.test')->first());
+
+    // Resolve the page once: each call on a pending mobile page would open a new one.
+    $page = visit('/dashboard')->on()->mobile();
+    $page->assertSeeIn('nav.tabbar', 'Expenses')
+        ->click('nav.tabbar button:has-text("Me")')
+        ->assertSeeIn('[role=dialog][aria-label="Me"]', 'Clients')
+        ->assertSeeIn('[role=dialog][aria-label="Me"]', 'Reports')
+        ->assertSeeIn('[role=dialog][aria-label="Me"]', 'Trash')
+        ->click('[role=dialog][aria-label="Me"] a:has-text("Estimates")')
+        ->assertPathIs('/estimates')
+        ->assertNoJavaScriptErrors();
+});
+
+it('lets a new account close the getting-started card and keep the dashboard', function () {
+    $this->actingAs(User::factory()->create());
+
+    $page = visit('/dashboard')
+        ->assertSee('Send your first invoice')
+        ->assertSee('Overdue')
+        ->click('@dismiss-welcome')
+        ->assertDontSee('Send your first invoice')
+        ->assertSee('Overdue');
+
+    // Closed stays closed on the next visit
+    $page->navigate('/dashboard')
+        ->assertSee('Overdue')
+        ->assertDontSee('Send your first invoice')
+        ->assertNoJavaScriptErrors();
+});

@@ -134,3 +134,24 @@ it('counts guest PDFs per day without storing anything about the visitor', funct
         ->expectsOutput('Total guest PDFs: 3')
         ->assertSuccessful();
 });
+
+it('calls the tax number GST/HST on CAD invoices and "Tax no." on others', function (string $currency, string $label, string $other) {
+    $printed = null;
+    View::composer('invoices.print', function ($view) use (&$printed) {
+        $printed ??= $view->getData();
+    });
+
+    $this->post(route('guest-invoice.download'), [
+        ...guestInvoicePayload(),
+        'currency' => $currency,
+        'tax_number' => '123456789',
+        'items' => [['description' => 'Consulting', 'quantity' => 1, 'rate' => 100, 'tax_code' => 'none']],
+    ])->assertOk();
+
+    expect(view('invoices.print', $printed)->render())
+        ->toContain("{$label} 123456789")
+        ->not->toContain("{$other} 123456789");
+})->with([
+    'CAD' => ['CAD', 'GST/HST', 'Tax no.'],
+    'USD' => ['USD', 'Tax no.', 'GST/HST'],
+]);
