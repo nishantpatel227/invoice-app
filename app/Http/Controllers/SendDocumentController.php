@@ -10,10 +10,13 @@ use App\Support\EmailQuota;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 /** Email an invoice, estimate or reminder to the client. Queued, so the page answers straight away. */
 class SendDocumentController extends Controller
 {
+    public const UNVERIFIED = 'Confirm your email address before sending: open the link we emailed you, or use Resend link in the banner at the top.';
+
     public function invoice(Request $request, Invoice $invoice)
     {
         return $this->send($request, $invoice);
@@ -27,6 +30,11 @@ class SendDocumentController extends Controller
     private function send(Request $request, Invoice $doc)
     {
         Gate::authorize('update', $doc);
+
+        // Clients only hear from people who proved their address: keeps throwaway sign-ups from sending from our domain
+        if (! $request->user()->hasVerifiedEmail()) {
+            throw ValidationException::withMessages(['to' => self::UNVERIFIED]);
+        }
 
         $data = $request->validate([
             'to' => 'required|email|max:255',

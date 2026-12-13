@@ -8,6 +8,19 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
 
 ## [Unreleased]
 
+### Fixed
+- Sign-in page: "That passkey didn’t work" no longer shows as soon as the page
+  loads in browsers that can't offer passkeys in autofill. It now only appears
+  after "Sign in with a passkey" is pressed.
+- Sending now needs a confirmed email address, as the banner says: invoices,
+  estimates and reminders can't be emailed until the sender confirms theirs.
+  Automatic reminders and recurring auto-sends wait until the team owner has
+  confirmed theirs; until then recurring invoices are kept as drafts, with a note
+  in the history. Unconfirmed accounts still get the smaller daily allowance for
+  team invitations.
+- The weekly activity-history cleanup (`activitylog:clean`) failed every time in
+  production, because it stopped to ask for confirmation. It now runs with `--force`.
+
 ### Changed
 - Invoice and estimate PDF redesigned: Work Sans font embedded, brand accent bar,
   monogram when there's no logo, summary strip with bill-to, dates, terms and a
