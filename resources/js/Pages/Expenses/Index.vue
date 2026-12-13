@@ -130,7 +130,8 @@ watch(
 );
 const onFile = (ev: Event) => (form.receipt = (ev.target as HTMLInputElement).files?.[0] ?? null);
 function save() {
-    const opts = { preserveScroll: true, forceFormData: true, onSuccess: () => (editing.value = null) };
+    // Inertia sends multipart by itself when a receipt is attached; otherwise JSON
+    const opts = { preserveScroll: true, onSuccess: () => (editing.value = null) };
     if (current.value) form.transform((d) => ({ ...d, _method: 'put' })).post(expensesRoutes.update(current.value.id).url, opts);
     else form.transform((d) => d).post(expensesRoutes.store().url, opts);
 }
