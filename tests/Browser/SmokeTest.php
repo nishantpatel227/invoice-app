@@ -46,10 +46,10 @@ it('keeps the sidebar to the everyday pages and the rest in the account menu', f
     $this->actingAs(User::where('email', 'demo@invoflow.test')->first());
 
     visit('/dashboard')->on()->desktop()
-        ->assertSee('Overdue') // the page has drawn (assertSeeIn doesn't wait)
-        ->assertSeeIn('aside nav', 'Invoices')
-        ->assertSeeIn('aside nav', 'Expenses')
-        ->assertSeeIn('aside nav', 'Clients')
+        ->assertSee('Overdue')
+        ->assertVisible('aside nav a[href$="/invoices"]')
+        ->assertVisible('aside nav a[href$="/expenses"]')
+        ->assertVisible('aside nav a[href$="/clients"]')
         ->assertDontSeeIn('aside nav', 'Estimates')
         ->assertDontSeeIn('aside nav', 'Trash')
         ->click('@account-menu')
