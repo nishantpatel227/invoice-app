@@ -3,11 +3,18 @@
 namespace App\Notifications;
 
 use App\Models\TeamInvitation;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class TeamInvitationNotification extends Notification
+class TeamInvitationNotification extends Notification implements ShouldQueue
 {
+    use Queueable;
+
+    // Sent by the queue worker: a slow or failing mail service never breaks the request that sent it
+    public bool $deleteWhenMissingModels = true;
+
     public function __construct(public TeamInvitation $invitation, public string $url) {}
 
     public function via(object $notifiable): array

@@ -23,7 +23,7 @@ class PricingAndTrialTest extends TestCase
                 ->where('prices.monthly', 5.99)->where('prices.yearly', 59)
                 ->where('currency', 'CAD')->where('trialDays', 30)->where('seats', 3)
                 ->where('checkoutEnabled', false)->where('canManage', false)
-                ->has('paidFeatures', 10)
+                ->has('paidFeatures', 11)
                 ->where('paidFeatures.0', ['key' => 'clients', 'label' => 'Saved clients', 'description' => 'Save clients once and pick them on every invoice.']));
 
         $html = $this->get(route('pricing'))->getContent();

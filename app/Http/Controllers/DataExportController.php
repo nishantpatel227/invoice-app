@@ -49,6 +49,7 @@ class DataExportController extends Controller
             'members' => $team->users()->get()->map(fn ($u) => ['name' => $u->name, 'email' => $u->email, 'role' => $u->pivot->role]),
             'clients' => $team->clients()->get(),
             'products' => $team->products()->get(),
+            'expenses' => $team->expenses()->get(),
             'invoices' => $team->invoices()->with('items', 'payments')->get(),
             'estimates' => $team->estimates()->with('items')->get(),
             'payments' => $team->payments()->get(),

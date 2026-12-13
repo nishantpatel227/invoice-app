@@ -12,7 +12,7 @@ Artisan::command('inspire', function () {
 Schedule::command('model:prune')->daily()->at('03:00');
 
 // Team history older than a year (config/activitylog.php)
-Schedule::command('activitylog:clean')->weekly();
+Schedule::command('activitylog:clean --force')->weekly(); // --force: it asks for confirmation in production
 
 // Recurring invoices due today, then reminders for overdue ones
 Schedule::command('invoices:run-recurring')->dailyAt('06:00')->withoutOverlapping();

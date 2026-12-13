@@ -95,7 +95,7 @@
 <footer>
     <table>
         <tr>
-            <td>{{ $name }}@if (! empty($business['tax_number'])) &middot; GST/HST {{ $business['tax_number'] }}@endif</td>
+            <td>{{ $name }}@if (! empty($business['tax_number'])) &middot; {{ $business['tax_label'] ?? 'GST/HST' }} {{ $business['tax_number'] }}@endif</td>
             <td class="r">{{ $invoice->label() }} {{ $invoice->invoice_number }}</td>
         </tr>
     </table>
@@ -113,7 +113,7 @@
             <div class="brand-name">{{ $name }}</div>
             @foreach ($business['address'] ?? [] as $line)<div class="muted">{{ $line }}</div>@endforeach
             @if ($contact->isNotEmpty())<div class="muted">{{ $contact->implode('  ·  ') }}</div>@endif
-            @if (! empty($business['tax_number']))<div class="muted">GST/HST {{ $business['tax_number'] }}</div>@endif
+            @if (! empty($business['tax_number']))<div class="muted">{{ $business['tax_label'] ?? 'GST/HST' }} {{ $business['tax_number'] }}</div>@endif
         </td>
         <td class="r">
             <p class="doc-title">{{ $invoice->label() }}</p>
@@ -231,11 +231,16 @@
     </tr>
 </table>
 
-@if ($payUrl)
+@if ($link)
     <div class="pay">
-        <span class="dark" style="font-weight: 600;">Pay online</span>
-        <span class="muted">&nbsp;·&nbsp;View and pay this invoice at</span>
-        <a href="{{ $payUrl }}">{{ $payUrl }}</a>
+        @if ($link['pay'])
+            <span class="dark" style="font-weight: 600;">Pay online</span>
+            <span class="muted">&nbsp;·&nbsp;Pay {{ $money($invoice->balance) }} by card at</span>
+        @else
+            <span class="dark" style="font-weight: 600;">View online</span>
+            <span class="muted">&nbsp;·&nbsp;See this invoice and its payments at</span>
+        @endif
+        <a href="{{ $link['url'] }}">{{ $link['url'] }}</a>
     </div>
 @endif
 

@@ -8,17 +8,48 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
 
 ## [Unreleased]
 
-### Changed
-- Invoice and estimate PDF redesigned: Work Sans font embedded, brand accent bar,
-  monogram when there's no logo, summary strip with bill-to, dates, terms and a
-  highlighted amount due, aligned line-item columns, balance due shown when partly
-  paid and amount paid shown on paid invoices.
-
 ### Added
+- Expenses (paid plan): log what the business spent with date, vendor, category
+  (close to the CRA's T2125 lines), amount before tax, tax paid, currency, a note
+  and an optional receipt (photo or PDF up to 10 MB, kept on the private disk and
+  only served to the team). Mark one billable to a client and it waits under
+  "Ready to bill" until it goes on a new draft invoice or on a draft that client
+  already has in the same currency: one line per expense at cost, before tax, with
+  the tax of the client's province (or the draft's own). The line is a copy that
+  remembers its expense; editing the expense later doesn't change the invoice.
+  An expense is on one line at a time (rows locked, plus a unique link column), so
+  two people billing it at once can't both succeed. Removing the line, or moving
+  the invoice to the trash, makes the expense unbilled again; restoring the invoice
+  takes back the ones nobody billed since. Billed expenses keep their client,
+  billable setting and currency. Viewers see expenses; owners and accountants add,
+  change and bill them. Deleted expenses go to the trash with their receipt, and
+  expenses show in the activity history. On the free plan, expenses already
+  logged can still be seen and deleted.
+- Pay links on invoices: a stable link, `/i/{token}/pay`, goes straight to Stripe
+  Checkout for what's owed at that moment. It's on the PDF ("Pay online · Pay $X by
+  card at …"), the email's button ("Pay $X online", with the invoice page as a text
+  link), and the invoice page in the app to copy. Paid invoices, businesses without
+  Stripe or on the free plan get the invoice page with a note instead; drafts and
+  deleted invoices aren't found. Each invoice keeps one open Checkout session (for
+  23 hours), reused while the amount is the same and expired first when it changes,
+  so a client can't pay twice through two sessions. Payments that arrive for an
+  invoice moved to the trash are still recorded. Without online payments, the PDF
+  says "View online" instead of "Pay online".
+- Paid plan subscriptions with Stripe, on InvoFlow's own Stripe account
+  (`STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`,
+  `STRIPE_PRICE_YEARLY`; with any missing, the paid plan can't be bought and the
+  pages say so). Settings › Billing (owners only) shows the plan, renewal date and
+  receipts; subscribes through Stripe Checkout (on a trial, the first charge waits
+  until it ends); switches monthly ↔ yearly; cancels at the end of the paid period
+  or takes that back; and opens Stripe's billing portal for the card. The webhook
+  at `/stripe/billing-webhook` keeps the plan in step: started, renewed, payment
+  failed, cancelled, ended. While Stripe retries a failed payment the plan stays
+  paid, every page shows a banner and the owner is emailed once per attempt.
+  Deleting a team cancels its subscription. Terms and Privacy cover the paid plan.
 - Pricing page at `/pricing`: free vs paid, monthly ($5.99) or yearly ($59, CAD),
   the 30-day trial and questions, linked from the home page header, the footer and
-  the account menu ("Plan & pricing"). Checkout opens with Paddle (#39); until then
-  the paid button says so (`PLANS_CHECKOUT_ENABLED`).
+  the account menu ("Plan & pricing", or "Plan & billing" for owners). Owners
+  upgrade from it straight to Stripe Checkout.
 - Upgrade prompts: on the free plan, paid features in the sidebar carry a Pro
   badge, and using one opens a dialog with what the paid plan adds and its price
   instead of an error. Teammates who aren't the owner are asked to check with the
@@ -105,21 +136,77 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   (10 an hour).
 
 ### Changed
+- Home page: one message, a clean invoice PDF in a minute. The "Canadian sales tax,
+  already set up" section and the Canada tax questions are gone, the highlights are
+  No sign-up · No watermark · Kept in your browser, and the page title and search
+  description no longer mention Canada or GST/HST. The pricing page's free plan
+  lists "Taxes, discounts and shipping" instead of Canadian tax names.
+- Free invoice generator: a new invoice starts in the visitor's currency, from
+  their browser's locale (en-CA → CAD, en-US → USD, en-GB → GBP, euro countries →
+  EUR; USD otherwise). Canadian rates (GST, HST, PST, QST, RST) and the
+  "GST/HST number" label only show on invoices in CAD; in other currencies the
+  choices are No tax or a custom name and rate, the field is "Tax number", and the
+  PDF says "Tax no.". Switching away from CAD clears a Canadian rate already
+  picked. Saved guest invoices keep their currency.
+- Simpler navigation. The sidebar shows only Dashboard, Invoices, Expenses and
+  Clients. Estimates, Recurring, Reports and Products & services are at the top of
+  the account menu; Profile, Plan & billing, Business settings, Team, Activity and
+  Trash below them. On phones the tab bar is Home · Invoices · New · Expenses · Me,
+  and the Me sheet lists everything else. It now scrolls when it's taller than the
+  screen, and its page links show even for people with only one team (before,
+  they were hidden with the team switcher).
+- New accounts start on the free plan. The 30-day trial of the paid plan (no card)
+  now starts when the owner asks for it: "Start 30-day free trial" in the upgrade
+  prompt, on Billing and on the pricing page, or by signing up from the pricing
+  page's paid plan (`/register?trial=1`). Subscribing without having tried it starts
+  the trial too, so the first payment comes after the 30 days. Each account gets
+  one trial, on the team made at sign-up, and not after a subscription. Accounts
+  already on a trial keep it. The home page, pricing page and Terms say "try it
+  free for 30 days" instead of "every new account gets it". In tests, a factory
+  user's own team starts on the trial (`UserFactory::onFreePlan()` for a new
+  sign-up).
+- Dashboard for new accounts: the full-page welcome and its three steps are now
+  one slim card ("Welcome, Jamie. Send your first invoice.") above the regular
+  dashboard, with links to business details and an optional first client, a New
+  invoice button and a close button. Closed, it stays closed for that person on
+  that browser; it also goes away once the team has an invoice. Nothing has to be
+  finished before the dashboard shows.
+- Invoice and estimate PDF redesigned: Work Sans font embedded, brand accent bar,
+  monogram when there's no logo, summary strip with bill-to, dates, terms and a
+  highlighted amount due, aligned line-item columns, balance due shown when partly
+  paid and amount paid shown on paid invoices.
 - New home page: hero with a sample invoice, features, how it works and a
   call to action.
 - Dashboard step 1 now opens the business setup instead of the profile, and
   its buttons go full width on phones.
 
-### Security
-- The forgot-password form gives the same answer whether or not an account uses
-  that email, so it can't be used to find out who has an account.
-
 ### Fixed
+- Signing in, signing up and asking for a password reset no longer fail when the
+  email service does: the "confirm your email" and password reset messages, the
+  new-device sign-in alert, team invitations, failed-payment, trial-ending and
+  trial-ended emails are now sent by the queue worker instead of during the
+  request. (Before, a mail error after signing up showed an error page even
+  though the account had been made.)
+- Sign-in page: "That passkey didn’t work" no longer shows as soon as the page
+  loads in browsers that can't offer passkeys in autofill. It now only appears
+  after "Sign in with a passkey" is pressed.
+- Sending now needs a confirmed email address, as the banner says: invoices,
+  estimates and reminders can't be emailed until the sender confirms theirs.
+  Automatic reminders and recurring auto-sends wait until the team owner has
+  confirmed theirs; until then recurring invoices are kept as drafts, with a note
+  in the history. Unconfirmed accounts still get the smaller daily allowance for
+  team invitations.
+- The weekly activity-history cleanup (`activitylog:clean`) failed every time in
+  production, because it stopped to ask for confirmation. It now runs with `--force`.
 - Random test failures when running in parallel: one test turned on maintenance
   mode for every process. Maintenance mode is now kept in memory during tests.
 - The full browser test suite now finishes and passes: animations are off while
   testing so buttons are still when clicked, and Playwright is pinned to 1.56.1
   (newer versions hang with the current Pest browser plugin).
+
+### Security
+- The forgot-password form gives the same answer whether or not an account uses
+  that email, so it can't be used to find out who has an account.
 
 ## [1.0.0] - planned
 

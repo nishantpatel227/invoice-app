@@ -27,8 +27,14 @@ const {
     autofill: true,
     onSuccess: (response) => router.visit(response?.redirect ?? dashboard().url),
 });
+// Only after the button: autofill fails quietly in browsers that can't offer passkeys there (NotSupportedError on load)
+const passkeyPressed = ref(false);
+const signInWithPasskey = () => {
+    passkeyPressed.value = true;
+    verify();
+};
 const passkeyMessage = computed(() =>
-    passkeyError.value && !/cancel|NotAllowed|abort/i.test(String(passkeyError.value))
+    passkeyPressed.value && passkeyError.value && !/cancel|NotAllowed|abort/i.test(String(passkeyError.value))
         ? 'That passkey didn’t work. Try again, or use your password.'
         : '',
 );
@@ -87,7 +93,7 @@ const passkeyMessage = computed(() =>
             <div class="my-4 flex items-center gap-3 text-xs text-muted-foreground">
                 <span class="h-px flex-1 bg-border"></span>or<span class="h-px flex-1 bg-border"></span>
             </div>
-            <button type="button" class="btn-secondary btn-lg w-full" :disabled="passkeyLoading" @click="verify()">
+            <button type="button" class="btn-secondary btn-lg w-full" :disabled="passkeyLoading" @click="signInWithPasskey">
                 <Fingerprint class="ic" />{{ passkeyLoading ? 'Waiting for your device…' : 'Sign in with a passkey' }}
             </button>
             <p v-if="passkeyMessage" class="err text-center">{{ passkeyMessage }}</p>

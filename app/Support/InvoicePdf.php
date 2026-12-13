@@ -26,19 +26,38 @@ class InvoicePdf
             $doc,
             $team?->businessProfile() ?? ['name' => $doc->from_name, 'address' => []],
             $logo,
-            // The "view and pay online" link is part of the client portal (paid plan)
-            $doc::TYPE === 'invoice' && $doc->status !== 'draft' && $doc->balance > 0 && $team?->canUse(Feature::Portal) ? $doc->publicUrl() : null,
+            self::onlineLink($doc),
         );
     }
 
-    public static function render(Invoice $doc, array $business, ?string $logo, ?string $payUrl = null, bool $guest = false)
+    /**
+     * The link at the foot of a sent invoice with something owed: the stable pay link when the business takes
+     * card payments, otherwise the invoice's page (both need the paid plan's client portal). None on drafts,
+     * paid invoices and estimates.
+     *
+     * @return array{url: string, pay: bool}|null
+     */
+    public static function onlineLink(Invoice $doc): ?array
+    {
+        if ($doc::TYPE !== 'invoice' || $doc->status !== 'sent' || $doc->balance <= 0) {
+            return null;
+        }
+        if ($doc->canBePaidOnline()) {
+            return ['url' => $doc->payUrl(), 'pay' => true];
+        }
+
+        return $doc->team?->canUse(Feature::Portal) ? ['url' => $doc->publicUrl(), 'pay' => false] : null;
+    }
+
+    /** @param array{url: string, pay: bool}|null $link */
+    public static function render(Invoice $doc, array $business, ?string $logo, ?array $link = null, bool $guest = false)
     {
         return Pdf::loadView('invoices.print', [
             'invoice' => $doc,
             'business' => $business,
             'logo' => $logo,
             'taxLabels' => collect(config('taxes.codes'))->map(fn ($t) => $t['label']),
-            'payUrl' => $payUrl,
+            'link' => $link,
             'guest' => $guest,
         ])->setPaper('letter');
     }

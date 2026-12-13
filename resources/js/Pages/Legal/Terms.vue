@@ -32,6 +32,19 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
             clients’ information. InvoFlow calculates totals from what you enter, but it isn’t tax, legal or accounting advice.
         </p>
 
+        <h2>The paid plan</h2>
+        <p>
+            The free plan has no time limit. Each account can try the paid plan free once, for 30 days, with no card needed; when the trial ends the
+            account goes back to the free plan unless you subscribe. The paid plan is billed monthly or yearly, in advance, through Stripe, and renews
+            automatically until you cancel. Prices are shown in Canadian dollars, with sales tax added where it applies. We’ll tell you before a price
+            changes.
+        </p>
+        <p>
+            You can cancel from Billing at any time. You keep the paid features until the end of the period you’ve paid for, then your team moves to
+            the free plan; nothing is deleted. Payments already made aren’t refunded for part of a period, except where the law requires it. If a
+            payment fails, we try again for a while; if it still fails, your team moves to the free plan.
+        </p>
+
         <h2>Payments from your clients</h2>
         <p>
             If you connect Stripe, your clients pay you through your own Stripe account, under Stripe’s terms. We don’t hold your money. Refunds,

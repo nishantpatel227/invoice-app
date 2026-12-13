@@ -7,7 +7,7 @@ export type DisplayStatus = 'draft' | 'sent' | 'viewed' | 'partial' | 'paid' | '
 
 /** Paid-plan features (App\\Enums\\Feature). Everything else is free. */
 export type Feature =
-    'clients' | 'products' | 'estimates' | 'emailing' | 'portal' | 'online_payments' | 'recurring' | 'reminders' | 'reports' | 'teams';
+    'clients' | 'products' | 'estimates' | 'emailing' | 'portal' | 'online_payments' | 'recurring' | 'reminders' | 'reports' | 'expenses' | 'teams';
 
 /** The open team's plan: "paid" while subscribed or on the 30-day trial. */
 export interface Plan {
@@ -15,8 +15,15 @@ export interface Plan {
     subscribed: boolean;
     onTrial: boolean;
     trialEndsAt: string | null;
+    /** Never had a trial: the owner can start one, no card (once per account). */
+    canStartTrial: boolean;
+    trialDays: number;
     /** Set once the trial has ended and the team is on the free plan. */
     trialEndedAt: string | null;
+    /** A subscription payment failed and Stripe is retrying: still paid, the card needs updating. */
+    pastDue: boolean;
+    /** Cancelled: paid until this date. */
+    endsAt: string | null;
     seats: number;
     features: Record<Feature, boolean>;
 }
@@ -140,6 +147,23 @@ export interface Product {
     is_active?: boolean;
 }
 
+/** A row on the Expenses page (ExpenseController::row). */
+export interface Expense {
+    id: number;
+    date: string;
+    vendor: string;
+    category: string;
+    description: string | null;
+    amount: number;
+    tax_amount: number;
+    total: number;
+    currency: string;
+    billable: boolean;
+    client: { id: number; name: string } | null;
+    invoice: { id: number; invoice_number: string; status: string } | null;
+    receipt: { name: string | null; url: string } | null;
+}
+
 export interface Business {
     name: string;
     email?: string | null;
@@ -147,6 +171,8 @@ export interface Business {
     website?: string | null;
     address: string[];
     tax_number?: string | null;
+    /** What the tax number is called on the invoice: "GST/HST" (default) or "Tax no." */
+    tax_label?: string | null;
     logo_url?: string | null;
 }
 

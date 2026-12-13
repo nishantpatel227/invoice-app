@@ -123,6 +123,7 @@ class InvoiceController extends Controller
             'payments' => $invoice->payments()->with('user:id,name')->get(),
             'paymentMethods' => Payment::METHODS,
             'portalUrl' => $invoice->status !== 'draft' && $team->canUse(Feature::Portal) ? $invoice->publicUrl() : null,
+            'payUrl' => $invoice->canBePaidOnline() ? $invoice->payUrl() : null,
             'emailDefaults' => $this->emailDefaults($invoice, $team),
             'recurring' => $invoice->recurring_profile_id ? RecurringProfile::whereKey($invoice->recurring_profile_id)->first(['id', 'name', 'frequency', 'next_run_on', 'ends_on', 'auto_send', 'is_active']) : null,
             'frequencies' => RecurringProfile::FREQUENCIES,

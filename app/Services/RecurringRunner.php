@@ -47,11 +47,13 @@ class RecurringRunner
             return null;
         }
 
-        // Auto-send only while the team is under its daily email limit; otherwise it waits as a draft
+        // Auto-send only once the team owner confirmed their email address, and while the team is under its daily
+        // email limit; otherwise it waits as a draft
         $wantsEmail = $profile->auto_send && filled($profile->client->email);
-        $email = $wantsEmail && EmailQuota::take($profile->team);
+        $unconfirmed = $wantsEmail && ! $profile->team->owner?->hasVerifiedEmail();
+        $email = $wantsEmail && ! $unconfirmed && EmailQuota::take($profile->team);
 
-        $invoice = DB::transaction(function () use ($profile, $on, $owner, $wantsEmail, $email) {
+        $invoice = DB::transaction(function () use ($profile, $on, $owner, $wantsEmail, $unconfirmed, $email) {
             $t = $profile->template;
             // Make the invoice in the profile's team, whatever team its creator is looking at today
             $owner = (clone $owner)->forceFill(['current_team_id' => $profile->team_id]);
@@ -78,8 +80,9 @@ class RecurringRunner
             activity('invoice')->performedOn($invoice)->event('recurring')->withProperties(['actor' => config('app.name')])
                 ->log("created {$invoice->invoice_number} from a recurring schedule");
             if ($wantsEmail && ! $email) {
+                $why = $unconfirmed ? 'the team owner hasn’t confirmed their email address' : 'the daily email limit was reached';
                 activity('invoice')->performedOn($invoice)->event('recurring')->withProperties(['actor' => config('app.name')])
-                    ->log("kept {$invoice->invoice_number} as a draft: the daily email limit was reached");
+                    ->log("kept {$invoice->invoice_number} as a draft: {$why}");
             }
 
             return $invoice;

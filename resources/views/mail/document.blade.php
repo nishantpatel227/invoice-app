@@ -14,6 +14,9 @@
 {{ $button }}
 </x-mail::button>
 
+@if (! empty($viewUrl))
+<small>Or [view the invoice online]({{ $viewUrl }}) first. Paying by card is handled securely by Stripe.</small><br>
+@endif
 <small>This link is private to you. The PDF is attached too.</small>
 
 {{ $business['name'] }}@if (! empty($business['email']))<br>{{ $business['email'] }}@endif

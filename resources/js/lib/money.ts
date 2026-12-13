@@ -48,3 +48,39 @@ export function currencySymbol(currency: string | null | undefined): string {
         return '$';
     }
 }
+
+const EURO = ['AT', 'BE', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK'];
+const BY_REGION: Record<string, string> = {
+    CA: 'CAD',
+    US: 'USD',
+    GB: 'GBP',
+    AU: 'AUD',
+    NZ: 'NZD',
+    IN: 'INR',
+    SG: 'SGD',
+    ZA: 'ZAR',
+    CH: 'CHF',
+    SE: 'SEK',
+    NO: 'NOK',
+    DK: 'DKK',
+    PL: 'PLN',
+    CZ: 'CZK',
+    JP: 'JPY',
+    MX: 'MXN',
+    BR: 'BRL',
+    AE: 'AED',
+    HK: 'HKD',
+    PH: 'PHP',
+    ...Object.fromEntries(EURO.map((r) => [r, 'EUR'])),
+};
+
+/** A new invoice's currency from the visitor's locale ("en-CA" -> CAD, "fr-FR" -> EUR); USD when the region is unknown. */
+export function currencyForLocale(locale: string | null | undefined): string {
+    const region = String(locale ?? '')
+        .match(/[-_]([A-Za-z]{2})\b/)?.[1]
+        ?.toUpperCase();
+    return (region && BY_REGION[region]) || 'USD';
+}
+
+/** Canadian sales taxes (GST, HST, PST, QST) only make sense on invoices in Canadian dollars. */
+export const usesCanadianTax = (currency: string | null | undefined): boolean => String(currency ?? '').toUpperCase() === 'CAD';

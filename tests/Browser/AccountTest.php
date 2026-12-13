@@ -50,6 +50,8 @@ it('shows an error for a wrong password and stays signed out', function () {
         ->press('Sign in')
         ->assertPathIs('/login')
         ->assertSee('That email and password don’t match an account.')
+        // Headless Chromium can't offer passkeys in autofill: that stays quiet until the passkey button is pressed
+        ->assertDontSee('That passkey didn’t work')
         ->assertNoJavaScriptErrors();
 
     $this->assertGuest();

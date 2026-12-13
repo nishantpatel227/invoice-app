@@ -3,7 +3,7 @@
 import Modal from '@/Components/ui/Modal.vue';
 import { useCan } from '@/lib/can';
 import { formatMoney } from '@/lib/money';
-import { upgradeFor, yearlySaving } from '@/lib/plan';
+import { startTrial, startingTrial, upgradeFor, yearlySaving } from '@/lib/plan';
 import { pricing } from '@/routes';
 import type { Feature } from '@/types';
 import { Link, router, usePage } from '@inertiajs/vue3';
@@ -13,6 +13,7 @@ import { computed, onUnmounted } from 'vue';
 const page = usePage();
 const can = useCan();
 const paid = computed(() => page.props.paidPlan);
+const plan = computed(() => page.props.auth.plan);
 
 const open = computed({
     get: () => upgradeFor.value !== null && paid.value !== null,
@@ -50,9 +51,20 @@ onUnmounted(off);
                     </li>
                 </ul>
             </div>
-            <p class="text-sm text-muted-foreground">Unlimited invoices and PDFs stay free. Nothing you’ve made is ever deleted.</p>
+            <p class="text-sm text-muted-foreground">
+                <template v-if="can.manageTeam && plan?.canStartTrial"
+                    >Try all of it free for {{ plan.trialDays }} days, no card needed. Afterwards you’re back on the free plan unless you upgrade.
+                </template>
+                Unlimited invoices and PDFs stay free. Nothing you’ve made is ever deleted.
+            </p>
             <div class="flex flex-wrap justify-end gap-2">
-                <template v-if="can.manageTeam">
+                <template v-if="can.manageTeam && plan?.canStartTrial">
+                    <Link :href="pricing().url" class="btn-secondary">See plans</Link>
+                    <button type="button" class="btn-primary" :disabled="startingTrial" data-test="start-trial" @click="startTrial">
+                        Start {{ plan.trialDays }}-day free trial
+                    </button>
+                </template>
+                <template v-else-if="can.manageTeam">
                     <button type="button" class="btn-secondary" data-test="upgrade-not-now" @click="open = false">Not now</button>
                     <Link :href="pricing().url" class="btn-primary">See plans</Link>
                 </template>

@@ -66,10 +66,38 @@ class PlansTest extends TestCase
 
     // ---- Trial ----
 
-    public function test_new_accounts_get_a_30_day_trial_on_their_sign_up_team(): void
+    private function signUp(array $extra = []): User
     {
-        $user = User::factory()->create();
+        $this->post('/register', [
+            'name' => 'Jamie Fresh', 'email' => 'jamie@example.test',
+            'password' => 'a-long-unique-pass-2026', 'password_confirmation' => 'a-long-unique-pass-2026', ...$extra,
+        ])->assertRedirect(route('setup'));
+
+        return User::where('email', 'jamie@example.test')->firstOrFail();
+    }
+
+    public function test_new_sign_ups_start_on_the_free_plan_with_the_trial_on_offer(): void
+    {
+        $user = $this->signUp();
         $team = $user->currentTeam;
+
+        $this->assertNull($team->trial_ends_at);
+        $this->assertSame('free', $team->currentPlan());
+        $this->assertTrue($team->canStartTrial());
+        $this->assertSame(1, $team->seatLimit());
+
+        $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+            ->where('auth.plan.name', 'free')
+            ->where('auth.plan.onTrial', false)
+            ->where('auth.plan.canStartTrial', true)
+            ->where('auth.plan.trialDays', 30)
+            ->where('auth.plan.trialEndedAt', null)
+            ->where('auth.plan.features.reports', false));
+    }
+
+    public function test_signing_up_from_the_paid_plan_starts_the_trial(): void
+    {
+        $team = $this->signUp(['trial' => '1'])->currentTeam;
 
         $this->assertSame('free', $team->plan);
         $this->assertTrue($team->onTrial());
@@ -77,12 +105,52 @@ class PlansTest extends TestCase
         $this->assertTrue($team->trial_ends_at->between(now()->addDays(29), now()->addDays(30)));
         $this->assertTrue($team->canUse(Feature::Reports));
         $this->assertSame(3, $team->seatLimit());
+        $this->assertFalse($team->canStartTrial());
+    }
 
+    public function test_the_owner_starts_the_trial_once_without_a_card(): void
+    {
+        $user = User::factory()->onFreePlan()->create();
+        $team = $user->currentTeam;
+
+        $this->actingAs($user)->from(route('billing.show'))->post(route('billing.trial'))->assertRedirect(route('billing.show'));
+        $team->refresh();
+        $this->assertTrue($team->onTrial());
+        $this->assertTrue($team->trial_ends_at->between(now()->addDays(29), now()->addDays(30)));
         $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn ($page) => $page
-            ->where('auth.plan.name', 'paid')
-            ->where('auth.plan.onTrial', true)
-            ->where('auth.plan.subscribed', false)
-            ->where('auth.plan.features.reports', true));
+            ->where('auth.plan.name', 'paid')->where('auth.plan.onTrial', true)->where('auth.plan.canStartTrial', false));
+
+        // Once only: not again during it, nor after it ends
+        $endsAt = $team->trial_ends_at->toIso8601String();
+        $this->actingAs($user)->post(route('billing.trial'));
+        $this->assertSame($endsAt, $team->fresh()->trial_ends_at->toIso8601String());
+        $this->travel(31)->days();
+        $this->actingAs($user)->post(route('billing.trial'));
+        $this->assertSame('free', $team->fresh()->currentPlan());
+    }
+
+    public function test_only_the_owner_of_the_sign_up_team_can_start_a_trial(): void
+    {
+        // (On the free plan a teammate has no seat at all, so this team is on a trial)
+        $trialing = User::factory()->create();
+        $viewer = User::factory()->create();
+        $trialing->currentTeam->users()->attach($viewer, ['role' => 'viewer']);
+        $viewer->switchTeam($trialing->currentTeam);
+        $this->actingAs($viewer)->post(route('billing.trial'))->assertForbidden();
+
+        $owner = User::factory()->onFreePlan()->create();
+
+        // Teams made later, and teams that have had a subscription, don't get one
+        $this->actingAs($owner)->post(route('teams.store'), ['name' => 'Side business']);
+        $side = Team::where('name', 'Side business')->firstOrFail();
+        $this->assertFalse($side->canStartTrial());
+        $this->actingAs($owner->fresh())->post(route('billing.trial'));
+        $this->assertNull($side->fresh()->trial_ends_at);
+
+        $signUpTeam = $owner->ownedTeams()->where('personal_team', true)->firstOrFail();
+        $this->assertTrue($signUpTeam->canStartTrial());
+        $signUpTeam->forceFill(['stripe_subscription_id' => 'sub_old'])->save();
+        $this->assertFalse($signUpTeam->canStartTrial());
     }
 
     public function test_teams_made_later_start_on_the_free_plan(): void
@@ -431,9 +499,9 @@ class PlansTest extends TestCase
         $user->currentTeam->update(['stripe_secret' => 'sk_test_abc', 'stripe_webhook_secret' => 'whsec_abc']);
         $invoice = $this->invoice($user)->load('team');
 
-        $this->assertStringNotContainsString('View and pay', (new DocumentMail($invoice, 'Hi', 'Hi'))->render());
+        $this->assertStringNotContainsString('$500.00 online', (new DocumentMail($invoice, 'Hi', 'Hi'))->render());
 
         $invoice->team->update(['plan' => 'paid']);
-        $this->assertStringContainsString('View and pay', (new DocumentMail($invoice->fresh()->load('team'), 'Hi', 'Hi'))->render());
+        $this->assertStringContainsString('Pay $500.00 online', (new DocumentMail($invoice->fresh()->load('team'), 'Hi', 'Hi'))->render());
     }
 }

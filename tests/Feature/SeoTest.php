@@ -8,7 +8,7 @@ it('gives the home page a title, description and social preview on the server', 
     $html = $this->get('/')->assertOk()->getContent();
 
     expect($html)
-        ->toContain('<title inertia>Free Invoice Generator for Canada · InvoFlow</title>')
+        ->toContain('<title inertia>Free Invoice Generator · InvoFlow</title>')
         ->toContain('<meta name="description" content="Make a professional invoice')
         ->toContain('<meta name="robots" content="index, follow">')
         ->toContain('<link rel="canonical" href="'.url('/').'">')

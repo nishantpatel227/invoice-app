@@ -3,12 +3,19 @@
 namespace App\Notifications;
 
 use App\Models\Team;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /** To the owner, a few days before the 30-day trial ends (plans:send-trial-emails). */
-class TrialEndingSoon extends Notification
+class TrialEndingSoon extends Notification implements ShouldQueue
 {
+    use Queueable;
+
+    // Sent by the queue worker: a slow or failing mail service never breaks the request that sent it
+    public bool $deleteWhenMissingModels = true;
+
     public function __construct(public Team $team) {}
 
     public function via(object $notifiable): array

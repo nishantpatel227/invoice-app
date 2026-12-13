@@ -76,7 +76,9 @@ it('fills the due date from payment terms and shows the balance after an amount 
     // Resolve the page once: each call on a pending mobile page would open a new one.
     $page = ($device === 'mobile' ? visit('/')->on()->mobile() : visit('/'))->assertSee('Create your invoice');
 
-    $page->type('#guest-date', '2026-12-01')
+    // The starting currency follows the browser's locale; this test is about the amounts, in dollars
+    $page->type('label:has-text("Currency") input', 'CAD')
+        ->type('#guest-date', '2026-12-01')
         ->select('#guest-terms', 'Net 30')
         ->assertValue('#guest-due', '2026-12-31')
         ->type('input[placeholder="e.g. Design services"]', 'Logo design')
@@ -125,4 +127,24 @@ it('saves the browser invoices to a new account after sign-up', function () {
 
     expect($page->script("localStorage.getItem('invoflow.guest-history.v1')"))->toBeNull();
     $this->assertDatabaseHas('invoices', ['to_name' => 'Imported Client', 'status' => 'draft', 'from_name' => 'Guest Studio']);
+});
+
+it('offers Canadian taxes only on invoices in Canadian dollars', function () {
+    $currency = 'label:has-text("Currency") input';
+    // A closed select's options aren't "visible" text, so read them from the page
+    $options = "Array.from(document.querySelector('[data-test=invoice-tax]').options).map(o => o.text)";
+
+    $page = visit('/')->assertSee('Create your invoice')
+        ->type($currency, 'CAD')
+        ->assertSee('GST/HST number')
+        ->select('@invoice-tax', 'hst13')
+        ->assertValue('@invoice-tax', 'hst13');
+    expect($page->script($options))->toContain('HST 13% (ON)');
+
+    $page->type($currency, 'EUR')
+        ->assertSee('Tax number')
+        ->assertDontSee('GST/HST number')
+        ->assertValue('@invoice-tax', 'none')
+        ->assertNoJavaScriptErrors();
+    expect($page->script($options))->not->toContain('HST 13% (ON)')->toContain('Custom rate');
 });

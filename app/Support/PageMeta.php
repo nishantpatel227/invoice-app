@@ -14,7 +14,7 @@ class PageMeta
     {
         return [
             'title' => (string) config('app.name'),
-            'description' => 'Invoicing for freelancers and small businesses in Canada.',
+            'description' => 'Simple invoicing for freelancers and small businesses.',
             'url' => url()->current(),
             'image' => asset('images/og-image.png'),
             'robots' => 'noindex',

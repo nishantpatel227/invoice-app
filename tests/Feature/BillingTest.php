@@ -1,0 +1,385 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Feature;
+use App\Models\Team;
+use App\Models\User;
+use App\Notifications\PaymentFailed;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+/** The paid plan subscription on InvoFlow's own Stripe account (issue #39). Stripe is faked throughout. */
+class BillingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const SECRET = 'whsec_test_billing';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config([
+            'services.stripe.secret' => 'sk_test_fake',
+            'services.stripe.webhook_secret' => self::SECRET,
+            'services.stripe.prices.monthly' => 'price_month',
+            'services.stripe.prices.yearly' => 'price_year',
+        ]);
+        Http::preventStrayRequests();
+    }
+
+    /** A Stripe subscription object as the API returns it. */
+    private function subscription(Team $team, string $status = 'active', string $interval = 'month', array $extra = []): array
+    {
+        return [
+            'id' => 'sub_123',
+            'object' => 'subscription',
+            'customer' => 'cus_123',
+            'status' => $status,
+            'cancel_at_period_end' => false,
+            'cancel_at' => null,
+            'metadata' => ['team_id' => (string) $team->id],
+            'items' => ['data' => [[
+                'id' => 'si_123',
+                'current_period_end' => now()->addMonth()->timestamp,
+                'price' => ['id' => $interval === 'month' ? 'price_month' : 'price_year', 'recurring' => ['interval' => $interval]],
+            ]]],
+            ...$extra,
+        ];
+    }
+
+    private function webhook(string $type, array $object)
+    {
+        $payload = json_encode(['id' => 'evt_'.uniqid(), 'type' => $type, 'data' => ['object' => $object]]);
+        $t = time();
+
+        return $this->call('POST', route('billing.webhook'), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => "t={$t},v1=".hash_hmac('sha256', "{$t}.{$payload}", self::SECRET),
+        ], $payload);
+    }
+
+    private function subscribedOwner(string $status = 'active'): User
+    {
+        $user = User::factory()->create();
+        $user->currentTeam->forceFill([
+            'plan' => 'paid', 'stripe_customer_id' => 'cus_123', 'stripe_subscription_id' => 'sub_123',
+            'subscription_status' => $status, 'subscription_interval' => 'month', 'subscription_renews_at' => now()->addMonth(),
+        ])->save();
+
+        return $user->fresh();
+    }
+
+    // ---- Billing page ----
+
+    public function test_only_owners_open_billing(): void
+    {
+        $owner = User::factory()->create();
+        $accountant = User::factory()->create();
+        $owner->currentTeam->users()->attach($accountant, ['role' => 'accountant']);
+        $accountant->switchTeam($owner->currentTeam);
+
+        $this->actingAs($owner)->get(route('billing.show'))->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Settings/Billing')
+                ->where('subscription', null)->where('enabled', true)->where('hasCustomer', false)
+                ->where('prices.monthly', 5.99)->where('auth.plan.onTrial', true));
+
+        $this->actingAs($accountant)->get(route('billing.show'))->assertForbidden();
+        $this->actingAs($accountant)->post(route('billing.checkout'), ['interval' => 'monthly'])->assertForbidden();
+    }
+
+    public function test_receipts_load_from_stripe(): void
+    {
+        $user = $this->subscribedOwner();
+        Http::fake(['api.stripe.com/v1/invoices*' => Http::response(['data' => [
+            ['number' => 'INV-1', 'created' => now()->subMonth()->timestamp, 'total' => 599, 'currency' => 'cad', 'status' => 'paid', 'hosted_invoice_url' => 'https://pay.stripe.com/i/1', 'invoice_pdf' => 'https://pay.stripe.com/i/1/pdf'],
+            ['number' => null, 'created' => now()->timestamp, 'total' => 599, 'currency' => 'cad', 'status' => 'draft'],
+        ]])]);
+
+        $this->actingAs($user)->get(route('billing.show'))
+            ->assertInertia(fn ($page) => $page->missing('receipts')->loadDeferredProps(fn ($reload) => $reload
+                ->has('receipts', 1)
+                ->where('receipts.0.total', 5.99)->where('receipts.0.currency', 'CAD')->where('receipts.0.pdf', 'https://pay.stripe.com/i/1/pdf')));
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'customer=cus_123'));
+    }
+
+    public function test_receipts_that_fail_to_load_are_not_an_error_page(): void
+    {
+        $user = $this->subscribedOwner();
+        Http::fake(['api.stripe.com/*' => Http::response(['error' => ['message' => 'down']], 500)]);
+
+        $this->actingAs($user)->get(route('billing.show'))->assertOk()
+            ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload->where('receipts', null)));
+    }
+
+    // ---- Checkout ----
+
+    public function test_checkout_makes_a_customer_once_and_waits_for_the_trial_to_end(): void
+    {
+        $user = User::factory()->create();
+        $team = $user->currentTeam;
+        Http::fake([
+            'api.stripe.com/v1/customers' => Http::response(['id' => 'cus_new']),
+            'api.stripe.com/v1/checkout/sessions' => Http::response(['url' => 'https://checkout.stripe.com/c/pay/cs_test_1']),
+        ]);
+
+        $this->actingAs($user)->post(route('billing.checkout'), ['interval' => 'yearly'])
+            ->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_1');
+        $this->actingAs($user)->post(route('billing.checkout'), ['interval' => 'monthly']);
+
+        $this->assertSame('cus_new', $team->fresh()->stripe_customer_id);
+        Http::assertSentCount(3); // one customer, two sessions
+        Http::assertSent(fn (Request $r) => $r->url() === 'https://api.stripe.com/v1/customers'
+            && $r['email'] === $user->email && $r['metadata']['team_id'] == $team->id
+            && $r->hasHeader('Authorization', 'Bearer sk_test_fake'));
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/checkout/sessions')
+            && $r['mode'] === 'subscription' && $r['customer'] === 'cus_new'
+            && $r['line_items'][0]['price'] === 'price_year'
+            && $r['client_reference_id'] == $team->id
+            && $r['subscription_data']['metadata']['team_id'] == $team->id
+            && (int) $r['subscription_data']['trial_end'] === $team->trial_ends_at->timestamp
+            && $r['success_url'] === route('billing.show', ['checkout' => 'done']));
+    }
+
+    public function test_buying_without_having_tried_it_starts_the_trial_first(): void
+    {
+        $user = User::factory()->onFreePlan()->create();
+        $user->currentTeam->forceFill(['stripe_customer_id' => 'cus_1'])->save();
+        Http::fake(['api.stripe.com/v1/checkout/sessions' => Http::response(['url' => 'https://checkout.stripe.com/x'])]);
+
+        $this->actingAs($user)->post(route('billing.checkout'), ['interval' => 'monthly'])->assertRedirect('https://checkout.stripe.com/x');
+
+        $team = $user->currentTeam->fresh();
+        $this->assertTrue($team->onTrial());
+        Http::assertSent(fn (Request $r) => (int) $r['subscription_data']['trial_end'] === $team->trial_ends_at->timestamp);
+    }
+
+    public function test_checkout_charges_straight_away_after_the_trial_or_in_its_last_days(): void
+    {
+        $user = User::factory()->create();
+        $user->currentTeam->update(['trial_ends_at' => now()->addDay(), 'stripe_customer_id' => null]);
+        $user->currentTeam->forceFill(['stripe_customer_id' => 'cus_1'])->save();
+        Http::fake(['api.stripe.com/v1/checkout/sessions' => Http::response(['url' => 'https://checkout.stripe.com/x'])]);
+
+        $this->actingAs($user)->post(route('billing.checkout'), ['interval' => 'monthly'])->assertRedirect('https://checkout.stripe.com/x');
+
+        Http::assertSent(fn (Request $r) => ! isset($r['subscription_data']['trial_end']) && $r['line_items'][0]['price'] === 'price_month');
+    }
+
+    public function test_checkout_is_refused_when_billing_is_off_or_already_subscribed(): void
+    {
+        Http::fake();
+        $user = User::factory()->create();
+
+        config(['services.stripe.prices.yearly' => null]);
+        $this->actingAs($user)->post(route('billing.checkout'), ['interval' => 'yearly'])
+            ->assertSessionHas('inertia.flash_data.toast.message', 'Upgrading isn’t open yet. Your plan hasn’t changed.');
+        $this->get(route('pricing'))->assertInertia(fn ($page) => $page->where('checkoutEnabled', false));
+
+        config(['services.stripe.prices.yearly' => 'price_year']);
+        $subscribed = $this->subscribedOwner();
+        $this->actingAs($subscribed)->post(route('billing.checkout'), ['interval' => 'monthly'])->assertRedirect(route('billing.show'));
+        $this->actingAs($subscribed)->post(route('billing.checkout'), ['interval' => 'weekly'])->assertSessionHasErrors('interval');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_stripe_being_down_is_a_message_not_an_error_page(): void
+    {
+        $user = User::factory()->create();
+        Http::fake(['api.stripe.com/*' => Http::response(['error' => ['message' => 'down']], 500)]);
+
+        $this->actingAs($user)->from(route('billing.show'))->post(route('billing.checkout'), ['interval' => 'monthly'])
+            ->assertRedirect(route('billing.show'))
+            ->assertSessionHas('inertia.flash_data.toast.type', 'error');
+    }
+
+    public function test_the_billing_portal_opens_for_a_customer(): void
+    {
+        $user = $this->subscribedOwner();
+        Http::fake(['api.stripe.com/v1/billing_portal/sessions' => Http::response(['url' => 'https://billing.stripe.com/p/session/1'])]);
+
+        $this->actingAs($user)->post(route('billing.portal'))->assertRedirect('https://billing.stripe.com/p/session/1');
+        Http::assertSent(fn (Request $r) => $r['customer'] === 'cus_123' && $r['return_url'] === route('billing.show'));
+
+        $this->actingAs(User::factory()->create())->post(route('billing.portal'))->assertNotFound();
+    }
+
+    // ---- Webhook ----
+
+    public function test_the_webhook_checks_stripes_signature(): void
+    {
+        $payload = json_encode(['type' => 'customer.subscription.deleted', 'data' => ['object' => []]]);
+
+        $this->call('POST', route('billing.webhook'), [], [], [], ['HTTP_STRIPE_SIGNATURE' => 't='.time().',v1=bad'], $payload)->assertStatus(400);
+        $this->call('POST', route('billing.webhook'), [], [], [], [], $payload)->assertStatus(400);
+    }
+
+    public function test_a_completed_checkout_puts_the_team_on_the_paid_plan(): void
+    {
+        $user = User::factory()->create();
+        $team = $user->currentTeam;
+        Http::fake(['api.stripe.com/v1/subscriptions/sub_123' => Http::response($this->subscription($team, 'trialing', 'year'))]);
+
+        $this->webhook('checkout.session.completed', [
+            'mode' => 'subscription', 'client_reference_id' => (string) $team->id, 'customer' => 'cus_123', 'subscription' => 'sub_123',
+        ])->assertOk();
+
+        $team->refresh();
+        $this->assertSame('paid', $team->plan);
+        $this->assertSame('cus_123', $team->stripe_customer_id);
+        $this->assertSame('sub_123', $team->stripe_subscription_id);
+        $this->assertSame('trialing', $team->subscription_status);
+        $this->assertSame('year', $team->subscription_interval);
+        $this->assertTrue($team->subscription_renews_at->isFuture());
+        $this->assertFalse($team->onTrial());
+        $this->assertTrue($team->canUse(Feature::Reports));
+
+        $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+            ->where('auth.plan.subscribed', true)->where('auth.plan.onTrial', false)->where('auth.plan.pastDue', false));
+    }
+
+    public function test_subscription_events_are_read_back_from_stripe(): void
+    {
+        $user = $this->subscribedOwner();
+        $team = $user->currentTeam;
+        // The event says active, but Stripe now says it cancels at the period end: the latest state wins
+        Http::fake(['api.stripe.com/v1/subscriptions/sub_123' => Http::response($this->subscription($team, 'active', 'month', ['cancel_at_period_end' => true]))]);
+
+        $this->webhook('customer.subscription.updated', $this->subscription($team))->assertOk();
+
+        $team->refresh();
+        $this->assertTrue($team->subscription_cancels);
+        $this->assertSame('paid', $team->plan);
+        $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+            ->where('auth.plan.endsAt', $team->subscription_renews_at->toIso8601String()));
+    }
+
+    public function test_an_ended_subscription_moves_the_team_to_free(): void
+    {
+        $user = $this->subscribedOwner();
+        $team = $user->currentTeam;
+        $team->update(['trial_ends_at' => now()->subMonth()]);
+
+        $this->webhook('customer.subscription.deleted', $this->subscription($team, 'canceled'))->assertOk();
+
+        $team->refresh();
+        $this->assertSame('free', $team->plan);
+        $this->assertSame('free', $team->currentPlan());
+        $this->assertSame('canceled', $team->subscription_status);
+    }
+
+    public function test_an_old_ended_subscription_does_not_undo_a_newer_one(): void
+    {
+        $user = $this->subscribedOwner();
+        $team = $user->currentTeam;
+
+        $this->webhook('customer.subscription.deleted', [...$this->subscription($team, 'canceled'), 'id' => 'sub_old'])->assertOk();
+
+        $this->assertSame('paid', $team->fresh()->plan);
+        $this->assertSame('sub_123', $team->fresh()->stripe_subscription_id);
+    }
+
+    public function test_a_failed_payment_keeps_the_plan_emails_the_owner_once_and_clears_when_paid(): void
+    {
+        Notification::fake();
+        $user = $this->subscribedOwner();
+        $team = $user->currentTeam;
+        Http::fake(['api.stripe.com/v1/subscriptions/sub_123' => Http::response($this->subscription($team, 'past_due'))]);
+        $invoice = ['id' => 'in_1', 'customer' => 'cus_123', 'attempt_count' => 1, 'next_payment_attempt' => now()->addDays(3)->timestamp];
+
+        $this->webhook('invoice.payment_failed', $invoice)->assertOk();
+        $this->webhook('invoice.payment_failed', $invoice)->assertOk(); // Stripe resends the same event
+        $this->webhook('customer.subscription.updated', $this->subscription($team, 'past_due'))->assertOk();
+
+        Notification::assertSentToTimes($user, PaymentFailed::class, 1);
+        Notification::assertSentTo($user, PaymentFailed::class, fn ($n) => $n->updateUrl === route('billing.show') && $n->retryAt !== null);
+        $team->refresh();
+        $this->assertSame('paid', $team->currentPlan());
+        $this->assertNotNull($team->payment_failed_at);
+        $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn ($page) => $page->where('auth.plan.pastDue', true));
+
+        $this->webhook('invoice.payment_failed', [...$invoice, 'attempt_count' => 2])->assertOk();
+        Notification::assertSentToTimes($user, PaymentFailed::class, 2);
+
+        $this->webhook('invoice.paid', ['id' => 'in_1', 'customer' => 'cus_123'])->assertOk();
+        $this->assertNull($team->fresh()->payment_failed_at);
+    }
+
+    public function test_events_for_unknown_customers_are_accepted_and_ignored(): void
+    {
+        $this->webhook('invoice.payment_failed', ['id' => 'in_9', 'customer' => 'cus_nobody'])->assertOk();
+        $this->webhook('customer.subscription.deleted', ['id' => 'sub_9', 'customer' => 'cus_nobody', 'status' => 'canceled', 'metadata' => []])->assertOk();
+        $this->webhook('checkout.session.completed', ['mode' => 'payment', 'client_reference_id' => '1'])->assertOk();
+    }
+
+    public function test_stripe_not_answering_makes_the_webhook_fail_so_stripe_retries(): void
+    {
+        $user = $this->subscribedOwner();
+        Http::fake(['api.stripe.com/*' => Http::response([], 500)]);
+
+        $this->webhook('customer.subscription.updated', $this->subscription($user->currentTeam))->assertServerError();
+    }
+
+    // ---- Changing the subscription ----
+
+    public function test_switching_to_yearly_updates_the_stripe_price(): void
+    {
+        $user = $this->subscribedOwner();
+        $team = $user->currentTeam;
+        Http::fake([
+            'api.stripe.com/v1/subscriptions/sub_123' => Http::sequence()
+                ->push($this->subscription($team))
+                ->push($this->subscription($team, 'active', 'year')),
+        ]);
+
+        $this->actingAs($user)->put(route('billing.interval'), ['interval' => 'yearly'])->assertRedirect();
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r['items'][0]['id'] === 'si_123'
+            && $r['items'][0]['price'] === 'price_year' && $r['proration_behavior'] === 'create_prorations');
+        $this->assertSame('year', $team->fresh()->subscription_interval);
+    }
+
+    public function test_cancelling_keeps_the_plan_until_the_period_ends_and_can_be_undone(): void
+    {
+        $user = $this->subscribedOwner();
+        $team = $user->currentTeam;
+        Http::fake(['api.stripe.com/v1/subscriptions/sub_123' => Http::sequence()
+            ->push($this->subscription($team, 'active', 'month', ['cancel_at_period_end' => true]))
+            ->push($this->subscription($team))]);
+
+        $this->actingAs($user)->post(route('billing.cancel'))->assertSessionHas('inertia.flash_data.toast.message', fn ($m) => str_starts_with($m, 'Cancelled. You keep the paid plan until'));
+        $this->assertTrue($team->fresh()->subscription_cancels);
+        $this->assertSame('paid', $team->fresh()->plan);
+        Http::assertSent(fn (Request $r) => $r['cancel_at_period_end'] === 'true');
+
+        $this->actingAs($user)->post(route('billing.resume'))->assertRedirect();
+        $this->assertFalse($team->fresh()->subscription_cancels);
+        Http::assertSent(fn (Request $r) => $r['cancel_at_period_end'] === 'false');
+    }
+
+    public function test_changes_need_an_active_subscription(): void
+    {
+        Http::fake();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->put(route('billing.interval'), ['interval' => 'yearly'])->assertNotFound();
+        $this->actingAs($user)->post(route('billing.cancel'))->assertNotFound();
+        $this->actingAs($user)->post(route('billing.resume'))->assertNotFound();
+        Http::assertNothingSent();
+    }
+
+    public function test_deleting_a_team_cancels_its_subscription(): void
+    {
+        $user = $this->subscribedOwner();
+        Http::fake(['api.stripe.com/v1/subscriptions/sub_123' => Http::response($this->subscription($user->currentTeam, 'canceled'))]);
+
+        $user->delete();
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'DELETE' && str_ends_with($r->url(), '/subscriptions/sub_123'));
+        $this->assertSame(0, Team::count());
+    }
+}

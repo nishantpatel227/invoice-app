@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Feature;
+use App\Services\StripeBilling;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\Storage;
  * @property-read Membership $pivot The membership row (with role) when loaded through a team/member relation
  * @property string $plan free or paid (the subscription; a trial is trial_ends_at)
  * @property Carbon|null $trial_ends_at
+ * @property Carbon|null $subscription_renews_at
+ * @property Carbon|null $payment_failed_at
  */
 class Team extends Model
 {
@@ -54,6 +57,9 @@ class Team extends Model
             'trial_ends_at' => 'datetime',
             'trial_reminder_sent_at' => 'datetime',
             'trial_ended_sent_at' => 'datetime',
+            'subscription_renews_at' => 'datetime',
+            'subscription_cancels' => 'boolean',
+            'payment_failed_at' => 'datetime',
             'stripe_secret' => 'encrypted',
             'stripe_webhook_secret' => 'encrypted',
         ];
@@ -65,6 +71,25 @@ class Team extends Model
     public function onTrial(): bool
     {
         return $this->plan !== 'paid' && $this->trial_ends_at?->isFuture() === true;
+    }
+
+    /**
+     * The 30-day trial is offered once: to the team made at sign-up, if it has never had a trial or a subscription.
+     * Teams made later start on the free plan and stay there until they subscribe.
+     */
+    public function canStartTrial(): bool
+    {
+        return $this->personal_team && $this->trial_ends_at === null && $this->plan !== 'paid' && blank($this->stripe_subscription_id);
+    }
+
+    /** Start the trial now (check canStartTrial() first): every paid feature and seat until trial_ends_at. */
+    public function startTrial(): void
+    {
+        $this->forceFill([
+            'trial_ends_at' => now()->addDays((int) config('plans.trial_days')),
+            'trial_reminder_sent_at' => null,
+            'trial_ended_sent_at' => null,
+        ])->save();
     }
 
     /** The plan whose features and seats apply now: paid while subscribed or on trial, otherwise free. */
@@ -119,9 +144,16 @@ class Team extends Model
             'name' => $this->currentPlan(),
             'subscribed' => $this->plan === 'paid',
             'onTrial' => $this->onTrial(),
+            // Never had a trial: the upgrade prompts offer one
+            'canStartTrial' => $this->canStartTrial(),
+            'trialDays' => (int) config('plans.trial_days'),
             'trialEndsAt' => $this->onTrial() ? $this->trial_ends_at->toIso8601String() : null,
             // For the "your trial ended" message: only when the team is now on the free plan
             'trialEndedAt' => $this->currentPlan() === 'free' && $this->trial_ends_at?->isPast() ? $this->trial_ends_at->toIso8601String() : null,
+            // A payment failed and Stripe is retrying: still paid, but the card needs updating
+            'pastDue' => $this->subscription_status === 'past_due',
+            // Cancelled: paid until this date, then free
+            'endsAt' => $this->plan === 'paid' && $this->subscription_cancels ? $this->subscription_renews_at?->toIso8601String() : null,
             'seats' => $this->seatLimit(),
             'features' => collect(Feature::cases())->mapWithKeys(fn (Feature $f) => [$f->value => $this->canUse($f)])->all(),
         ];
@@ -224,6 +256,12 @@ class Team extends Model
         return $this->hasMany(Payment::class);
     }
 
+    /** @return HasMany<Expense, $this> */
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
+
     /** @return HasMany<Product, $this> */
     public function products(): HasMany
     {
@@ -246,9 +284,17 @@ class Team extends Model
         }
     }
 
-    /** Delete the team with its invoices and clients; members fall back to their own team. */
+    /** Delete the team with its invoices and clients; members fall back to their own team. A subscription stops too. */
     public function purge(): void
     {
+        if ($this->stripe_subscription_id && in_array($this->subscription_status, StripeBilling::PAID_STATUSES, true)) {
+            try {
+                app(StripeBilling::class)->cancelNow($this);
+            } catch (\Throwable $e) {
+                report($e); // don't keep the team because Stripe didn't answer; cancel it in the Stripe dashboard
+            }
+        }
+
         DB::transaction(function () {
             $members = $this->users()->get();
             $this->users()->detach();
@@ -261,5 +307,7 @@ class Team extends Model
 
             $this->delete();
         });
+
+        Storage::disk('local')->deleteDirectory("receipts/{$this->id}");
     }
 }

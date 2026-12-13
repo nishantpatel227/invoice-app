@@ -2,12 +2,15 @@
 
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\Auth\SocialLoginController;
+use App\Http\Controllers\BillingController;
+use App\Http\Controllers\BillingWebhookController;
 use App\Http\Controllers\BusinessSettingsController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DataExportController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\EstimateController;
+use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\GuestImportController;
 use App\Http\Controllers\GuestInvoiceController;
 use App\Http\Controllers\InvoiceController;
@@ -45,8 +48,8 @@ Route::get('/', function (Request $request) {
         'canRegister' => Route::has('register'),
         'taxCodes' => config('taxes.codes'),
     ])->withViewData(['meta' => PageMeta::page(
-        'Free Invoice Generator for Canada',
-        'Make a professional invoice and download it as a PDF. GST, HST, PST and QST built in. Free, no sign-up, and your invoice stays in your browser.',
+        'Free Invoice Generator',
+        'Make a professional invoice in a minute and download it as a PDF. Free, no sign-up, no watermark, and your invoice stays in your browser.',
         '/',
     )]);
 })->name('home');
@@ -76,9 +79,14 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('/i/{token}', [PortalController::class, 'document'])->name('portal.document');
     Route::get('/i/{token}/pdf', [PortalController::class, 'pdf'])->name('portal.pdf');
     Route::post('/i/{token}/pay', [PortalController::class, 'pay'])->middleware('throttle:10,1')->name('portal.pay');
+    // The stable pay link on PDFs and emails (opens Stripe Checkout)
+    Route::get('/i/{token}/pay', [PortalController::class, 'payLink'])->middleware('throttle:10,1')->name('portal.pay-link');
     Route::post('/i/{token}/respond', [PortalController::class, 'respond'])->middleware('throttle:10,1')->name('portal.respond');
     Route::get('/portal/{token}', [PortalController::class, 'client'])->name('portal.client');
 });
+
+// InvoFlow's own Stripe account: the paid plan subscription changed (no CSRF, checked by signature)
+Route::post('/stripe/billing-webhook', BillingWebhookController::class)->middleware('throttle:120,1')->name('billing.webhook');
 
 // Stripe says a payment went through (one endpoint per business; no CSRF, checked by signature)
 Route::post('/stripe/webhook/{team}', StripeWebhookController::class)->middleware('throttle:120,1')->name('stripe.webhook');
@@ -165,6 +173,16 @@ Route::middleware('auth')->group(function () {
     Route::resource('products', ProductController::class)->only(['index', 'destroy']);
     Route::resource('products', ProductController::class)->only(['store', 'update'])->middleware('feature:products');
 
+    // Expenses: logging and billing them on needs the paid plan; ones already logged can still be seen and deleted
+    Route::middleware('feature:expenses')->group(function () {
+        Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+        Route::put('/expenses/{expense}', [ExpenseController::class, 'update'])->name('expenses.update');
+        Route::post('/expenses/bill', [ExpenseController::class, 'bill'])->middleware('throttle:30,1')->name('expenses.bill');
+    });
+    Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+    Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
+    Route::get('/expenses/{expense}/receipt', [ExpenseController::class, 'receipt'])->name('expenses.receipt');
+
     // Reports
     Route::middleware('feature:reports')->group(function () {
         Route::get('/reports', [ReportsController::class, 'index'])->name('reports.index');
@@ -178,6 +196,15 @@ Route::middleware('auth')->group(function () {
     Route::delete('/settings/business/logo', [BusinessSettingsController::class, 'removeLogo'])->name('business.logo.destroy');
     Route::put('/settings/business/stripe', [BusinessSettingsController::class, 'stripe'])->name('business.stripe');
 
+    // Billing: the team's paid plan subscription (owners)
+    Route::get('/settings/billing', [BillingController::class, 'show'])->name('billing.show');
+    Route::post('/settings/billing/trial', [BillingController::class, 'trial'])->middleware('throttle:10,1')->name('billing.trial');
+    Route::post('/settings/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:10,1')->name('billing.checkout');
+    Route::post('/settings/billing/portal', [BillingController::class, 'portal'])->middleware('throttle:10,1')->name('billing.portal');
+    Route::put('/settings/billing/interval', [BillingController::class, 'interval'])->middleware('throttle:10,1')->name('billing.interval');
+    Route::post('/settings/billing/cancel', [BillingController::class, 'cancel'])->middleware('throttle:10,1')->name('billing.cancel');
+    Route::post('/settings/billing/resume', [BillingController::class, 'resume'])->middleware('throttle:10,1')->name('billing.resume');
+
     // Clients
     Route::post('/clients/bulk', [ClientController::class, 'bulk'])->name('clients.bulk');
     // On the free plan, saved clients can still be opened and deleted, but not added or changed
@@ -186,7 +213,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/activity', [ActivityController::class, 'index'])->name('activity.index');
 
-    // Trash: deleted invoices and clients, restorable for 30 days
+    // Trash: deleted invoices, estimates, clients and expenses, restorable for 30 days
     Route::get('/trash', [TrashController::class, 'index'])->name('trash.index');
     Route::post('/trash/restore', [TrashController::class, 'restore'])->name('trash.restore');
     Route::delete('/trash', [TrashController::class, 'destroy'])->name('trash.destroy');

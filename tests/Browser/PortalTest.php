@@ -163,3 +163,22 @@ it('does not let a client answer a draft or an already-converted estimate', func
     $this->post('/i/'.$converted->fresh()->public_token.'/respond', ['decision' => 'declined'])->assertNotFound();
     expect($converted->fresh()->status)->not->toBe('declined');
 });
+
+it('tells the client a paid invoice is already paid when they open its pay link', function () {
+    $invoice = Invoice::where('status', 'paid')->firstOrFail();
+
+    visit(route('portal.pay-link', $invoice->getRawOriginal('public_token')))
+        ->assertPathIs('/i/'.$invoice->getRawOriginal('public_token'))
+        ->assertSee('This invoice is already paid. Thank you!')
+        ->assertSee($invoice->invoice_number)
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows the invoice with a note when the business does not take card payments', function () {
+    $invoice = Invoice::where('status', 'sent')->where('total', '>', 0)->firstOrFail();
+    $invoice->team->update(['stripe_secret' => null, 'stripe_webhook_secret' => null]);
+
+    visit(route('portal.pay-link', $invoice->getRawOriginal('public_token')))
+        ->assertSee('Online payment isn’t available for this invoice')
+        ->assertNoJavaScriptErrors();
+});

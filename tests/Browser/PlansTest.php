@@ -30,13 +30,31 @@ it('marks paid features Pro on the free plan and opens the upgrade prompt from R
 
     visit('/dashboard')
         ->assertSee('Pro')
-        ->click('Reports')
+        ->click('@account-menu')
+        ->click('[role=menuitem]:has-text("Reports")')
         ->assertSee('Reports: part of the paid plan')
         ->assertSee('Also included')
         ->assertPathIs('/dashboard')
         ->click('See plans')
         ->assertPathIs('/pricing')
         ->assertNoJavaScriptErrors();
+});
+
+it('starts the free trial from the upgrade prompt, without a card', function () {
+    // Like a new sign-up: the free plan, never tried the paid one
+    $this->team->forceFill(['plan' => 'free', 'trial_ends_at' => null, 'stripe_subscription_id' => null, 'personal_team' => true])->save();
+
+    $page = visit('/dashboard')
+        ->click('@account-menu')
+        ->click('[role=menuitem]:has-text("Reports")')
+        ->assertSee('Reports: part of the paid plan')
+        ->assertSee('no card needed')
+        ->click('@start-trial')
+        ->assertSee('Your free trial has started')
+        ->assertSee('30 days left');
+
+    expect($this->team->fresh()->onTrial())->toBeTrue();
+    $page->navigate('/reports')->assertPathIs('/reports')->assertNoJavaScriptErrors();
 });
 
 it('opens the upgrade prompt when the server turns down a paid feature', function () {
@@ -73,5 +91,45 @@ it('tells the team once that the trial has ended', function () {
         ->assertDontSee('Your trial ended on')
         ->navigate('/invoices')
         ->assertDontSee('Your trial ended on')
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows the billing page with the trial and no checkout until Stripe is set up', function () {
+    $this->team->update(['plan' => 'free', 'trial_ends_at' => now()->addDays(10)->subHour()]);
+    config(['services.stripe.secret' => null]);
+
+    visit('/settings/billing')
+        ->assertSee('Free trial of the paid plan')
+        ->assertSee('10 days left')
+        ->assertSee('Upgrading opens soon')
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows a subscribed team its renewal and the cancel confirmation', function () {
+    $this->team->forceFill([
+        'plan' => 'paid', 'stripe_customer_id' => 'cus_1', 'stripe_subscription_id' => 'sub_1',
+        'subscription_status' => 'active', 'subscription_interval' => 'month', 'subscription_renews_at' => now()->addDays(20),
+    ])->save();
+
+    visit('/settings/billing')
+        ->assertSee('Paid · monthly')
+        ->assertSee('Renews on')
+        ->assertSee('Switch to yearly')
+        ->click('Cancel plan')
+        ->assertSee('Cancel the paid plan?')
+        ->assertNoJavaScriptErrors();
+});
+
+it('warns every page when a subscription payment failed', function () {
+    $this->team->forceFill([
+        'plan' => 'paid', 'stripe_customer_id' => 'cus_1', 'stripe_subscription_id' => 'sub_1',
+        'subscription_status' => 'past_due', 'subscription_interval' => 'month', 'payment_failed_at' => now(),
+    ])->save();
+
+    visit('/invoices')
+        ->assertSee('Your last payment for the paid plan didn’t go through')
+        ->click('Update your card')
+        ->assertPathIs('/settings/billing')
+        ->assertSee('Update card')
         ->assertNoJavaScriptErrors();
 });

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Notifications\QueuedResetPassword;
+use App\Notifications\QueuedVerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,15 +35,24 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         'password',
     ];
 
+    /** The "confirm your email" message goes out through the queue (a failing mail service never fails signing up). */
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new QueuedVerifyEmail);
+    }
+
+    /** The password reset message goes out through the queue too. */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new QueuedResetPassword($token));
+    }
+
     /** Everyone starts with their own team, holding their invoices and clients. */
     protected static function booted(): void
     {
         static::created(function (User $user) {
-            // Only the sign-up team gets the trial; teams made later start on the free plan
-            $team = $user->ownedTeams()->create([
-                'name' => $user->name, 'personal_team' => true,
-                'trial_ends_at' => now()->addDays((int) config('plans.trial_days')),
-            ]);
+            // Everyone starts on the free plan; the trial starts when they ask for it (Team::startTrial)
+            $team = $user->ownedTeams()->create(['name' => $user->name, 'personal_team' => true]);
             $team->users()->attach($user, ['role' => 'owner']);
             $user->forceFill(['current_team_id' => $team->id])->saveQuietly();
         });
@@ -97,6 +108,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function clients(): HasMany
     {
         return $this->hasMany(Client::class, 'team_id', 'current_team_id');
+    }
+
+    /**
+     * Expenses of the team the user has open.
+     *
+     * @return HasMany<Expense, $this>
+     */
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class, 'team_id', 'current_team_id');
     }
 
     /**
