@@ -48,8 +48,8 @@ Route::get('/', function (Request $request) {
         'canRegister' => Route::has('register'),
         'taxCodes' => config('taxes.codes'),
     ])->withViewData(['meta' => PageMeta::page(
-        'Free Invoice Generator for Canada',
-        'Make a professional invoice and download it as a PDF. GST, HST, PST and QST built in. Free, no sign-up, and your invoice stays in your browser.',
+        'Free Invoice Generator',
+        'Make a professional invoice in a minute and download it as a PDF. Free, no sign-up, no watermark, and your invoice stays in your browser.',
         '/',
     )]);
 })->name('home');
@@ -198,6 +198,7 @@ Route::middleware('auth')->group(function () {
 
     // Billing: the team's paid plan subscription (owners)
     Route::get('/settings/billing', [BillingController::class, 'show'])->name('billing.show');
+    Route::post('/settings/billing/trial', [BillingController::class, 'trial'])->middleware('throttle:10,1')->name('billing.trial');
     Route::post('/settings/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:10,1')->name('billing.checkout');
     Route::post('/settings/billing/portal', [BillingController::class, 'portal'])->middleware('throttle:10,1')->name('billing.portal');
     Route::put('/settings/billing/interval', [BillingController::class, 'interval'])->middleware('throttle:10,1')->name('billing.interval');

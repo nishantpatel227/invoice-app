@@ -144,7 +144,20 @@ class BillingTest extends TestCase
             && $r['success_url'] === route('billing.show', ['checkout' => 'done']));
     }
 
-    public function test_checkout_charges_straight_away_on_the_free_plan_or_the_last_days_of_a_trial(): void
+    public function test_buying_without_having_tried_it_starts_the_trial_first(): void
+    {
+        $user = User::factory()->onFreePlan()->create();
+        $user->currentTeam->forceFill(['stripe_customer_id' => 'cus_1'])->save();
+        Http::fake(['api.stripe.com/v1/checkout/sessions' => Http::response(['url' => 'https://checkout.stripe.com/x'])]);
+
+        $this->actingAs($user)->post(route('billing.checkout'), ['interval' => 'monthly'])->assertRedirect('https://checkout.stripe.com/x');
+
+        $team = $user->currentTeam->fresh();
+        $this->assertTrue($team->onTrial());
+        Http::assertSent(fn (Request $r) => (int) $r['subscription_data']['trial_end'] === $team->trial_ends_at->timestamp);
+    }
+
+    public function test_checkout_charges_straight_away_after_the_trial_or_in_its_last_days(): void
     {
         $user = User::factory()->create();
         $user->currentTeam->update(['trial_ends_at' => now()->addDay(), 'stripe_customer_id' => null]);

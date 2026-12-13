@@ -66,6 +66,8 @@ class GuestInvoiceController extends Controller
             'name' => $data['from_name'],
             'address' => preg_split('/\R/', $data['from_address'] ?? '', -1, PREG_SPLIT_NO_EMPTY),
             'tax_number' => $data['tax_number'] ?? null,
+            // A GST/HST number on Canadian-dollar invoices; any other tax number elsewhere
+            'tax_label' => strtoupper((string) ($data['currency'] ?? '')) === 'CAD' ? 'GST/HST' : 'Tax no.',
         ], $logo, guest: true)->download(InvoicePdf::filename($invoice))->withHeaders([
             'Cache-Control' => 'no-store, private',
         ]);

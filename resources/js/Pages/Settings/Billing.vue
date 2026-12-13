@@ -5,7 +5,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
-import { daysLeft, yearlySaving } from '@/lib/plan';
+import { daysLeft, startTrial, startingTrial, yearlySaving } from '@/lib/plan';
 import { plural } from '@/lib/utils';
 import { pricing } from '@/routes';
 import billingRoutes from '@/routes/billing';
@@ -139,6 +139,10 @@ const statusLabel: Record<string, string> = { paid: 'Paid', open: 'Due', void: '
                             <template v-else-if="plan?.onTrial">
                                 {{ plural(trialDays, 'day') }} left. Subscribe now and you won’t be charged until the trial ends.
                             </template>
+                            <template v-else-if="plan?.canStartTrial">
+                                Unlimited invoices and PDFs. Try clients, estimates, emailing, reminders and more free for {{ plan.trialDays }} days,
+                                no card needed.
+                            </template>
                             <template v-else>Unlimited invoices and PDFs. Upgrade for clients, estimates, emailing, reminders and more.</template>
                         </p>
                     </div>
@@ -166,8 +170,19 @@ const statusLabel: Record<string, string> = { paid: 'Paid', open: 'Due', void: '
                     <button v-else type="button" class="btn-primary sm:ml-auto" @click="resume">Keep the paid plan</button>
                 </div>
 
+                <!-- Never tried it: the no-card trial first -->
+                <div v-if="!active && plan?.canStartTrial" class="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-5">
+                    <button type="button" class="btn-primary" :disabled="startingTrial" data-test="start-trial" @click="startTrial">
+                        Start {{ plan.trialDays }}-day free trial
+                    </button>
+                    <p class="text-xs text-muted-foreground">No card needed. Afterwards you’re back on the free plan unless you upgrade.</p>
+                </div>
+
                 <!-- Not subscribed: choose and pay -->
-                <div v-else-if="!plan?.subscribed" class="mt-6 border-t border-border pt-5">
+                <div v-if="!active && !plan?.subscribed" class="mt-6 border-t border-border pt-5">
+                    <p v-if="plan?.canStartTrial" class="mb-3 text-sm font-medium">
+                        Or subscribe now. Your first payment is after the {{ plan.trialDays }} days.
+                    </p>
                     <div class="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Billing period">
                         <label
                             v-for="p in ['monthly', 'yearly'] as const"
@@ -188,7 +203,13 @@ const statusLabel: Record<string, string> = { paid: 'Paid', open: 'Due', void: '
                         </label>
                     </div>
                     <div class="mt-4 flex flex-wrap items-center gap-3">
-                        <button type="button" class="btn-primary" :disabled="!enabled || busy" data-test="subscribe" @click="subscribe">
+                        <button
+                            type="button"
+                            :class="plan?.canStartTrial ? 'btn-secondary' : 'btn-primary'"
+                            :disabled="!enabled || busy"
+                            data-test="subscribe"
+                            @click="subscribe"
+                        >
                             {{ enabled ? 'Continue to payment' : 'Upgrading opens soon' }}
                         </button>
                         <p class="text-xs text-muted-foreground">

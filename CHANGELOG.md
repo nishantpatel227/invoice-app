@@ -8,25 +8,6 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
 
 ## [Unreleased]
 
-### Fixed
-- Sign-in page: "That passkey didn’t work" no longer shows as soon as the page
-  loads in browsers that can't offer passkeys in autofill. It now only appears
-  after "Sign in with a passkey" is pressed.
-- Sending now needs a confirmed email address, as the banner says: invoices,
-  estimates and reminders can't be emailed until the sender confirms theirs.
-  Automatic reminders and recurring auto-sends wait until the team owner has
-  confirmed theirs; until then recurring invoices are kept as drafts, with a note
-  in the history. Unconfirmed accounts still get the smaller daily allowance for
-  team invitations.
-- The weekly activity-history cleanup (`activitylog:clean`) failed every time in
-  production, because it stopped to ask for confirmation. It now runs with `--force`.
-
-### Changed
-- Invoice and estimate PDF redesigned: Work Sans font embedded, brand accent bar,
-  monogram when there's no logo, summary strip with bill-to, dates, terms and a
-  highlighted amount due, aligned line-item columns, balance due shown when partly
-  paid and amount paid shown on paid invoices.
-
 ### Added
 - Expenses (paid plan): log what the business spent with date, vendor, category
   (close to the CRA's T2125 lines), amount before tax, tax paid, currency, a note
@@ -155,21 +136,77 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   (10 an hour).
 
 ### Changed
+- Home page: one message, a clean invoice PDF in a minute. The "Canadian sales tax,
+  already set up" section and the Canada tax questions are gone, the highlights are
+  No sign-up · No watermark · Kept in your browser, and the page title and search
+  description no longer mention Canada or GST/HST. The pricing page's free plan
+  lists "Taxes, discounts and shipping" instead of Canadian tax names.
+- Free invoice generator: a new invoice starts in the visitor's currency, from
+  their browser's locale (en-CA → CAD, en-US → USD, en-GB → GBP, euro countries →
+  EUR; USD otherwise). Canadian rates (GST, HST, PST, QST, RST) and the
+  "GST/HST number" label only show on invoices in CAD; in other currencies the
+  choices are No tax or a custom name and rate, the field is "Tax number", and the
+  PDF says "Tax no.". Switching away from CAD clears a Canadian rate already
+  picked. Saved guest invoices keep their currency.
+- Simpler navigation. The sidebar shows only Dashboard, Invoices, Expenses and
+  Clients. Estimates, Recurring, Reports and Products & services are at the top of
+  the account menu; Profile, Plan & billing, Business settings, Team, Activity and
+  Trash below them. On phones the tab bar is Home · Invoices · New · Expenses · Me,
+  and the Me sheet lists everything else. It now scrolls when it's taller than the
+  screen, and its page links show even for people with only one team (before,
+  they were hidden with the team switcher).
+- New accounts start on the free plan. The 30-day trial of the paid plan (no card)
+  now starts when the owner asks for it: "Start 30-day free trial" in the upgrade
+  prompt, on Billing and on the pricing page, or by signing up from the pricing
+  page's paid plan (`/register?trial=1`). Subscribing without having tried it starts
+  the trial too, so the first payment comes after the 30 days. Each account gets
+  one trial, on the team made at sign-up, and not after a subscription. Accounts
+  already on a trial keep it. The home page, pricing page and Terms say "try it
+  free for 30 days" instead of "every new account gets it". In tests, a factory
+  user's own team starts on the trial (`UserFactory::onFreePlan()` for a new
+  sign-up).
+- Dashboard for new accounts: the full-page welcome and its three steps are now
+  one slim card ("Welcome, Jamie. Send your first invoice.") above the regular
+  dashboard, with links to business details and an optional first client, a New
+  invoice button and a close button. Closed, it stays closed for that person on
+  that browser; it also goes away once the team has an invoice. Nothing has to be
+  finished before the dashboard shows.
+- Invoice and estimate PDF redesigned: Work Sans font embedded, brand accent bar,
+  monogram when there's no logo, summary strip with bill-to, dates, terms and a
+  highlighted amount due, aligned line-item columns, balance due shown when partly
+  paid and amount paid shown on paid invoices.
 - New home page: hero with a sample invoice, features, how it works and a
   call to action.
 - Dashboard step 1 now opens the business setup instead of the profile, and
   its buttons go full width on phones.
 
-### Security
-- The forgot-password form gives the same answer whether or not an account uses
-  that email, so it can't be used to find out who has an account.
-
 ### Fixed
+- Signing in, signing up and asking for a password reset no longer fail when the
+  email service does: the "confirm your email" and password reset messages, the
+  new-device sign-in alert, team invitations, failed-payment, trial-ending and
+  trial-ended emails are now sent by the queue worker instead of during the
+  request. (Before, a mail error after signing up showed an error page even
+  though the account had been made.)
+- Sign-in page: "That passkey didn’t work" no longer shows as soon as the page
+  loads in browsers that can't offer passkeys in autofill. It now only appears
+  after "Sign in with a passkey" is pressed.
+- Sending now needs a confirmed email address, as the banner says: invoices,
+  estimates and reminders can't be emailed until the sender confirms theirs.
+  Automatic reminders and recurring auto-sends wait until the team owner has
+  confirmed theirs; until then recurring invoices are kept as drafts, with a note
+  in the history. Unconfirmed accounts still get the smaller daily allowance for
+  team invitations.
+- The weekly activity-history cleanup (`activitylog:clean`) failed every time in
+  production, because it stopped to ask for confirmation. It now runs with `--force`.
 - Random test failures when running in parallel: one test turned on maintenance
   mode for every process. Maintenance mode is now kept in memory during tests.
 - The full browser test suite now finishes and passes: animations are off while
   testing so buttons are still when clicked, and Playwright is pinned to 1.56.1
   (newer versions hang with the current Pest browser plugin).
+
+### Security
+- The forgot-password form gives the same answer whether or not an account uses
+  that email, so it can't be used to find out who has an account.
 
 ## [1.0.0] - planned
 

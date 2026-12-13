@@ -16,7 +16,7 @@ import {
     saveGuestLogo,
     type SaveResult,
 } from '@/lib/guestHistory';
-import { currencySymbol, formatMoney } from '@/lib/money';
+import { currencyForLocale, currencySymbol, formatMoney, usesCanadianTax } from '@/lib/money';
 import { calculateTotals } from '@/lib/totals';
 import { login, register } from '@/routes';
 import { download } from '@/routes/guest-invoice';
@@ -42,7 +42,7 @@ const blankForm = () => ({
     date: today,
     payment_terms: '',
     due_date: '',
-    currency: 'CAD',
+    currency: currencyForLocale(typeof navigator === 'undefined' ? null : navigator.language),
     discount: 0 as number | string,
     discount_type: 'percent' as 'percent' | 'amount',
     amount_paid: 0 as number | string,
@@ -304,10 +304,24 @@ const taxes = computed(() =>
         props.taxCodes,
     ),
 );
+// Canadian rates only for invoices in CAD; otherwise no tax, or a custom name and rate (VAT, sales tax…)
+const canadian = computed(() => usesCanadianTax(form.value.currency));
+const availableTaxes = computed(() =>
+    canadian.value ? props.taxCodes : Object.fromEntries(Object.entries(props.taxCodes).filter(([code]) => ['none', 'custom'].includes(code))),
+);
+const taxNumberLabel = computed(() => (canadian.value ? 'GST/HST number' : 'Tax number'));
+// Switching away from CAD drops the Canadian rates already picked
+watch(canadian, (isCanadian) => {
+    if (isCanadian) return;
+    const keep = (code: string | null | undefined) => (code && code in availableTaxes.value ? code : null);
+    if (!(invoiceTax.value in availableTaxes.value)) invoiceTax.value = 'none';
+    form.value.items.forEach((item) => (item.tax_code = keep(item.tax_code)));
+});
 const business = computed(() => ({
     name: form.value.from_name,
     address: form.value.from_address.split(/\r?\n/).filter(Boolean),
     tax_number: form.value.tax_number,
+    tax_label: canadian.value ? 'GST/HST' : 'Tax no.',
     logo_url: logoUrl.value,
 }));
 // The amount already paid shows on the PDF as a payment, with the balance due below it.
@@ -498,7 +512,9 @@ async function downloadPdf() {
                                     autocomplete="section-sender street-address"
                                 />
                             </label>
-                            <label class="block text-sm">GST/HST number<input v-model="form.tax_number" class="field mt-1" maxlength="60" /></label>
+                            <label class="block text-sm"
+                                >{{ taxNumberLabel }}<input v-model="form.tax_number" class="field mt-1" maxlength="60"
+                            /></label>
                             <label class="block text-sm"
                                 >Logo <span class="text-xs text-muted-foreground">PNG or JPEG, up to 500 KB</span
                                 ><input ref="logoInput" type="file" accept="image/png,image/jpeg" class="field mt-1" @change="selectLogo"
@@ -652,7 +668,7 @@ async function downloadPdf() {
                             Tax for line {{ index + 1 }}
                             <select v-model="item.tax_code" class="field mt-1">
                                 <option :value="null">Use invoice tax</option>
-                                <option v-for="(tax, code) in taxCodes" :key="code" :value="code">{{ tax.label }}</option>
+                                <option v-for="(tax, code) in availableTaxes" :key="code" :value="code">{{ tax.label }}</option>
                             </select>
                         </label>
                     </div>
@@ -664,8 +680,8 @@ async function downloadPdf() {
                     <div>
                         <label class="block text-sm">
                             Invoice tax
-                            <select v-model="invoiceTax" class="field mt-1">
-                                <option v-for="(tax, code) in taxCodes" :key="code" :value="code">{{ tax.label }}</option>
+                            <select v-model="invoiceTax" class="field mt-1" data-test="invoice-tax">
+                                <option v-for="(tax, code) in availableTaxes" :key="code" :value="code">{{ tax.label }}</option>
                             </select>
                         </label>
                         <p class="mt-1 text-xs text-muted-foreground">Applies to all line items unless you choose a different tax for a line.</p>

@@ -34,9 +34,10 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
 
         <h2>The paid plan</h2>
         <p>
-            The free plan has no time limit. New accounts get the paid plan free for 30 days, with no card needed. The paid plan is billed monthly or
-            yearly, in advance, through Stripe, and renews automatically until you cancel. Prices are shown in Canadian dollars, with sales tax added
-            where it applies. We’ll tell you before a price changes.
+            The free plan has no time limit. Each account can try the paid plan free once, for 30 days, with no card needed; when the trial ends the
+            account goes back to the free plan unless you subscribe. The paid plan is billed monthly or yearly, in advance, through Stripe, and renews
+            automatically until you cancel. Prices are shown in Canadian dollars, with sales tax added where it applies. We’ll tell you before a price
+            changes.
         </p>
         <p>
             You can cancel from Billing at any time. You keep the paid features until the end of the period you’ve paid for, then your team moves to

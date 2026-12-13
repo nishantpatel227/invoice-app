@@ -39,10 +39,17 @@ class CreateNewUser implements CreatesNewUsers
             'cf-turnstile-response.required' => 'Wait a moment for the bot check to finish, then try again.',
         ])->validate();
 
-        return User::create([
+        $user = User::create([
             'name' => $input['name'],
             'email' => $input['email'],
             'password' => Hash::make($input['password']),
         ]);
+
+        // Signed up from the paid plan's "Start your free trial" (pricing page, /register?trial=1)
+        if (filter_var($input['trial'] ?? false, FILTER_VALIDATE_BOOL) && $user->currentTeam()->first()?->canStartTrial()) {
+            $user->currentTeam()->first()->startTrial();
+        }
+
+        return $user;
     }
 }

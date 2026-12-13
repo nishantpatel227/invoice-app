@@ -3,11 +3,18 @@
 namespace App\Notifications;
 
 use App\Support\UserAgent;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class NewDeviceSignIn extends Notification
+class NewDeviceSignIn extends Notification implements ShouldQueue
 {
+    use Queueable;
+
+    // Sent by the queue worker: a slow or failing mail service never breaks the request that sent it
+    public bool $deleteWhenMissingModels = true;
+
     public function __construct(public ?string $userAgent, public ?string $ip, public ?string $method) {}
 
     public function via(object $notifiable): array
