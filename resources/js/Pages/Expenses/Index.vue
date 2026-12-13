@@ -130,6 +130,7 @@ watch(
 );
 const onFile = (ev: Event) => (form.receipt = (ev.target as HTMLInputElement).files?.[0] ?? null);
 function save() {
+    if (form.processing) return;
     // Inertia sends multipart by itself when a receipt is attached; otherwise JSON
     const opts = { preserveScroll: true, onSuccess: () => (editing.value = null) };
     if (current.value) form.transform((d) => ({ ...d, _method: 'put' })).post(expensesRoutes.update(current.value.id).url, opts);
@@ -166,7 +167,7 @@ function billSelected() {
     );
 }
 function bill() {
-    if (!billing.value) return;
+    if (!billing.value || billBusy.value) return; // one request at a time: a second would find them already billed
     billBusy.value = true;
     billError.value = null;
     router.post(
