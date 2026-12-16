@@ -6,6 +6,8 @@ use App\Enums\Feature;
 use App\Models\Team;
 use App\Models\User;
 use App\Notifications\PaymentFailed;
+use App\Notifications\PaymentReceived;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -73,6 +75,27 @@ class BillingTest extends TestCase
         return $user->fresh();
     }
 
+    /** A paid Stripe invoice for the plan, shaped like the account's API version (lines with pricing, payments). */
+    private function stripeInvoice(array $extra = []): array
+    {
+        $start = now()->subDay()->timestamp;
+
+        return [
+            'id' => 'in_1', 'object' => 'invoice', 'customer' => 'cus_123', 'number' => 'EQZ-0002', 'status' => 'paid',
+            'created' => $start, 'total' => 599, 'amount_paid' => 599, 'currency' => 'cad', 'attempt_count' => 1,
+            'status_transitions' => ['paid_at' => $start],
+            'metadata' => [],
+            'lines' => ['data' => [[
+                'description' => '1 × Paid plan (at $5.99 / month)', 'amount' => 599,
+                'period' => ['start' => $start, 'end' => now()->addMonth()->subDay()->timestamp],
+                'pricing' => ['price_details' => ['price' => 'price_month']],
+                'parent' => ['subscription_item_details' => ['proration' => false]],
+            ]]],
+            'payments' => ['data' => [['status' => 'paid', 'payment' => ['payment_intent' => ['payment_method' => 'pm_1']]]]],
+            ...$extra,
+        ];
+    }
+
     // ---- Billing page ----
 
     public function test_only_owners_open_billing(): void
@@ -95,14 +118,17 @@ class BillingTest extends TestCase
     {
         $user = $this->subscribedOwner();
         Http::fake(['api.stripe.com/v1/invoices*' => Http::response(['data' => [
-            ['number' => 'INV-1', 'created' => now()->subMonth()->timestamp, 'total' => 599, 'currency' => 'cad', 'status' => 'paid', 'hosted_invoice_url' => 'https://pay.stripe.com/i/1', 'invoice_pdf' => 'https://pay.stripe.com/i/1/pdf'],
-            ['number' => null, 'created' => now()->timestamp, 'total' => 599, 'currency' => 'cad', 'status' => 'draft'],
+            $this->stripeInvoice(),
+            $this->stripeInvoice(['id' => 'in_2', 'status' => 'open', 'attempt_count' => 1]),
+            [...$this->stripeInvoice(['id' => 'in_3']), 'status' => 'draft'],
         ]])]);
 
         $this->actingAs($user)->get(route('billing.show'))
             ->assertInertia(fn ($page) => $page->missing('receipts')->loadDeferredProps(fn ($reload) => $reload
-                ->has('receipts', 1)
-                ->where('receipts.0.total', 5.99)->where('receipts.0.currency', 'CAD')->where('receipts.0.pdf', 'https://pay.stripe.com/i/1/pdf')));
+                ->has('receipts', 2)
+                ->where('receipts.0.id', 'in_1')->where('receipts.0.total', 5.99)->where('receipts.0.currency', 'CAD')
+                ->where('receipts.0.status', 'paid')->where('receipts.0.interval', 'month')->missing('receipts.0.pdf')
+                ->where('receipts.1.status', 'failed')));
         Http::assertSent(fn (Request $r) => str_contains($r->url(), 'customer=cus_123'));
     }
 
@@ -113,6 +139,81 @@ class BillingTest extends TestCase
 
         $this->actingAs($user)->get(route('billing.show'))->assertOk()
             ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload->where('receipts', null)));
+    }
+
+    // ---- Plan receipts, in InvoFlow ----
+
+    public function test_a_receipt_opens_in_invoflow_with_its_card_and_period(): void
+    {
+        $user = $this->subscribedOwner();
+        Http::fake([
+            'api.stripe.com/v1/invoices/in_1*' => Http::response($this->stripeInvoice()),
+            'api.stripe.com/v1/payment_methods/pm_1' => Http::response(['id' => 'pm_1', 'card' => ['brand' => 'visa', 'last4' => '4242']]),
+        ]);
+
+        $this->actingAs($user)->get(route('billing.receipt', 'in_1'))->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Settings/BillingReceipt')
+                ->where('receipt.number', 'EQZ-0002')->where('receipt.amountPaid', 5.99)->where('receipt.status', 'paid')
+                ->where('receipt.interval', 'month')->where('receipt.card.brand', 'Visa')->where('receipt.card.last4', '4242')
+                ->where('receipt.periodStart', now()->subDay()->toDateString())->where('team', $user->currentTeam->name));
+        Http::assertSent(fn (Request $r) => str_contains(urldecode($r->url()), 'expand[0]=payments.data.payment.payment_intent'));
+    }
+
+    public function test_a_receipt_downloads_as_a_pdf(): void
+    {
+        $user = $this->subscribedOwner();
+        Http::fake([
+            'api.stripe.com/v1/invoices/in_1*' => Http::response($this->stripeInvoice()),
+            'api.stripe.com/v1/payment_methods/pm_1' => Http::response(['card' => ['brand' => 'visa', 'last4' => '4242']]),
+        ]);
+
+        $response = $this->actingAs($user)->get(route('billing.receipt.pdf', 'in_1'))->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('invoflow-receipt-EQZ-0002.pdf', $response->headers->get('content-disposition'));
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+    }
+
+    public function test_receipts_are_only_for_the_owner_of_the_team_that_paid(): void
+    {
+        $owner = $this->subscribedOwner();
+        $accountant = User::factory()->create();
+        $owner->currentTeam->users()->attach($accountant, ['role' => 'accountant']);
+        $accountant->switchTeam($owner->currentTeam);
+        $other = User::factory()->create();
+        $other->currentTeam->forceFill(['stripe_customer_id' => 'cus_other'])->save();
+        $noCustomer = User::factory()->create();
+        Http::fake([
+            'api.stripe.com/v1/invoices/in_1*' => Http::response($this->stripeInvoice()),
+            'api.stripe.com/v1/invoices/in_missing*' => Http::response(['error' => ['message' => 'No such invoice']], 404),
+        ]);
+
+        $this->get(route('billing.receipt', 'in_1'))->assertRedirect(route('login'));
+        $this->actingAs($accountant)->get(route('billing.receipt', 'in_1'))->assertForbidden();
+        $this->actingAs($accountant)->get(route('billing.receipt.pdf', 'in_1'))->assertForbidden();
+        // Another team's owner, guessing the ID: Stripe's customer isn't theirs
+        $this->actingAs($other)->get(route('billing.receipt', 'in_1'))->assertNotFound();
+        $this->actingAs($other)->get(route('billing.receipt.pdf', 'in_1'))->assertNotFound();
+        $this->actingAs($noCustomer)->get(route('billing.receipt', 'in_1'))->assertNotFound();
+        $this->actingAs($owner)->get(route('billing.receipt', 'in_missing'))->assertNotFound();
+        $this->actingAs($owner)->get(route('billing.receipt', '..%2Fcustomers'))->assertNotFound();
+    }
+
+    public function test_receipts_stay_out_of_the_teams_invoices(): void
+    {
+        $user = $this->subscribedOwner();
+        Http::fake(['api.stripe.com/v1/invoices/in_1*' => Http::response([...$this->stripeInvoice(), 'payments' => ['data' => []]])]);
+
+        $this->actingAs($user)->get(route('billing.receipt', 'in_1'))->assertOk()
+            ->assertInertia(fn ($page) => $page->where('receipt.card', null));
+        $this->assertSame(0, $user->currentTeam->invoices()->count());
+    }
+
+    public function test_stripe_being_down_on_a_receipt_is_a_message(): void
+    {
+        $user = $this->subscribedOwner();
+        Http::fake(['api.stripe.com/*' => Http::response(['error' => ['message' => 'down']], 500)]);
+
+        $this->actingAs($user)->get(route('billing.receipt', 'in_1'))->assertRedirect(route('billing.show'));
     }
 
     // ---- Checkout ----
@@ -307,6 +408,38 @@ class BillingTest extends TestCase
 
         $this->webhook('invoice.paid', ['id' => 'in_1', 'customer' => 'cus_123'])->assertOk();
         $this->assertNull($team->fresh()->payment_failed_at);
+    }
+
+    public function test_a_paid_renewal_emails_the_owner_once_with_a_link_to_the_receipt(): void
+    {
+        Notification::fake();
+        $user = $this->subscribedOwner();
+
+        $this->webhook('invoice.paid', $this->stripeInvoice())->assertOk();
+        $this->webhook('invoice.paid', $this->stripeInvoice())->assertOk(); // Stripe retries the same event
+
+        Notification::assertSentToTimes($user, PaymentReceived::class, 1);
+        Notification::assertSentTo($user, PaymentReceived::class, function (PaymentReceived $n) use ($user) {
+            $mail = $n->toMail($user);
+
+            return $n->receipt['id'] === 'in_1' && $n->receipt['amountPaid'] === 5.99
+                && str_contains($mail->subject, '$5.99') && str_contains(implode(' ', $mail->introLines), 'monthly')
+                && $mail->actionUrl === route('billing.receipt', 'in_1');
+        });
+        Notification::assertSentTo($user, PaymentReceived::class, fn ($n) => $n instanceof ShouldQueue);
+
+        $this->webhook('invoice.paid', $this->stripeInvoice(['id' => 'in_next']))->assertOk();
+        Notification::assertSentToTimes($user, PaymentReceived::class, 2);
+    }
+
+    public function test_a_zero_dollar_trial_invoice_sends_no_payment_email(): void
+    {
+        Notification::fake();
+        $user = $this->subscribedOwner('trialing');
+
+        $this->webhook('invoice.paid', $this->stripeInvoice(['id' => 'in_trial', 'total' => 0, 'amount_paid' => 0]))->assertOk();
+
+        Notification::assertNothingSent();
     }
 
     public function test_events_for_unknown_customers_are_accepted_and_ignored(): void
