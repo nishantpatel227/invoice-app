@@ -84,14 +84,14 @@ class StripeBilling
         return $this->api()->get(self::API.'/subscriptions/'.$id)->throw()->json();
     }
 
-    /** Monthly ↔ yearly, prorated by Stripe. */
+    /** Monthly ↔ yearly: Stripe bills the difference (or credits it) at once, not at the next renewal. */
     public function swap(Team $team, string $interval): void
     {
         $subscription = $this->subscription($team->stripe_subscription_id);
 
         $updated = $this->api()->post(self::API.'/subscriptions/'.$subscription['id'], [
             'items' => [['id' => $subscription['items']['data'][0]['id'], 'price' => config("services.stripe.prices.{$interval}")]],
-            'proration_behavior' => 'create_prorations',
+            'proration_behavior' => 'always_invoice',
         ])->throw()->json();
 
         $this->sync($team, $updated);
