@@ -178,8 +178,10 @@ class StripeBilling
     public static function toReceipt(array $i): array
     {
         $lines = $i['lines']['data'] ?? [];
-        // The plan line, not a proration credit from switching monthly/yearly
-        $main = collect($lines)->first(fn ($l) => ! ($l['parent']['subscription_item_details']['proration'] ?? false)) ?? ($lines[0] ?? []);
+        // The plan line, not a proration credit; a switch has only prorations, so take the new plan's charge (the first above zero)
+        $main = collect($lines)->first(fn ($l) => ! ($l['parent']['subscription_item_details']['proration'] ?? false))
+            ?? collect($lines)->first(fn ($l) => ($l['amount'] ?? 0) > 0)
+            ?? ($lines[0] ?? []);
         $start = $main['period']['start'] ?? null;
         $end = $main['period']['end'] ?? null;
         $price = $main['pricing']['price_details']['price'] ?? $main['price']['id'] ?? null;
