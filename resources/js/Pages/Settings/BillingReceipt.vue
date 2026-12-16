@@ -11,11 +11,12 @@ import { computed } from 'vue';
 const props = defineProps<{ receipt: PlanReceipt; team: string }>();
 const status = computed(() => receiptStatus[props.receipt.status] ?? { label: props.receipt.status, badge: 'b-draft' });
 const paid = computed(() => props.receipt.status === 'paid');
+const credit = computed(() => props.receipt.status === 'credit');
 </script>
 
 <template>
     <AuthenticatedLayout
-        :title="`Receipt ${receipt.number ?? ''}`"
+        :title="`${credit ? 'Credit note' : 'Receipt'} ${receipt.number ?? ''}`"
         :crumbs="[{ label: 'Billing', href: billingRoutes.show().url }]"
         subtitle="Your InvoFlow paid plan"
     >
@@ -26,9 +27,9 @@ const paid = computed(() => props.receipt.status === 'paid');
         <section class="panel max-w-3xl">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <p class="text-sm text-muted-foreground">{{ paid ? 'Amount paid' : 'Amount due' }}</p>
+                    <p class="text-sm text-muted-foreground">{{ credit ? 'Credit to your account' : paid ? 'Amount paid' : 'Amount due' }}</p>
                     <p class="text-3xl font-semibold tracking-tight">
-                        {{ formatMoney(paid ? receipt.amountPaid : receipt.total, receipt.currency) }}
+                        {{ formatMoney(credit ? -receipt.total : paid ? receipt.amountPaid : receipt.total, receipt.currency) }}
                     </p>
                 </div>
                 <span class="badge" :class="status.badge" data-test="receipt-status">{{ status.label }}</span>
@@ -40,8 +41,8 @@ const paid = computed(() => props.receipt.status === 'paid');
                     <dd class="font-medium">{{ receipt.number ?? '—' }}</dd>
                 </div>
                 <div>
-                    <dt class="text-muted-foreground">{{ receipt.paidAt ? 'Date paid' : 'Issued' }}</dt>
-                    <dd class="font-medium">{{ formatDate(receipt.paidAt ?? receipt.date) }}</dd>
+                    <dt class="text-muted-foreground">{{ receipt.paidAt && !credit ? 'Date paid' : 'Issued' }}</dt>
+                    <dd class="font-medium">{{ formatDate((!credit && receipt.paidAt) || receipt.date) }}</dd>
                 </div>
                 <div>
                     <dt class="text-muted-foreground">Plan</dt>
@@ -58,7 +59,7 @@ const paid = computed(() => props.receipt.status === 'paid');
                     <dt class="text-muted-foreground">Billed to</dt>
                     <dd class="font-medium">{{ team }}</dd>
                 </div>
-                <div v-if="receipt.card">
+                <div v-if="receipt.card && !credit">
                     <dt class="text-muted-foreground">Paid with</dt>
                     <dd class="font-medium">{{ receipt.card.brand }} ending {{ receipt.card.last4 }}</dd>
                 </div>

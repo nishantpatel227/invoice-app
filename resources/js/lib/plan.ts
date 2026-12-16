@@ -40,6 +40,7 @@ export function yearlySaving(monthly: number, yearly: number): number {
 /** A plan receipt's status from Stripe (StripeBilling::toReceipt), as a label and badge class. */
 export const receiptStatus: Record<string, { label: string; badge: string }> = {
     paid: { label: 'Paid', badge: 'b-paid' },
+    credit: { label: 'Credit', badge: 'b-sent' },
     open: { label: 'Due', badge: 'b-sent' },
     failed: { label: 'Payment failed', badge: 'b-overdue' },
     uncollectible: { label: 'Unpaid', badge: 'b-overdue' },

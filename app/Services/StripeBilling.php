@@ -170,7 +170,8 @@ class StripeBilling
 
     /**
      * A Stripe invoice (list, single or webhook payload) as an InvoFlow plan receipt. Amounts in dollars.
-     * status: paid, open (due), failed (open after a declined attempt), uncollectible or void.
+     * status: paid, credit (a paid invoice below zero, e.g. yearly → monthly), open (due), failed (open after a declined
+     * attempt), uncollectible or void.
      *
      * @return array<string, mixed>
      */
@@ -202,7 +203,11 @@ class StripeBilling
             'total' => round(((int) ($i['total'] ?? 0)) / 100, 2),
             'amountPaid' => round(((int) ($i['amount_paid'] ?? 0)) / 100, 2),
             'currency' => strtoupper((string) ($i['currency'] ?? 'cad')),
-            'status' => $status === 'open' && ($i['attempt_count'] ?? 0) > 0 ? 'failed' : $status,
+            'status' => match (true) {
+                $status === 'paid' && ($i['total'] ?? 0) < 0 => 'credit',
+                $status === 'open' && ($i['attempt_count'] ?? 0) > 0 => 'failed',
+                default => $status,
+            },
             'lines' => array_map(fn ($l) => ['description' => (string) ($l['description'] ?? ''), 'amount' => round(((int) ($l['amount'] ?? 0)) / 100, 2)], $lines),
         ];
     }

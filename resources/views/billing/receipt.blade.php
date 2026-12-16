@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Receipt {{ $receipt['number'] }}</title>
+    <title>{{ $receipt['status'] === 'credit' ? 'Credit note' : 'Receipt' }} {{ $receipt['number'] }}</title>
     {{-- InvoFlow's receipt for its paid plan: the invoice PDF's look (invoices/print.blade.php), none of its data --}}
     <style>
         @font-face { font-family: 'Work Sans'; font-weight: 400; font-style: normal; src: url('{{ resource_path('fonts/WorkSans-Regular.ttf') }}') format('truetype'); }
@@ -27,7 +27,7 @@
         .pill { display: inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 10px; font-size: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; background: #f1f5f9; color: #475569; }
         .pill.paid { background: #dcfce7; color: #166534; }
         .pill.failed, .pill.uncollectible { background: #fee2e2; color: #991b1b; }
-        .pill.open { background: #dbeafe; color: #1e40af; }
+        .pill.open, .pill.credit { background: #dbeafe; color: #1e40af; }
         .summary { margin-top: 32px; background: #f8fafc; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; }
         .summary td.cell { padding: 16px 18px; }
         .due-card { background: #2563eb; color: #fff; border-radius: 8px; padding: 14px 16px; margin: 10px 0; }
@@ -47,11 +47,12 @@
     $r = $receipt;
     $money = fn ($amount) => \App\Support\Money::format($amount, $r['currency']);
     $date = fn ($d) => $d ? \Illuminate\Support\Carbon::parse($d)->format('M j, Y') : '—';
-    $statusLabel = ['paid' => 'Paid', 'open' => 'Due', 'failed' => 'Payment failed', 'uncollectible' => 'Unpaid', 'void' => 'Void'][$r['status']] ?? ucfirst($r['status']);
+    $credit = $r['status'] === 'credit';
+    $statusLabel = ['paid' => 'Paid', 'credit' => 'Credit', 'open' => 'Due', 'failed' => 'Payment failed', 'uncollectible' => 'Unpaid', 'void' => 'Void'][$r['status']] ?? ucfirst($r['status']);
 @endphp
 <div class="accent"></div>
 <footer>
-    <table><tr><td>{{ $seller }} &middot; Paid plan</td><td class="r">Receipt {{ $r['number'] }}</td></tr></table>
+    <table><tr><td>{{ $seller }} &middot; Paid plan</td><td class="r">{{ $credit ? 'Credit note' : 'Receipt' }} {{ $r['number'] }}</td></tr></table>
 </footer>
 
 <table>
@@ -62,7 +63,7 @@
             <div class="muted">{{ config('app.url') }}</div>
         </td>
         <td class="r">
-            <p class="doc-title">Receipt</p>
+            <p class="doc-title">{{ $credit ? 'Credit note' : 'Receipt' }}</p>
             <div class="doc-number">#{{ $r['number'] ?? $r['id'] }}</div>
             <span class="pill {{ $r['status'] }}">{{ $statusLabel }}</span>
         </td>
@@ -74,14 +75,14 @@
         <td class="cell" style="width: 36%;">
             <div class="label">Billed to</div>
             <div class="dark" style="font-weight: 600; font-size: 11.5px;">{{ $team->name }}</div>
-            @if ($r['card'] ?? null)
+            @if (($r['card'] ?? null) && ! $credit)
                 <div class="label gap">Paid with</div>
                 <div class="dark">{{ $r['card']['brand'] }} ending {{ $r['card']['last4'] }}</div>
             @endif
         </td>
         <td class="cell" style="width: 20%;">
-            <div class="label">{{ $r['paidAt'] ? 'Paid' : 'Issued' }}</div>
-            <div class="dark">{{ $date($r['paidAt'] ?? $r['date']) }}</div>
+            <div class="label">{{ $credit ? 'Issued' : ($r['paidAt'] ? 'Paid' : 'Issued') }}</div>
+            <div class="dark">{{ $date($credit ? $r['date'] : ($r['paidAt'] ?? $r['date'])) }}</div>
             <div class="label gap">Plan</div>
             <div class="dark">Paid · {{ $r['interval'] === 'year' ? 'yearly' : 'monthly' }}</div>
         </td>
@@ -92,8 +93,8 @@
         </td>
         <td style="width: 26%;">
             <div class="due-card">
-                <div class="label">{{ $r['status'] === 'paid' ? 'Amount paid' : 'Amount due' }}</div>
-                <div class="amount">{{ $money($r['status'] === 'paid' ? $r['amountPaid'] : $r['total']) }}</div>
+                <div class="label">{{ $credit ? 'Credit to your account' : ($r['status'] === 'paid' ? 'Amount paid' : 'Amount due') }}</div>
+                <div class="amount">{{ $money($credit ? -$r['total'] : ($r['status'] === 'paid' ? $r['amountPaid'] : $r['total'])) }}</div>
                 <div class="label" style="margin: 2px 0 0;">{{ $r['currency'] }}</div>
             </div>
         </td>

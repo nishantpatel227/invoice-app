@@ -102,7 +102,7 @@ class BillingController extends Controller
 
         return Pdf::loadView('billing.receipt', ['receipt' => $data, 'team' => $team, 'seller' => config('app.legal_name')])
             ->setPaper('letter')
-            ->download('invoflow-receipt-'.preg_replace('/[^A-Za-z0-9_-]+/', '-', $data['number'] ?? $data['id']).'.pdf');
+            ->download('invoflow-'.($data['status'] === 'credit' ? 'credit-note' : 'receipt').'-'.preg_replace('/[^A-Za-z0-9_-]+/', '-', $data['number'] ?? $data['id']).'.pdf');
     }
 
     private function findReceipt(Request $request, string $id): array

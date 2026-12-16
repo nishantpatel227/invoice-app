@@ -79,7 +79,7 @@ class BillingWebhookController extends Controller
         }
     }
 
-    /** Clears a failed payment, and emails the owner once per Stripe invoice that took money ($0 trial invoices don't). */
+    /** Clears a failed payment, and emails the owner once per Stripe invoice that took money ($0 trial invoices and credits don't). */
     private function paid(array $invoice): void
     {
         if (! ($team = $this->teamFor($invoice))) {
@@ -88,7 +88,7 @@ class BillingWebhookController extends Controller
 
         $team->forceFill(['payment_failed_at' => null])->save();
 
-        if (($invoice['amount_paid'] ?? 0) > 0 && Cache::add('billing-payment-received:'.$invoice['id'], true, now()->addDays(30))) {
+        if (($invoice['amount_paid'] ?? 0) > 0 && ($invoice['total'] ?? 0) > 0 && Cache::add('billing-payment-received:'.$invoice['id'], true, now()->addDays(30))) {
             $team->owner?->notify(new PaymentReceived($team, StripeBilling::toReceipt($invoice)));
         }
     }

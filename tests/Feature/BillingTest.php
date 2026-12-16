@@ -96,6 +96,20 @@ class BillingTest extends TestCase
         ];
     }
 
+    /** Yearly → monthly mid-year: Stripe invoices at once (always_invoice) with a negative total, marked paid, nothing charged. */
+    private function creditInvoice(): array
+    {
+        return $this->stripeInvoice([
+            'id' => 'in_credit', 'number' => 'EQZ-0003', 'total' => -5302, 'amount_paid' => 0, 'payments' => ['data' => []],
+            'lines' => ['data' => [
+                ['description' => 'Unused time on Paid plan after 15 Dec 2026', 'amount' => -5901, 'period' => ['start' => now()->timestamp, 'end' => now()->addYear()->timestamp],
+                    'pricing' => ['price_details' => ['price' => 'price_year']], 'parent' => ['subscription_item_details' => ['proration' => true]]],
+                ['description' => '1 × Paid plan (at $5.99 / month)', 'amount' => 599, 'period' => ['start' => now()->timestamp, 'end' => now()->addMonth()->timestamp],
+                    'pricing' => ['price_details' => ['price' => 'price_month']], 'parent' => ['subscription_item_details' => ['proration' => false]]],
+            ]],
+        ]);
+    }
+
     // ---- Billing page ----
 
     public function test_only_owners_open_billing(): void
@@ -214,6 +228,23 @@ class BillingTest extends TestCase
         Http::fake(['api.stripe.com/*' => Http::response(['error' => ['message' => 'down']], 500)]);
 
         $this->actingAs($user)->get(route('billing.receipt', 'in_1'))->assertRedirect(route('billing.show'));
+    }
+
+    public function test_a_negative_invoice_is_a_credit_not_a_payment(): void
+    {
+        $user = $this->subscribedOwner();
+        Http::fake([
+            'api.stripe.com/v1/invoices/in_credit*' => Http::response($this->creditInvoice()),
+            'api.stripe.com/v1/invoices*' => Http::response(['data' => [$this->creditInvoice()]]),
+        ]);
+
+        $this->actingAs($user)->get(route('billing.show'))
+            ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload
+                ->where('receipts.0.status', 'credit')->where('receipts.0.total', -53.02)));
+        $this->actingAs($user)->get(route('billing.receipt', 'in_credit'))->assertOk()
+            ->assertInertia(fn ($page) => $page->where('receipt.status', 'credit')->where('receipt.card', null));
+        $pdf = $this->actingAs($user)->get(route('billing.receipt.pdf', 'in_credit'))->assertOk();
+        $this->assertStringContainsString('invoflow-credit-note-EQZ-0003.pdf', $pdf->headers->get('content-disposition'));
     }
 
     // ---- Checkout ----
@@ -438,6 +469,16 @@ class BillingTest extends TestCase
         $user = $this->subscribedOwner('trialing');
 
         $this->webhook('invoice.paid', $this->stripeInvoice(['id' => 'in_trial', 'total' => 0, 'amount_paid' => 0]))->assertOk();
+
+        Notification::assertNothingSent();
+    }
+
+    public function test_a_credit_from_switching_to_monthly_sends_no_payment_email(): void
+    {
+        Notification::fake();
+        $user = $this->subscribedOwner();
+
+        $this->webhook('invoice.paid', $this->creditInvoice())->assertOk();
 
         Notification::assertNothingSent();
     }

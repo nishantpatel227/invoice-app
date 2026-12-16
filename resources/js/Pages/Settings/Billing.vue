@@ -231,7 +231,9 @@ onUnmounted(() => clearInterval(timer));
                                 data-test="receipt-row"
                             >
                                 <span class="w-24 shrink-0 text-muted-foreground sm:w-28">{{ formatDate(r.paidAt ?? r.date) }}</span>
-                                <span class="flex-1 font-medium">{{ formatMoney(r.total, r.currency) }}</span>
+                                <span class="flex-1 font-medium"
+                                    >{{ formatMoney(Math.abs(r.total), r.currency) }}{{ r.total < 0 ? ' credit' : '' }}</span
+                                >
                                 <span class="badge" :class="receiptStatus[r.status]?.badge ?? 'b-draft'">{{
                                     receiptStatus[r.status]?.label ?? r.status
                                 }}</span>

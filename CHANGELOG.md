@@ -15,7 +15,9 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   the invoice PDF's style. Fetched from Stripe when opened, owners only, and only
   for the team's own Stripe customer. They are never client invoices: not in the
   Invoices list, numbering or reports. The owner gets a "Payment received" email
-  once per paid plan payment ($0 trial invoices send none).
+  once per paid plan payment ($0 trial invoices send none). A switch that leaves
+  money over (yearly → monthly) shows as a Credit note, not a payment, and sends no
+  email. Negative amounts on emails and PDFs read -$53.02 instead of $-53.02.
 - Expenses (paid plan): log what the business spent with date, vendor, category
   (close to the CRA's T2125 lines), amount before tax, tax paid, currency, a note
   and an optional receipt (photo or PDF up to 10 MB, kept on the private disk and
