@@ -388,7 +388,8 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                     <li>In Stripe, open Developers › API keys and copy the <b class="font-medium text-foreground">secret key</b>.</li>
                     <li>
                         Under Developers › Webhooks, add an endpoint with the address below, for the events
-                        <code class="rounded bg-muted px-1 text-xs">checkout.session.completed</code> and
+                        <code class="rounded bg-muted px-1 text-xs">checkout.session.completed</code>,
+                        <code class="rounded bg-muted px-1 text-xs">checkout.session.async_payment_succeeded</code> and
                         <code class="rounded bg-muted px-1 text-xs">checkout.session.expired</code>, and copy its
                         <b class="font-medium text-foreground">signing secret</b>.
                     </li>
