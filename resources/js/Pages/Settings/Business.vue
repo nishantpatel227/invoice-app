@@ -37,6 +37,7 @@ interface BusinessSettings {
     email_subject: string | null;
     email_message: string | null;
     logo_url: string | null;
+    stripe_key_set: boolean;
     stripe_connected: boolean;
     stripe_webhook_set: boolean;
 }
@@ -380,15 +381,30 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                     </p>
                 </div>
                 <span class="badge" :class="business.stripe_connected ? 'b-paid' : 'b-draft'">{{
-                    business.stripe_connected ? 'Connected' : 'Not connected'
+                    business.stripe_connected
+                        ? 'Keys saved'
+                        : business.stripe_key_set || business.stripe_webhook_set
+                          ? 'Setup incomplete'
+                          : 'Not connected'
                 }}</span>
             </div>
             <template v-if="canManage">
+                <p role="status" class="mt-3 text-sm font-medium">
+                    <template v-if="business.stripe_connected">Both credentials are saved. Test a payment to verify the connection.</template>
+                    <template v-else-if="business.stripe_key_set"
+                        >API key saved. Add the webhook signing secret from the same Stripe account.</template
+                    >
+                    <template v-else-if="business.stripe_webhook_set"
+                        >Webhook signing secret saved. Add the Stripe API key from the same account.</template
+                    >
+                    <template v-else>Save both credentials to enable online payments. You can save them separately.</template>
+                </p>
                 <ol class="mt-4 grid list-decimal gap-1.5 pl-5 text-sm text-muted-foreground">
                     <li>In Stripe, open Developers › API keys and copy the <b class="font-medium text-foreground">secret key</b>.</li>
                     <li>
                         Under Developers › Webhooks, add an endpoint with the address below, for the events
-                        <code class="rounded bg-muted px-1 text-xs">checkout.session.completed</code> and
+                        <code class="rounded bg-muted px-1 text-xs">checkout.session.completed</code>,
+                        <code class="rounded bg-muted px-1 text-xs">checkout.session.async_payment_succeeded</code> and
                         <code class="rounded bg-muted px-1 text-xs">checkout.session.expired</code>, and copy its
                         <b class="font-medium text-foreground">signing secret</b>.
                     </li>
@@ -399,14 +415,14 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                         label="Secret key"
                         for="s-key"
                         :error="stripe.errors.stripe_secret"
-                        :hint="business.stripe_connected ? 'Saved. Paste a new one to replace it.' : 'Starts with sk_live_ or sk_test_'"
+                        :hint="business.stripe_key_set ? 'Saved. Paste a new one to replace it.' : 'Secret or restricted API key (sk_ or rk_)'"
                         ><input
                             id="s-key"
                             v-model="stripe.stripe_secret"
                             type="password"
                             class="field num"
                             autocomplete="off"
-                            :placeholder="business.stripe_connected ? '••••••••••••' : 'sk_live_…'"
+                            :placeholder="business.stripe_key_set ? '••••••••••••' : 'sk_live_…'"
                     /></Field>
                     <Field
                         label="Webhook signing secret"
@@ -422,7 +438,12 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                             :placeholder="business.stripe_webhook_set ? '••••••••••••' : 'whsec_…'"
                     /></Field>
                     <div class="flex flex-wrap justify-end gap-3 sm:col-span-2">
-                        <button v-if="business.stripe_connected" type="button" class="btn-ghost text-destructive" @click="disconnecting = true">
+                        <button
+                            v-if="business.stripe_key_set || business.stripe_webhook_set"
+                            type="button"
+                            class="btn-ghost text-destructive"
+                            @click="disconnecting = true"
+                        >
                             Turn off online payments
                         </button>
                         <button
@@ -430,7 +451,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                             class="btn-primary"
                             :disabled="stripe.processing || !(stripe.stripe_secret || stripe.stripe_webhook_secret)"
                         >
-                            Save keys
+                            {{ stripe.processing ? 'Saving…' : 'Save keys' }}
                         </button>
                     </div>
                 </form>
