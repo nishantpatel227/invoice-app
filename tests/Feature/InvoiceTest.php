@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class InvoiceTest extends TestCase
@@ -29,6 +30,22 @@ class InvoiceTest extends TestCase
                 ['description' => 'Design work', 'quantity' => 2, 'rate' => 100, 'amount' => 200],
             ],
         ], $overrides);
+    }
+
+    public function test_email_review_saves_a_draft_without_sending_on_create_and_edit(): void
+    {
+        Mail::fake();
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['user_id' => $user->id]);
+        $data = $this->payload($client, ['compose_email' => true]);
+
+        $response = $this->actingAs($user)->post(route('invoices.store'), $data)->assertSessionHasNoErrors();
+        $invoice = Invoice::sole();
+        $response->assertInertiaFlash('composeInvoice', $invoice->id);
+        $this->put(route('invoices.update', $invoice), $data)->assertInertiaFlash('composeInvoice', $invoice->id);
+        $this->assertSame('draft', $invoice->refresh()->status);
+        $this->assertNull($invoice->sent_at);
+        Mail::assertNothingQueued();
     }
 
     public function test_user_can_create_an_invoice_with_items_in_the_clients_currency(): void

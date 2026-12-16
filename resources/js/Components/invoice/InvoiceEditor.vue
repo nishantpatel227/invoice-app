@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { Link, useForm } from '@inertiajs/vue3';
+import { Link, useForm, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem } from 'reka-ui';
 import { BookOpen, ChevronDown, CircleAlert, Eye, Info, Plus, Send, X, Check, LoaderCircle } from 'lucide-vue-next';
@@ -325,9 +325,16 @@ const payload = (status?: string) => ({
 const saveState = ref<SaveState>(isEdit.value ? 'saved' : 'new');
 const savedAt = ref<Date | null>(null);
 
-function submit(status?: string) {
+const page = usePage();
+const canEmailInvoice = computed(() => !isEstimate.value && page.props.auth.plan?.features.emailing);
+function finishDraft() {
+    if (canEmailInvoice.value) submit('draft', true);
+    else submit('sent');
+}
+
+function submit(status?: string, composeEmail = false) {
     clearTimeout(autosaveTimer);
-    form.transform(() => payload(status));
+    form.transform(() => ({ ...payload(status), compose_email: composeEmail }));
     const opts = {
         preserveScroll: true,
         onSuccess: () => localStorage.removeItem(LOCAL_KEY.value),
@@ -470,8 +477,8 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
             <button v-if="isDraft" type="button" class="btn-secondary hidden md:inline-flex" :disabled="form.processing" @click="submit('draft')">
                 Save draft
             </button>
-            <button v-if="isDraft" type="button" class="btn-primary hidden md:inline-flex" :disabled="form.processing" @click="submit('sent')">
-                <Send class="ic" />Save &amp; mark sent
+            <button v-if="isDraft" type="button" class="btn-primary hidden md:inline-flex" :disabled="form.processing" @click="finishDraft">
+                <Send class="ic" />{{ canEmailInvoice ? 'Save & review email' : 'Save & mark sent (no email)' }}
             </button>
             <button v-else type="button" class="btn-primary hidden md:inline-flex" :disabled="form.processing" @click="submit()">
                 <Check class="ic" />Save changes
@@ -880,8 +887,8 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 <span class="num block truncate text-lg font-semibold">{{ formatMoney(totals.total, currency) }}</span>
             </button>
             <button v-if="isDraft" type="button" class="btn-secondary btn-sm" :disabled="form.processing" @click="submit('draft')">Save</button>
-            <button type="button" class="btn-primary btn-sm" :disabled="form.processing" @click="submit(isDraft ? 'sent' : undefined)">
-                <Send v-if="isDraft" class="ic" />{{ isDraft ? 'Mark sent' : 'Save' }}
+            <button type="button" class="btn-primary btn-sm" :disabled="form.processing" @click="isDraft ? finishDraft() : submit()">
+                <Send v-if="isDraft" class="ic" />{{ isDraft ? (canEmailInvoice ? 'Review email' : 'Mark sent (no email)') : 'Save' }}
             </button>
         </div>
 
