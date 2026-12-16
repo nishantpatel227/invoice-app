@@ -1,16 +1,16 @@
 <script setup lang="ts">
 // Settings › Billing (owners): the team's plan, subscribing with Stripe Checkout, monthly/yearly, cancelling,
-// the card and receipts (Stripe's billing portal). The webhook keeps the plan in step (BillingWebhookController).
+// the card (Stripe's billing portal) and the plan's receipts (shown in InvoFlow, BillingReceipt.vue). The webhook keeps the plan in step (BillingWebhookController).
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
-import { daysLeft, startTrial, startingTrial, yearlySaving } from '@/lib/plan';
+import { daysLeft, receiptStatus, startTrial, startingTrial, yearlySaving, type PlanReceipt } from '@/lib/plan';
 import { plural } from '@/lib/utils';
 import { pricing } from '@/routes';
 import billingRoutes from '@/routes/billing';
 import { Deferred, Link, router, usePage } from '@inertiajs/vue3';
-import { CircleAlert, CreditCard, ExternalLink, Receipt, Sparkles } from 'lucide-vue-next';
+import { ChevronRight, CircleAlert, CreditCard, Receipt, Sparkles } from 'lucide-vue-next';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 interface Subscription {
@@ -20,15 +20,6 @@ interface Subscription {
     cancels: boolean;
     paymentFailedAt: string | null;
 }
-interface ReceiptRow {
-    number: string | null;
-    date: string;
-    total: number;
-    currency: string;
-    status: string;
-    url: string | null;
-    pdf: string | null;
-}
 
 const props = defineProps<{
     subscription: Subscription | null;
@@ -37,7 +28,7 @@ const props = defineProps<{
     enabled: boolean;
     hasCustomer: boolean;
     justSubscribed: boolean;
-    receipts?: ReceiptRow[] | null;
+    receipts?: PlanReceipt[] | null;
 }>();
 
 const page = usePage();
@@ -86,8 +77,6 @@ onMounted(() => {
     }, 3000);
 });
 onUnmounted(() => clearInterval(timer));
-
-const statusLabel: Record<string, string> = { paid: 'Paid', open: 'Due', void: 'Void', uncollectible: 'Unpaid' };
 </script>
 
 <template>
@@ -231,23 +220,25 @@ const statusLabel: Record<string, string> = { paid: 'Paid', open: 'Due', void: '
                         </div>
                     </template>
                     <p v-if="receipts === null" class="text-sm text-muted-foreground">
-                        Receipts couldn’t be loaded from Stripe right now. Try again later, or open card and billing details.
+                        Receipts couldn’t be loaded from Stripe right now. Please try again in a minute.
                     </p>
                     <p v-else-if="!receipts?.length" class="text-sm text-muted-foreground">No receipts yet.</p>
                     <ul v-else class="divide-y divide-border text-sm">
-                        <li v-for="r in receipts" :key="(r.number ?? '') + r.date" class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
-                            <span class="w-28 text-muted-foreground">{{ formatDate(r.date) }}</span>
-                            <span class="flex-1 font-medium">{{ formatMoney(r.total, r.currency) }}</span>
-                            <span class="text-muted-foreground">{{ statusLabel[r.status] ?? r.status }}</span>
-                            <a
-                                v-if="r.url"
-                                :href="r.url"
-                                target="_blank"
-                                rel="noopener"
-                                class="inline-flex items-center gap-1 text-primary hover:underline"
-                                >View<ExternalLink class="h-3.5 w-3.5"
-                            /></a>
-                            <a v-if="r.pdf" :href="r.pdf" class="text-primary hover:underline">PDF</a>
+                        <li v-for="r in receipts" :key="r.id">
+                            <Link
+                                :href="billingRoutes.receipt(r.id).url"
+                                class="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-muted sm:gap-4"
+                                data-test="receipt-row"
+                            >
+                                <span class="w-24 shrink-0 text-muted-foreground sm:w-28">{{ formatDate(r.paidAt ?? r.date) }}</span>
+                                <span class="flex-1 font-medium"
+                                    >{{ formatMoney(Math.abs(r.total), r.currency) }}{{ r.total < 0 ? ' credit' : '' }}</span
+                                >
+                                <span class="badge" :class="receiptStatus[r.status]?.badge ?? 'b-draft'">{{
+                                    receiptStatus[r.status]?.label ?? r.status
+                                }}</span>
+                                <ChevronRight class="h-4 w-4 text-muted-foreground" />
+                            </Link>
                         </li>
                     </ul>
                 </Deferred>

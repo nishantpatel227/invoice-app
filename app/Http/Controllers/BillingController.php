@@ -3,6 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Services\StripeBilling;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -84,7 +88,43 @@ class BillingController extends Controller
         return back();
     }
 
-    /** Stripe's page for the card on file, receipts and billing details. */
+    /** One plan receipt, in InvoFlow. Only the owner, and only a Stripe invoice of this team's Stripe customer. */
+    public function receipt(Request $request, string $receipt)
+    {
+        [$team, $data] = $this->findReceipt($request, $receipt);
+
+        return Inertia::render('Settings/BillingReceipt', ['receipt' => $data, 'team' => $team->name]);
+    }
+
+    public function receiptPdf(Request $request, string $receipt)
+    {
+        [$team, $data] = $this->findReceipt($request, $receipt);
+
+        return Pdf::loadView('billing.receipt', ['receipt' => $data, 'team' => $team, 'seller' => config('app.legal_name')])
+            ->setPaper('letter')
+            ->download('invoflow-'.($data['status'] === 'credit' ? 'credit-note' : 'receipt').'-'.preg_replace('/[^A-Za-z0-9_-]+/', '-', $data['number'] ?? $data['id']).'.pdf');
+    }
+
+    private function findReceipt(Request $request, string $id): array
+    {
+        $team = $request->user()->currentTeam;
+        Gate::authorize('manage', $team);
+        abort_unless(StripeBilling::enabled(), 404);
+
+        try {
+            $data = $this->billing->receipt($team, $id);
+        } catch (RequestException|ConnectionException $e) {
+            report($e);
+            $this->toast('Stripe isn’t answering right now, so the receipt can’t be shown. Please try again in a minute.', 'error');
+
+            throw new HttpResponseException(redirect()->route('billing.show'));
+        }
+        abort_if($data === null, 404);
+
+        return [$team, $data];
+    }
+
+    /** Stripe's page for the card on file and billing details. */
     public function portal(Request $request)
     {
         $team = $request->user()->currentTeam;

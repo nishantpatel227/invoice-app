@@ -12,4 +12,6 @@ it('formats money for emails and PDFs', function (mixed $amount, ?string $curren
     [12, 'EUR', '€12.00'],
     [12, 'GBP', '£12.00'],
     [1500, 'JPY', 'JPY 1,500.00'],
+    [-53.02, 'CAD', '-$53.02'],
+    [-0.001, 'CAD', '$0.00'],
 ]);
