@@ -339,7 +339,7 @@ class BillingTest extends TestCase
         $this->actingAs($user)->put(route('billing.interval'), ['interval' => 'yearly'])->assertRedirect();
 
         Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r['items'][0]['id'] === 'si_123'
-            && $r['items'][0]['price'] === 'price_year' && $r['proration_behavior'] === 'create_prorations');
+            && $r['items'][0]['price'] === 'price_year' && $r['proration_behavior'] === 'always_invoice');
         $this->assertSame('year', $team->fresh()->subscription_interval);
     }
 
