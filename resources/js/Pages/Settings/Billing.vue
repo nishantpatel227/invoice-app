@@ -10,7 +10,7 @@ import { plural } from '@/lib/utils';
 import { pricing } from '@/routes';
 import billingRoutes from '@/routes/billing';
 import { Deferred, Link, router, usePage } from '@inertiajs/vue3';
-import { ChevronRight, CircleAlert, CreditCard, Receipt, Sparkles } from 'lucide-vue-next';
+import { CircleAlert, CreditCard, Download, Receipt, Sparkles } from 'lucide-vue-next';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 interface Subscription {
@@ -223,24 +223,47 @@ onUnmounted(() => clearInterval(timer));
                         Receipts couldn’t be loaded from Stripe right now. Please try again in a minute.
                     </p>
                     <p v-else-if="!receipts?.length" class="text-sm text-muted-foreground">No receipts yet.</p>
-                    <ul v-else class="divide-y divide-border text-sm">
-                        <li v-for="r in receipts" :key="r.id">
-                            <Link
-                                :href="billingRoutes.receipt(r.id).url"
-                                class="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-muted sm:gap-4"
-                                data-test="receipt-row"
-                            >
-                                <span class="w-24 shrink-0 text-muted-foreground sm:w-28">{{ formatDate(r.paidAt ?? r.date) }}</span>
-                                <span class="flex-1 font-medium"
-                                    >{{ formatMoney(Math.abs(r.total), r.currency) }}{{ r.total < 0 ? ' credit' : '' }}</span
-                                >
-                                <span class="badge" :class="receiptStatus[r.status]?.badge ?? 'b-draft'">{{
-                                    receiptStatus[r.status]?.label ?? r.status
-                                }}</span>
-                                <ChevronRight class="h-4 w-4 text-muted-foreground" />
-                            </Link>
-                        </li>
-                    </ul>
+                    <div v-else class="-mx-2 overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="text-left text-xs text-muted-foreground">
+                                <tr>
+                                    <th class="px-2 py-2 font-medium">Date</th>
+                                    <th class="px-2 py-2 text-right font-medium">Amount</th>
+                                    <th class="px-2 py-2 font-medium">Receipt</th>
+                                    <th class="px-2 py-2 font-medium">Status</th>
+                                    <th class="px-2 py-2 text-right font-medium"><span class="sr-only">Download</span></th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-border">
+                                <tr v-for="r in receipts" :key="r.id" data-test="receipt-row">
+                                    <td class="px-2 py-2.5 whitespace-nowrap text-muted-foreground">{{ formatDate(r.paidAt ?? r.date) }}</td>
+                                    <td class="num px-2 py-2.5 text-right font-medium whitespace-nowrap">
+                                        {{ formatMoney(Math.abs(r.total), r.currency) }}{{ r.total < 0 ? ' credit' : '' }}
+                                    </td>
+                                    <td class="px-2 py-2.5 whitespace-nowrap">
+                                        <Link :href="billingRoutes.receipt(r.id).url" class="font-medium text-primary hover:underline">{{
+                                            r.number ?? 'View'
+                                        }}</Link>
+                                    </td>
+                                    <td class="px-2 py-2.5">
+                                        <span class="badge" :class="receiptStatus[r.status]?.badge ?? 'b-draft'">{{
+                                            receiptStatus[r.status]?.label ?? r.status
+                                        }}</span>
+                                    </td>
+                                    <td class="px-2 py-2.5 text-right">
+                                        <a
+                                            :href="billingRoutes.receipt.pdf(r.id).url"
+                                            class="inline-flex rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                            :aria-label="`Download ${r.total < 0 ? 'credit note' : 'receipt'} ${r.number ?? ''} as PDF`"
+                                            :title="'Download PDF'"
+                                            data-test="receipt-download"
+                                            ><Download class="h-4 w-4"
+                                        /></a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </Deferred>
             </section>
         </div>
