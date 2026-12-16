@@ -119,7 +119,7 @@ class BillingController extends Controller
 
             throw new HttpResponseException(redirect()->route('billing.show'));
         }
-        abort_unless($data, 404);
+        abort_if($data === null, 404);
 
         return [$team, $data];
     }
