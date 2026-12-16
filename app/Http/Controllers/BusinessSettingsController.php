@@ -31,6 +31,7 @@ class BusinessSettingsController extends Controller
                 ]),
                 'reminder_days' => $team->reminderSchedule(),
                 'logo_url' => $team->logoUrl(),
+                'stripe_key_set' => filled($team->stripe_secret),
                 'stripe_connected' => $team->acceptsOnlinePayments(),
                 'stripe_webhook_set' => filled($team->stripe_webhook_secret),
             ],
@@ -139,15 +140,20 @@ class BusinessSettingsController extends Controller
         }
 
         $data = $request->validate([
-            'stripe_secret' => ['nullable', 'string', 'max:255', 'regex:/^(sk|rk)_(test|live)_[A-Za-z0-9]+$/'],
+            'stripe_secret' => ['required_without:stripe_webhook_secret', 'nullable', 'string', 'max:255', 'regex:/^(sk|rk)_(test|live)_[A-Za-z0-9]+$/'],
             'stripe_webhook_secret' => ['nullable', 'string', 'max:255', 'regex:/^whsec_[A-Za-z0-9]+$/'],
         ], [
-            'stripe_secret.regex' => 'That doesn’t look like a Stripe secret key (it starts with sk_live_ or sk_test_).',
+            'stripe_secret.required_without' => 'Enter an API key or a webhook signing secret to save.',
+            'stripe_secret.regex' => 'Enter a Stripe secret or restricted key starting with sk_test_, rk_test_, sk_live_ or rk_live_.',
             'stripe_webhook_secret.regex' => 'That doesn’t look like a webhook signing secret (it starts with whsec_).',
         ]);
 
         $team->update(array_filter($data, 'filled'));
-        $this->toast('Stripe saved. Clients can now pay invoices online.');
+        $this->toast(match (true) {
+            blank($team->stripe_secret) => 'Webhook signing secret saved. Add the Stripe API key to finish setup.',
+            blank($team->stripe_webhook_secret) => 'Stripe API key saved. Add the webhook signing secret to finish setup.',
+            default => 'Both Stripe credentials are saved. Test a payment to verify the connection.',
+        });
 
         return back();
     }
