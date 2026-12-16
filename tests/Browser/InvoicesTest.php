@@ -40,7 +40,7 @@ it('creates an invoice, shows the live total with tax, and reviews the email bef
     $before = Invoice::where('team_id', $this->teamId)->count();
 
     $page = $device === 'mobile' ? visit('/invoices/create')->on()->mobile() : visit('/invoices/create')->on()->desktop();
-    $page->assertSee('Choose a client')
+    $page = $page->assertSee('Choose a client')
         ->click('Choose a client')
         ->type('[aria-label="Search clients"]', 'Maple')
         ->click('[role=option]:has-text("Maple & Co.")')
