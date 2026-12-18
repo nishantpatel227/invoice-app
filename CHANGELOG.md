@@ -8,6 +8,21 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
 
 ## [Unreleased]
 
+### Fixed
+- Phones: in the free generator a line's Qty and Rate boxes no longer shrink to
+  nothing when the amount is long; on small screens the amount sits on its own line.
+  Qty and Rate stop at their limits as you type (the iPhone keypad ignores them).
+  The issue and due date boxes fit their columns on iPhone Safari. Very large
+  amounts wrap in the editor, the preview and the totals instead of widening the page.
+- The page a client opens from an invoice email no longer scrolls sideways on small
+  phones when the payment instructions hold a long email address.
+- A due date before the issue date is flagged in the free generator (the iPhone date
+  picker ignores the minimum) and stops the download; picking a due date by hand
+  sets Payment terms to match it, or back to None.
+- An invoice over 99,999,999.99, or a line quantity or rate past what the database
+  holds, gets a clear message instead of a server error, in the editor and when
+  saving free-generator invoices to an account.
+
 ### Added
 - Paid plan receipts in InvoFlow: Settings › Billing lists each plan receipt with
   its status from Stripe (paid, due, payment failed, unpaid, void) and opens it in

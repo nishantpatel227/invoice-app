@@ -498,7 +498,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
         </div>
 
         <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
-            <form class="grid content-start gap-5" novalidate @submit.prevent="submit()">
+            <form class="grid grid-cols-[minmax(0,1fr)] content-start gap-5" novalidate @submit.prevent="submit()">
                 <!-- Bill to -->
                 <section class="panel rise" style="--i: 1" aria-labelledby="h-bill">
                     <div class="mb-4 flex items-center justify-between gap-3">
@@ -682,7 +682,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             <div
                                 v-for="(item, i) in form.items"
                                 :key="i"
-                                class="grid grid-cols-[1fr_1fr_1fr_36px] items-start gap-x-3 gap-y-2 py-3 @lg:grid-cols-[72px_104px_minmax(0,1fr)_96px_36px] @3xl:grid-cols-[minmax(0,1fr)_64px_104px_128px_96px_36px]"
+                                class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_36px] items-start gap-x-3 gap-y-2 py-3 @lg:grid-cols-[72px_104px_minmax(0,1fr)_96px_36px] @3xl:grid-cols-[minmax(0,1fr)_64px_104px_128px_96px_36px]"
                             >
                                 <div class="col-span-3 @lg:col-span-4 @3xl:col-span-1">
                                     <textarea
@@ -730,9 +730,9 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                                         <option v-for="t in taxOptions" :key="t.value" :value="t.value">{{ t.label }}</option>
                                     </SelectField>
                                 </div>
-                                <div class="text-right">
+                                <div class="min-w-0 text-right">
                                     <span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">Amount</span
-                                    ><span class="num flex h-[38px] items-center justify-end text-sm font-medium whitespace-nowrap">{{
+                                    ><span class="num block py-[9px] text-sm/5 font-medium break-all">{{
                                         formatMoney(num(item.quantity) * num(item.rate), currency)
                                     }}</span>
                                 </div>
@@ -796,7 +796,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             ></textarea>
                         </div>
                     </div>
-                    <div class="grid content-start gap-3 text-sm">
+                    <div class="grid content-start gap-3 text-sm break-all">
                         <div class="flex items-center justify-between">
                             <span class="text-muted-foreground">Subtotal</span
                             ><span class="num font-medium">{{ formatMoney(totals.subtotal, currency) }}</span>
