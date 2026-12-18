@@ -63,6 +63,24 @@ class InvoiceTest extends TestCase
         $this->assertCount(1, $invoice->items);
     }
 
+    public function test_an_invoice_too_big_to_store_is_refused_not_a_server_error(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['user_id' => $user->id]);
+        $this->actingAs($user);
+
+        $this->post(route('invoices.store'), $this->payload($client, ['items' => [['description' => 'X', 'quantity' => 1000000, 'rate' => 1]]]))
+            ->assertSessionHasErrors('items.0.quantity');
+        $this->post(route('invoices.store'), $this->payload($client, ['items' => [['description' => 'X', 'quantity' => 999999, 'rate' => 99999999]]]))
+            ->assertSessionHasErrors(['items' => 'An invoice can total at most 99,999,999.99. Check the quantities and rates.']);
+        $this->assertSame(0, Invoice::count());
+
+        // Exactly the most a column holds still saves
+        $this->post(route('invoices.store'), $this->payload($client, ['tax_percent' => 0, 'items' => [['description' => 'X', 'quantity' => 1, 'rate' => 99999999.99]]]))
+            ->assertSessionHasNoErrors();
+        $this->assertEquals(99999999.99, Invoice::firstOrFail()->total);
+    }
+
     public function test_invoice_can_take_a_discount_as_an_amount(): void
     {
         $user = User::factory()->create();

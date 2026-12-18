@@ -73,8 +73,8 @@ class InvoiceRequest extends FormRequest
             'items' => 'required|array|min:1|max:200',
             'items.*.id' => 'nullable|integer',
             'items.*.description' => 'required|string|max:2000',
-            'items.*.quantity' => 'required|numeric|min:0',
-            'items.*.rate' => 'required|numeric|min:0',
+            'items.*.quantity' => 'required|numeric|min:0|max:999999.99',
+            'items.*.rate' => 'required|numeric|min:0|max:99999999.99',
             'items.*.tax_code' => ['nullable', 'string', Rule::in(array_keys(config('taxes.codes')))],
             'items.*.product_id' => ['nullable', 'integer', Rule::exists('products', 'id')->where('team_id', $teamId)],
         ];
