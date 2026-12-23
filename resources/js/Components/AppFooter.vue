@@ -16,6 +16,6 @@ const page = usePage();
         <Link :href="pricing().url" class="hover:underline" :class="onBrand ? 'hover:text-white' : 'hover:text-foreground'">Pricing</Link>
         <Link :href="privacy().url" class="hover:underline" :class="onBrand ? 'hover:text-white' : 'hover:text-foreground'">Privacy</Link>
         <Link :href="terms().url" class="hover:underline" :class="onBrand ? 'hover:text-white' : 'hover:text-foreground'">Terms</Link>
-        <span v-if="page.props.appVersion">InvoFlow v{{ page.props.appVersion }}</span>
+        <span v-if="page.props.appVersion">InvoLeaf v{{ page.props.appVersion }}</span>
     </div>
 </template>

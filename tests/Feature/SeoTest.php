@@ -8,7 +8,7 @@ it('gives the home page a title, description and social preview on the server', 
     $html = $this->get('/')->assertOk()->getContent();
 
     expect($html)
-        ->toContain('<title inertia>Free Invoice Generator · InvoFlow</title>')
+        ->toContain('<title inertia>Free Invoice Generator · InvoLeaf</title>')
         ->toContain('<meta name="description" content="Make a professional invoice')
         ->toContain('<meta name="robots" content="index, follow">')
         ->toContain('<link rel="canonical" href="'.url('/').'">')
@@ -18,7 +18,7 @@ it('gives the home page a title, description and social preview on the server', 
 
 it('lets search engines index the legal pages', function (string $path, string $title) {
     expect($this->get($path)->getContent())
-        ->toContain("<title inertia>{$title} · InvoFlow</title>")
+        ->toContain("<title inertia>{$title} · InvoLeaf</title>")
         ->toContain('<meta name="robots" content="index, follow">');
 })->with([
     ['/privacy', 'Privacy Policy'],

@@ -4,10 +4,10 @@
 //
 // Two keys: the list of invoices, and the logo, stored once for all of them.
 
-export const GUEST_HISTORY_KEY = 'invoflow.guest-history.v1';
-export const GUEST_LOGO_KEY = 'invoflow.guest-logo.v1';
+export const GUEST_HISTORY_KEY = 'involeaf.guest-history.v1';
+export const GUEST_LOGO_KEY = 'involeaf.guest-logo.v1';
 /** Where the single draft was kept before there was a history; moved in on first load. */
-export const OLD_GUEST_DRAFT_KEY = 'invoflow.guest-invoice.v1';
+export const OLD_GUEST_DRAFT_KEY = 'involeaf.guest-invoice.v1';
 /** The most invoices kept in one browser. */
 export const GUEST_HISTORY_LIMIT = 50;
 

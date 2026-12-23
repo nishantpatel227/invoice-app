@@ -1,0 +1,75 @@
+/* InvoLeaf colours, from the "InvoLeaf logo and brand" file (2026-12-23). Text checked for WCAG AA. Names match resources/css/app.css, plus --button and --header.
+   Lime (#92c81e) is for the logo and rare special cases only, never buttons, links or charts, in either mode.
+   The leaf green #1d7f53 is the logo page, main button and links; do not go lighter, links only just pass on the sage header.
+   Night cards are close to the background, so keep their borders. */
+:root {
+    --background: #ffffff;
+    --foreground: #36423c;
+    --card: #ffffff;
+    --muted: #f1f5ee;
+    --muted-foreground: #5c6862;
+    --border: #dde0dc;
+    --input: #868c88;
+    --primary: #1d7f53;
+    --primary-hover: #176a45;
+    --primary-foreground: #ffffff;
+    --primary-soft: #f3f7f0;
+    --primary-soft-foreground: #1a744c;
+    --accent: #5b9e80;
+    --destructive: #b91c1c;
+    --destructive-soft: #fef2f2;
+    --ring: #1d7f53;
+    --button: #1d7f53;
+    --header: #f3f7f0;
+    --header-fg: #36423c;
+    --draft-bg: #f3f7f0;
+    --draft-fg: #5c6862;
+    --sent-bg: #eceeeb;
+    --sent-fg: #36423c;
+    --viewed-bg: #e3eef2;
+    --viewed-fg: #1c5468;
+    --partial-bg: #fff3d6;
+    --partial-fg: #8a4b08;
+    --paid-bg: #d3f5de;
+    --paid-fg: #14613a;
+    --overdue-bg: #fef2f2;
+    --overdue-fg: #b91c1c;
+    --void-bg: #f3f7f0;
+    --void-fg: #5c6862;
+}
+
+[data-theme='dark'] {
+    --background: #35433d;
+    --foreground: #ffffff;
+    --card: #3d4b45;
+    --muted: #46554e;
+    --muted-foreground: #d5ddd8;
+    --border: #57675f;
+    --input: #a9b5af;
+    --primary: #b5dcc8;
+    --primary-hover: #c9e7d8;
+    --primary-foreground: #1f2a25;
+    --primary-soft: #46554e;
+    --primary-soft-foreground: #ffffff;
+    --accent: #7fb39a;
+    --destructive: #ffd3cf;
+    --destructive-soft: #6b2e2e;
+    --ring: #b5dcc8;
+    --button: #1d7f53;
+    --header: #35433d;
+    --header-fg: #ffffff;
+    --draft-bg: #4b5a53;
+    --draft-fg: #d5ddd8;
+    --sent-bg: #5b6b63;
+    --sent-fg: #ffffff;
+    --viewed-bg: #285366;
+    --viewed-fg: #cdeaf5;
+    --partial-bg: #5f4a14;
+    --partial-fg: #fde08a;
+    --paid-bg: #1f5a3f;
+    --paid-fg: #c9f7da;
+    --overdue-bg: #6b2e2e;
+    --overdue-fg: #ffd3cf;
+    --void-bg: #4b5a53;
+    --void-fg: #d5ddd8;
+}

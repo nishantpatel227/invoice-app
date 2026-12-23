@@ -18,8 +18,8 @@ const plan = computed(() => page.props.auth.plan);
 const teamId = computed(() => page.props.auth.team?.id);
 
 const left = computed(() => daysLeft(plan.value?.trialEndsAt));
-const countdownKey = computed(() => `invoflow-trial-banner-${teamId.value}`);
-const endedKey = computed(() => `invoflow-trial-ended-${teamId.value}`);
+const countdownKey = computed(() => `involeaf-trial-banner-${teamId.value}`);
+const endedKey = computed(() => `involeaf-trial-ended-${teamId.value}`);
 
 const hiddenToday = ref(false);
 const endedSeen = ref(true);

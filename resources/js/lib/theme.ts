@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue';
 
 // Day / Night / Match device. The first paint is set by a script in app.blade.php.
-const KEY = 'invoflow-theme';
+const KEY = 'involeaf-theme';
 const mq = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 const pref = ref<ThemePref>(readPref());
 const deviceDark = ref(mq?.matches ?? false);

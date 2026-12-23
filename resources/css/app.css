@@ -11,45 +11,44 @@
 /* Night mode follows <html data-theme="dark">, set before paint in app.blade.php */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
-/* ---- Semantic tokens (shadcn-vue naming), from design/mockups/invoflow-brand-components.html ---- */
+/* ---- Semantic tokens (shadcn-vue naming), from design/involeaf-logo/colors.css. Lime is for the logo only ---- */
 :root {
-    --background: #f8fafc;
-    --foreground: #0f172a;
+    --background: #ffffff;
+    --foreground: #36423c;
     --card: #ffffff;
-    --muted: #f1f5f9;
-    --muted-foreground: #64748b;
-    --border: #e2e8f0;
-    --input: #64748b;
-    --ring: #2563eb;
-    --primary: #2563eb;
-    --primary-hover: #1d4ed8;
+    --muted: #f1f5ee;
+    --muted-foreground: #5c6862;
+    --border: #dde0dc;
+    --input: #868c88;
+    --ring: #1d7f53;
+    --primary: #1d7f53;
+    --primary-hover: #176a45;
     --primary-foreground: #ffffff;
-    --primary-soft: #eff6ff;
-    --primary-soft-foreground: #1d4ed8;
-    --accent: #38bdf8;
-    --destructive: #dc2626;
+    --primary-soft: #f3f7f0;
+    --primary-soft-foreground: #1a744c;
+    --accent: #5b9e80;
+    --destructive: #b91c1c;
     --destructive-soft: #fef2f2;
-    --draft-bg: #f1f5f9;
-    --draft-fg: #475569;
-    --sent-bg: #eff6ff;
-    --sent-fg: #1d4ed8;
-    --viewed-bg: #f0f9ff;
-    --viewed-fg: #0369a1;
-    --partial-bg: #fffbeb;
-    --partial-fg: #b45309;
-    --paid-bg: #f0fdf4;
-    --paid-fg: #15803d;
+    --draft-bg: #f3f7f0;
+    --draft-fg: #5c6862;
+    --sent-bg: #eceeeb;
+    --sent-fg: #36423c;
+    --viewed-bg: #e3eef2;
+    --viewed-fg: #1c5468;
+    --partial-bg: #fff3d6;
+    --partial-fg: #8a4b08;
+    --paid-bg: #d3f5de;
+    --paid-fg: #14613a;
     --overdue-bg: #fef2f2;
     --overdue-fg: #b91c1c;
-    --void-bg: #f8fafc;
-    --void-fg: #475569;
-    --gradient-brand: linear-gradient(120deg, #1e3a8a 0%, #1e40af 48%, #075985 100%);
-    --gradient-button: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
-    --gradient-soft: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 60%, #ffffff 100%);
+    --void-bg: #f3f7f0;
+    --void-fg: #5c6862;
+    --button: #1d7f53;
+    --header: #f3f7f0;
+    --header-fg: #36423c;
     --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.05);
     --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.1), 0 2px 4px -2px rgb(15 23 42 / 0.06);
     --shadow-lg: 0 18px 40px -12px rgb(15 23 42 / 0.25), 0 4px 10px -4px rgb(15 23 42 / 0.08);
-    --shadow-glow: 0 6px 16px -4px rgb(37 99 235 / 0.45);
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-fast: 150ms;
     --dur-base: 250ms;
@@ -59,43 +58,42 @@
 }
 
 [data-theme='dark'] {
-    --background: #0b1220;
-    --foreground: #e2e8f0;
-    --card: #111a2e;
-    --muted: #1a2438;
-    --muted-foreground: #94a3b8;
-    --border: #1f2b42;
-    --input: #64748b;
-    --ring: #60a5fa;
-    --primary: #60a5fa;
-    --primary-hover: #60a5fa;
-    --primary-foreground: #ffffff;
-    --primary-soft: #172554;
-    --primary-soft-foreground: #93c5fd;
-    --accent: #38bdf8;
-    --destructive: #f87171;
-    --destructive-soft: #2a1215;
-    --draft-bg: #1e293b;
-    --draft-fg: #cbd5e1;
-    --sent-bg: #172554;
-    --sent-fg: #93c5fd;
-    --viewed-bg: #082f49;
-    --viewed-fg: #7dd3fc;
-    --partial-bg: #2d1f05;
-    --partial-fg: #fcd34d;
-    --paid-bg: #052e16;
-    --paid-fg: #86efac;
-    --overdue-bg: #2a1215;
-    --overdue-fg: #fca5a5;
-    --void-bg: #1e293b;
-    --void-fg: #94a3b8;
-    --gradient-brand: linear-gradient(120deg, #172554 0%, #1e3a8a 50%, #0c4a6e 100%);
-    --gradient-button: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
-    --gradient-soft: linear-gradient(135deg, #172554 0%, #111a2e 70%);
+    --background: #35433d;
+    --foreground: #ffffff;
+    --card: #3d4b45;
+    --muted: #46554e;
+    --muted-foreground: #d5ddd8;
+    --border: #57675f;
+    --input: #a9b5af;
+    --ring: #b5dcc8;
+    --primary: #b5dcc8;
+    --primary-hover: #c9e7d8;
+    --primary-foreground: #1f2a25;
+    --primary-soft: #46554e;
+    --primary-soft-foreground: #ffffff;
+    --accent: #7fb39a;
+    --destructive: #ffd3cf;
+    --destructive-soft: #6b2e2e;
+    --draft-bg: #4b5a53;
+    --draft-fg: #d5ddd8;
+    --sent-bg: #5b6b63;
+    --sent-fg: #ffffff;
+    --viewed-bg: #285366;
+    --viewed-fg: #cdeaf5;
+    --partial-bg: #5f4a14;
+    --partial-fg: #fde08a;
+    --paid-bg: #1f5a3f;
+    --paid-fg: #c9f7da;
+    --overdue-bg: #6b2e2e;
+    --overdue-fg: #ffd3cf;
+    --void-bg: #4b5a53;
+    --void-fg: #d5ddd8;
+    --button: #1d7f53;
+    --header: #35433d;
+    --header-fg: #ffffff;
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.55);
     --shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.7);
-    --shadow-glow: 0 6px 18px -4px rgb(59 130 246 / 0.55);
     color-scheme: dark;
 }
 
@@ -165,13 +163,12 @@
         box-shadow: var(--shadow-md);
         border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
     }
-    .glass-brand {
-        background: var(--gradient-brand);
-        color: #fff;
-        box-shadow: var(--shadow-md);
+    .brand-bar {
+        background: var(--header);
+        color: var(--header-fg);
     }
     .soft-brand {
-        background: var(--gradient-soft);
+        background: var(--primary-soft);
     }
 
     .btn-primary,
@@ -182,11 +179,9 @@
         @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50;
     }
     .btn-primary {
-        @apply text-primary-foreground;
-        background: var(--gradient-button);
-        box-shadow:
-            var(--shadow-glow),
-            inset 0 1px 0 rgb(255 255 255 / 0.18);
+        @apply text-white;
+        background: var(--button);
+        box-shadow: var(--shadow-sm);
         transition:
             transform var(--dur-fast) var(--ease-out),
             box-shadow var(--dur-fast) var(--ease-out),
@@ -194,28 +189,13 @@
     }
     .btn-primary:hover {
         transform: translateY(-1px);
-        filter: brightness(1.06);
-        box-shadow:
-            0 10px 22px -6px rgb(37 99 235 / 0.55),
-            inset 0 1px 0 rgb(255 255 255 / 0.2);
+        filter: brightness(0.92);
+        box-shadow: var(--shadow-md);
     }
     .btn-primary:active {
         transform: translateY(0);
-        filter: brightness(0.97);
+        filter: brightness(0.88);
         box-shadow: var(--shadow-sm);
-    }
-    .btn-on-brand {
-        @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold whitespace-nowrap;
-        background: #fff;
-        color: #1d4ed8;
-        box-shadow: 0 6px 16px -6px rgb(0 0 0 / 0.35);
-        transition:
-            transform var(--dur-fast) var(--ease-out),
-            box-shadow var(--dur-fast);
-    }
-    .btn-on-brand:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 10px 22px -8px rgb(0 0 0 / 0.45);
     }
     .btn-secondary,
     .btn-ghost,
@@ -353,7 +333,7 @@
     }
     .nav-i.on {
         @apply font-medium text-primary-soft-foreground;
-        background: var(--gradient-soft);
+        background: var(--primary-soft);
         box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 18%, transparent);
     }
 
@@ -380,7 +360,7 @@
         @apply absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform;
     }
     .sw[aria-checked='true'] {
-        @apply bg-primary;
+        background: var(--button);
     }
     .sw[aria-checked='true']::after {
         transform: translateX(20px);
@@ -397,29 +377,15 @@
 
     /* Shell */
     .hdr-search {
-        background: rgb(255 255 255 / 0.14);
-        border: 1px solid rgb(255 255 255 / 0.22);
-        color: rgb(255 255 255 / 0.85);
+        background: var(--card);
+        border: 1px solid var(--border);
+        color: var(--muted-foreground);
         transition:
             background-color var(--dur-fast),
             border-color var(--dur-fast);
     }
     .hdr-search:hover {
-        background: rgb(255 255 255 / 0.22);
-        border-color: rgb(255 255 255 / 0.35);
-    }
-    .hdr-icon {
-        color: #fff;
-    }
-    .hdr-icon:hover {
-        background: rgb(255 255 255 / 0.16) !important;
-        color: #fff !important;
-    }
-    .hdr-glow {
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        background: radial-gradient(600px 120px at 85% -40%, rgb(255 255 255 / 0.28), transparent 60%);
+        border-color: var(--input);
     }
     /* Two or three choices side by side, like the dashboard's period switch */
     .seg {
@@ -468,9 +434,9 @@
         display: grid;
         place-items: center;
         color: #fff;
-        background: var(--gradient-brand);
+        background: var(--button);
         box-shadow:
-            var(--shadow-glow),
+            var(--shadow-md),
             0 0 0 5px var(--card);
         transition: transform var(--dur-fast) var(--ease-out);
     }

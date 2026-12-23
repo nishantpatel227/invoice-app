@@ -33,8 +33,8 @@ import {
     Moon,
     Monitor,
 } from 'lucide-vue-next';
-import InvoFlowLogo from '@/Components/InvoFlowLogo.vue';
-import InvoFlowMark from '@/Components/InvoFlowMark.vue';
+import InvoLeafLogo from '@/Components/InvoLeafLogo.vue';
+import InvoLeafMark from '@/Components/InvoLeafMark.vue';
 import Avatar from '@/Components/ui/Avatar.vue';
 import Toaster from '@/Components/ui/Toaster.vue';
 import CommandPalette from '@/Components/ui/CommandPalette.vue';
@@ -134,8 +134,8 @@ const isOn = (item: { href: string }) => {
 
 // ---- Sidebar rail (desktop), remembered per browser ----
 const rail = ref(false);
-onMounted(() => (rail.value = localStorage.getItem('invoflow-rail') === '1'));
-watch(rail, (v) => localStorage.setItem('invoflow-rail', v ? '1' : '0'));
+onMounted(() => (rail.value = localStorage.getItem('involeaf-rail') === '1'));
+watch(rail, (v) => localStorage.setItem('involeaf-rail', v ? '1' : '0'));
 
 // ---- Phone account sheet ----
 const sheet = ref(false);
@@ -194,9 +194,9 @@ function resend() {
             aria-label="Main"
         >
             <div class="flex h-16 shrink-0 items-center" :class="rail ? 'justify-center' : 'px-5'">
-                <Link :href="dashboard().url" class="block text-foreground" aria-label="InvoFlow home">
-                    <InvoFlowMark v-if="rail" class="h-8 w-8" />
-                    <InvoFlowLogo v-else class="h-7 w-auto" />
+                <Link :href="dashboard().url" class="block text-foreground" aria-label="InvoLeaf home">
+                    <InvoLeafMark v-if="rail" class="h-8 w-8" />
+                    <InvoLeafLogo v-else class="h-7 w-auto" />
                 </Link>
             </div>
             <div class="px-3 pt-1"><TeamSwitcher :rail="rail" /></div>
@@ -281,16 +281,13 @@ function resend() {
 
         <!-- Main column -->
         <div class="flex h-dvh min-w-0 flex-col overflow-hidden">
-            <header
-                class="glass-brand relative z-10 flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 md:h-16 md:flex-nowrap md:py-0 lg:px-6"
-            >
-                <div class="hdr-glow"></div>
-                <Link :href="dashboard().url" class="relative h-7 w-7 rounded-lg bg-white p-0.5 md:hidden" aria-label="InvoFlow home"
-                    ><InvoFlowMark class="h-full w-full"
+            <header class="brand-bar relative z-10 flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 md:h-16 md:flex-nowrap md:py-0 lg:px-6">
+                <Link :href="dashboard().url" class="relative h-7 w-7 md:hidden" aria-label="InvoLeaf home"
+                    ><InvoLeafMark class="h-full w-full"
                 /></Link>
                 <button
                     type="button"
-                    class="btn-icon hdr-icon relative hidden md:inline-flex"
+                    class="btn-icon relative hidden md:inline-flex"
                     :aria-label="rail ? 'Expand sidebar' : 'Collapse sidebar'"
                     :aria-pressed="rail"
                     title="Collapse sidebar ([)"
@@ -298,14 +295,14 @@ function resend() {
                 >
                     <PanelLeft class="ic" />
                 </button>
-                <ol class="relative hidden min-w-0 items-center gap-2 text-sm text-white/75 md:flex">
+                <ol class="relative hidden min-w-0 items-center gap-2 text-sm text-muted-foreground md:flex">
                     <template v-for="c in crumbs" :key="c.label">
                         <li>
-                            <Link v-if="c.href" :href="c.href" class="hover:text-white">{{ c.label }}</Link><span v-else>{{ c.label }}</span>
+                            <Link v-if="c.href" :href="c.href" class="hover:text-foreground">{{ c.label }}</Link><span v-else>{{ c.label }}</span>
                         </li>
                         <li aria-hidden="true">/</li>
                     </template>
-                    <li class="truncate font-medium text-white" aria-current="page">{{ title }}</li>
+                    <li class="truncate font-medium text-foreground" aria-current="page">{{ title }}</li>
                 </ol>
                 <h1 class="relative order-3 mt-1.5 basis-full truncate text-[28px] leading-tight font-semibold tracking-tight md:hidden">
                     {{ title }}
@@ -316,13 +313,13 @@ function resend() {
                     aria-label="Search (Command K)"
                     @click="palette = true"
                 >
-                    <Search class="ic" />Search invoices, clients…<kbd class="ml-auto rounded border border-white/30 px-1.5 text-[11px]">⌘K</kbd>
+                    <Search class="ic" />Search invoices, clients…<kbd class="ml-auto rounded border border-border px-1.5 text-[11px]">⌘K</kbd>
                 </button>
-                <button type="button" class="btn-icon hdr-icon relative ml-auto md:hidden" aria-label="Search" @click="palette = true">
+                <button type="button" class="btn-icon relative ml-auto md:hidden" aria-label="Search" @click="palette = true">
                     <Search class="h-5 w-5" />
                 </button>
                 <ThemeMenu />
-                <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-on-brand relative hidden md:inline-flex"
+                <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary relative hidden md:inline-flex"
                     ><Plus class="ic" />New invoice</Link
                 >
             </header>
@@ -390,7 +387,7 @@ function resend() {
                 <span class="pill"><component :is="item.icon" class="h-5 w-5" /></span>{{ item.short }}
                 <span
                     v-if="item.badge && overdue"
-                    class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white"
+                    class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white dark:text-[#1f2a25]"
                     >{{ overdue }}</span
                 >
             </Link>
@@ -516,7 +513,7 @@ function resend() {
                 </div>
                 <p class="mt-2 text-xs text-muted-foreground">
                     Your device is set to {{ theme.deviceDark.value ? 'dark' : 'light' }} mode{{
-                        theme.pref.value === 'system' ? ', so InvoFlow follows it.' : '.'
+                        theme.pref.value === 'system' ? ', so InvoLeaf follows it.' : '.'
                     }}
                 </p>
                 <Link :href="logout().url" method="post" as="button" class="btn-secondary mt-4 w-full text-destructive"

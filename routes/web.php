@@ -66,9 +66,9 @@ Route::post('/free-invoice-generator/pdf', [GuestInvoiceController::class, 'down
 
 // Privacy Policy and Terms of Service
 Route::get('/privacy', fn () => Inertia::render('Legal/Privacy', LegalPage::props())
-    ->withViewData(['meta' => PageMeta::page('Privacy Policy', 'How InvoFlow collects, uses and protects your information.', '/privacy')]))->name('privacy');
+    ->withViewData(['meta' => PageMeta::page('Privacy Policy', 'How InvoLeaf collects, uses and protects your information.', '/privacy')]))->name('privacy');
 Route::get('/terms', fn () => Inertia::render('Legal/Terms', LegalPage::props())
-    ->withViewData(['meta' => PageMeta::page('Terms of Service', 'The terms for using InvoFlow.', '/terms')]))->name('terms');
+    ->withViewData(['meta' => PageMeta::page('Terms of Service', 'The terms for using InvoLeaf.', '/terms')]))->name('terms');
 
 // Sign in with Google / Microsoft (or connect one from Profile when signed in)
 Route::get('/auth/{provider}/redirect', [SocialLoginController::class, 'redirect'])->middleware('throttle:20,1')->name('social.redirect');
@@ -85,7 +85,7 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('/portal/{token}', [PortalController::class, 'client'])->name('portal.client');
 });
 
-// InvoFlow's own Stripe account: the paid plan subscription changed (no CSRF, checked by signature)
+// InvoLeaf's own Stripe account: the paid plan subscription changed (no CSRF, checked by signature)
 Route::post('/stripe/billing-webhook', BillingWebhookController::class)->middleware('throttle:120,1')->name('billing.webhook');
 
 // Stripe says a payment went through (one endpoint per business; no CSRF, checked by signature)

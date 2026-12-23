@@ -1,4 +1,4 @@
-# InvoFlow
+# InvoLeaf
 
 Invoicing for freelancers and small Canadian businesses: invoices and estimates with a live preview, per-line GST/HST/PST/QST, online payments through Stripe, a client portal, recurring invoices, reminders, reports and team roles.
 
@@ -25,7 +25,7 @@ Invoicing for freelancers and small Canadian businesses: invoices and estimates 
     npm run dev
     ```
 
-3. Sign in as `demo@invoflow.test` (owner) or `sam@invoflow.test` (accountant). The password for both is `password`. Run `php artisan db:seed` any time to reset the demo data.
+3. Sign in as `demo@involeaf.test` (owner) or `sam@involeaf.test` (accountant). The password for both is `password`. Run `php artisan db:seed` any time to reset the demo data.
 
 To use MySQL instead of SQLite (Herd Pro or DBngin), set the `DB_*` values in `.env` and run `php artisan migrate --seed`.
 

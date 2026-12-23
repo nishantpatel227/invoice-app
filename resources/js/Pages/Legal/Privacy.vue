@@ -9,7 +9,7 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
 <template>
     <LegalLayout title="Privacy Policy" :updated="updated">
         <p>
-            InvoFlow is an invoicing service for freelancers and small businesses<template v-if="company !== 'InvoFlow'"
+            InvoLeaf is an invoicing service for freelancers and small businesses<template v-if="company !== 'InvoLeaf'"
                 >, run by {{ company }}</template
             >. This policy explains what personal information we collect, why, how long we keep it and how you can see, fix or delete it. We follow
             Canada’s <em>Personal Information Protection and Electronic Documents Act</em> (PIPEDA).
@@ -60,7 +60,7 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
         <p>We ask for your consent when you create an account. You can withdraw it at any time by deleting your account.</p>
 
         <h2>Who we share it with</h2>
-        <p>We share information only with service providers that help us run InvoFlow, and only what they need:</p>
+        <p>We share information only with service providers that help us run InvoLeaf, and only what they need:</p>
         <ul>
             <li>Hosting and storage, where the app and its database run.</li>
             <li>Email delivery, to send the emails you ask us to send.</li>
@@ -114,9 +114,9 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
             significant harm, we will tell you and the Privacy Commissioner as the law requires.
         </p>
 
-        <h2>Who can use InvoFlow</h2>
+        <h2>Who can use InvoLeaf</h2>
         <p>
-            InvoFlow is a tool for businesses. It isn’t meant for children, and you must be the age of majority where you live to create an account.
+            InvoLeaf is a tool for businesses. It isn’t meant for children, and you must be the age of majority where you live to create an account.
         </p>
 
         <h2>Changes</h2>

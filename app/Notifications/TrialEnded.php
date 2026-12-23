@@ -26,7 +26,7 @@ class TrialEnded extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Your InvoFlow trial has ended')
+            ->subject('Your InvoLeaf trial has ended')
             ->greeting('You’re on the free plan')
             ->line("The trial for {$this->team->name} has ended. Your invoices, clients, estimates and payments are all still there.")
             ->line('You can keep making unlimited invoices and PDFs for free. Automatic reminders and recurring invoices have stopped, and teammates can’t open the team until you upgrade.')

@@ -8,7 +8,7 @@ import { createApp, h, type DefineComponent } from 'vue';
 import { openUpgrade } from './lib/plan';
 import { toast } from './lib/toast';
 
-const appName = import.meta.env.VITE_APP_NAME || 'InvoFlow';
+const appName = import.meta.env.VITE_APP_NAME || 'InvoLeaf';
 
 // Server toasts: Controller::toast() sends Inertia flash data. A paid feature on the free plan opens the upgrade dialog.
 router.on('flash', (event) => {
@@ -35,7 +35,7 @@ createInertiaApp({
             .mount(el);
     },
     progress: {
-        color: '#38bdf8',
+        color: '#1d7f53',
         delay: 150,
     },
 });

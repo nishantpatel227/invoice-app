@@ -1,6 +1,6 @@
-# InvoFlow
+# InvoLeaf
 
-InvoFlow is a Laravel 13 invoicing app with Inertia, Vue, TypeScript, and Vite. Develop in the Git checkout on each Mac and use GitHub feature branches to carry code between machines.
+InvoLeaf is a Laravel 13 invoicing app with Inertia, Vue, TypeScript, and Vite. Develop in the Git checkout on each Mac and use GitHub feature branches to carry code between machines.
 
 ## Local environment
 

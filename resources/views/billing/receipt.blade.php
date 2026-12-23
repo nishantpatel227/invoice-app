@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>{{ $receipt['status'] === 'credit' ? 'Credit note' : 'Receipt' }} {{ $receipt['number'] }}</title>
-    {{-- InvoFlow's receipt for its paid plan: the invoice PDF's look (invoices/print.blade.php), none of its data --}}
+    {{-- InvoLeaf's receipt for its paid plan: the invoice PDF's look (invoices/print.blade.php), none of its data --}}
     <style>
         @font-face { font-family: 'Work Sans'; font-weight: 400; font-style: normal; src: url('{{ resource_path('fonts/WorkSans-Regular.ttf') }}') format('truetype'); }
         @font-face { font-family: 'Work Sans'; font-weight: 600; font-style: normal; src: url('{{ resource_path('fonts/WorkSans-SemiBold.ttf') }}') format('truetype'); }
@@ -18,20 +18,20 @@
         .dark { color: #0f172a; }
         .label { color: #94a3b8; font-size: 7.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
         .gap { margin-top: 10px; }
-        .accent { position: fixed; top: 0; left: 0; right: 0; height: 6px; background: #2563eb; }
+        .accent { position: fixed; top: 0; left: 0; right: 0; height: 6px; background: #1d7f53; }
         .monogram { width: 42px; margin-bottom: 12px; }
-        .monogram td { width: 42px; height: 42px; border-radius: 10px; background: #2563eb; color: #fff; font-size: 15px; font-weight: 700; text-align: center; vertical-align: middle; }
+        .monogram td { width: 42px; height: 42px; border-radius: 10px; background: #1d7f53; color: #fff; font-size: 15px; font-weight: 700; text-align: center; vertical-align: middle; }
         .brand-name { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
         .doc-title { font-size: 30px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px; line-height: 1; margin: 0; }
         .doc-number { font-size: 11px; color: #64748b; margin-top: 6px; }
         .pill { display: inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 10px; font-size: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; background: #f1f5f9; color: #475569; }
         .pill.paid { background: #dcfce7; color: #166534; }
         .pill.failed, .pill.uncollectible { background: #fee2e2; color: #991b1b; }
-        .pill.open, .pill.credit { background: #dbeafe; color: #1e40af; }
+        .pill.open, .pill.credit { background: #e3eee7; color: #14613a; }
         .summary { margin-top: 32px; background: #f8fafc; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; }
         .summary td.cell { padding: 16px 18px; }
-        .due-card { background: #2563eb; color: #fff; border-radius: 8px; padding: 14px 16px; margin: 10px 0; }
-        .due-card .label { color: #bfdbfe; }
+        .due-card { background: #1d7f53; color: #fff; border-radius: 8px; padding: 14px 16px; margin: 10px 0; }
+        .due-card .label { color: #e9f5ee; }
         .due-card .amount { font-size: 19px; font-weight: 700; line-height: 1.2; }
         .items { margin-top: 28px; }
         .items thead tr { background: #f1f5f9; }

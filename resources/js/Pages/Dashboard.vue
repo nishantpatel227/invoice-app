@@ -138,7 +138,7 @@ const steps = computed(() => [
 ]);
 
 // Hidden until mounted so the server render and the browser agree; then shown unless this user closed it.
-const welcomeKey = computed(() => `invoflow:welcome-dismissed:${user.value?.id ?? ''}`);
+const welcomeKey = computed(() => `involeaf:welcome-dismissed:${user.value?.id ?? ''}`);
 const welcomeDismissed = ref(true);
 onMounted(() => {
     try {
@@ -385,7 +385,7 @@ function dismissWelcome() {
                                     class="h-full origin-left rounded-full"
                                     :style="{
                                         width: (c.total / topMax) * 100 + '%',
-                                        background: 'var(--gradient-brand)',
+                                        background: 'var(--button)',
                                         animation: `growx .7s var(--ease-out) ${0.4 + i * 0.07}s both`,
                                     }"
                                 ></div>

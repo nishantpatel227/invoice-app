@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to InvoFlow are listed here. The format follows
+All notable changes to InvoLeaf (called InvoFlow until 0.10.0) are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
@@ -27,6 +27,10 @@ This build includes changes awaiting UAT.
   two decimals (5.5 hours at $82.25).
 
 ### Changed
+- InvoFlow is now InvoLeaf: new name, logo, tab and phone home screen icons, and link
+  preview, with a green and sage look in day and night mode. Emails, the invoice and
+  receipt PDFs and file names match. Browser settings saved under the old name (theme,
+  guest invoice history) start fresh.
 - Pricing removes the lifetime promise. Profile explains which files to save separately
   before deletion.
 

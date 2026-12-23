@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 /** Recognises a browser across visits with a long-lived, encrypted cookie. */
 class Devices
 {
-    public const COOKIE = 'invoflow_device';
+    public const COOKIE = 'involeaf_device';
 
     /** This browser's id, set on first sight. */
     public static function id(Request $request): string
