@@ -10,6 +10,7 @@ beforeEach(function () {
     $this->app->useEnvironmentPath($this->dir);
     $this->env = fn () => file_get_contents($this->dir.'/.env');
     URL::forceRootUrl('https://involeaf.com');
+    URL::forceScheme('https');
     Http::preventStrayRequests();
 });
 
