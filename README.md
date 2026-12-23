@@ -42,7 +42,7 @@ The scheduler checks recurring invoices at 06:00 and expenses at 06:05 in the ap
 Expenses start with the next future occurrence and catch up at most 12 missed entries per run.
 Scheduled entries repeat the saved amount and tax. Check them against actual charges.
 Use the Recurring filter on Expenses to change or stop a schedule.
-A due schedule stops if the plan no longer includes expenses or the billable client is gone.
+A due schedule pauses if the plan no longer includes expenses or the billable client is gone. Edit and save the expense to resume it.
 
 In production, run a queue worker and add the scheduler to cron: `* * * * * php /path/to/artisan schedule:run`.
 
@@ -62,7 +62,7 @@ Passkeys and Google or Microsoft sign-in are tied to one address, so use email a
 - **Stripe "Pay now" links:** each team adds its own keys under Settings → Business. The page shows the webhook URL to add in Stripe.
 - **Invoice payment receipts:** Subscribe the team webhook to `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `checkout.session.expired`. A confirmed payment queues an owner notice and a PDF receipt for the billing contact if email is enabled. Use the database queue on the application database to commit jobs together with payments. The worker must process the default queue. Monitor failed jobs and restart long-running workers after deployments.
 - **Email:** `MAIL_MAILER=log` writes emails to `storage/logs`. Set real SMTP or another mailer to send them.
-- **Privacy and Terms pages:** set `LEGAL_NAME` (who runs the service) and `CONTACT_EMAIL` (privacy contact) in `.env`. Have the text reviewed before launch.
+- **Privacy and Terms pages:** set `LEGAL_NAME` (who runs the service) and `CONTACT_EMAIL` (privacy contact, an inbox you own) in `.env`. A blank contact uses `MAIL_FROM_ADDRESS`. Have the text reviewed before launch.
 
 ## Checks
 

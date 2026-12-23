@@ -194,11 +194,12 @@ class BusinessFeaturesTest extends TestCase
     public function test_clients_open_an_invoice_by_its_link_and_the_first_view_is_noted(): void
     {
         $user = $this->owner();
-        $invoice = $this->invoice($user);
+        $invoice = $this->invoice($user, ['quantity_label' => 'hours']);
         $token = $invoice->getRawOriginal('public_token');
 
         $this->get(route('portal.document', $token))->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Portal/Document')->where('document.invoice_number', $invoice->invoice_number)->where('canPay', false));
+            ->assertInertia(fn ($page) => $page->component('Portal/Document')->where('document.invoice_number', $invoice->invoice_number)
+                ->where('document.quantity_label', 'hours')->where('canPay', false));
         $this->assertNotNull($invoice->fresh()->viewed_at);
         $this->assertSame('viewed', $invoice->fresh()->display_status);
 

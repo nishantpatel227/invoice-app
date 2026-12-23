@@ -288,8 +288,9 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                                     ><Paperclip class="ic"
                                 /></a>
                             </div>
-                            <div v-if="e.frequency && e.next_run_on" class="text-sm text-primary">
-                                {{ frequencies[e.frequency] }} · Next {{ formatDate(e.next_run_on) }}
+                            <div v-if="e.frequency" class="text-sm text-primary">
+                                {{ frequencies[e.frequency] }} ·
+                                {{ e.next_run_on ? `Next ${formatDate(e.next_run_on)}` : 'Paused. Edit and save to resume' }}
                             </div>
                             <div v-else-if="e.generated" class="text-xs text-muted-foreground">Automatically recorded</div>
                             <div class="line-clamp-1 text-sm text-muted-foreground">

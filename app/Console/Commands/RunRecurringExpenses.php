@@ -26,7 +26,11 @@ class RunRecurringExpenses extends Command
                     }
                     if (! $source->team->canUse(Feature::Expenses)
                         || ($source->billable && (! $source->client || $source->client->trashed()))) {
-                        $source->forceFill(['frequency' => null, 'next_run_on' => null])->save();
+                        // Paused, not removed: saving the expense again resumes it from the next date
+                        $source->forceFill(['next_run_on' => null])->save();
+                        activity('expense')->performedOn($source)->tap(fn ($a) => $a->team_id = $source->team_id)
+                            ->withProperties(['actor' => config('app.name')])
+                            ->log("paused the repeating {$source->vendor} expense");
 
                         return 0;
                     }

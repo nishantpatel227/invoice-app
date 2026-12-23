@@ -203,7 +203,7 @@ class ExpenseController extends Controller
         if (array_key_exists('frequency', $data)) {
             $expense->frequency = $data['frequency'];
         }
-        if ($expense->isDirty(['frequency', 'date'])) {
+        if ($expense->isDirty(['frequency', 'date']) || ($expense->frequency && ! $expense->next_run_on)) {
             $expense->next_run_on = $expense->frequency ? $expense->nextOccurrence(today()) : null;
         }
         $expense->save();

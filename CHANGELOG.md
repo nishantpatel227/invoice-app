@@ -18,10 +18,11 @@ This build includes changes awaiting UAT.
 ### Added
 - Choose Repeat on an expense to record it weekly, monthly, quarterly or yearly.
   Filter by Recurring to edit the original or stop future entries. Each entry
-  keeps its own receipt and billing status. No payment is initiated.
+  keeps its own receipt and billing status. No payment is initiated. If the plan lapses
+  or the billable client is gone, the schedule pauses until you save the expense again.
 - "Charge by" on invoices and estimates (signed-in editor and the free generator):
   the quantity column can be called Qty, Hours or Days. The editor, live preview and
-  PDF all use it, and duplicates, recurring invoices and estimates turned into
+  PDF and the client's page all use it, and duplicates, recurring invoices and estimates turned into
   invoices keep it. Existing invoices stay on Qty. Quantity and rate already take
   two decimals (5.5 hours at $82.25).
 
@@ -31,6 +32,8 @@ This build includes changes awaiting UAT.
 
 ### Fixed
 - Recurring invoices stay in draft if the client has no email address.
+- Privacy and Terms no longer fall back to a contact address on a domain we don't own;
+  without `CONTACT_EMAIL` they show the address the app sends from.
 - Phones: in the free generator a line's Qty and Rate boxes no longer shrink to
   nothing when the amount is long; on small screens the amount sits on its own line.
   Qty and Rate stop at their limits as you type (the iPhone keypad ignores them).

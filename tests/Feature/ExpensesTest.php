@@ -97,7 +97,7 @@ class ExpensesTest extends TestCase
         $this->assertNull($source->fresh()->next_run_on);
     }
 
-    public function test_recurrence_skips_past_periods_and_stops_on_downgrade(): void
+    public function test_recurrence_skips_past_periods_and_pauses_on_downgrade(): void
     {
         $this->travelTo(now()->setDate(2027, 1, 2));
         $user = $this->owner();
@@ -109,7 +109,15 @@ class ExpensesTest extends TestCase
         $this->travel(7)->days();
         $this->artisan('expenses:run-recurring')->assertSuccessful();
         $this->assertSame(1, Expense::count());
-        $this->assertNull($source->fresh()->frequency);
+        $this->assertSame('week', $source->fresh()->frequency);
+        $this->assertNull($source->fresh()->next_run_on);
+
+        // Back on the paid plan, saving the expense resumes it from the next date, not the missed ones
+        $user->currentTeam->update(['trial_ends_at' => now()->addYear()]);
+        $this->artisan('expenses:run-recurring')->assertSuccessful();
+        $this->assertSame(1, Expense::count());
+        $this->actingAs($user->fresh())->put(route('expenses.update', $source), $this->payload(['frequency' => 'week']))->assertSessionHasNoErrors();
+        $this->assertTrue($source->fresh()->next_run_on->isFuture());
     }
 
     public function test_quarterly_billable_expense_never_reuses_an_invoice_line(): void

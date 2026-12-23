@@ -52,7 +52,7 @@ class PortalController extends Controller
             'business' => $team->businessProfile(),
             'type' => $doc::TYPE,
             'document' => [
-                ...$doc->only(['invoice_number', 'from_name', 'to_name', 'to_address', 'po_number', 'payment_terms', 'notes', 'terms', 'subtotal', 'discount', 'shipping', 'tax_total', 'tax_breakdown', 'total', 'balance', 'amount_paid', 'currency', 'display_status', 'status']),
+                ...$doc->only(['invoice_number', 'from_name', 'to_name', 'to_address', 'po_number', 'payment_terms', 'notes', 'terms', 'subtotal', 'discount', 'shipping', 'tax_total', 'tax_breakdown', 'total', 'balance', 'amount_paid', 'currency', 'quantity_label', 'display_status', 'status']),
                 'date' => $doc->date?->toDateString(),
                 'due_date' => $doc->due_date?->toDateString(),
                 'valid_until' => $doc->valid_until?->toDateString(),
