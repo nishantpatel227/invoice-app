@@ -8,7 +8,7 @@ import Modal from '@/Components/ui/Modal.vue';
 import { logout } from '@/routes';
 import sessionRoutes from '@/routes/session';
 
-const KEY = 'invoflow-last-activity';
+const KEY = 'involeaf-last-activity';
 const WARN_SECONDS = 120;
 const PING_EVERY = 5 * 60 * 1000;
 

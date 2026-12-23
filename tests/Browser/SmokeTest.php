@@ -10,7 +10,7 @@ beforeEach(fn () => $this->seed(DemoSeeder::class));
 
 it('signs in', function () {
     visit('/login')
-        ->type('email', 'demo@invoflow.test')
+        ->type('email', 'demo@involeaf.test')
         ->type('password', 'password')
         ->press('Sign in')
         ->assertPathIs('/dashboard')
@@ -19,7 +19,7 @@ it('signs in', function () {
 });
 
 it('opens every main page without errors', function () {
-    $this->actingAs(User::where('email', 'demo@invoflow.test')->first());
+    $this->actingAs(User::where('email', 'demo@involeaf.test')->first());
 
     visit(['/dashboard', '/invoices', '/invoices/create', '/estimates', '/clients', '/recurring', '/products', '/reports', '/settings/business', '/activity', '/trash', '/team', '/profile'])
         ->assertNoSmoke();
@@ -35,7 +35,7 @@ it('shows the client their invoice', function () {
 });
 
 it('works on a phone in dark mode', function () {
-    $this->actingAs(User::where('email', 'demo@invoflow.test')->first());
+    $this->actingAs(User::where('email', 'demo@involeaf.test')->first());
 
     visit('/invoices')->on()->mobile()->inDarkMode()
         ->assertSee('Invoices')
@@ -43,7 +43,7 @@ it('works on a phone in dark mode', function () {
 });
 
 it('keeps the sidebar to the everyday pages and the rest in the account menu', function () {
-    $this->actingAs(User::where('email', 'demo@invoflow.test')->first());
+    $this->actingAs(User::where('email', 'demo@involeaf.test')->first());
 
     visit('/dashboard')->on()->desktop()
         ->assertSee('Overdue')
@@ -59,7 +59,7 @@ it('keeps the sidebar to the everyday pages and the rest in the account menu', f
 });
 
 it('reaches every page from the phone’s Me sheet', function () {
-    $this->actingAs(User::where('email', 'demo@invoflow.test')->first());
+    $this->actingAs(User::where('email', 'demo@involeaf.test')->first());
 
     // Resolve the page once: each call on a pending mobile page would open a new one.
     $page = visit('/dashboard')->on()->mobile();

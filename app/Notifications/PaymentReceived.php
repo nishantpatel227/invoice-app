@@ -31,7 +31,7 @@ class PaymentReceived extends Notification implements ShouldQueue
         $amount = Money::format($r['amountPaid'], $r['currency']);
         $date = fn ($d) => $d ? Carbon::parse($d)->format('M j, Y') : null;
         $mail = (new MailMessage)
-            ->subject("Payment received: {$amount} for InvoFlow")
+            ->subject("Payment received: {$amount} for InvoLeaf")
             ->greeting('Thanks, your payment went through')
             ->line("We received {$amount} {$r['currency']} for {$this->team->name}’s paid plan (".($r['interval'] === 'year' ? 'yearly' : 'monthly').').');
 

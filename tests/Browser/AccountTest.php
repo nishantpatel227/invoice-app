@@ -10,8 +10,8 @@ use PragmaRX\Google2FA\Google2FA;
 
 beforeEach(function () {
     $this->seed(DemoSeeder::class);
-    $this->owner = User::where('email', 'demo@invoflow.test')->first();
-    $this->sam = User::where('email', 'sam@invoflow.test')->first();
+    $this->owner = User::where('email', 'demo@involeaf.test')->first();
+    $this->sam = User::where('email', 'sam@involeaf.test')->first();
     $this->team = $this->owner->currentTeam;
 });
 
@@ -45,7 +45,7 @@ it('registers a new account, sets up the business and lands on the first invoice
 
 it('shows an error for a wrong password and stays signed out', function () {
     visit('/login')
-        ->type('email', 'demo@invoflow.test')
+        ->type('email', 'demo@involeaf.test')
         ->type('password', 'not-the-password')
         ->press('Sign in')
         ->assertPathIs('/login')
@@ -59,11 +59,11 @@ it('shows an error for a wrong password and stays signed out', function () {
 
 it('signs out from the account menu', function () {
     visit('/login')
-        ->type('email', 'demo@invoflow.test')
+        ->type('email', 'demo@involeaf.test')
         ->type('password', 'password')
         ->press('Sign in')
         ->assertPathIs('/dashboard')
-        ->click('aside button:has-text("demo@invoflow.test")')
+        ->click('aside button:has-text("demo@involeaf.test")')
         ->click('[role=menuitem]:has-text("Sign out")')
         ->assertPathIs('/')
         ->navigate('/dashboard')
@@ -73,7 +73,7 @@ it('signs out from the account menu', function () {
 
 it('confirms a password reset request', function () {
     visit('/forgot-password')
-        ->type('email', 'demo@invoflow.test')
+        ->type('email', 'demo@involeaf.test')
         ->press('Email me a reset link')
         ->assertSee('If an account uses that email address')
         ->assertNoJavaScriptErrors();
@@ -193,12 +193,12 @@ it('refuses to invite someone who is already on the team', function () {
     $this->actingAs($this->owner);
 
     visit('/team')
-        ->type('[aria-label="Email"]', 'sam@invoflow.test')
+        ->type('[aria-label="Email"]', 'sam@involeaf.test')
         ->press('Send invite')
         ->assertSee('already on this team')
         ->assertNoJavaScriptErrors();
 
-    expect(TeamInvitation::where('email', 'sam@invoflow.test')->exists())->toBeFalse();
+    expect(TeamInvitation::where('email', 'sam@involeaf.test')->exists())->toBeFalse();
 });
 
 it('changes a teammate role', function () {

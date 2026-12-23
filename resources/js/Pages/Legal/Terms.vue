@@ -9,8 +9,8 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
 <template>
     <LegalLayout title="Terms of Service" :updated="updated">
         <p>
-            These terms are an agreement between you and {{ company }} for using the InvoFlow service. By creating an account or using the service,
-            you agree to them. If you use InvoFlow for a business, you agree on behalf of that business.
+            These terms are an agreement between you and {{ company }} for using the InvoLeaf service. By creating an account or using the service,
+            you agree to them. If you use InvoLeaf for a business, you agree on behalf of that business.
         </p>
 
         <h2>Your account</h2>
@@ -23,13 +23,13 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
 
         <h2>Your content</h2>
         <p>
-            Your invoices, clients and business details stay yours. You give us permission to store, process and send them only to provide InvoFlow to
+            Your invoices, clients and business details stay yours. You give us permission to store, process and send them only to provide InvoLeaf to
             you, for example to email an invoice to your client or create a payment link. Our
             <Link :href="privacy().url">Privacy Policy</Link> explains how we handle personal information.
         </p>
         <p>
             You are responsible for your invoices being correct, including amounts, taxes and tax numbers, and for having the right to use your
-            clients’ information. InvoFlow calculates totals from what you enter, but it isn’t tax, legal or accounting advice.
+            clients’ information. InvoLeaf calculates totals from what you enter, but it isn’t tax, legal or accounting advice.
         </p>
 
         <h2>The paid plan</h2>
@@ -52,7 +52,7 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
         </p>
 
         <h2>Acceptable use</h2>
-        <p>Don’t use InvoFlow to:</p>
+        <p>Don’t use InvoLeaf to:</p>
         <ul>
             <li>send fake, misleading or fraudulent invoices, or spam;</li>
             <li>break the law or the rights of others;</li>
@@ -63,11 +63,11 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
 
         <h2>The service</h2>
         <p>
-            We work to keep InvoFlow running and your data safe, and we keep backups. We may change, add or remove features. If we remove something
+            We work to keep InvoLeaf running and your data safe, and we keep backups. We may change, add or remove features. If we remove something
             important or shut down the service, we will give you reasonable notice so you can download your data.
         </p>
         <p>
-            InvoFlow is free while it is in early access. If we introduce paid plans, we will tell you the price in advance, and you choose whether to
+            InvoLeaf is free while it is in early access. If we introduce paid plans, we will tell you the price in advance, and you choose whether to
             subscribe.
         </p>
 
@@ -79,7 +79,7 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
 
         <h2>Warranty and liability</h2>
         <p>
-            InvoFlow is provided “as is”. We don’t promise that it will always be available or free of errors. To the extent the law allows,
+            InvoLeaf is provided “as is”. We don’t promise that it will always be available or free of errors. To the extent the law allows,
             {{ company }} is not liable for indirect or consequential losses, such as lost profits or lost data, and our total liability for any claim
             is limited to the amount you paid us in the 12 months before it. Nothing in these terms limits rights you have under consumer protection
             law that can’t be waived.
@@ -88,7 +88,7 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
         <h2>Changes to these terms</h2>
         <p>
             When we change these terms, we update the date at the top. If a change matters, we’ll email you at least 30 days before it takes effect.
-            If you keep using InvoFlow after that, the new terms apply.
+            If you keep using InvoLeaf after that, the new terms apply.
         </p>
 
         <h2>Law</h2>

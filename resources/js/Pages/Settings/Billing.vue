@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Settings › Billing (owners): the team's plan, subscribing with Stripe Checkout, monthly/yearly, cancelling,
-// the card (Stripe's billing portal) and the plan's receipts (shown in InvoFlow, BillingReceipt.vue). The webhook keeps the plan in step (BillingWebhookController).
+// the card (Stripe's billing portal) and the plan's receipts (shown in InvoLeaf, BillingReceipt.vue). The webhook keeps the plan in step (BillingWebhookController).
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import { formatDate } from '@/lib/dates';
@@ -124,7 +124,7 @@ onUnmounted(() => clearInterval(timer));
                                 Your first payment of {{ intervalPrice }} is on {{ formatDate(subscription.renewsAt) }}, when your trial ends.
                             </template>
                             <template v-else-if="active">Renews on {{ formatDate(subscription?.renewsAt) }} for {{ intervalPrice }}.</template>
-                            <template v-else-if="plan?.subscribed">Set up by InvoFlow, with nothing to pay.</template>
+                            <template v-else-if="plan?.subscribed">Set up by InvoLeaf, with nothing to pay.</template>
                             <template v-else-if="plan?.onTrial">
                                 {{ trialDays > 0 ? `${plural(trialDays, 'day')} left (ends ${formatDate(plan.trialEndsAt)})` : 'Ends today' }}.
                                 Subscribe now and you won’t be charged until the trial ends.

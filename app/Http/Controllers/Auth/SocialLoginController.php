@@ -51,7 +51,7 @@ class SocialLoginController extends Controller
         // Signed in already: connect this provider to the current account (from Profile)
         if ($request->user()) {
             if ($account && $account->user_id !== $request->user()->id) {
-                $this->toast('That '.self::PROVIDERS[$provider].' account is connected to another InvoFlow account.', 'error');
+                $this->toast('That '.self::PROVIDERS[$provider].' account is connected to another InvoLeaf account.', 'error');
             } elseif (! $account) {
                 $request->user()->socialAccounts()->create(['provider' => $provider, 'provider_id' => $remote->getId(), 'email' => $remote->getEmail()]);
                 $this->toast(self::PROVIDERS[$provider].' connected. You can now sign in with it.');

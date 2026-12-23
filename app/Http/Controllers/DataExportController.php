@@ -36,7 +36,7 @@ class DataExportController extends Controller
 
         return response(json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 200, [
             'Content-Type' => 'application/json; charset=utf-8',
-            'Content-Disposition' => 'attachment; filename="invoflow-data-'.now()->format('Y-m-d').'.json"',
+            'Content-Disposition' => 'attachment; filename="involeaf-data-'.now()->format('Y-m-d').'.json"',
             'Cache-Control' => 'no-store',
         ]);
     }

@@ -12,7 +12,7 @@ use Database\Seeders\DatabaseSeeder;
 it('seeds the demo account', function () {
     $this->seed(DatabaseSeeder::class);
 
-    $demo = User::where('email', 'demo@invoflow.test')->firstOrFail();
+    $demo = User::where('email', 'demo@involeaf.test')->firstOrFail();
     $team = $demo->currentTeam;
 
     expect($team->invoices()->count())->toBeGreaterThan(5)
@@ -20,7 +20,7 @@ it('seeds the demo account', function () {
         ->and($team->products()->count())->toBe(6)
         ->and($team->recurringProfiles()->count())->toBe(1)
         ->and($team->payments()->count())->toBeGreaterThan(0)
-        ->and(User::where('email', 'sam@invoflow.test')->first()->teamRole($team))->toBe('accountant');
+        ->and(User::where('email', 'sam@involeaf.test')->first()->teamRole($team))->toBe('accountant');
 
     // Every paid invoice is covered by its payments
     $team->invoices()->where('status', 'paid')->get()
@@ -33,7 +33,7 @@ it('can seed twice', function () {
     $this->seed(DatabaseSeeder::class);
     $this->seed(DatabaseSeeder::class);
 
-    expect(User::where('email', 'demo@invoflow.test')->count())->toBe(1);
+    expect(User::where('email', 'demo@involeaf.test')->count())->toBe(1);
 });
 
 it('makes products, payments and recurring profiles', function () {

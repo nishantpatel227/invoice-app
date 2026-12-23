@@ -123,24 +123,24 @@ class PricingAndTrialTest extends TestCase
         $team->update(['trial_ends_at' => now()->setDate(2027, 1, 11)->setTime(17, 38)]);
 
         $soon = (new TrialEndingSoon($team))->toMail($user);
-        $this->assertSame('Your InvoFlow trial ends in 3 days', $soon->subject);
+        $this->assertSame('Your InvoLeaf trial ends in 3 days', $soon->subject);
         $this->assertSame('Your trial ends on January 11', $soon->greeting);
 
         // Later the same day it's still 3 calendar days (rounding up the hours would have said 4)
         $this->travelTo(now()->setTime(23, 0));
-        $this->assertSame('Your InvoFlow trial ends in 3 days', (new TrialEndingSoon($team))->toMail($user)->subject);
+        $this->assertSame('Your InvoLeaf trial ends in 3 days', (new TrialEndingSoon($team))->toMail($user)->subject);
         $this->travelTo(now()->setDate(2027, 1, 11)->setTime(9, 0));
-        $this->assertSame('Your InvoFlow trial ends today', (new TrialEndingSoon($team))->toMail($user)->subject);
+        $this->assertSame('Your InvoLeaf trial ends today', (new TrialEndingSoon($team))->toMail($user)->subject);
         $this->travelBack();
         $this->assertSame(route('pricing'), $soon->actionUrl);
         $this->assertStringContainsString('$5.99 a month or $59 a year (CAD)', implode(' ', $soon->introLines));
         $this->assertStringContainsString('**Nothing is deleted.**', implode(' ', $soon->introLines));
 
         $ended = (new TrialEnded($team))->toMail($user);
-        $this->assertSame('Your InvoFlow trial has ended', $ended->subject);
+        $this->assertSame('Your InvoLeaf trial has ended', $ended->subject);
 
         $failed = (new PaymentFailed($team, 'https://example.com/update', now()->addDays(7)))->toMail($user);
-        $this->assertSame('We couldn’t take your InvoFlow payment', $failed->subject);
+        $this->assertSame('We couldn’t take your InvoLeaf payment', $failed->subject);
         $this->assertSame('https://example.com/update', $failed->actionUrl);
     }
 

@@ -33,7 +33,7 @@ class NewDeviceSignIn extends Notification implements ShouldQueue
         };
 
         return (new MailMessage)
-            ->subject('New sign-in to your InvoFlow account')
+            ->subject('New sign-in to your InvoLeaf account')
             ->greeting('New sign-in')
             ->line("Someone signed in to your account{$how} from a device we haven’t seen before:")
             ->line("**{$device}** · IP {$this->ip} · ".now()->timezone(config('app.timezone'))->format('M j, Y g:i A T'))

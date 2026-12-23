@@ -21,11 +21,12 @@
         <meta property="og:image:height" content="630">
         <meta name="twitter:card" content="summary_large_image">
         <link rel="icon" type="image/png" href="/favicon.png">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         {{-- Day / Night / Match device, applied before paint so night mode never flashes white --}}
         <script>
             (function () {
-                var pref = localStorage.getItem('invoflow-theme') || 'system';
+                var pref = localStorage.getItem('involeaf-theme') || 'system';
                 var dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
                 document.documentElement.dataset.theme = dark ? 'dark' : 'light';
             })();

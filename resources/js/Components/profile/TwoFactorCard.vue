@@ -95,9 +95,9 @@ function copyCodes() {
 function downloadCodes() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(
-        new Blob([`InvoFlow recovery codes\nEach code works once.\n\n${recovery.value.join('\n')}\n`], { type: 'text/plain' }),
+        new Blob([`InvoLeaf recovery codes\nEach code works once.\n\n${recovery.value.join('\n')}\n`], { type: 'text/plain' }),
     );
-    a.download = 'invoflow-recovery-codes.txt';
+    a.download = 'involeaf-recovery-codes.txt';
     a.click();
 }
 </script>

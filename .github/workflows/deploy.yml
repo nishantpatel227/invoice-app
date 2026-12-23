@@ -1,20 +1,21 @@
-name: Deploy Hostinger UAT
+# uat branch -> uat.aagnatech.com, master branch -> involeaf.com
+name: Deploy
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [uat] # GitHub reads this file from master, so a change here only counts once it is on master
+    branches: [uat, master] # GitHub reads this file from master, so a change here only counts once it is on master
 permissions:
   contents: read
 concurrency:
-  group: hostinger-uat
+  group: deploy-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 jobs:
   deploy:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: hostinger-uat
+    environment: ${{ github.event.workflow_run.head_branch == 'master' && 'hostinger-production' || 'hostinger-uat' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,35 +36,37 @@ jobs:
           npm run build
       - name: Deploy to Hostinger
         env:
-          UAT_DEPLOY_CONFIG: ${{ secrets.UAT_DEPLOY_CONFIG }}
+          DEPLOY_CONFIG: ${{ secrets.DEPLOY_CONFIG || secrets.UAT_DEPLOY_CONFIG }}
           RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          : "${UAT_DEPLOY_CONFIG:?}"
-          UAT_HOST=$(jq -er .host <<< "$UAT_DEPLOY_CONFIG")
-          UAT_USER=$(jq -er .user <<< "$UAT_DEPLOY_CONFIG")
-          UAT_PORT=$(jq -er .port <<< "$UAT_DEPLOY_CONFIG")
+          : "${DEPLOY_CONFIG:?}"
+          SSH_HOST=$(jq -er .host <<< "$DEPLOY_CONFIG")
+          SSH_USER=$(jq -er .user <<< "$DEPLOY_CONFIG")
+          SSH_PORT=$(jq -er .port <<< "$DEPLOY_CONFIG")
           umask 077
           ssh_dir=$(mktemp -d)
           trap 'rm -rf "$ssh_dir"' EXIT
-          jq -er .key <<< "$UAT_DEPLOY_CONFIG" > "$ssh_dir/key"
-          jq -er .knownHosts <<< "$UAT_DEPLOY_CONFIG" > "$ssh_dir/known_hosts"
-          tar -C public -czf - build | ssh -T -p "$UAT_PORT" -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" "$UAT_USER@$UAT_HOST" "$RELEASE_SHA"
+          jq -er .key <<< "$DEPLOY_CONFIG" > "$ssh_dir/key"
+          jq -er .knownHosts <<< "$DEPLOY_CONFIG" > "$ssh_dir/known_hosts"
+          tar -C public -czf - build | ssh -T -p "$SSH_PORT" -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" "$SSH_USER@$SSH_HOST" "$RELEASE_SHA"
 
-      - name: Verify branded UAT and no-index header
+      - name: Verify the site is up
         env:
-          UAT_URL: https://uat.aagnatech.com
+          SITE_URL: ${{ github.event.workflow_run.head_branch == 'master' && 'https://involeaf.com' || 'https://uat.aagnatech.com' }}
+          # Before launch involeaf.com sits behind a password (401). At launch: 200, and noindex only on UAT
+          EXPECTED: ${{ github.event.workflow_run.head_branch == 'master' && '401' || '200' }}
         run: |
           set -euo pipefail
           headers=$(mktemp)
           trap 'rm -f "$headers"' EXIT
 
           for path in /up /; do
-            url="$UAT_URL$path"
-            status=$(curl --fail --silent --show-error --retry 3 --max-time 20 \
+            url="$SITE_URL$path"
+            status=$(curl --silent --show-error --retry 3 --max-time 20 \
               --dump-header "$headers" --output /dev/null --write-out '%{http_code}' "$url")
-            if [[ "$status" != 200 ]]; then
-              printf 'Expected HTTP 200 from %s, got %s\n' "$url" "$status" >&2
+            if [[ "$status" != "$EXPECTED" ]]; then
+              printf 'Expected HTTP %s from %s, got %s\n' "$EXPECTED" "$url" "$status" >&2
               exit 1
             fi
             if ! awk '
@@ -80,5 +83,5 @@ jobs:
               printf 'Missing X-Robots-Tag: noindex on %s\n' "$url" >&2
               exit 1
             fi
-            printf 'Verified HTTP 200 and X-Robots-Tag: noindex on %s\n' "$url"
+            printf 'Verified HTTP %s and X-Robots-Tag: noindex on %s\n' "$EXPECTED" "$url"
           done

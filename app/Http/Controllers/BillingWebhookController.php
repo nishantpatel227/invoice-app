@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Stripe tells InvoFlow about the paid plan subscription: started, renewed, payment failed, cancelled, ended.
+ * Stripe tells InvoLeaf about the paid plan subscription: started, renewed, payment failed, cancelled, ended.
  * Checked with STRIPE_WEBHOOK_SECRET. Subscriptions are read back from Stripe, so events that arrive late or
  * out of order still leave the team with the latest state. A failure answers 500 and Stripe sends it again.
  */

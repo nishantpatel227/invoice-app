@@ -8,7 +8,7 @@ import { router, usePage } from '@inertiajs/vue3';
 import { FileDown } from 'lucide-vue-next';
 import { onMounted, ref } from 'vue';
 
-const DISMISSED_KEY = 'invoflow.guest-import.dismissed';
+const DISMISSED_KEY = 'involeaf.guest-import.dismissed';
 const page = usePage();
 const can = useCan();
 const dialog = ref<HTMLDialogElement | null>(null);

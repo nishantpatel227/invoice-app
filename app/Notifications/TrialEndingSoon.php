@@ -31,7 +31,7 @@ class TrialEndingSoon extends Notification implements ShouldQueue
         $date = $ends->format('F j');
 
         return (new MailMessage)
-            ->subject($days > 0 ? "Your InvoFlow trial ends in {$days} ".str('day')->plural($days) : 'Your InvoFlow trial ends today')
+            ->subject($days > 0 ? "Your InvoLeaf trial ends in {$days} ".str('day')->plural($days) : 'Your InvoLeaf trial ends today')
             ->greeting("Your trial ends on {$date}")
             ->line("{$this->team->name} has had every paid feature for free. On {$date} it moves to the free plan.")
             ->line('**Nothing is deleted.** You can keep making unlimited invoices and PDFs for free. Saved clients, estimates, emailing, online payments, recurring invoices, reminders, reports and teammates need the paid plan.')

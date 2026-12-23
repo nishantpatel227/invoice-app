@@ -4,7 +4,7 @@ import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ArrowLeft, RotateCw } from 'lucide-vue-next';
 import AppFooter from '@/Components/AppFooter.vue';
-import InvoFlowLogo from '@/Components/InvoFlowLogo.vue';
+import InvoLeafLogo from '@/Components/InvoLeafLogo.vue';
 
 const props = defineProps<{ status: number }>();
 
@@ -14,7 +14,7 @@ const copy: Record<number, { title: string; text: string }> = {
     419: { title: 'This page expired', text: 'It was open for a long time, so we couldn’t save that safely. Reload the page and try again.' },
     429: { title: 'Too many tries', text: 'Please wait a minute, then try again.' },
     500: { title: 'Something went wrong', text: 'It’s on our side, not yours. We’ve been told about it. Try again in a moment.' },
-    503: { title: 'Back in a few minutes', text: 'InvoFlow is being updated. Your invoices are safe. Please try again shortly.' },
+    503: { title: 'Back in a few minutes', text: 'InvoLeaf is being updated. Your invoices are safe. Please try again shortly.' },
 };
 
 const message = computed(() => copy[props.status] ?? copy[500]);
@@ -26,7 +26,7 @@ const back = () => (window.history.length > 1 ? window.history.back() : window.l
 <template>
     <Head :title="message.title" />
     <div class="flex min-h-dvh flex-col bg-background px-6 py-8">
-        <Link href="/" class="w-max text-foreground" aria-label="InvoFlow home"><InvoFlowLogo class="h-7 w-auto" /></Link>
+        <Link href="/" class="w-max text-foreground" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
         <main class="mx-auto my-auto w-full max-w-md py-16 text-center">
             <p class="text-sm font-semibold text-primary">Error {{ status }}</p>
             <h1 class="mt-3 text-3xl font-semibold tracking-tight">{{ message.title }}</h1>

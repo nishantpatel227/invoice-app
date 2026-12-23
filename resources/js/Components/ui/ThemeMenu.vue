@@ -20,9 +20,7 @@ const current = computed(() => (pref.value === 'system' ? Monitor : mode.value =
 
 <template>
     <DropdownMenuRoot>
-        <DropdownMenuTrigger class="btn-icon hdr-icon relative" aria-label="Appearance"
-            ><component :is="current" class="h-5 w-5"
-        /></DropdownMenuTrigger>
+        <DropdownMenuTrigger class="btn-icon relative" aria-label="Appearance"><component :is="current" class="h-5 w-5" /></DropdownMenuTrigger>
         <DropdownMenuPortal>
             <DropdownMenuContent align="end" :side-offset="8" class="menu pop w-64">
                 <DropdownMenuLabel class="px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground">Appearance</DropdownMenuLabel>
@@ -38,7 +36,7 @@ const current = computed(() => (pref.value === 'system' ? Monitor : mode.value =
                     </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
                 <p class="px-3 pt-1 pb-2 text-xs text-muted-foreground">
-                    Your device is set to {{ deviceDark ? 'dark' : 'light' }} mode{{ pref === 'system' ? ', so InvoFlow follows it.' : '.' }}
+                    Your device is set to {{ deviceDark ? 'dark' : 'light' }} mode{{ pref === 'system' ? ', so InvoLeaf follows it.' : '.' }}
                 </p>
             </DropdownMenuContent>
         </DropdownMenuPortal>

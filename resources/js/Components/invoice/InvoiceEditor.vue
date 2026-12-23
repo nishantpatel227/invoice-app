@@ -352,7 +352,7 @@ function submit(status?: string, composeEmail = false) {
 }
 
 // Drafts: saved to the server as you type (edit), or kept in this browser until the first save (new).
-const LOCAL_KEY = computed(() => `invoflow-new-${noun.value}`);
+const LOCAL_KEY = computed(() => `involeaf-new-${noun.value}`);
 let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
 let lastSaved = JSON.stringify(form.data());
 watch(

@@ -10,7 +10,7 @@ const text = computed(() => initials(props.name).slice(0, 1));
     <span
         class="grid shrink-0 place-items-center rounded-full font-semibold text-white"
         :class="size"
-        style="background: var(--gradient-brand)"
+        style="background: var(--button)"
         aria-hidden="true"
         >{{ text }}</span
     >

@@ -35,7 +35,7 @@ it('shows the version and legal links in the signed-in footer, and offers the da
     $this->actingAs(User::factory()->create());
 
     visit('/profile')
-        ->assertSee('InvoFlow v'.config('app.version'))
+        ->assertSee('InvoLeaf v'.config('app.version'))
         ->assertSee('Your data')
         ->assertAttribute('a:has-text("Download my data")', 'href', '/profile/export')
         ->assertNoJavaScriptErrors();

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
-/** The paid plan subscription on InvoFlow's own Stripe account (issue #39). Stripe is faked throughout. */
+/** The paid plan subscription on InvoLeaf's own Stripe account (issue #39). Stripe is faked throughout. */
 class BillingTest extends TestCase
 {
     use RefreshDatabase;
@@ -155,9 +155,9 @@ class BillingTest extends TestCase
             ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload->where('receipts', null)));
     }
 
-    // ---- Plan receipts, in InvoFlow ----
+    // ---- Plan receipts, in InvoLeaf ----
 
-    public function test_a_receipt_opens_in_invoflow_with_its_card_and_period(): void
+    public function test_a_receipt_opens_in_involeaf_with_its_card_and_period(): void
     {
         $user = $this->subscribedOwner();
         Http::fake([
@@ -183,7 +183,7 @@ class BillingTest extends TestCase
 
         $response = $this->actingAs($user)->get(route('billing.receipt.pdf', 'in_1'))->assertOk()
             ->assertHeader('content-type', 'application/pdf');
-        $this->assertStringContainsString('invoflow-receipt-EQZ-0002.pdf', $response->headers->get('content-disposition'));
+        $this->assertStringContainsString('involeaf-receipt-EQZ-0002.pdf', $response->headers->get('content-disposition'));
         $this->assertStringStartsWith('%PDF', $response->getContent());
     }
 
@@ -246,7 +246,7 @@ class BillingTest extends TestCase
                 // Only prorations on a switch: the plan shown is the new one (monthly), not the credited yearly
                 ->where('receipt.interval', 'month')->where('receipt.periodEnd', now()->addMonth()->toDateString()));
         $pdf = $this->actingAs($user)->get(route('billing.receipt.pdf', 'in_credit'))->assertOk();
-        $this->assertStringContainsString('invoflow-credit-note-EQZ-0003.pdf', $pdf->headers->get('content-disposition'));
+        $this->assertStringContainsString('involeaf-credit-note-EQZ-0003.pdf', $pdf->headers->get('content-disposition'));
     }
 
     // ---- Checkout ----

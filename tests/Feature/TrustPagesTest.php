@@ -84,7 +84,7 @@ it('downloads the account and the teams it owns as JSON', function () {
 
     $response = $this->actingAs($user)->get('/profile/export')->assertOk();
 
-    expect($response->headers->get('content-disposition'))->toContain('attachment; filename="invoflow-data-');
+    expect($response->headers->get('content-disposition'))->toContain('attachment; filename="involeaf-data-');
     $body = $response->getContent();
     $data = json_decode($body, true);
 

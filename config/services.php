@@ -49,7 +49,7 @@ return [
         'redirect' => env('APP_URL').'/auth/google/callback',
     ],
 
-    // InvoFlow's own Stripe account, for the paid plan subscription (#39). Not the businesses' keys for their
+    // InvoLeaf's own Stripe account, for the paid plan subscription (#39). Not the businesses' keys for their
     // clients' Pay now links: those are saved per team in Business settings.
     // Leave the secret or the prices empty and the paid plan can't be bought (the pricing page says so).
     'stripe' => [

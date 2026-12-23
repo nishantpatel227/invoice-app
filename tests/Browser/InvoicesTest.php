@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Mail;
 
 beforeEach(function () {
     $this->seed(DemoSeeder::class);
-    $this->user = User::where('email', 'demo@invoflow.test')->first();
+    $this->user = User::where('email', 'demo@involeaf.test')->first();
     $this->teamId = $this->user->current_team_id;
     $this->actingAs($this->user);
 });

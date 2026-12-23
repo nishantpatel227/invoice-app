@@ -1,4 +1,4 @@
-# InvoFlow
+# InvoLeaf
 
 Invoicing for freelancers and small Canadian businesses: invoices and estimates with a live preview, per-line GST/HST/PST/QST, online payments through Stripe, a client portal, recurring invoices, reminders, reports and team roles.
 
@@ -25,7 +25,7 @@ Invoicing for freelancers and small Canadian businesses: invoices and estimates 
     npm run dev
     ```
 
-3. Sign in as `demo@invoflow.test` (owner) or `sam@invoflow.test` (accountant). The password for both is `password`. Run `php artisan db:seed` any time to reset the demo data.
+3. Sign in as `demo@involeaf.test` (owner) or `sam@involeaf.test` (accountant). The password for both is `password`. Run `php artisan db:seed` any time to reset the demo data.
 
 To use MySQL instead of SQLite (Herd Pro or DBngin), set the `DB_*` values in `.env` and run `php artisan migrate --seed`.
 
@@ -63,6 +63,19 @@ Passkeys and Google or Microsoft sign-in are tied to one address, so use email a
 - **Invoice payment receipts:** Subscribe the team webhook to `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `checkout.session.expired`. A confirmed payment queues an owner notice and a PDF receipt for the billing contact if email is enabled. Use the database queue on the application database to commit jobs together with payments. The worker must process the default queue. Monitor failed jobs and restart long-running workers after deployments.
 - **Email:** `MAIL_MAILER=log` writes emails to `storage/logs`. Set real SMTP or another mailer to send them.
 - **Privacy and Terms pages:** set `LEGAL_NAME` (who runs the service) and `CONTACT_EMAIL` (privacy contact, an inbox you own) in `.env`. A blank contact uses `MAIL_FROM_ADDRESS`. Have the text reviewed before launch.
+
+## Environments
+
+| | Local | UAT | Production |
+| --- | --- | --- | --- |
+| Address | https://invoice-app.test | https://uat.aagnatech.com | https://involeaf.com |
+| Updates from | your branch | `uat` | `master` |
+| Database | SQLite | its own MySQL | its own MySQL |
+| Stripe | its own sandbox | its own sandbox | live |
+
+Open pull requests into `uat`, test there, then open one from `uat` into `master` to release. After CI passes, `.github/workflows/deploy.yml` backs up that site's database, runs migrations and updates it. To undo a release, revert its pull request; that doesn't undo migrations.
+
+Each environment has its own `.env`, kept only on that machine. To set up the paid plan in one, run `php artisan billing:setup` there and paste that Stripe account's secret key. It creates the prices and the webhook and saves the `STRIPE_*` settings.
 
 ## Checks
 

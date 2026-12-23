@@ -20,18 +20,18 @@
         .dark { color: #0f172a; }
         .label { color: #94a3b8; font-size: 7.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
 
-        .accent { position: fixed; top: 0; left: 0; right: 0; height: 6px; background: #2563eb; }
+        .accent { position: fixed; top: 0; left: 0; right: 0; height: 6px; background: #1d7f53; }
 
         /* Header */
         .brand-name { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
         .monogram { width: 42px; margin-bottom: 12px; }
-        .monogram td { width: 42px; height: 42px; border-radius: 10px; background: #2563eb; color: #fff; font-size: 15px; font-weight: 700; text-align: center; vertical-align: middle; }
+        .monogram td { width: 42px; height: 42px; border-radius: 10px; background: #1d7f53; color: #fff; font-size: 15px; font-weight: 700; text-align: center; vertical-align: middle; }
         .doc-title { font-size: 30px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px; line-height: 1; margin: 0; }
         .doc-number { font-size: 11px; color: #64748b; margin-top: 6px; }
         .pill { display: inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 10px; font-size: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; background: #f1f5f9; color: #475569; }
         .pill.paid, .pill.accepted { background: #dcfce7; color: #166534; }
         .pill.overdue, .pill.declined { background: #fee2e2; color: #991b1b; }
-        .pill.sent, .pill.viewed { background: #dbeafe; color: #1e40af; }
+        .pill.sent, .pill.viewed { background: #e3eee7; color: #14613a; }
         .pill.partial { background: #fef3c7; color: #92400e; }
 
         /* Summary strip */
@@ -40,10 +40,10 @@
         .summary td.cell.first { padding-left: 16px; }
         .summary .bill-name { font-size: 11.5px; font-weight: 600; color: #0f172a; }
         .summary .gap { margin-top: 10px; }
-        .due-card { background: #2563eb; color: #fff; border-radius: 8px; padding: 14px 16px; margin: 10px 0; }
-        .due-card .label { color: #bfdbfe; }
+        .due-card { background: #1d7f53; color: #fff; border-radius: 8px; padding: 14px 16px; margin: 10px 0; }
+        .due-card .label { color: #e9f5ee; }
         .due-card .amount { font-size: 19px; font-weight: 700; line-height: 1.2; }
-        .due-card .sub { color: #dbeafe; font-size: 8.5px; margin-top: 2px; }
+        .due-card .sub { color: #e3eee7; font-size: 8.5px; margin-top: 2px; }
 
         /* Line items */
         .items { margin-top: 28px; table-layout: fixed; }
@@ -61,11 +61,11 @@
         .totals { width: 100%; }
         .totals td { padding: 4px 12px; }
         .totals .total td { border-top: 1px solid #e2e8f0; padding-top: 10px; font-size: 12px; font-weight: 700; color: #0f172a; }
-        .balance { margin-top: 10px; background: #eff6ff; border-radius: 8px; }
-        .balance td { padding: 10px 12px; font-weight: 700; color: #1d4ed8; font-size: 12px; }
+        .balance { margin-top: 10px; background: #f3f7f0; border-radius: 8px; }
+        .balance td { padding: 10px 12px; font-weight: 700; color: #1a744c; font-size: 12px; }
 
-        .pay { margin-top: 24px; border: 1px solid #dbeafe; border-left: 3px solid #2563eb; border-radius: 6px; padding: 10px 14px; background: #fbfdff; }
-        .pay a { color: #2563eb; text-decoration: none; word-wrap: break-word; }
+        .pay { margin-top: 24px; border: 1px solid #e3eee7; border-left: 3px solid #1d7f53; border-radius: 6px; padding: 10px 14px; background: #fbfdfa; }
+        .pay a { color: #1d7f53; text-decoration: none; word-wrap: break-word; }
 
         .notes { margin-top: 32px; }
         .notes td { padding-right: 20px; }

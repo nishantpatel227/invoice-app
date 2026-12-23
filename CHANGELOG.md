@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to InvoFlow are listed here. The format follows
+All notable changes to InvoLeaf (called InvoFlow until 0.10.0) are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
@@ -16,6 +16,8 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
 This build includes changes awaiting UAT.
 
 ### Added
+- `php artisan billing:setup` creates the paid plan prices and webhook in a Stripe account.
+- Production at involeaf.com, deployed from `master`.
 - Choose Repeat on an expense to record it weekly, monthly, quarterly or yearly.
   Filter by Recurring to edit the original or stop future entries. Each entry
   keeps its own receipt and billing status. No payment is initiated. If the plan lapses
@@ -27,6 +29,10 @@ This build includes changes awaiting UAT.
   two decimals (5.5 hours at $82.25).
 
 ### Changed
+- InvoFlow is now InvoLeaf: new name, logo, tab and phone home screen icons, and link
+  preview, with a green and sage look in day and night mode. Emails, the invoice and
+  receipt PDFs and file names match. Browser settings saved under the old name (theme,
+  guest invoice history) start fresh.
 - Pricing removes the lifetime promise. Profile explains which files to save separately
   before deletion.
 

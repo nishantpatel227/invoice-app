@@ -6,7 +6,7 @@ use Database\Seeders\DemoSeeder;
 
 beforeEach(function () {
     $this->seed(DemoSeeder::class);
-    $this->user = User::where('email', 'demo@invoflow.test')->first();
+    $this->user = User::where('email', 'demo@involeaf.test')->first();
     $this->actingAs($this->user);
 });
 
