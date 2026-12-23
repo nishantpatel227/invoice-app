@@ -16,6 +16,8 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
 This build includes changes awaiting UAT.
 
 ### Added
+- `php artisan billing:setup` creates the paid plan prices and webhook in a Stripe account.
+- Production at involeaf.com, deployed from `master`.
 - Choose Repeat on an expense to record it weekly, monthly, quarterly or yearly.
   Filter by Recurring to edit the original or stop future entries. Each entry
   keeps its own receipt and billing status. No payment is initiated. If the plan lapses
