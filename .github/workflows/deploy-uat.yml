@@ -3,7 +3,7 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [master]
+    branches: [uat] # GitHub reads this file from master, so a change here only counts once it is on master
 permissions:
   contents: read
 concurrency:
