@@ -68,6 +68,7 @@ class InvoiceWriter
             ...(array_key_exists('client_id', $data) || array_key_exists('to_name', $data) ? $billTo : []),
             'status' => $status,
             'from_name' => $data['from_name'] ?? $doc->from_name ?? '',
+            'quantity_label' => $data['quantity_label'] ?? $doc->quantity_label ?? 'qty',
             'currency' => $this->currencyFor($data['client_id'] ?? $doc->client_id, $doc),
             'tax_percent' => $rate,
             'tax_name' => $taxName,

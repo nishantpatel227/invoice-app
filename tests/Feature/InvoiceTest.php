@@ -63,6 +63,40 @@ class InvoiceTest extends TestCase
         $this->assertCount(1, $invoice->items);
     }
 
+    public function test_an_invoice_can_charge_by_the_hour_with_decimal_hours_and_rate(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user)->post(route('invoices.store'), $this->payload($client, [
+            'quantity_label' => 'hours',
+            'tax_percent' => 0,
+            'items' => [['description' => 'Site visit', 'quantity' => 5.5, 'rate' => 82.25]],
+        ]))->assertRedirect();
+
+        $invoice = Invoice::with('items', 'payments')->firstOrFail();
+        $this->assertSame('hours', $invoice->quantity_label);
+        $this->assertEquals(452.38, $invoice->total); // 5.5 × 82.25 = 452.375
+
+        $html = view('invoices.print', ['invoice' => $invoice, 'business' => ['name' => 'Biz', 'address' => []], 'logo' => null,
+            'taxLabels' => collect(), 'link' => null, 'guest' => false])->render();
+        $this->assertStringContainsString('>Hours</th>', $html);
+        $this->assertStringContainsString('5.5', $html);
+
+        // Saving without the field keeps it; an unknown label is refused
+        $this->put(route('invoices.update', $invoice), $this->payload($client, ['invoice_number' => $invoice->invoice_number]))->assertRedirect();
+        $this->assertSame('hours', $invoice->fresh()->quantity_label);
+        $this->put(route('invoices.update', $invoice), $this->payload($client, ['quantity_label' => 'weeks']))->assertSessionHasErrors('quantity_label');
+    }
+
+    public function test_a_new_invoice_counts_in_qty(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['user_id' => $user->id]);
+        $this->actingAs($user)->post(route('invoices.store'), $this->payload($client))->assertRedirect();
+        $this->assertSame('qty', Invoice::firstOrFail()->quantity_label);
+    }
+
     public function test_an_invoice_too_big_to_store_is_refused_not_a_server_error(): void
     {
         $user = User::factory()->create();

@@ -17,6 +17,7 @@ import {
     type SaveResult,
 } from '@/lib/guestHistory';
 import { currencyForLocale, currencySymbol, formatMoney, usesCanadianTax } from '@/lib/money';
+import { quantityLabels } from '@/lib/status';
 import { calculateTotals } from '@/lib/totals';
 import { login, register } from '@/routes';
 import { download } from '@/routes/guest-invoice';
@@ -49,6 +50,7 @@ const blankForm = () => ({
     shipping: 0,
     tax_percent: 0,
     tax_name: '',
+    quantity_label: 'qty',
     notes: '',
     terms: '',
     items: [newItem()],
@@ -643,6 +645,11 @@ async function downloadPdf() {
                 <section class="panel p-4 sm:p-6" aria-labelledby="guest-items">
                     <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <h2 id="guest-items" class="text-lg font-semibold">Line items</h2>
+                        <label class="ml-auto flex items-center gap-2 text-sm text-muted-foreground"
+                            >Charge by<select v-model="form.quantity_label" class="field w-28" data-test="quantity-label">
+                                <option v-for="(label, value) in quantityLabels" :key="value" :value="value">{{ label }}</option>
+                            </select></label
+                        >
                         <button class="btn-secondary" type="button" :disabled="form.items.length >= 30" @click="addItem">
                             <Plus class="ic" aria-hidden="true" />Add line item
                         </button>
@@ -664,7 +671,7 @@ async function downloadPdf() {
                             />
                         </label>
                         <label class="min-w-0 text-sm">
-                            Qty *
+                            {{ quantityLabels[form.quantity_label] ?? 'Qty' }} *
                             <input
                                 v-model.number="item.quantity"
                                 type="number"

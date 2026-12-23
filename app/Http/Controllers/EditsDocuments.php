@@ -90,7 +90,7 @@ trait EditsDocuments
         $days = $doc->date && $end ? (int) $doc->date->diffInDays($end) : ($isEstimate ? 30 : (int) ($team->default_terms_days ?? 14));
 
         $copy = app(InvoiceWriter::class)->create($doc::class, $request->user(), [
-            ...$doc->only('client_id', 'to_name', 'to_email', 'to_address', 'from_name', 'payment_terms', 'po_number', 'discount', 'shipping', 'tax_percent', 'tax_name', 'notes', 'terms'),
+            ...$doc->only('client_id', 'to_name', 'to_email', 'to_address', 'from_name', 'payment_terms', 'po_number', 'discount', 'shipping', 'tax_percent', 'tax_name', 'quantity_label', 'notes', 'terms'),
             'invoice_number' => $doc::nextNumberFor($team->id),
             'date' => today()->toDateString(),
             'due_date' => $isEstimate ? null : today()->addDays($days)->toDateString(),

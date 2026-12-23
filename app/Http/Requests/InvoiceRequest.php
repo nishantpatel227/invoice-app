@@ -67,6 +67,7 @@ class InvoiceRequest extends FormRequest
             'discount_type' => 'nullable|in:percent,amount',
             'discount' => ['nullable', 'numeric', 'min:0', $this->input('discount_type') === 'amount' ? 'max:99999999' : 'max:100'],
             'shipping' => 'nullable|numeric|min:0',
+            'quantity_label' => ['nullable', Rule::in(array_keys(Invoice::QUANTITY_LABELS))],
             'notes' => 'nullable|string|max:5000',
             'terms' => 'nullable|string|max:5000',
             'status' => ['required', Rule::in($this->isEstimate() ? Estimate::STATUSES : ['draft', 'sent', 'paid'])],

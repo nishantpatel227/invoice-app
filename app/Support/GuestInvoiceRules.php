@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Invoice;
 use Illuminate\Validation\Rule;
 
 /**
@@ -34,6 +35,7 @@ class GuestInvoiceRules
             'shipping' => ['nullable', 'numeric', 'between:0,10000000'],
             'tax_percent' => ['nullable', 'numeric', 'between:0,100', 'decimal:0,3'],
             'tax_name' => ['nullable', 'string', 'max:40'],
+            'quantity_label' => ['nullable', Rule::in(array_keys(Invoice::QUANTITY_LABELS))],
             'notes' => ['nullable', 'string', 'max:2000'],
             'terms' => ['nullable', 'string', 'max:2000'],
             'items' => [$required, 'array', $draft ? 'min:0' : 'min:1', 'max:30'],

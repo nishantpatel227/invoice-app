@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { formatMoney } from '@/lib/money';
 import { formatDate } from '@/lib/dates';
-import { statusLabels } from '@/lib/status';
+import { quantityLabels, statusLabels } from '@/lib/status';
 import { num } from '@/lib/totals';
 import type { Business, Client, TaxCodes, Totals } from '@/types';
 import type { PaperInvoice } from '@/types/documents';
@@ -111,7 +111,7 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                 <thead>
                     <tr class="text-left text-[10px] text-slate-600">
                         <th class="py-1.5 font-medium">Item</th>
-                        <th class="py-1.5 text-right font-medium">Qty</th>
+                        <th class="py-1.5 text-right font-medium">{{ quantityLabels[invoice.quantity_label ?? 'qty'] ?? 'Qty' }}</th>
                         <th class="py-1.5 text-right font-medium">Rate</th>
                         <th v-if="hasLineTax" class="py-1.5 pl-3 text-right font-medium">Tax</th>
                         <th class="py-1.5 text-right font-medium">Amount</th>
