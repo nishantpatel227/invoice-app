@@ -59,6 +59,12 @@ class StripeBilling
             'subscription_data' => ['metadata' => ['team_id' => $team->id]],
             'success_url' => route('billing.show', ['checkout' => 'done']),
             'cancel_url' => route('billing.show'),
+            // The Stripe account belongs to the company behind the app, so checkout would show its name
+            'branding_settings' => [
+                'display_name' => config('app.name'),
+                'icon' => ['type' => 'url', 'url' => asset('apple-touch-icon.png')],
+                'button_color' => '#1D7F53',
+            ],
         ];
 
         // Stripe needs a trial end at least 48 hours away
