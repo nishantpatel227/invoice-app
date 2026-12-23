@@ -257,8 +257,19 @@
         border-color: var(--ring);
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 25%, transparent);
     }
-    .field-err {
+    .field-err,
+    .field:user-invalid {
         border-color: var(--destructive) !important;
+    }
+    /* iOS Safari gives date inputs a native width that spills out of narrow columns, and no height when empty */
+    input[type='date'].field {
+        -webkit-appearance: none;
+        appearance: none;
+        min-width: 0;
+        min-height: calc(1.25rem + 1rem + 2px);
+    }
+    input[type='date'].field::-webkit-date-and-time-value {
+        text-align: left;
     }
     select.field {
         @apply appearance-none pr-9;

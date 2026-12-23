@@ -97,7 +97,7 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
             </div>
             <div class="text-right">
                 <div class="text-[10px] font-medium text-slate-600">{{ isEstimate ? 'Total' : 'Amount due' }}</div>
-                <div class="num text-lg font-semibold text-slate-900">{{ formatMoney(isEstimate ? totals.total : balance, currency) }}</div>
+                <div class="num text-lg font-semibold break-all text-slate-900">{{ formatMoney(isEstimate ? totals.total : balance, currency) }}</div>
                 <template v-if="invoice.po_number"
                     ><div class="mt-1 text-[10px] font-medium text-slate-600">PO</div>
                     <div>{{ invoice.po_number }}</div></template
@@ -105,28 +105,31 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
             </div>
         </div>
 
-        <table class="mt-3 w-full">
-            <thead>
-                <tr class="text-left text-[10px] text-slate-600">
-                    <th class="py-1.5 font-medium">Item</th>
-                    <th class="py-1.5 text-right font-medium">{{ quantityLabels[invoice.quantity_label ?? 'qty'] ?? 'Qty' }}</th>
-                    <th class="py-1.5 text-right font-medium">Rate</th>
-                    <th v-if="hasLineTax" class="py-1.5 pl-3 text-right font-medium">Tax</th>
-                    <th class="py-1.5 text-right font-medium">Amount</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                <tr v-for="(item, i) in invoice.items" :key="i" class="align-top">
-                    <td class="py-1.5 pr-2 whitespace-pre-line">{{ item.description || '—' }}</td>
-                    <td class="num py-1.5 pl-3 text-right">{{ item.quantity }}</td>
-                    <td class="num py-1.5 pl-3 text-right whitespace-nowrap">{{ formatMoney(item.rate, currency) }}</td>
-                    <td v-if="hasLineTax" class="py-1.5 pl-3 text-right text-[10px] whitespace-nowrap text-slate-500">
-                        {{ taxShort(item.tax_code) }}
-                    </td>
-                    <td class="num py-1.5 pl-3 text-right whitespace-nowrap">{{ formatMoney(num(item.quantity) * num(item.rate), currency) }}</td>
-                </tr>
-            </tbody>
-        </table>
+        <!-- Very large amounts scroll here instead of widening the page on a phone -->
+        <div class="mt-3 overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="text-left text-[10px] text-slate-600">
+                        <th class="py-1.5 font-medium">Item</th>
+                        <th class="py-1.5 text-right font-medium">{{ quantityLabels[invoice.quantity_label ?? 'qty'] ?? 'Qty' }}</th>
+                        <th class="py-1.5 text-right font-medium">Rate</th>
+                        <th v-if="hasLineTax" class="py-1.5 pl-3 text-right font-medium">Tax</th>
+                        <th class="py-1.5 text-right font-medium">Amount</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    <tr v-for="(item, i) in invoice.items" :key="i" class="align-top">
+                        <td class="py-1.5 pr-2 whitespace-pre-line">{{ item.description || '—' }}</td>
+                        <td class="num py-1.5 pl-3 text-right">{{ item.quantity }}</td>
+                        <td class="num py-1.5 pl-3 text-right whitespace-nowrap">{{ formatMoney(item.rate, currency) }}</td>
+                        <td v-if="hasLineTax" class="py-1.5 pl-3 text-right text-[10px] whitespace-nowrap text-slate-500">
+                            {{ taxShort(item.tax_code) }}
+                        </td>
+                        <td class="num py-1.5 pl-3 text-right whitespace-nowrap">{{ formatMoney(num(item.quantity) * num(item.rate), currency) }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
 
         <div class="num mt-3 ml-auto grid w-60 gap-1">
             <div class="flex justify-between">

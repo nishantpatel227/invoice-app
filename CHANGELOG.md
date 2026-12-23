@@ -13,7 +13,7 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
 
 ## [0.10.0-rc.1] - 2026-12-16 - Local release candidate
 
-This build includes changes awaiting UAT. The legal pages are drafts for review.
+This build includes changes awaiting UAT.
 
 ### Added
 - Choose Repeat on an expense to record it weekly, monthly, quarterly or yearly.
@@ -24,17 +24,26 @@ This build includes changes awaiting UAT. The legal pages are drafts for review.
   PDF all use it, and duplicates, recurring invoices and estimates turned into
   invoices keep it. Existing invoices stay on Qty. Quantity and rate already take
   two decimals (5.5 hours at $82.25).
-- A checklist for responding to privacy incidents, exporting records and closing
-  the service, including how to confirm subscription cancellations in Stripe.
 
 ### Changed
-- Draft Privacy Policy and Terms of Service cover incident response, data retention,
-  service interruptions, shutdown, prepaid subscriptions and liability limits.
-- Signup and social sign-in show links to both policies. Pricing removes the
-  lifetime promise. Profile explains which files to save separately before deletion.
+- Pricing removes the lifetime promise. Profile explains which files to save separately
+  before deletion.
 
 ### Fixed
 - Recurring invoices stay in draft if the client has no email address.
+- Phones: in the free generator a line's Qty and Rate boxes no longer shrink to
+  nothing when the amount is long; on small screens the amount sits on its own line.
+  Qty and Rate stop at their limits as you type (the iPhone keypad ignores them).
+  The issue and due date boxes fit their columns on iPhone Safari. Very large
+  amounts wrap in the editor, the preview and the totals instead of widening the page.
+- The page a client opens from an invoice email no longer scrolls sideways on small
+  phones when the payment instructions hold a long email address.
+- A due date before the issue date is flagged in the free generator (the iPhone date
+  picker ignores the minimum) and stops the download; picking a due date by hand
+  sets Payment terms to match it, or back to None.
+- An invoice over 99,999,999.99, or a line quantity or rate past what the database
+  holds, gets a clear message instead of a server error, in the editor and when
+  saving free-generator invoices to an account.
 
 ## [0.9.0] - 2026-12-16 - UAT through PR #67
 

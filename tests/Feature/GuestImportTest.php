@@ -115,6 +115,16 @@ it('saves nothing when one invoice is not valid', function () {
     expect(Invoice::count())->toBe(0);
 });
 
+it('refuses an invoice too big to store, with a message the prompt shows', function () {
+    $this->actingAs(User::factory()->create());
+
+    // 100,000 × 1,000,000 passes the generator's line limits but not the money columns
+    importGuest([guestEntry(), guestEntry(['invoice_number' => 'BIG-1', 'items' => [['description' => 'Huge', 'quantity' => 100000, 'rate' => 1000000, 'tax_code' => 'none']]])])
+        ->assertSessionHasErrors(['invoices' => 'BIG-1: An invoice can total at most 99,999,999.99. Check the quantities and rates. Nothing was saved.']);
+
+    expect(Invoice::count())->toBe(0);
+});
+
 it('needs a signed-in user who can add invoices', function () {
     importGuest([guestEntry()])->assertRedirect(route('login'));
     expect(Invoice::count())->toBe(0);
