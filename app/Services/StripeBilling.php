@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 
 /**
- * The paid plan subscription, on InvoFlow's own Stripe account (config/services.php `stripe`).
+ * The paid plan subscription, on InvoLeaf's own Stripe account (config/services.php `stripe`).
  * Talks to Stripe's REST API directly, like StripeCheckout does for clients' Pay now links.
  * Stripe Checkout takes the first payment; the billing portal updates the card; the webhook
  * (BillingWebhookController) keeps the team in step through sync().
@@ -114,7 +114,7 @@ class StripeBilling
     }
 
     /**
-     * The latest plan receipts, newest first. These are InvoFlow's own charges to the team, never the team's client invoices.
+     * The latest plan receipts, newest first. These are InvoLeaf's own charges to the team, never the team's client invoices.
      *
      * @return list<array<string, mixed>>
      */
@@ -169,7 +169,7 @@ class StripeBilling
     }
 
     /**
-     * A Stripe invoice (list, single or webhook payload) as an InvoFlow plan receipt. Amounts in dollars.
+     * A Stripe invoice (list, single or webhook payload) as an InvoLeaf plan receipt. Amounts in dollars.
      * status: paid, credit (a paid invoice below zero, e.g. yearly → monthly), open (due), failed (open after a declined
      * attempt), uncollectible or void.
      *

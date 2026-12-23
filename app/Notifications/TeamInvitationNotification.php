@@ -28,13 +28,13 @@ class TeamInvitationNotification extends Notification implements ShouldQueue
         $role = $this->invitation->role === 'accountant' ? 'an accountant' : 'a viewer';
 
         return (new MailMessage)
-            ->subject("Join {$team->name} on InvoFlow")
+            ->subject("Join {$team->name} on InvoLeaf")
             ->greeting('You’re invited')
-            ->line("{$team->owner->name} invited you to {$team->name} on InvoFlow as {$role}.")
+            ->line("{$team->owner->name} invited you to {$team->name} on InvoLeaf as {$role}.")
             ->line($this->invitation->role === 'accountant'
                 ? 'You’ll be able to create, edit and send invoices and manage clients.'
                 : 'You’ll be able to see invoices, clients and reports.')
             ->action('Accept invitation', $this->url)
-            ->line('New to InvoFlow? Create an account with this email address first, then open the link again. The link works for 7 days.');
+            ->line('New to InvoLeaf? Create an account with this email address first, then open the link again. The link works for 7 days.');
     }
 }

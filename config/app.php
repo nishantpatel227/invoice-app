@@ -20,7 +20,7 @@ return [
     'version' => env('APP_VERSION', '0.10.0-rc.1'),
 
     // Who runs the service and how to reach them, shown on the Privacy and Terms pages
-    'legal_name' => env('LEGAL_NAME', 'InvoFlow'),
+    'legal_name' => env('LEGAL_NAME', 'InvoLeaf'),
     'contact_email' => env('CONTACT_EMAIL') ?: env('MAIL_FROM_ADDRESS', 'hello@example.com'),
     'legal_updated' => '2026-12-12',
 

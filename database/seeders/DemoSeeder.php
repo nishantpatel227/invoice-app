@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A demo account with realistic clients and six months of invoices.
- * Sign in as demo@invoflow.test / password.  Run: php artisan db:seed --class=DemoSeeder
+ * Sign in as demo@involeaf.test / password.  Run: php artisan db:seed --class=DemoSeeder
  * Running it again resets the demo account only.
  */
 class DemoSeeder extends Seeder
@@ -48,17 +48,17 @@ class DemoSeeder extends Seeder
             activity()->disableLogging();
 
             // Start fresh: deleting the users removes their teams, invoices and clients
-            User::whereIn('email', ['demo@invoflow.test', 'sam@invoflow.test'])->get()->each->delete();
+            User::whereIn('email', ['demo@involeaf.test', 'sam@involeaf.test'])->get()->each->delete();
 
             $user = User::create([
                 'name' => 'Alex Martin Design',
-                'email' => 'demo@invoflow.test',
+                'email' => 'demo@involeaf.test',
                 'password' => 'password',
             ]);
             $user->forceFill(['email_verified_at' => now()])->save();
 
             // A teammate and a pending invitation, to show the team page
-            $sam = User::create(['name' => 'Sam Rivera', 'email' => 'sam@invoflow.test', 'password' => 'password']);
+            $sam = User::create(['name' => 'Sam Rivera', 'email' => 'sam@involeaf.test', 'password' => 'password']);
             $sam->forceFill(['email_verified_at' => now()])->save();
             $team = $user->currentTeam;
             $team->update([
@@ -151,7 +151,7 @@ class DemoSeeder extends Seeder
         [$newest, $second, $third, $fourth] = [$invoices[0], $invoices[1], $invoices[2], $invoices[3]];
         $team = $user->currentTeam;
 
-        $log($user, $team, 'created', '20 days', [], 'invited sam@invoflow.test as an accountant');
+        $log($user, $team, 'created', '20 days', [], 'invited sam@involeaf.test as an accountant');
         $log($sam, $team, 'created', '19 days', [], 'joined as an accountant');
         $log($user, $fourth, 'updated', '3 days', ['attributes' => ['status' => 'paid'], 'old' => ['status' => 'sent']]);
         $log($sam, $third, 'updated', '2 days', ['attributes' => ['due_date' => $third->due_date->addDays(7)->toDateString(), 'total' => $third->total], 'old' => ['due_date' => $third->due_date->toDateString(), 'total' => round($third->total - 120, 2)]]);

@@ -26,7 +26,7 @@ class PaymentFailed extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $mail = (new MailMessage)
-            ->subject('We couldn’t take your InvoFlow payment')
+            ->subject('We couldn’t take your InvoLeaf payment')
             ->greeting('Your payment didn’t go through')
             ->line("The payment for {$this->team->name}’s paid plan was declined. This often happens when a card expires or is replaced.")
             ->line('Everything keeps working while we try again'.($this->retryAt ? ' on '.$this->retryAt->format('F j') : '').'. If the payment still fails, the team moves to the free plan. Nothing is deleted.');

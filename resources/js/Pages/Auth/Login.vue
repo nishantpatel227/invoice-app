@@ -99,7 +99,7 @@ const passkeyMessage = computed(() =>
             <p v-if="passkeyMessage" class="err text-center">{{ passkeyMessage }}</p>
         </template>
         <p class="mt-8 text-center text-sm text-muted-foreground">
-            New to InvoFlow? <Link :href="register().url" class="font-medium text-primary hover:underline">Create an account</Link>
+            New to InvoLeaf? <Link :href="register().url" class="font-medium text-primary hover:underline">Create an account</Link>
         </p>
     </GuestLayout>
 </template>

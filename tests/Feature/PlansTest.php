@@ -487,10 +487,10 @@ class PlansTest extends TestCase
     {
         $this->seed(DemoSeeder::class);
 
-        $team = User::firstWhere('email', 'sam@invoflow.test')->currentTeam;
+        $team = User::firstWhere('email', 'sam@involeaf.test')->currentTeam;
         $this->assertSame('paid', $team->plan);
         $this->assertNull($team->trial_ends_at);
-        $this->assertSame('accountant', User::firstWhere('email', 'sam@invoflow.test')->teamRole());
+        $this->assertSame('accountant', User::firstWhere('email', 'sam@involeaf.test')->teamRole());
     }
 
     public function test_emails_only_offer_paying_online_on_a_plan_with_online_payments(): void

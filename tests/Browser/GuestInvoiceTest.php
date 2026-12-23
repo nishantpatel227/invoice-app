@@ -57,7 +57,7 @@ it('keeps a history of guest invoices to reopen, duplicate and delete', function
 it('moves the single saved invoice from before the history into it', function () {
     $page = visit('/');
     $page->script(<<<'JS'
-        localStorage.setItem('invoflow.guest-invoice.v1', JSON.stringify({
+        localStorage.setItem('involeaf.guest-invoice.v1', JSON.stringify({
             form: { from_name: 'Old Studio', to_name: 'Old Client', invoice_number: 'OLD-7', items: [{ description: 'Kept', quantity: 1, rate: 10, tax_code: null }] },
             invoiceTax: 'none',
             logo: null,
@@ -69,7 +69,7 @@ it('moves the single saved invoice from before the history into it', function ()
         ->assertValue('#guest-number', 'OLD-7')
         ->assertSeeIn('button[aria-controls="guest-history"]', 'Your invoices (1)')
         ->assertNoJavaScriptErrors();
-    expect($page->script("localStorage.getItem('invoflow.guest-invoice.v1')"))->toBeNull();
+    expect($page->script("localStorage.getItem('involeaf.guest-invoice.v1')"))->toBeNull();
 });
 
 it('fills the due date from payment terms and shows the balance after an amount discount and a payment', function (string $device) {
@@ -125,7 +125,7 @@ it('saves the browser invoices to a new account after sign-up', function () {
         ->assertSee('Imported Client')
         ->assertNoJavaScriptErrors();
 
-    expect($page->script("localStorage.getItem('invoflow.guest-history.v1')"))->toBeNull();
+    expect($page->script("localStorage.getItem('involeaf.guest-history.v1')"))->toBeNull();
     $this->assertDatabaseHas('invoices', ['to_name' => 'Imported Client', 'status' => 'draft', 'from_name' => 'Guest Studio']);
 });
 

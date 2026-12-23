@@ -88,7 +88,7 @@ class BillingController extends Controller
         return back();
     }
 
-    /** One plan receipt, in InvoFlow. Only the owner, and only a Stripe invoice of this team's Stripe customer. */
+    /** One plan receipt, in InvoLeaf. Only the owner, and only a Stripe invoice of this team's Stripe customer. */
     public function receipt(Request $request, string $receipt)
     {
         [$team, $data] = $this->findReceipt($request, $receipt);
@@ -102,7 +102,7 @@ class BillingController extends Controller
 
         return Pdf::loadView('billing.receipt', ['receipt' => $data, 'team' => $team, 'seller' => config('app.legal_name')])
             ->setPaper('letter')
-            ->download('invoflow-'.($data['status'] === 'credit' ? 'credit-note' : 'receipt').'-'.preg_replace('/[^A-Za-z0-9_-]+/', '-', $data['number'] ?? $data['id']).'.pdf');
+            ->download('involeaf-'.($data['status'] === 'credit' ? 'credit-note' : 'receipt').'-'.preg_replace('/[^A-Za-z0-9_-]+/', '-', $data['number'] ?? $data['id']).'.pdf');
     }
 
     private function findReceipt(Request $request, string $id): array

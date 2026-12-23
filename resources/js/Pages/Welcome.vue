@@ -3,7 +3,7 @@
 // questions and what an account adds. Signed-in users go to their dashboard instead.
 import AppFooter from '@/Components/AppFooter.vue';
 import GuestInvoiceEditor from '@/Components/guest/GuestInvoiceEditor.vue';
-import InvoFlowLogo from '@/Components/InvoFlowLogo.vue';
+import InvoLeafLogo from '@/Components/InvoLeafLogo.vue';
 import { login, pricing, register } from '@/routes';
 import type { TaxCodes } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
@@ -55,33 +55,26 @@ const accountFeatures = [
     <Head title="Free Invoice Generator" />
     <div class="min-h-dvh bg-background">
         <!-- Intro -->
-        <section class="glass-brand relative overflow-hidden">
-            <div class="hdr-glow"></div>
+        <section class="brand-bar relative overflow-hidden">
             <header class="relative mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4 sm:px-8">
-                <Link href="/" class="rounded-xl bg-white px-3 py-2 text-slate-900" aria-label="InvoFlow home"
-                    ><InvoFlowLogo class="h-7 w-auto"
-                /></Link>
+                <Link href="/" class="shrink-0" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
                 <nav class="flex items-center gap-1 sm:gap-2" aria-label="Account">
-                    <Link
-                        :href="pricing().url"
-                        class="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10"
+                    <Link :href="pricing().url" class="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium hover:bg-muted"
                         >Pricing</Link
                     >
-                    <Link
-                        :href="login().url"
-                        class="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-white hover:bg-white/10"
+                    <Link :href="login().url" class="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium hover:bg-muted"
                         >Sign in</Link
                     >
-                    <Link v-if="canRegister" :href="register().url" class="btn-on-brand hidden sm:inline-flex">Create account</Link>
+                    <Link v-if="canRegister" :href="register().url" class="btn-primary hidden sm:inline-flex">Create account</Link>
                 </nav>
             </header>
             <div class="relative mx-auto w-full max-w-7xl px-4 pt-4 pb-10 sm:px-8 sm:pt-6 sm:pb-12">
                 <h1 class="rise text-4xl leading-[1.09] font-semibold tracking-tight sm:text-5xl" style="--i: 1">Free invoice generator</h1>
-                <p class="rise mt-4 max-w-2xl text-lg text-white/85" style="--i: 2">
+                <p class="rise mt-4 max-w-2xl text-lg text-muted-foreground" style="--i: 2">
                     Fill it in, check the preview and download a clean PDF. Nothing to set up, nothing to learn.
                 </p>
-                <ul class="rise mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/85" style="--i: 3">
-                    <li v-for="h in highlights" :key="h" class="flex items-center gap-2"><CircleCheck class="h-4 w-4 text-sky-200" />{{ h }}</li>
+                <ul class="rise mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground" style="--i: 3">
+                    <li v-for="h in highlights" :key="h" class="flex items-center gap-2"><CircleCheck class="h-4 w-4 text-primary" />{{ h }}</li>
                 </ul>
             </div>
         </section>
