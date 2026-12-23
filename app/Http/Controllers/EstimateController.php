@@ -146,6 +146,7 @@ class EstimateController extends Controller
                 'shipping' => $estimate->shipping,
                 'tax_percent' => $estimate->tax_percent,
                 'tax_name' => $estimate->tax_name,
+                'quantity_label' => $estimate->quantity_label,
                 'notes' => $estimate->notes,
                 'terms' => $team->default_terms ?? '',
                 'status' => 'draft',

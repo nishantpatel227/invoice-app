@@ -68,11 +68,11 @@ const faqs = computed(() => [
     },
     {
         q: 'What happens when the trial ends?',
-        a: 'Your account moves to the free plan. Nothing is deleted: your invoices, clients, estimates and payments stay where they are. You keep making unlimited invoices and PDFs for free. Upgrade any time to switch the paid features back on.',
+        a: 'Your account moves to the free plan. The end of a trial does not delete your records. You keep making unlimited invoices and PDFs for free. Upgrade any time to switch the paid features back on.',
     },
     {
         q: 'Is the free plan really free?',
-        a: 'Yes, with no time limit and no watermark on your PDFs. The free invoice generator on the home page needs no account at all.',
+        a: 'Yes. No card is required and your PDFs have no watermark. The free invoice generator on the home page needs no account at all.',
     },
     {
         q: 'Who counts as a person?',
@@ -136,7 +136,7 @@ const faqs = computed(() => [
                     </div>
                     <p class="mt-1 text-sm text-muted-foreground">For sending invoices now and then.</p>
                     <p class="mt-5"><span class="text-4xl font-semibold tracking-tight">$0</span></p>
-                    <p class="text-sm text-muted-foreground">Free forever</p>
+                    <p class="text-sm text-muted-foreground">No subscription required</p>
                     <ul class="mt-6 grid gap-2.5 text-sm">
                         <li v-for="f in freeFeatures" :key="f" class="flex gap-2"><Check class="mt-0.5 h-4 w-4 shrink-0 text-primary" />{{ f }}</li>
                         <li class="flex gap-2 text-muted-foreground"><Minus class="mt-0.5 h-4 w-4 shrink-0" />Just you</li>

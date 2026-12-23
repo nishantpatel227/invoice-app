@@ -48,6 +48,18 @@ it('downloads a guest PDF without saving an invoice', function () {
     $this->assertDatabaseCount('invoice_items', 0);
 });
 
+it('names the quantity column on the guest PDF', function () {
+    $printed = null;
+    View::composer('invoices.print', function ($view) use (&$printed) {
+        $printed ??= $view->getData();
+    });
+
+    $this->post(route('guest-invoice.download'), [...guestInvoicePayload(), 'quantity_label' => 'days'])->assertOk();
+    expect(view('invoices.print', $printed)->render())->toContain('>Days</th>');
+
+    $this->post(route('guest-invoice.download'), [...guestInvoicePayload(), 'quantity_label' => 'weeks'])->assertSessionHasErrors('quantity_label');
+});
+
 it('prints terms, PO number, ship to, an amount discount and the balance due on the guest PDF', function () {
     $printed = null;
     View::composer('invoices.print', function ($view) use (&$printed) {

@@ -15,6 +15,7 @@ Schedule::command('model:prune')->daily()->at('03:00');
 Schedule::command('activitylog:clean --force')->weekly(); // --force: it asks for confirmation in production
 
 // Recurring invoices due today, then reminders for overdue ones
+Schedule::command('expenses:run-recurring')->dailyAt('06:05')->withoutOverlapping();
 Schedule::command('invoices:run-recurring')->dailyAt('06:00')->withoutOverlapping();
 Schedule::command('invoices:send-reminders')->dailyAt('09:00')->withoutOverlapping();
 

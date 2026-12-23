@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Team;
 use App\Notifications\PaymentFailed;
+use App\Notifications\PaymentReceived;
 use App\Services\StripeBilling;
 use App\Services\StripeCheckout;
 use Illuminate\Http\Request;
@@ -32,7 +33,7 @@ class BillingWebhookController extends Controller
             'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.paused',
             'customer.subscription.resumed', 'customer.subscription.deleted' => $this->subscriptionChanged($billing, $object, $event['type']),
             'invoice.payment_failed' => $this->paymentFailed($event, $object),
-            'invoice.paid' => $this->teamFor($object)?->forceFill(['payment_failed_at' => null])->save(),
+            'invoice.paid' => $this->paid($object),
             default => null,
         };
 
@@ -75,6 +76,20 @@ class BillingWebhookController extends Controller
         if (Cache::add('billing-payment-failed:'.$invoice['id'].':'.($invoice['attempt_count'] ?? 0), true, now()->addDays(3))) {
             $retry = $invoice['next_payment_attempt'] ?? null;
             $team->owner?->notify(new PaymentFailed($team, route('billing.show'), $retry ? Carbon::createFromTimestamp($retry) : null));
+        }
+    }
+
+    /** Clears a failed payment, and emails the owner once per Stripe invoice that took money ($0 trial invoices and credits don't). */
+    private function paid(array $invoice): void
+    {
+        if (! ($team = $this->teamFor($invoice))) {
+            return;
+        }
+
+        $team->forceFill(['payment_failed_at' => null])->save();
+
+        if (($invoice['amount_paid'] ?? 0) > 0 && ($invoice['total'] ?? 0) > 0 && Cache::add('billing-payment-received:'.$invoice['id'], true, now()->addDays(30))) {
+            $team->owner?->notify(new PaymentReceived($team, StripeBilling::toReceipt($invoice)));
         }
     }
 

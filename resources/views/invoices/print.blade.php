@@ -171,7 +171,7 @@
     <thead>
         <tr>
             <th style="width: {{ $cols['item'] }}%;">Description</th>
-            <th class="r" style="width: {{ $cols['qty'] }}%;">Qty</th>
+            <th class="r" style="width: {{ $cols['qty'] }}%;">{{ \App\Models\Invoice::QUANTITY_LABELS[$invoice->quantity_label ?? 'qty'] ?? 'Qty' }}</th>
             <th class="r" style="width: {{ $cols['rate'] }}%;">Rate</th>
             @if ($showTax)<th class="r" style="width: {{ $cols['tax'] }}%;">Tax</th>@endif
             <th class="r" style="width: {{ $cols['amount'] }}%;">Amount</th>

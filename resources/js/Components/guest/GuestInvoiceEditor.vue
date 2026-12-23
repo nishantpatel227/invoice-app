@@ -17,6 +17,7 @@ import {
     type SaveResult,
 } from '@/lib/guestHistory';
 import { currencyForLocale, currencySymbol, formatMoney, usesCanadianTax } from '@/lib/money';
+import { quantityLabels } from '@/lib/status';
 import { calculateTotals } from '@/lib/totals';
 import { login, register } from '@/routes';
 import { download } from '@/routes/guest-invoice';
@@ -49,6 +50,7 @@ const blankForm = () => ({
     shipping: 0,
     tax_percent: 0,
     tax_name: '',
+    quantity_label: 'qty',
     notes: '',
     terms: '',
     items: [newItem()],
@@ -96,6 +98,15 @@ function applyTerms() {
     if (!customTerms.value && days !== undefined && form.value.date) form.value.due_date = addDays(form.value.date, days);
 }
 watch(() => form.value.date, applyTerms);
+/** A due date picked by hand: the terms follow it (or go back to None), so the two never disagree. */
+function dueChanged(due: string) {
+    form.value.due_date = due;
+    if (customTerms.value) return;
+    const match = Object.entries(paymentTerms).find(([, days]) => addDays(form.value.date, days) === form.value.due_date);
+    form.value.payment_terms = match?.[0] ?? '';
+}
+// The iPhone date picker ignores min, so say so
+const dueBeforeIssue = computed(() => !!form.value.due_date && !!form.value.date && form.value.due_date < form.value.date);
 const termsChoice = computed({
     get: () => (customTerms.value ? 'custom' : form.value.payment_terms),
     set: (choice: string) => {
@@ -283,6 +294,15 @@ onMounted(() => {
 });
 onUnmounted(() => observer?.disconnect());
 
+// Number boxes (and the iPhone keypad) let you type past max: hold each line to the limits the server checks
+watch(
+    () => form.value.items.map((i) => [i.quantity, i.rate]),
+    () =>
+        form.value.items.forEach((i) => {
+            if (Number(i.quantity) > 100000) i.quantity = 100000;
+            if (Number(i.rate) > 1000000) i.rate = 1000000;
+        }),
+);
 const items = computed(() =>
     form.value.items.map(({ description, quantity, rate, tax_code }) => ({
         description,
@@ -366,6 +386,10 @@ function removeLogo() {
 async function downloadPdf() {
     if (overpaid.value) {
         error.value = 'The amount paid can’t be more than the invoice total.';
+        return;
+    }
+    if (dueBeforeIssue.value) {
+        error.value = 'The due date can’t be before the issue date.';
         return;
     }
 
@@ -560,7 +584,13 @@ async function downloadPdf() {
                                 @input="form.currency = ($event.target as HTMLInputElement).value.toUpperCase()"
                         /></label>
                         <label class="min-w-0 text-sm"
-                            >Issue date *<input id="guest-date" v-model="form.date" type="date" class="field mt-1" required
+                            >Issue date *<input
+                                id="guest-date"
+                                v-model="form.date"
+                                type="date"
+                                class="field mt-1"
+                                required
+                                @change="form.date = ($event.target as HTMLInputElement).value"
                         /></label>
                         <label class="min-w-0 text-sm"
                             >Payment terms<select id="guest-terms" v-model="termsChoice" class="field mt-1">
@@ -570,8 +600,17 @@ async function downloadPdf() {
                             </select></label
                         >
                         <label class="min-w-0 text-sm"
-                            >Due date<input id="guest-due" v-model="form.due_date" type="date" class="field mt-1" :min="form.date"
-                        /></label>
+                            >Due date<input
+                                id="guest-due"
+                                v-model="form.due_date"
+                                type="date"
+                                class="field mt-1"
+                                :class="dueBeforeIssue && 'field-err'"
+                                :min="form.date"
+                                @change="dueChanged(($event.target as HTMLInputElement).value)"
+                            />
+                            <span v-if="dueBeforeIssue" class="err block" role="alert">Can't be before the issue date.</span></label
+                        >
                         <label v-if="customTerms" class="col-span-2 min-w-0 text-sm"
                             >Custom terms<input v-model="form.payment_terms" class="field mt-1" maxlength="60" placeholder="e.g. 50% upfront"
                         /></label>
@@ -606,6 +645,11 @@ async function downloadPdf() {
                 <section class="panel p-4 sm:p-6" aria-labelledby="guest-items">
                     <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <h2 id="guest-items" class="text-lg font-semibold">Line items</h2>
+                        <label class="ml-auto flex items-center gap-2 text-sm text-muted-foreground"
+                            >Charge by<select v-model="form.quantity_label" class="field w-28" data-test="quantity-label">
+                                <option v-for="(label, value) in quantityLabels" :key="value" :value="value">{{ label }}</option>
+                            </select></label
+                        >
                         <button class="btn-secondary" type="button" :disabled="form.items.length >= 30" @click="addItem">
                             <Plus class="ic" aria-hidden="true" />Add line item
                         </button>
@@ -613,9 +657,9 @@ async function downloadPdf() {
                     <div
                         v-for="(item, index) in form.items"
                         :key="item.key"
-                        class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_44px] items-end gap-2 border-b border-border py-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,65px)_minmax(0,90px)_auto_44px]"
+                        class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_44px] items-end gap-2 border-b border-border py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_44px] xl:grid-cols-[minmax(0,2fr)_minmax(0,65px)_minmax(0,90px)_minmax(0,1fr)_44px]"
                     >
-                        <label class="col-span-4 min-w-0 text-sm xl:col-span-1">
+                        <label class="col-span-3 min-w-0 text-sm sm:col-span-4 xl:col-span-1">
                             Description *
                             <input
                                 :id="`guest-item-${item.key}`"
@@ -627,7 +671,7 @@ async function downloadPdf() {
                             />
                         </label>
                         <label class="min-w-0 text-sm">
-                            Qty *
+                            {{ quantityLabels[form.quantity_label] ?? 'Qty' }} *
                             <input
                                 v-model.number="item.quantity"
                                 type="number"
@@ -651,13 +695,15 @@ async function downloadPdf() {
                                 required
                             />
                         </label>
-                        <div class="pb-2 text-right text-sm font-medium tabular-nums">
-                            <span class="block text-xs font-normal text-muted-foreground">Amount</span>
+                        <div
+                            class="col-span-2 row-start-3 flex min-w-0 items-baseline justify-between gap-2 text-sm font-medium break-all tabular-nums sm:col-span-1 sm:row-start-auto sm:block sm:pb-2 sm:text-right"
+                        >
+                            <span class="shrink-0 text-xs font-normal text-muted-foreground sm:block">Amount</span>
                             {{ formatMoney(taxes.lines[index], form.currency) }}
                         </div>
                         <button
                             v-if="form.items.length > 1"
-                            class="btn-icon mb-1"
+                            class="btn-icon col-start-3 row-start-2 mb-1 sm:col-start-auto sm:row-start-auto"
                             type="button"
                             :aria-label="`Remove line item ${index + 1}`"
                             @click="form.items.splice(index, 1)"

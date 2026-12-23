@@ -35,11 +35,12 @@ function openMenu($page)
     return $page->click('[aria-label="More actions"]');
 }
 
-it('creates an invoice, shows the live total with tax, and saves it as sent', function () {
+it('creates an invoice, shows the live total with tax, and reviews the email before sending', function (string $device) {
+    Mail::fake();
     $before = Invoice::where('team_id', $this->teamId)->count();
 
-    $page = visit('/invoices/create')->on()->desktop()
-        ->assertSee('Choose a client')
+    $page = $device === 'mobile' ? visit('/invoices/create')->on()->mobile() : visit('/invoices/create')->on()->desktop();
+    $page = $page->assertSee('Choose a client')
         ->click('Choose a client')
         ->type('[aria-label="Search clients"]', 'Maple')
         ->click('[role=option]:has-text("Maple & Co.")')
@@ -55,7 +56,14 @@ it('creates an invoice, shows the live total with tax, and saves it as sent', fu
     $page->type('[aria-label="Line 1 rate"]', '200')->assertSee('452.00');
     $page->type('[aria-label="Line 1 rate"]', '100')->assertSee('226.00');
 
-    $page->click('Save & mark sent')
+    $page->click($device === 'mobile' ? 'Review email' : 'Save & review email')
+        ->assertSee('Email this invoice')
+        ->assertValue('#sd-to', 'billing2@example.com');
+    $draft = Invoice::where('team_id', $this->teamId)->latest('id')->firstOrFail();
+    expect($draft->status)->toBe('draft')->and($draft->sent_at)->toBeNull();
+    Mail::assertNothingQueued();
+    $page->click('[role=dialog] button[type=submit]')
+        ->assertSee('queued for billing2@example.com')
         ->assertPathBeginsWith('/invoices/')
         ->assertDontSee('Choose a client')
         ->assertSee('Maple & Co.')
@@ -72,6 +80,22 @@ it('creates an invoice, shows the live total with tax, and saves it as sent', fu
         ->and($invoice->items)->toHaveCount(1)
         ->and($invoice->items->first()->description)->toBe('Website tune-up');
     $page->assertSee($invoice->invoice_number);
+    Mail::assertQueued(DocumentMail::class, 1);
+    Mail::assertQueued(DocumentMail::class, fn ($m) => $m->hasTo('billing2@example.com') && $m->attachPdf);
+    $this->get(route('invoices.download', $invoice))->assertOk()->assertHeader('content-type', 'application/pdf');
+})->with(['desktop', 'mobile']);
+
+it('leaves an edited draft unsent when email review is cancelled', function () {
+    Mail::fake();
+    $invoice = sentInvoice($this->teamId, 'draft');
+    visit('/invoices/'.$invoice->id.'/edit')->on()->desktop()
+        ->click('Save & review email')
+        ->assertSee('Email this invoice')
+        ->click('Cancel')
+        ->assertDontSee('Email this invoice')
+        ->assertSee('Draft');
+    expect($invoice->fresh()->status)->toBe('draft');
+    Mail::assertNothingQueued();
 });
 
 it('refuses to save an invoice without a client', function () {
@@ -80,7 +104,7 @@ it('refuses to save an invoice without a client', function () {
     visit('/invoices/create')->on()->desktop()
         ->type('[aria-label="Line 1 description"]', 'Nothing')
         ->type('[aria-label="Line 1 rate"]', '10')
-        ->click('Save & mark sent')
+        ->click('Save & review email')
         ->assertPathIs('/invoices/create')
         ->assertSee('Check the highlighted fields')
         ->assertNoJavaScriptErrors();
@@ -233,7 +257,7 @@ it('emails an invoice from the send modal', function () {
         ->type('#sd-to', 'client@example.com')
         ->type('#sd-subject', 'Your invoice TST-0001')
         ->click('[role=dialog] button[type=submit]')
-        ->assertSee('TST-0001 sent to client@example.com')
+        ->assertSee('TST-0001 queued for client@example.com')
         ->assertNoJavaScriptErrors();
 
     expect($invoice->fresh()->status)->toBe('sent');

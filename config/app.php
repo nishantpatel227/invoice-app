@@ -17,11 +17,11 @@ return [
 
     // Shown in the app footer. Bump it with each release (see CHANGELOG.md);
     // APP_VERSION overrides it, e.g. to add a build number on a server.
-    'version' => env('APP_VERSION', '0.9.0'),
+    'version' => env('APP_VERSION', '0.10.0-rc.1'),
 
     // Who runs the service and how to reach them, shown on the Privacy and Terms pages
     'legal_name' => env('LEGAL_NAME', 'InvoFlow'),
-    'contact_email' => env('CONTACT_EMAIL', 'privacy@invoflow.app'),
+    'contact_email' => env('CONTACT_EMAIL') ?: env('MAIL_FROM_ADDRESS', 'hello@example.com'),
     'legal_updated' => '2026-12-12',
 
     /*

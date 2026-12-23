@@ -97,15 +97,20 @@ class GuestImportController extends Controller
             $number = Invoice::nextNumberFor($teamId);
         }
 
-        $invoice = $this->writer->create(Invoice::class, $user, [
-            ...$data,
-            'invoice_number' => $number,
-            'from_name' => $data['from_name'] ?? '',
-            'date' => $data['date'] ?? today()->toDateString(),
-            'to_name' => $data['to_name'] ?? null,
-            'to_address' => $data['to_address'] ?? null,
-            'status' => 'draft',
-        ]);
+        try {
+            $invoice = $this->writer->create(Invoice::class, $user, [
+                ...$data,
+                'invoice_number' => $number,
+                'from_name' => $data['from_name'] ?? '',
+                'date' => $data['date'] ?? today()->toDateString(),
+                'to_name' => $data['to_name'] ?? null,
+                'to_address' => $data['to_address'] ?? null,
+                'status' => 'draft',
+            ]);
+        } catch (ValidationException $e) {
+            // Shown in the import prompt, which reads the invoices error
+            throw ValidationException::withMessages(['invoices' => ($data['invoice_number'] ?? 'One invoice').": {$e->validator->errors()->first()} Nothing was saved."]);
+        }
         if (isset($data['currency'])) {
             $invoice->update(['currency' => $data['currency']]);
         }

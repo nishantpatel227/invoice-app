@@ -27,7 +27,8 @@ function viaTunnel($test, string $proxyIp = '10.0.0.5')
             'X-Forwarded-Host' => 'abc.example.com',
             'X-Forwarded-Port' => '443',
         ])
-        ->getJson('/_proxy-check');
+        // Simulate the HTTP hop from the proxy even when Herd serves HTTPS.
+        ->getJson('http://localhost/_proxy-check');
 }
 
 it('ignores forwarded headers when no proxies are trusted', function () {

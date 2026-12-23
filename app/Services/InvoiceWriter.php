@@ -9,10 +9,14 @@ use App\Models\User;
 use App\Support\InvoiceTotals;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /** Saves an invoice or estimate with its lines. Totals and tax are always worked out here, never trusted from the browser. */
 class InvoiceWriter
 {
+    /** The most the money columns hold (decimal 10,2). */
+    public const MAX_AMOUNT = 99_999_999.99;
+
     private const FIELDS = [
         'from_name', 'client_id', 'invoice_number', 'date', 'due_date', 'valid_until', 'payment_terms',
         'po_number', 'ship_to', 'discount', 'discount_type', 'shipping', 'notes', 'terms', 'status',
@@ -45,6 +49,10 @@ class InvoiceWriter
         $data['discount_type'] = $discountType;
         $totals = InvoiceTotals::calculate($items, (float) ($data['discount'] ?? 0), (float) ($data['shipping'] ?? 0), $rate, $taxName, $discountType);
 
+        if (max([$totals['subtotal'], $totals['total'], ...$totals['lines']]) > self::MAX_AMOUNT) {
+            throw ValidationException::withMessages(['items' => 'An invoice can total at most 99,999,999.99. Check the quantities and rates.']);
+        }
+
         $status = $data['status'] ?? $doc->status ?? 'draft';
         if (! $doc instanceof Estimate && $status === 'paid' && $doc->status !== 'paid') {
             $status = 'sent'; // paid comes from payments, not the editor
@@ -60,6 +68,7 @@ class InvoiceWriter
             ...(array_key_exists('client_id', $data) || array_key_exists('to_name', $data) ? $billTo : []),
             'status' => $status,
             'from_name' => $data['from_name'] ?? $doc->from_name ?? '',
+            'quantity_label' => $data['quantity_label'] ?? $doc->quantity_label ?? 'qty',
             'currency' => $this->currencyFor($data['client_id'] ?? $doc->client_id, $doc),
             'tax_percent' => $rate,
             'tax_name' => $taxName,

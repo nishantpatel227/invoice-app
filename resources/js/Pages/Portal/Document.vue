@@ -106,7 +106,7 @@ function sendAnswer() {
                 />
             </div>
 
-            <aside class="order-1 grid content-start gap-4 lg:order-2">
+            <aside class="order-1 grid grid-cols-[minmax(0,1fr)] content-start gap-4 lg:order-2">
                 <section class="panel rise" style="--i: 1">
                     <div class="flex items-center justify-between gap-3">
                         <span class="text-sm text-muted-foreground">{{ label }} {{ doc.invoice_number }}</span
@@ -141,7 +141,7 @@ function sendAnswer() {
                     <p v-if="canPay" class="mt-3 text-center text-xs text-muted-foreground">Secure card payment by Stripe</p>
                     <p
                         v-else-if="!isEstimate && status !== 'paid' && doc.terms"
-                        class="mt-4 rounded-lg bg-muted/60 p-3 text-xs whitespace-pre-line text-muted-foreground"
+                        class="mt-4 rounded-lg bg-muted/60 p-3 text-xs wrap-anywhere whitespace-pre-line text-muted-foreground"
                     >
                         {{ doc.terms }}
                     </p>

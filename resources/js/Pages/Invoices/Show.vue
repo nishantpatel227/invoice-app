@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Deferred, Link, router } from '@inertiajs/vue3';
+import { Deferred, Link, router, usePage } from '@inertiajs/vue3';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
 import {
     BellRing,
@@ -91,7 +91,7 @@ function setStatus(value: InvoiceStatus) {
     router.put(invoicesRoutes.updateStatus(inv.value.id).url, { status: value }, { preserveScroll: true, onFinish: () => (busy.value = false) });
 }
 
-const sending = ref(false);
+const sending = ref(usePage().flash.composeInvoice === inv.value.id && inv.value.status === 'draft');
 const reminding = ref(false);
 const paying = ref(false);
 const scheduling = ref(false);
@@ -142,7 +142,7 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                             ><CircleCheck class="ic text-muted-foreground" />Mark sent without emailing</DropdownMenuItem
                         >
                         <DropdownMenuItem v-if="inv.status !== 'draft'" class="menu-i" @select="sending = true"
-                            ><Mail class="ic text-muted-foreground" />Email again</DropdownMenuItem
+                            ><Mail class="ic text-muted-foreground" />Email invoice</DropdownMenuItem
                         >
                         <DropdownMenuItem v-if="isOpen && status !== 'overdue'" class="menu-i" @select="reminding = true"
                             ><BellRing class="ic text-muted-foreground" />Send a reminder</DropdownMenuItem

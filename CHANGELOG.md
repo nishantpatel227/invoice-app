@@ -8,7 +8,61 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
 
 ## [Unreleased]
 
+### Planned for 1.0.0
+- Public launch with the guest invoice generator, free accounts and paid subscriptions.
+
+## [0.10.0-rc.1] - 2026-12-16 - Local release candidate
+
+This build includes changes awaiting UAT.
+
 ### Added
+- Choose Repeat on an expense to record it weekly, monthly, quarterly or yearly.
+  Filter by Recurring to edit the original or stop future entries. Each entry
+  keeps its own receipt and billing status. No payment is initiated. If the plan lapses
+  or the billable client is gone, the schedule pauses until you save the expense again.
+- "Charge by" on invoices and estimates (signed-in editor and the free generator):
+  the quantity column can be called Qty, Hours or Days. The editor, live preview and
+  PDF and the client's page all use it, and duplicates, recurring invoices and estimates turned into
+  invoices keep it. Existing invoices stay on Qty. Quantity and rate already take
+  two decimals (5.5 hours at $82.25).
+
+### Changed
+- Pricing removes the lifetime promise. Profile explains which files to save separately
+  before deletion.
+
+### Fixed
+- Recurring invoices stay in draft if the client has no email address.
+- Privacy and Terms no longer fall back to a contact address on a domain we don't own;
+  without `CONTACT_EMAIL` they show the address the app sends from.
+- Phones: in the free generator a line's Qty and Rate boxes no longer shrink to
+  nothing when the amount is long; on small screens the amount sits on its own line.
+  Qty and Rate stop at their limits as you type (the iPhone keypad ignores them).
+  The issue and due date boxes fit their columns on iPhone Safari. Very large
+  amounts wrap in the editor, the preview and the totals instead of widening the page.
+- The page a client opens from an invoice email no longer scrolls sideways on small
+  phones when the payment instructions hold a long email address.
+- A due date before the issue date is flagged in the free generator (the iPhone date
+  picker ignores the minimum) and stops the download; picking a due date by hand
+  sets Payment terms to match it, or back to None.
+- An invoice over 99,999,999.99, or a line quantity or rate past what the database
+  holds, gets a clear message instead of a server error, in the editor and when
+  saving free-generator invoices to an account.
+
+## [0.9.0] - 2026-12-16 - UAT through PR #67
+
+### Added
+- Confirmed Stripe invoice payments queue an owner email and a separate customer
+  receipt with a PDF. Receipts use the invoice billing email and respect the
+  saved client's email preference. Partial payments show the remaining balance.
+- Paid plan receipts in InvoFlow: Settings › Billing lists each plan receipt with
+  its status from Stripe (paid, due, payment failed, unpaid, void) and opens it in
+  the app (number, date paid, period, monthly/yearly, amount, card) with a PDF in
+  the invoice PDF's style. Fetched from Stripe when opened, owners only, and only
+  for the team's own Stripe customer. They are never client invoices: not in the
+  Invoices list, numbering or reports. The owner gets a "Payment received" email
+  once per paid plan payment ($0 trial invoices send none). A switch that leaves
+  money over (yearly → monthly) shows as a Credit note, not a payment, and sends no
+  email. Negative amounts on emails and PDFs read -$53.02 instead of $-53.02.
 - Expenses (paid plan): log what the business spent with date, vendor, category
   (close to the CRA's T2125 lines), amount before tax, tax paid, currency, a note
   and an optional receipt (photo or PDF up to 10 MB, kept on the private disk and
@@ -45,7 +99,8 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   at `/stripe/billing-webhook` keeps the plan in step: started, renewed, payment
   failed, cancelled, ended. While Stripe retries a failed payment the plan stays
   paid, every page shows a banner and the owner is emailed once per attempt.
-  Deleting a team cancels its subscription. Terms and Privacy cover the paid plan.
+  Team deletion requests cancellation. If Stripe is unavailable, the operator
+  must verify and complete cancellation separately.
 - Pricing page at `/pricing`: free vs paid, monthly ($5.99) or yearly ($59, CAD),
   the 30-day trial and questions, linked from the home page header, the footer and
   the account menu ("Plan & pricing", or "Plan & billing" for owners). Owners
@@ -60,9 +115,8 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   (`plans:send-trial-emails`, daily at 10:00), and a payment-failed email for the
   billing work in #39.
 - Plans: every team is on the free or the paid plan (`config/plans.php`). New
-  accounts get the paid features free for 30 days on the team made at sign-up;
-  teams made later start on the free plan. Teams that already existed get a fresh
-  30-day trial. The free plan keeps unlimited invoices with a typed Bill to, PDFs,
+  accounts start free and can opt into a 30-day trial on their first team.
+  The free plan keeps unlimited invoices with a typed Bill to, PDFs,
   duplicating, recording payments, trash, history, business settings, search and
   data export. Saved clients and products, estimates, emailing, client portal
   links, online payments, recurring invoices, reminders, reports and teammates
@@ -73,7 +127,8 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   can't open the team until there's room, and they stay listed for the owner.
 - Free invoice generator on the home page: make an invoice and download
   the PDF without an account, with a live preview, logo, Canadian or custom tax,
-  discount, shipping, notes and payment instructions. Nothing is stored on the server.
+  discount, shipping, notes and payment instructions. The server renders the PDF
+  without creating a saved account invoice.
 - The free invoices are kept in the visitor's own browser, so they're still there
   after closing the tab. "Your invoices" lists up to 50 of them, newest first, to
   reopen, duplicate or delete. "New invoice" takes the next number (INV-001 →
@@ -117,7 +172,7 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
 - Footer with Privacy, Terms and the version on public, sign-in, portal and
   signed-in pages.
 - "Download my data" on Profile: one JSON file with the account, sign-in history
-  and everything in the teams you own. Secrets are never included.
+  and records from teams you own. Save uploaded receipts and PDFs separately.
 - Setup after sign-up: business name, province (or country, currency and tax
   outside Canada) and logo, then straight into the first invoice. Can be skipped.
 - Duplicate an invoice or estimate from its page or the invoice list.
@@ -136,6 +191,11 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   (10 an hour).
 
 ### Changed
+- Invoice creators with email access can save a draft and review the recipient,
+  message and PDF before sending. Cancelling leaves the draft unsent. The manual
+  status action remains available. Email confirmations now say “queued”.
+- Stripe settings distinguish saved credentials from a verified payment. The
+  webhook instructions include delayed payment success.
 - Home page: one message, a clean invoice PDF in a minute. The "Canadian sales tax,
   already set up" section and the Canada tax questions are gone, the highlights are
   No sign-up · No watermark · Kept in your browser, and the page title and search
@@ -181,6 +241,8 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
   its buttons go full width on phones.
 
 ### Fixed
+- Checkout waits for Stripe to confirm that the previous session expired before
+  replacing it. Retried payment webhooks do not duplicate payment records or receipts.
 - The trial countdown counts calendar days to the end date, so it agrees with the
   date beside it: "29 days left (ends Jan 11)" on Dec 13, where it used to round
   the hours up and say 30. On the last day it says the trial ends today. The
@@ -211,11 +273,6 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
 ### Security
 - The forgot-password form gives the same answer whether or not an account uses
   that email, so it can't be used to find out who has an account.
-
-## [1.0.0] - planned
-
-Public launch. See the launch plan for scope (free instant invoice without
-sign-up, free plan, paid plan).
 
 ## [0.8.0] - 2026-12-04 - Quality tooling
 
