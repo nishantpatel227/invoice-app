@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Mail\DocumentMail;
+use App\Mail\InvoicePaymentMail;
+use App\Models\Client;
 use App\Models\Estimate;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -11,6 +13,7 @@ use App\Support\InvoicePdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /** The stable pay link on invoice PDFs and emails, and Stripe Checkout behind it (issue #35). Stripe is faked. */
@@ -100,6 +103,34 @@ class PayLinksTest extends TestCase
 
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/checkout/sessions/cs_old/expire'));
         $this->assertSame('cs_new', $invoice->fresh()->checkout_session_id);
+    }
+
+    public function test_checkout_is_not_replaced_while_an_old_session_might_still_accept_payment(): void
+    {
+        Http::fake([
+            'api.stripe.com/v1/checkout/sessions/cs_old/expire' => Http::response([], 503),
+            'api.stripe.com/v1/checkout/sessions/cs_old' => Http::response(['status' => 'open']),
+            'api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_new', 'url' => 'https://checkout.stripe.com/c/pay/cs_new']),
+        ]);
+        $invoice = $this->invoice();
+        $invoice->forceFill(['checkout_session_id' => 'cs_old', 'checkout_amount' => 30000])->save();
+        $this->get(route('portal.pay-link', $this->token($invoice)))->assertRedirect(route('portal.document', $this->token($invoice)));
+        Http::assertSentCount(2);
+        $this->assertSame('cs_old', $invoice->fresh()->checkout_session_id);
+    }
+
+    public function test_delayed_payment_requires_confirmation_and_retries_are_safe(): void
+    {
+        $invoice = $this->invoice();
+        $session = ['id' => 'cs_delayed', 'metadata' => ['invoice_id' => $invoice->id], 'payment_status' => 'unpaid', 'amount_total' => 25000];
+        $this->webhook(['type' => 'checkout.session.completed', 'data' => ['object' => $session]])->assertOk();
+        $this->assertSame('sent', $invoice->fresh()->status);
+        $session['payment_status'] = 'paid';
+        $event = ['type' => 'checkout.session.async_payment_succeeded', 'data' => ['object' => $session]];
+        $this->webhook($event)->assertOk();
+        $this->webhook($event)->assertOk();
+        $this->assertSame('paid', $invoice->fresh()->status);
+        $this->assertSame(1, $invoice->payments()->count());
     }
 
     public function test_a_session_that_was_just_paid_is_not_replaced(): void
@@ -223,6 +254,80 @@ class PayLinksTest extends TestCase
 
         $paid = $this->invoice(['status' => 'paid', 'amount_paid' => 250]);
         $this->actingAs($this->user)->get(route('invoices.show', $paid))->assertInertia(fn ($page) => $page->where('payUrl', null));
+    }
+
+    public function test_paid_webhook_queues_one_owner_notice_and_one_customer_pdf_even_when_retried(): void
+    {
+        Mail::fake();
+        $invoice = $this->invoice(['to_email' => 'customer@example.test']);
+        $event = ['type' => 'checkout.session.completed', 'data' => ['object' => [
+            'id' => 'cs_mail', 'payment_status' => 'paid', 'amount_total' => 25000, 'currency' => 'cad',
+            'metadata' => ['invoice_id' => $invoice->id],
+        ]]];
+        $this->webhook($event)->assertOk();
+        $this->webhook($event)->assertOk();
+        Mail::assertQueuedCount(2);
+        Mail::assertQueued(InvoicePaymentMail::class, fn ($m) => $m->forOwner && $m->hasTo($this->user->email)
+            && ! $m->hasTo('customer@example.test') && ! $m->attachments() && str_contains($m->render(), 'Payment received'));
+        Mail::assertQueued(InvoicePaymentMail::class, function ($m) use ($invoice) {
+            if ($m->forOwner) {
+                return false;
+            }
+            $this->assertTrue($m->hasTo('customer@example.test'));
+            $this->assertFalse($m->hasTo($this->user->email));
+            $this->assertSame($invoice->invoice_number, $m->receipt['number']);
+            $this->assertStringContainsString('Paid in full', $m->render());
+            $this->assertSame('$0.00', $m->receipt['balance']);
+            $this->assertSame('$250.00', $m->receipt['amount']);
+            $this->assertCount(1, $m->attachments());
+            $this->assertStringStartsWith('%PDF-', $m->pdfBytes());
+
+            return true;
+        });
+    }
+
+    public function test_partial_receipt_preserves_its_balance_and_skips_unpaid_events(): void
+    {
+        Mail::fake();
+        $invoice = $this->invoice(['to_email' => 'customer@example.test']);
+        $session = ['id' => 'cs_first', 'payment_status' => 'unpaid', 'amount_total' => 7500, 'metadata' => ['invoice_id' => $invoice->id]];
+        $this->webhook(['type' => 'checkout.session.completed', 'data' => ['object' => $session]])->assertOk();
+        Mail::assertNothingQueued();
+        $session['payment_status'] = 'paid';
+        $this->webhook(['type' => 'checkout.session.async_payment_succeeded', 'data' => ['object' => $session]])->assertOk();
+        $invoice->payments()->create(['team_id' => $invoice->team_id, 'amount' => 175, 'paid_at' => today(), 'method' => 'cash']);
+        Mail::assertQueuedCount(2);
+        Mail::assertQueued(InvoicePaymentMail::class, fn ($m) => ! $m->forOwner && $m->receipt['balance'] === '$175.00'
+            && str_contains($m->render(), 'Partial payment'));
+    }
+
+    public function test_no_customer_email_still_notifies_the_owner_without_using_checkout_email(): void
+    {
+        Mail::fake();
+        $invoice = $this->invoice(['to_email' => null]);
+        $this->webhook(['type' => 'checkout.session.completed', 'data' => ['object' => [
+            'id' => 'cs_without_email', 'payment_status' => 'paid', 'amount_total' => 25000,
+            'customer_email' => 'other@example.test', 'metadata' => ['invoice_id' => $invoice->id],
+        ]]])->assertOk();
+        Mail::assertQueuedCount(1);
+        Mail::assertQueued(InvoicePaymentMail::class, fn ($m) => $m->forOwner && $m->hasTo($this->user->email));
+    }
+
+    public function test_receipts_respect_the_saved_clients_email_preference(): void
+    {
+        Mail::fake();
+        $client = Client::factory()->create([
+            'team_id' => $this->user->current_team_id, 'user_id' => $this->user->id,
+            'email' => 'client@example.test', 'receive_email' => false,
+        ]);
+        $invoice = $this->invoice(['client_id' => $client->id]);
+        $this->webhook(['type' => 'checkout.session.completed', 'data' => ['object' => [
+            'id' => 'cs_opt_out', 'payment_status' => 'paid', 'amount_total' => 25000,
+            'metadata' => ['invoice_id' => $invoice->id],
+        ]]])->assertOk();
+        Mail::assertQueuedCount(1);
+        Mail::assertQueued(InvoicePaymentMail::class, fn ($m) => $m->forOwner && $m->hasTo($this->user->email));
+        $this->assertSame('paid', $invoice->fresh()->status);
     }
 
     // ---- Webhook ----

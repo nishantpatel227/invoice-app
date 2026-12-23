@@ -69,7 +69,7 @@ class StripeBilling
         return (string) $this->api()->post(self::API.'/checkout/sessions', $params)->throw()->json('url');
     }
 
-    /** Stripe's billing portal: card, receipts and billing details. Returns its URL. */
+    /** Stripe's billing portal: the card and billing details. Returns its URL. */
     public function portalUrl(Team $team): string
     {
         return (string) $this->api()->post(self::API.'/billing_portal/sessions', [
@@ -84,14 +84,14 @@ class StripeBilling
         return $this->api()->get(self::API.'/subscriptions/'.$id)->throw()->json();
     }
 
-    /** Monthly ↔ yearly, prorated by Stripe. */
+    /** Monthly ↔ yearly: Stripe bills the difference (or credits it) at once, not at the next renewal. */
     public function swap(Team $team, string $interval): void
     {
         $subscription = $this->subscription($team->stripe_subscription_id);
 
         $updated = $this->api()->post(self::API.'/subscriptions/'.$subscription['id'], [
             'items' => [['id' => $subscription['items']['data'][0]['id'], 'price' => config("services.stripe.prices.{$interval}")]],
-            'proration_behavior' => 'create_prorations',
+            'proration_behavior' => 'always_invoice',
         ])->throw()->json();
 
         $this->sync($team, $updated);
@@ -114,9 +114,9 @@ class StripeBilling
     }
 
     /**
-     * The latest receipts, newest first.
+     * The latest plan receipts, newest first. These are InvoFlow's own charges to the team, never the team's client invoices.
      *
-     * @return list<array{number: ?string, date: string, total: float, currency: string, status: string, url: ?string, pdf: ?string}>
+     * @return list<array<string, mixed>>
      */
     public function receipts(Team $team): array
     {
@@ -126,15 +126,92 @@ class StripeBilling
 
         $invoices = $this->api()->get(self::API.'/invoices', ['customer' => $team->stripe_customer_id, 'limit' => 12])->throw()->json('data', []);
 
-        return array_values(array_map(fn (array $i) => [
+        return array_values(array_map(self::toReceipt(...), array_filter($invoices, fn ($i) => ($i['status'] ?? null) !== 'draft')));
+    }
+
+    /** One plan receipt with the card it was paid by, or null when it isn't this team's (the ID comes from the URL). */
+    public function receipt(Team $team, string $id): ?array
+    {
+        if (! $team->stripe_customer_id || ! preg_match('/^in_[A-Za-z0-9]+$/', $id)) {
+            return null;
+        }
+
+        $response = $this->api()->get(self::API.'/invoices/'.$id, ['expand' => ['payments.data.payment.payment_intent']]);
+        if ($response->notFound()) {
+            return null;
+        }
+        $invoice = $response->throw()->json();
+        if (($invoice['customer'] ?? null) !== $team->stripe_customer_id || ($invoice['status'] ?? null) === 'draft') {
+            return null;
+        }
+
+        return [...self::toReceipt($invoice), 'card' => $this->cardFor($invoice)];
+    }
+
+    /** @return array{brand: string, last4: string}|null */
+    private function cardFor(array $invoice): ?array
+    {
+        $payment = collect($invoice['payments']['data'] ?? [])->firstWhere('status', 'paid');
+        $method = $payment['payment']['payment_intent']['payment_method'] ?? null;
+        if (! is_string($method)) {
+            return null;
+        }
+
+        try {
+            $card = $this->api()->get(self::API.'/payment_methods/'.$method)->throw()->json('card');
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+
+        return $card ? ['brand' => ucfirst((string) $card['brand']), 'last4' => (string) $card['last4']] : null;
+    }
+
+    /**
+     * A Stripe invoice (list, single or webhook payload) as an InvoFlow plan receipt. Amounts in dollars.
+     * status: paid, credit (a paid invoice below zero, e.g. yearly → monthly), open (due), failed (open after a declined
+     * attempt), uncollectible or void.
+     *
+     * @return array<string, mixed>
+     */
+    public static function toReceipt(array $i): array
+    {
+        $lines = $i['lines']['data'] ?? [];
+        // The plan line, not a proration credit; a switch has only prorations, so take the new plan's charge (the first above zero)
+        $main = collect($lines)->first(fn ($l) => ! ($l['parent']['subscription_item_details']['proration'] ?? false))
+            ?? collect($lines)->first(fn ($l) => ($l['amount'] ?? 0) > 0)
+            ?? ($lines[0] ?? []);
+        $start = $main['period']['start'] ?? null;
+        $end = $main['period']['end'] ?? null;
+        $price = $main['pricing']['price_details']['price'] ?? $main['price']['id'] ?? null;
+        $interval = match ($price) {
+            config('services.stripe.prices.yearly') => 'year',
+            config('services.stripe.prices.monthly') => 'month',
+            default => $main['price']['recurring']['interval'] ?? ($start && $end && $end - $start > 40 * 86400 ? 'year' : 'month'),
+        };
+        $status = (string) ($i['status'] ?? '');
+        $paidAt = $i['status_transitions']['paid_at'] ?? null;
+        $date = fn ($t) => $t ? Carbon::createFromTimestamp($t, config('app.timezone'))->toDateString() : null;
+
+        return [
+            'id' => $i['id'],
             'number' => $i['number'] ?? null,
-            'date' => Carbon::createFromTimestamp($i['created'])->toDateString(),
-            'total' => round(((int) $i['total']) / 100, 2),
-            'currency' => strtoupper($i['currency']),
-            'status' => $i['status'],
-            'url' => $i['hosted_invoice_url'] ?? null,
-            'pdf' => $i['invoice_pdf'] ?? null,
-        ], array_filter($invoices, fn ($i) => ($i['status'] ?? null) !== 'draft')));
+            'date' => $date($i['created'] ?? null),
+            'paidAt' => $status === 'paid' ? $date($paidAt) : null,
+            'periodStart' => $date($start),
+            'periodEnd' => $date($end),
+            'interval' => $interval,
+            'total' => round(((int) ($i['total'] ?? 0)) / 100, 2),
+            'amountPaid' => round(((int) ($i['amount_paid'] ?? 0)) / 100, 2),
+            'currency' => strtoupper((string) ($i['currency'] ?? 'cad')),
+            'status' => match (true) {
+                $status === 'paid' && ($i['total'] ?? 0) < 0 => 'credit',
+                $status === 'open' && ($i['attempt_count'] ?? 0) > 0 => 'failed',
+                default => $status,
+            },
+            'lines' => array_map(fn ($l) => ['description' => (string) ($l['description'] ?? ''), 'amount' => round(((int) ($l['amount'] ?? 0)) / 100, 2)], $lines),
+        ];
     }
 
     /** Copy a Stripe subscription onto the team and set its plan. Ignores an old, ended subscription when a newer one exists. */

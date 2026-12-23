@@ -109,6 +109,15 @@ class InvoiceController extends Controller
         $invoice = $this->writer->create(Invoice::class, $request->user(), $request->validated());
         $this->toast($invoice->status === 'sent' ? "{$invoice->invoice_number} saved and marked sent." : "{$invoice->invoice_number} saved.");
 
+        return $this->afterSave($request, $invoice);
+    }
+
+    private function afterSave(InvoiceRequest $request, Invoice $invoice)
+    {
+        if ($invoice->status === 'draft' && $request->boolean('compose_email') && $request->user()->currentTeam->canUse(Feature::Emailing)) {
+            Inertia::flash('composeInvoice', $invoice->id);
+        }
+
         return redirect()->route('invoices.show', $invoice);
     }
 
@@ -151,7 +160,7 @@ class InvoiceController extends Controller
         $this->writer->update($invoice, $request->validated());
         $this->toast("{$invoice->invoice_number} saved.");
 
-        return redirect()->route('invoices.show', $invoice);
+        return $this->afterSave($request, $invoice);
     }
 
     public function duplicate(Request $request, Invoice $invoice)

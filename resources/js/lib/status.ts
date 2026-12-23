@@ -12,3 +12,6 @@ export const statusLabels: Record<string, string> = {
     expired: 'Expired',
     converted: 'Invoiced',
 };
+
+/** What the quantity column is called (Invoice::QUANTITY_LABELS). */
+export const quantityLabels: Record<string, string> = { qty: 'Qty', hours: 'Hours', days: 'Days' };

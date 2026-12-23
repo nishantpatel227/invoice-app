@@ -149,8 +149,8 @@ function deleteAccount() {
             <section class="panel rise" style="--i: 4" aria-labelledby="h-data">
                 <h3 id="h-data" class="flex items-center gap-2 text-lg font-semibold"><Download class="h-5 w-5 text-muted-foreground" />Your data</h3>
                 <p class="mt-1 mb-4 text-sm text-muted-foreground">
-                    One JSON file with your account, sign-in history and everything in the teams you own: clients, products, invoices, estimates,
-                    payments and recurring invoices. Passwords, security keys and Stripe keys are never included.
+                    The JSON export covers your account, sign-in history and records from teams you own, including clients, invoices, expenses and
+                    payments. Save PDFs and uploaded receipts separately. The export excludes passwords and secret keys.
                 </p>
                 <a :href="profileRoutes.export().url" class="btn-secondary" download><Download class="ic" />Download my data</a>
             </section>
@@ -158,14 +158,18 @@ function deleteAccount() {
             <section class="panel rise border-destructive/30" style="--i: 5" aria-labelledby="h-del">
                 <h3 id="h-del" class="flex items-center gap-2 text-lg font-semibold text-destructive"><Trash2 class="h-5 w-5" />Delete account</h3>
                 <p class="mt-1 mb-4 text-sm text-muted-foreground">
-                    Removes your account and the teams you own, with their clients and invoices. Teams you were invited to keep their invoices.
-                    Download your data first if you want a copy.
+                    Removes your account and the teams you own, with their clients and invoices. Teams you were invited to keep their invoices. Export
+                    records, save attachments and confirm subscription cancellation in Billing before deleting.
                 </p>
                 <button type="button" class="btn-danger" @click="deleting = true">Delete account</button>
             </section>
         </div>
 
-        <Modal v-model:open="deleting" title="Delete your account?" description="Everything is removed for good. Enter your password to confirm.">
+        <Modal
+            v-model:open="deleting"
+            title="Delete your account?"
+            description="You will lose access to your account and the teams you own. Enter your password to confirm."
+        >
             <form class="grid gap-4" @submit.prevent="deleteAccount">
                 <Field label="Password" for="del-pw" :error="del.errors.password"
                     ><input id="del-pw" v-model="del.password" type="password" class="field" autocomplete="current-password"

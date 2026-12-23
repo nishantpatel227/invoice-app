@@ -66,7 +66,7 @@ class SendDocumentController extends Controller
             ->withProperties(['to' => $data['to']])
             ->log(($reminder ? 'sent a reminder for ' : 'emailed ')."{$doc->invoice_number} to {$data['to']}");
 
-        $this->toast($reminder ? "Reminder sent to {$data['to']}." : "{$doc->invoice_number} sent to {$data['to']}.");
+        $this->toast($reminder ? "Reminder queued for {$data['to']}." : "{$doc->invoice_number} queued for {$data['to']}.");
 
         return back();
     }

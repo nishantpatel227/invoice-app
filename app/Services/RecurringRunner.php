@@ -30,6 +30,7 @@ class RecurringRunner
             'shipping' => $invoice->shipping,
             'tax_percent' => $invoice->tax_percent,
             'tax_name' => $invoice->tax_name,
+            'quantity_label' => $invoice->quantity_label,
             'notes' => $invoice->notes,
             'terms' => $invoice->terms,
             'terms_days' => $invoice->date && $invoice->due_date ? (int) $invoice->date->diffInDays($invoice->due_date) : ($invoice->team?->default_terms_days ?? 14),
@@ -64,7 +65,7 @@ class RecurringRunner
                 'invoice_number' => Invoice::nextNumberFor($profile->team_id),
                 'date' => $on->toDateString(),
                 'due_date' => $on->addDays((int) ($t['terms_days'] ?? 14))->toDateString(),
-                'status' => $email || ($profile->auto_send && ! $wantsEmail) ? 'sent' : 'draft',
+                'status' => $email ? 'sent' : 'draft',
                 'items' => $t['items'] ?? [],
             ]);
             $invoice->forceFill(['recurring_profile_id' => $profile->id])->saveQuietly();
@@ -79,8 +80,12 @@ class RecurringRunner
 
             activity('invoice')->performedOn($invoice)->event('recurring')->withProperties(['actor' => config('app.name')])
                 ->log("created {$invoice->invoice_number} from a recurring schedule");
-            if ($wantsEmail && ! $email) {
-                $why = $unconfirmed ? 'the team owner hasn’t confirmed their email address' : 'the daily email limit was reached';
+            if ($profile->auto_send && ! $email) {
+                $why = match (true) {
+                    ! $wantsEmail => 'the client has no email address',
+                    $unconfirmed => 'the team owner hasn’t confirmed their email address',
+                    default => 'the daily email limit was reached',
+                };
                 activity('invoice')->performedOn($invoice)->event('recurring')->withProperties(['actor' => config('app.name')])
                     ->log("kept {$invoice->invoice_number} as a draft: {$why}");
             }

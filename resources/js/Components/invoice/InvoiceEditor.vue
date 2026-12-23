@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { Link, useForm } from '@inertiajs/vue3';
+import { Link, useForm, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem } from 'reka-ui';
 import { BookOpen, ChevronDown, CircleAlert, Eye, Info, Plus, Send, X, Check, LoaderCircle } from 'lucide-vue-next';
@@ -12,6 +12,7 @@ import SelectField from '@/Components/ui/SelectField.vue';
 import { currencySymbol, formatMoney } from '@/lib/money';
 import { addDays, formatDate, toISODate, today } from '@/lib/dates';
 import { calculateTotals, num } from '@/lib/totals';
+import { quantityLabels } from '@/lib/status';
 import { toast } from '@/lib/toast';
 import invoiceRoutes from '@/routes/invoices';
 import estimateRoutes from '@/routes/estimates';
@@ -59,6 +60,7 @@ type FormData = {
     tax_percent: number | string;
     tax_name: string;
     shipping: number | string;
+    quantity_label: string;
     notes: string;
     terms: string;
     status: string;
@@ -132,6 +134,7 @@ function initialState(): FormData {
             tax_percent: 0,
             tax_name: '',
             shipping: 0,
+            quantity_label: 'qty',
             notes: props.defaults.notes ?? '',
             terms: props.defaults.terms ?? '',
             status: 'draft',
@@ -155,6 +158,7 @@ function initialState(): FormData {
         tax_percent: inv.tax_percent ?? 0,
         tax_name: inv.tax_name ?? '',
         shipping: inv.shipping ?? 0,
+        quantity_label: inv.quantity_label ?? 'qty',
         notes: inv.notes ?? '',
         terms: inv.terms ?? '',
         status: inv.status,
@@ -325,9 +329,16 @@ const payload = (status?: string) => ({
 const saveState = ref<SaveState>(isEdit.value ? 'saved' : 'new');
 const savedAt = ref<Date | null>(null);
 
-function submit(status?: string) {
+const page = usePage();
+const canEmailInvoice = computed(() => !isEstimate.value && page.props.auth.plan?.features.emailing);
+function finishDraft() {
+    if (canEmailInvoice.value) submit('draft', true);
+    else submit('sent');
+}
+
+function submit(status?: string, composeEmail = false) {
     clearTimeout(autosaveTimer);
-    form.transform(() => payload(status));
+    form.transform(() => ({ ...payload(status), compose_email: composeEmail }));
     const opts = {
         preserveScroll: true,
         onSuccess: () => localStorage.removeItem(LOCAL_KEY.value),
@@ -445,6 +456,7 @@ onUnmounted(() => {
 });
 
 const preview = ref(false);
+const qtyLabel = computed(() => quantityLabels[form.quantity_label] ?? 'Qty');
 const paperInvoice = computed(() => ({ ...form.data(), terms_label: form.payment_terms }));
 const clientAddress = computed(() => {
     const c = client.value;
@@ -470,8 +482,8 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
             <button v-if="isDraft" type="button" class="btn-secondary hidden md:inline-flex" :disabled="form.processing" @click="submit('draft')">
                 Save draft
             </button>
-            <button v-if="isDraft" type="button" class="btn-primary hidden md:inline-flex" :disabled="form.processing" @click="submit('sent')">
-                <Send class="ic" />Save &amp; mark sent
+            <button v-if="isDraft" type="button" class="btn-primary hidden md:inline-flex" :disabled="form.processing" @click="finishDraft">
+                <Send class="ic" />{{ canEmailInvoice ? 'Save & review email' : 'Save & mark sent (no email)' }}
             </button>
             <button v-else type="button" class="btn-primary hidden md:inline-flex" :disabled="form.processing" @click="submit()">
                 <Check class="ic" />Save changes
@@ -655,9 +667,14 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
 
                 <!-- Line items -->
                 <section class="panel rise" style="--i: 3" aria-labelledby="h-items">
-                    <div class="mb-3 flex items-center justify-between gap-3">
+                    <div class="mb-3 flex items-center gap-3">
                         <h3 id="h-items" class="text-lg font-semibold">Line items</h3>
-                        <span class="hidden text-xs text-muted-foreground md:inline">Enter in Rate adds a line</span>
+                        <span class="ml-auto hidden text-xs text-muted-foreground md:inline">Enter in Rate adds a line</span>
+                        <label class="flex items-center gap-2 text-sm text-muted-foreground max-md:ml-auto"
+                            >Charge by<SelectField v-model="form.quantity_label" data-test="quantity-label" class="w-28"
+                                ><option v-for="(label, value) in quantityLabels" :key="value" :value="value">{{ label }}</option></SelectField
+                            ></label
+                        >
                     </div>
                     <div v-if="legacyTax > 0" class="mb-3 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
                         <Info class="ic mt-0.5 shrink-0" />This {{ noun }} uses one {{ legacyTax }}% tax for everything. Choose a tax on a line to
@@ -668,8 +685,8 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         <div
                             class="hidden grid-cols-[minmax(0,1fr)_64px_104px_128px_96px_36px] gap-3 border-b border-border pb-2 text-xs font-medium text-muted-foreground @3xl:grid"
                         >
-                            <span>Description</span><span class="text-right">Qty</span><span class="text-right">Rate</span><span>Tax</span
-                            ><span class="text-right">Amount</span><span></span>
+                            <span>Description</span><span class="text-right">{{ qtyLabel }}</span
+                            ><span class="text-right">Rate</span><span>Tax</span><span class="text-right">Amount</span><span></span>
                         </div>
                         <div ref="itemsEl" class="divide-y divide-border">
                             <div
@@ -693,8 +710,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                                     <X class="ic" />
                                 </button>
                                 <div>
-                                    <span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">Qty</span
-                                    ><input
+                                    <span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">{{ qtyLabel }}</span><input
                                         v-model="item.quantity"
                                         inputmode="decimal"
                                         class="field num text-right"
@@ -880,8 +896,8 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 <span class="num block truncate text-lg font-semibold">{{ formatMoney(totals.total, currency) }}</span>
             </button>
             <button v-if="isDraft" type="button" class="btn-secondary btn-sm" :disabled="form.processing" @click="submit('draft')">Save</button>
-            <button type="button" class="btn-primary btn-sm" :disabled="form.processing" @click="submit(isDraft ? 'sent' : undefined)">
-                <Send v-if="isDraft" class="ic" />{{ isDraft ? 'Mark sent' : 'Save' }}
+            <button type="button" class="btn-primary btn-sm" :disabled="form.processing" @click="isDraft ? finishDraft() : submit()">
+                <Send v-if="isDraft" class="ic" />{{ isDraft ? (canEmailInvoice ? 'Review email' : 'Mark sent (no email)') : 'Save' }}
             </button>
         </div>
 

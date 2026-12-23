@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\ExpenseFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -30,17 +31,39 @@ class Expense extends Model
 
     protected $fillable = [
         'team_id', 'user_id', 'client_id', 'date', 'vendor', 'category', 'description',
-        'amount', 'tax_amount', 'currency', 'billable', 'receipt_path', 'receipt_name',
+        'amount', 'tax_amount', 'currency', 'billable', 'receipt_path', 'receipt_name', 'source_expense_id', 'occurrence_on',
     ];
 
     protected $casts = [
         'date' => 'date',
+        'next_run_on' => 'date:Y-m-d',
         'amount' => 'float',
         'tax_amount' => 'float',
         'billable' => 'boolean',
     ];
 
     protected $hidden = ['receipt_path'];
+
+    public function nextOccurrence(CarbonInterface $after): Carbon
+    {
+        $base = $this->date->copy();
+        if ($after->lt($base)) {
+            $after = $base;
+        }
+        if ($this->frequency === 'week') {
+            return $base->copy()->addWeeks(1 + (int) $base->diffInWeeks($after));
+        }
+        $step = match ($this->frequency) {
+            'quarter' => 3,
+            'year' => 12,
+            default => 1,
+        };
+        $months = ($after->year - $base->year) * 12 + $after->month - $base->month;
+        $offset = max($step, intdiv($months, $step) * $step);
+        $next = $base->copy()->addMonthsNoOverflow($offset);
+
+        return $next->gt($after) ? $next : $base->addMonthsNoOverflow($offset + $step);
+    }
 
     protected static function booted(): void
     {
@@ -55,7 +78,7 @@ class Expense extends Model
     {
         return LogOptions::defaults()
             ->useLogName('expense')
-            ->logOnly(['vendor', 'amount', 'date', 'client_id', 'currency'])
+            ->logOnly(['frequency', 'vendor', 'amount', 'date', 'client_id', 'currency'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
     }

@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class InvoiceTest extends TestCase
@@ -31,6 +32,22 @@ class InvoiceTest extends TestCase
         ], $overrides);
     }
 
+    public function test_email_review_saves_a_draft_without_sending_on_create_and_edit(): void
+    {
+        Mail::fake();
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['user_id' => $user->id]);
+        $data = $this->payload($client, ['compose_email' => true]);
+
+        $response = $this->actingAs($user)->post(route('invoices.store'), $data)->assertSessionHasNoErrors();
+        $invoice = Invoice::sole();
+        $response->assertInertiaFlash('composeInvoice', $invoice->id);
+        $this->put(route('invoices.update', $invoice), $data)->assertInertiaFlash('composeInvoice', $invoice->id);
+        $this->assertSame('draft', $invoice->refresh()->status);
+        $this->assertNull($invoice->sent_at);
+        Mail::assertNothingQueued();
+    }
+
     public function test_user_can_create_an_invoice_with_items_in_the_clients_currency(): void
     {
         $user = User::factory()->create();
@@ -44,6 +61,40 @@ class InvoiceTest extends TestCase
         $this->assertSame($user->id, $invoice->user_id);
         $this->assertSame('USD', $invoice->currency);
         $this->assertCount(1, $invoice->items);
+    }
+
+    public function test_an_invoice_can_charge_by_the_hour_with_decimal_hours_and_rate(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user)->post(route('invoices.store'), $this->payload($client, [
+            'quantity_label' => 'hours',
+            'tax_percent' => 0,
+            'items' => [['description' => 'Site visit', 'quantity' => 5.5, 'rate' => 82.25]],
+        ]))->assertRedirect();
+
+        $invoice = Invoice::with('items', 'payments')->firstOrFail();
+        $this->assertSame('hours', $invoice->quantity_label);
+        $this->assertEquals(452.38, $invoice->total); // 5.5 × 82.25 = 452.375
+
+        $html = view('invoices.print', ['invoice' => $invoice, 'business' => ['name' => 'Biz', 'address' => []], 'logo' => null,
+            'taxLabels' => collect(), 'link' => null, 'guest' => false])->render();
+        $this->assertStringContainsString('>Hours</th>', $html);
+        $this->assertStringContainsString('5.5', $html);
+
+        // Saving without the field keeps it; an unknown label is refused
+        $this->put(route('invoices.update', $invoice), $this->payload($client, ['invoice_number' => $invoice->invoice_number]))->assertRedirect();
+        $this->assertSame('hours', $invoice->fresh()->quantity_label);
+        $this->put(route('invoices.update', $invoice), $this->payload($client, ['quantity_label' => 'weeks']))->assertSessionHasErrors('quantity_label');
+    }
+
+    public function test_a_new_invoice_counts_in_qty(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['user_id' => $user->id]);
+        $this->actingAs($user)->post(route('invoices.store'), $this->payload($client))->assertRedirect();
+        $this->assertSame('qty', Invoice::firstOrFail()->quantity_label);
     }
 
     public function test_invoice_can_take_a_discount_as_an_amount(): void

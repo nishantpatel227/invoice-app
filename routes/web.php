@@ -200,6 +200,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings/billing', [BillingController::class, 'show'])->name('billing.show');
     Route::post('/settings/billing/trial', [BillingController::class, 'trial'])->middleware('throttle:10,1')->name('billing.trial');
     Route::post('/settings/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:10,1')->name('billing.checkout');
+    Route::get('/settings/billing/receipts/{receipt}', [BillingController::class, 'receipt'])->name('billing.receipt');
+    Route::get('/settings/billing/receipts/{receipt}/pdf', [BillingController::class, 'receiptPdf'])->middleware('throttle:30,1')->name('billing.receipt.pdf');
     Route::post('/settings/billing/portal', [BillingController::class, 'portal'])->middleware('throttle:10,1')->name('billing.portal');
     Route::put('/settings/billing/interval', [BillingController::class, 'interval'])->middleware('throttle:10,1')->name('billing.interval');
     Route::post('/settings/billing/cancel', [BillingController::class, 'cancel'])->middleware('throttle:10,1')->name('billing.cancel');
