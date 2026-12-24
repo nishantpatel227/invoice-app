@@ -66,23 +66,8 @@ const accountFeatures = [
 <template>
     <Head title="Free Invoice Generator" />
     <div class="app-bg home relative min-h-dvh overflow-x-clip" @pointerover="aimButton" @pointerout="aimButton" @pointerdown="aimButton">
-        <!-- Sheets of blue paper, light into dark, the last one in the page's own colour -->
-        <svg class="hero-field" viewBox="0 0 1440 700" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-                <linearGradient v-for="n in 4" :id="`sheet-${n}`" :key="n" x1="0" y1="0" x2="1" y2="0.6">
-                    <stop offset="0" :style="{ stopColor: `var(--sheet-${n}a)` }" />
-                    <stop offset="1" :style="{ stopColor: `var(--sheet-${n}b)` }" />
-                </linearGradient>
-                <filter id="sheet-shadow" color-interpolation-filters="sRGB" x="-10%" y="-20%" width="120%" height="140%">
-                    <feDropShadow dx="0" dy="-10" stdDeviation="16" flood-color="#0f4fa8" flood-opacity="0.3" />
-                </filter>
-            </defs>
-            <rect width="1440" height="700" fill="url(#sheet-1)" />
-            <g filter="url(#sheet-shadow)"><path fill="url(#sheet-2)" d="M-60 470C240 500 470 420 700 270S1180 -10 1500 40V760H-60Z" /></g>
-            <g filter="url(#sheet-shadow)"><path fill="url(#sheet-3)" d="M-60 570C260 600 560 540 820 400S1260 190 1500 230V760H-60Z" /></g>
-            <g filter="url(#sheet-shadow)"><path fill="url(#sheet-4)" d="M-60 640C300 660 640 640 920 540S1320 400 1500 420V760H-60Z" /></g>
-            <path style="fill: var(--page)" d="M-60 690C340 706 760 690 1040 640S1380 580 1500 590V760H-60Z" />
-        </svg>
+        <!-- One large leaf, the shape from the logo -->
+        <div class="hero-field" aria-hidden="true"></div>
         <header class="hero-ink relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-3 sm:px-8 sm:py-5">
             <Link href="/" class="shrink-0" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
             <nav class="flex items-center gap-1 text-[15px] font-medium sm:gap-3" aria-label="Account">

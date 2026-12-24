@@ -13,8 +13,8 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 - Dashboard cards have icons. Collected is a blue card and the chart bars have a gradient.
 - The free invoice page is now the invoice itself: type straight onto it, on phones and computers, with Preview, Save for later and Download PDF always at the bottom. Save for later leads to a free account or sign-in.
 - Invoice PDFs use the same quiet labels as the invoice on screen, instead of small capitals.
-- The top of the free invoice page is layered blue paper, light into dark, with a large headline. Night swaps the logo's light and dark blue.
-- Raised two-colour buttons on the free invoice page: the second blue spreads from the pointer, and a press sinks them.
+- The top of the free invoice page is two soft blues, with the logo's leaf as one large shape and a large headline. Night swaps the logo's light and dark blue.
+- Floating two-colour buttons on the free invoice page: they lift, the second blue spreads from the pointer, and a press pushes them down.
 - The free invoice page has a day/night switch at the bottom of the screen.
 - The free invoice form is much shorter: optional fields such as address, due date, discount and notes open from small “+” buttons.
 - The free invoice page types an example by itself until the visitor starts their own. The example is never saved.

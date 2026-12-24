@@ -1569,6 +1569,7 @@ async function downloadPdf() {
         gap: 3px;
         width: 62px;
         padding-inline: 0;
+        border-radius: 18px;
         font-size: 12.5px;
     }
     .dock .btn-duo:not(.quiet) {

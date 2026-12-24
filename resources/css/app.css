@@ -192,14 +192,9 @@
     .home {
         color: var(--foreground);
         --ink-blue: #0f1f56;
-        --sheet-1a: #e4f3ff;
-        --sheet-1b: #b9deff;
-        --sheet-2a: #c3e4ff;
-        --sheet-2b: #7fbcfa;
-        --sheet-3a: #a3d4ff;
-        --sheet-3b: #4c8df0;
-        --sheet-4a: #7dbcfb;
-        --sheet-4b: #2450c4;
+        --sky: #d3eaff;
+        --leaf-a: #a9d6ff;
+        --leaf-b: #6fb0fa;
         --page: #f4f7fb;
         --border: #dde4ef;
         --foreground: #0f1f56;
@@ -215,14 +210,9 @@
     }
     [data-theme='dark'] .home {
         --ink-blue: #cfeaff;
-        --sheet-1a: #0f1c52;
-        --sheet-1b: #14276c;
-        --sheet-2a: #132462;
-        --sheet-2b: #1d3a96;
-        --sheet-3a: #182d78;
-        --sheet-3b: #2a50bd;
-        --sheet-4a: #1f3a94;
-        --sheet-4b: #4583e6;
+        --sky: #14235f;
+        --leaf-a: #1c3585;
+        --leaf-b: #2a52c0;
         --page: #0d1840;
         --card: #142255;
         --muted: #1e2f6b;
@@ -242,10 +232,28 @@
     }
     .hero-field {
         position: absolute;
-        top: 0;
+        inset: 0 0 auto;
+        height: 760px;
+        overflow: hidden;
+        background: linear-gradient(var(--sky) 45%, transparent);
+    }
+    .hero-field::before {
+        content: '';
+        position: absolute;
+        top: 88px;
         right: 0;
-        width: max(100%, 720px); /* phones show the right part, where the curves are */
-        height: 700px;
+        width: 58%;
+        height: 600px;
+        border-radius: 380px 0;
+        background: linear-gradient(135deg, var(--leaf-a), var(--leaf-b));
+    }
+    @media (max-width: 63.999rem) {
+        .hero-field::before {
+            top: 72px;
+            width: 76%;
+            height: 540px;
+            border-radius: 220px 0;
+        }
     }
     .hero-ink {
         color: var(--ink-blue);
@@ -265,42 +273,44 @@
             font-size: min(8vw, 6.75rem);
         }
     }
-    /* The home page's raised two-colour button. The second colour is its edge; on hover it spreads across the
-       face from the pointer (--x/--y, set in Welcome.vue) and the two swap. Pressing sinks it onto the edge. */
+    /* The home page's floating two-colour button. On hover it lifts and the second colour spreads across it
+       from the pointer (--x/--y, set in Welcome.vue); a press pushes it back down. */
     .btn-duo {
         --face: #0f1f56;
         --second: #2b63d9;
         --ink: #ffffff;
+        --mark: #a6d8ff;
         --busy: var(--ink);
-        --edge: var(--second);
-        @apply inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 text-base font-semibold whitespace-nowrap;
+        @apply inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-base font-semibold whitespace-nowrap;
         position: relative;
         isolation: isolate;
         overflow: hidden;
-        margin-bottom: 4px;
         color: var(--ink);
         background: var(--face);
         box-shadow:
-            0 4px 0 var(--edge),
-            0 10px 18px -6px rgb(9 18 56 / 0.35);
+            0 2px 4px rgb(9 18 56 / 0.14),
+            0 10px 20px -6px rgb(9 18 56 / 0.36);
         transition:
-            transform 0.12s var(--ease-out),
-            box-shadow 0.12s var(--ease-out);
+            transform 0.25s var(--ease-out),
+            box-shadow 0.25s var(--ease-out);
     }
     .btn-duo.quiet {
         --face: #ffffff;
-        --second: #86c1fc;
+        --second: #a6d8ff;
         --ink: #0f1f56;
+        --mark: #2b63d9;
     }
     [data-theme='dark'] .btn-duo {
         --face: #a6d8ff;
-        --second: #5aa6f2;
+        --second: #ffffff;
         --ink: #0f1f56;
+        --mark: #2450c4;
     }
     [data-theme='dark'] .btn-duo.quiet {
-        --face: #22367c;
-        --second: #3a5cc4;
+        --face: #4566cc;
+        --second: #1d3fae;
         --ink: #ffffff;
+        --mark: #a6d8ff;
     }
     .btn-duo::before {
         content: '';
@@ -313,40 +323,40 @@
         border-radius: 50%;
         background: var(--second);
         transform: translate(-50%, -50%) scale(0);
-        transition: transform 0.45s var(--ease-out);
+        transition: transform 0.5s var(--ease-out);
     }
     .btn-duo .ic {
-        transition: transform 0.3s var(--ease-out);
+        color: var(--mark);
+        transition:
+            transform 0.3s var(--ease-out),
+            color 0.2s;
     }
     @media (hover: hover) {
         .btn-duo:hover {
-            --edge: var(--face);
-        }
-        .btn-duo.quiet:hover {
-            --edge: #2b63d9;
-        }
-        [data-theme='dark'] .btn-duo.quiet:hover {
-            --edge: #a6d8ff;
+            transform: translateY(-3px);
+            box-shadow:
+                0 4px 8px rgb(9 18 56 / 0.14),
+                0 18px 30px -8px rgb(9 18 56 / 0.45);
         }
         .btn-duo:hover::before {
             transform: translate(-50%, -50%) scale(1);
         }
         .btn-duo:hover .ic {
+            color: inherit;
             transform: scale(1.18) rotate(-6deg);
         }
     }
     .btn-duo:active {
-        transform: translateY(4px);
-        box-shadow:
-            0 0 0 var(--edge),
-            0 2px 5px -2px rgb(9 18 56 / 0.4);
+        transform: scale(0.96);
+        box-shadow: 0 1px 3px rgb(9 18 56 / 0.3);
+        transition-duration: 0.1s;
     }
     .btn-duo:active::before {
         transform: translate(-50%, -50%) scale(1);
     }
     .btn-duo:focus-visible {
         outline: 3px solid var(--ring);
-        outline-offset: 6px;
+        outline-offset: 3px;
     }
     .theme-dock {
         position: fixed;
