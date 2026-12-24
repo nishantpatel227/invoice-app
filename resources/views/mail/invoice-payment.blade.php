@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"></head>
-<body style="font:15px/1.5 'DejaVu Sans', Arial, sans-serif;color:#232c42">
+<body style="font:15px/1.5 'DejaVu Sans', Arial, sans-serif;color:#0f1f56">
 <div style="max-width:560px;margin:auto;padding:24px;border-top:5px solid #2b59c3;overflow-wrap:break-word">
     <strong>{{ $business }}</strong>
     <h1 style="font-size:25px">{{ $owner ? 'Payment received' : 'Payment receipt' }}</h1>
