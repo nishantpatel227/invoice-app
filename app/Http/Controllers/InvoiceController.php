@@ -86,8 +86,14 @@ class InvoiceController extends Controller
             return back();
         }
 
-        DB::transaction(fn () => $invoices->each(fn (Invoice $i) => $this->changeStatus($request, $i, $data['action'])));
-        $this->toast($count.' '.str('invoice')->plural($count).' marked '.$data['action'].'.');
+        $changed = DB::transaction(fn () => $invoices->filter(fn (Invoice $i) => $this->changeStatus($request, $i, $data['action']))->count());
+        $skipped = $count - $changed;
+        $why = $data['action'] === 'paid' ? 'already paid' : 'has payments';
+        $this->toast(
+            ($changed ? $changed.' '.str('invoice')->plural($changed).' marked '.$data['action'].'.' : 'Nothing changed.')
+                .($skipped ? " {$skipped} skipped ({$why})." : ''),
+            $changed ? 'success' : 'info',
+        );
 
         return back();
     }
@@ -179,14 +185,13 @@ class InvoiceController extends Controller
         Gate::authorize('update', $invoice);
         $data = $request->validate(['status' => 'required|in:draft,sent,paid']);
 
-        if ($data['status'] === 'draft' && $invoice->payments()->exists()) {
-            $this->toast("{$invoice->invoice_number} has payments. Remove them before moving it back to draft.", 'error');
-
-            return back();
+        if ($this->changeStatus($request, $invoice, $data['status'])) {
+            $this->toast("{$invoice->invoice_number} marked {$data['status']}.");
+        } elseif ($data['status'] === 'paid') {
+            $this->toast("{$invoice->invoice_number} is already paid.", 'info');
+        } else {
+            $this->toast("{$invoice->invoice_number} has payments. Remove them before marking it {$data['status']}.", 'error');
         }
-
-        $this->changeStatus($request, $invoice, $data['status']);
-        $this->toast("{$invoice->invoice_number} marked {$data['status']}.");
 
         return back();
     }
@@ -208,9 +213,12 @@ class InvoiceController extends Controller
         return InvoicePdf::stream($invoice);
     }
 
-    /** "Mark paid" records a payment for what's left; the payment marks it paid. */
-    private function changeStatus(Request $request, Invoice $invoice, string $status): void
+    /** "Mark paid" records a payment for what's left; the payment marks it paid. False when nothing changed. */
+    private function changeStatus(Request $request, Invoice $invoice, string $status): bool
     {
+        if ($status === 'paid' && $invoice->status === 'paid') {
+            return false;
+        }
         if ($status === 'paid') {
             if ($invoice->balance > 0) {
                 $invoice->payments()->create([
@@ -221,14 +229,16 @@ class InvoiceController extends Controller
                 $invoice->update(['status' => 'paid', 'paid_at' => $invoice->paid_at ?? now()]);
             }
 
-            return;
+            return true;
         }
 
         // Payments decide paid; they're removed from the Payments panel, not by changing the status
         if (in_array($status, ['draft', 'sent'], true) && $invoice->payments()->exists()) {
-            return;
+            return false;
         }
 
         $invoice->update(['status' => $status, 'sent_at' => $status === 'sent' ? ($invoice->sent_at ?? now()) : $invoice->sent_at]);
+
+        return true;
     }
 }

@@ -220,7 +220,11 @@ watch([termsChoice, () => form.date], ([choice]) => {
 });
 
 // ---- Totals (the server works them out again when saving) ----
+// Same rule as InvoiceWriter::currencyFor
 const currency = computed(() => {
+    const saved = props.invoice;
+    const clientId = billMode.value === 'client' ? form.client_id : null;
+    if (saved?.currency && (!clientId || (clientId === saved.client_id && saved.status !== 'draft'))) return saved.currency;
     const code = client.value?.currency ?? '';
     return /^[A-Za-z]{3}$/.test(code) ? code.toUpperCase() : props.defaults.currency || 'CAD';
 });

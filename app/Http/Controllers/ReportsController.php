@@ -56,10 +56,10 @@ class ReportsController extends Controller
 
         [$header, $rows] = match ($report) {
             'invoices' => [
-                ['Number', 'Client', 'Issued', 'Due', 'Status', 'Currency', 'Subtotal', 'Discount %', 'Shipping', 'Tax', 'Total', 'Paid', 'Balance'],
+                ['Number', 'Client', 'Issued', 'Due', 'Status', 'Currency', 'Subtotal', 'Discount', 'Shipping', 'Tax', 'Total', 'Paid', 'Balance'],
                 $this->invoices($team->id, $from, $to)->with('client:id,name')->orderBy('date')->get()->map(fn (Invoice $i) => [
                     $i->invoice_number, $i->billToName(), $i->date?->toDateString(), $i->due_date?->toDateString(), $i->display_status,
-                    $i->currency, $i->subtotal, $i->discount, $i->shipping, $i->tax_total, $i->total, $i->amount_paid, $i->balance,
+                    $i->currency, $i->subtotal, $i->discount_amount, $i->shipping, $i->tax_total, $i->total, $i->amount_paid, $i->balance,
                 ]),
             ],
             'payments' => [

@@ -15,6 +15,8 @@ interface PortalDocument extends PaperInvoice {
     payment_terms?: string | null;
     subtotal: number;
     discount: number;
+    discount_type: string | null;
+    discount_amount: number;
     shipping: number;
     tax_total: number;
     tax_breakdown: TaxLine[] | null;
@@ -47,7 +49,7 @@ const totals = computed(() => {
     const subtotal = Number(doc.value.subtotal);
     return {
         subtotal,
-        discount: Math.round(subtotal * (doc.value.discount || 0)) / 100,
+        discount: Number(doc.value.discount_amount) || 0,
         taxes: doc.value.tax_breakdown ?? [],
         taxTotal: Number(doc.value.tax_total) || 0,
         shipping: Number(doc.value.shipping) || 0,

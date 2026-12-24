@@ -110,6 +110,8 @@ export interface Invoice {
     subtotal: number;
     discount: number;
     discount_type?: 'percent' | 'amount' | null;
+    /** The discount in money, worked out on the server */
+    discount_amount?: number;
     shipping: number;
     tax_percent: number;
     tax_name?: string | null;

@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\RecurringProfile;
 use App\Services\RecurringRunner;
 use App\Support\InvoiceTotals;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -55,6 +56,7 @@ class RecurringController extends Controller
 
         $profile = RecurringProfile::create([
             ...$data,
+            'anchor_day' => CarbonImmutable::parse($data['next_run_on'])->day,
             'team_id' => $invoice->team_id,
             'client_id' => $invoice->client_id,
             'user_id' => $request->user()->id,
@@ -74,7 +76,11 @@ class RecurringController extends Controller
     public function update(Request $request, RecurringProfile $recurring)
     {
         $this->authorizeProfile($request, $recurring);
-        $recurring->update($this->validated($request, false));
+        $recurring->fill($this->validated($request, false));
+        if ($recurring->isDirty('next_run_on')) {
+            $recurring->anchor_day = $recurring->next_run_on->day;
+        }
+        $recurring->save();
         $this->toast('Recurring schedule updated.');
 
         return back();

@@ -28,8 +28,10 @@ trait EditsDocuments
 
         return [
             'user' => $user->only('id', 'name', 'email'),
-            'clients' => $user->clients()
-                ->when(! $team->canUse(Feature::Clients), fn ($q) => $q->whereKey($doc?->client_id ?? 0))
+            // The document's own client stays, even from the trash
+            'clients' => $user->clients()->withTrashed()
+                ->where(fn ($q) => $q->whereKey($doc?->client_id ?? 0)
+                    ->when($team->canUse(Feature::Clients), fn ($q) => $q->orWhereNull('clients.deleted_at')))
                 ->orderBy('name')->get(),
             'products' => $team->canUse(Feature::Products)
                 ? $team->products()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'description', 'unit_price', 'unit', 'tax_code'])
@@ -90,7 +92,7 @@ trait EditsDocuments
         $days = $doc->date && $end ? (int) $doc->date->diffInDays($end) : ($isEstimate ? 30 : (int) ($team->default_terms_days ?? 14));
 
         $copy = app(InvoiceWriter::class)->create($doc::class, $request->user(), [
-            ...$doc->only('client_id', 'to_name', 'to_email', 'to_address', 'from_name', 'payment_terms', 'po_number', 'discount', 'shipping', 'tax_percent', 'tax_name', 'quantity_label', 'notes', 'terms'),
+            ...$doc->only('client_id', 'to_name', 'to_email', 'to_address', 'from_name', 'payment_terms', 'po_number', 'ship_to', 'discount', 'discount_type', 'shipping', 'currency', 'tax_percent', 'tax_name', 'quantity_label', 'notes', 'terms'),
             'invoice_number' => $doc::nextNumberFor($team->id),
             'date' => today()->toDateString(),
             'due_date' => $isEstimate ? null : today()->addDays($days)->toDateString(),

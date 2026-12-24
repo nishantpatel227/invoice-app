@@ -41,7 +41,9 @@ class InvoiceRequest extends FormRequest
             'from_name' => 'nullable|string|max:255',
             // A saved client, or a typed name (and optional email and address) for one-off jobs
             'client_id' => [
-                'nullable', 'required_without:to_name', Rule::exists('clients', 'id')->where('team_id', $teamId)->whereNull('deleted_at'),
+                'nullable', 'required_without:to_name', // One in the trash only stays on the document it's already on
+                Rule::exists('clients', 'id')->where('team_id', $teamId)
+                    ->where(fn ($q) => $q->whereNull('deleted_at')->orWhere('id', $this->document()?->client_id ?? 0)),
                 // Free plan: "Bill to" is typed; a document keeps the saved client it already had
                 function ($attribute, $value, $fail) {
                     if ($value && ! $this->user()->currentTeam->canUse(Feature::Clients) && (int) $value !== $this->document()?->client_id) {

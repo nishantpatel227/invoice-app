@@ -75,7 +75,7 @@ class InvoiceWriter
             'status' => $status,
             'from_name' => $data['from_name'] ?? $doc->from_name ?? '',
             'quantity_label' => $data['quantity_label'] ?? $doc->quantity_label ?? 'qty',
-            'currency' => $this->currencyFor($data['client_id'] ?? $doc->client_id, $doc),
+            'currency' => $this->currencyFor($data, $doc),
             'tax_percent' => $rate,
             'tax_name' => $taxName,
             'subtotal' => $totals['subtotal'],
@@ -99,6 +99,7 @@ class InvoiceWriter
                 'amount' => $totals['lines'][$n],
                 'tax_code' => $item['tax_code'] ?? null,
                 'product_id' => $item['product_id'] ?? null,
+                'position' => $n,
             ];
             if (! empty($item['expense_id'])) {
                 $fields['expense_id'] = $item['expense_id']; // only from ExpenseBiller: the editor never sends it
@@ -115,13 +116,23 @@ class InvoiceWriter
         return $doc;
     }
 
-    private function currencyFor(int|string|null $clientId, Invoice $doc): string
+    /**
+     * The client's currency, else the business's. A saved invoice keeps its own when nobody is picked as the client,
+     * and once it's sent (the client changing currency later doesn't change what they were billed). Same in the editor.
+     */
+    private function currencyFor(array $data, Invoice $doc): string
     {
+        $clientId = array_key_exists('client_id', $data) ? $data['client_id'] : $doc->client_id;
+        $sameClient = (int) $clientId === (int) $doc->client_id;
+        if ($doc->exists && $doc->currency && (! $clientId || ($sameClient && $doc->getOriginal('status') !== 'draft'))) {
+            return $doc->currency;
+        }
+
         $currency = strtoupper((string) Client::withTrashed()->whereKey($clientId)->value('currency'));
         if (preg_match('/^[A-Z]{3}$/', $currency)) {
             return $currency;
         }
-        $default = strtoupper((string) ($doc->team?->default_currency ?? 'CAD'));
+        $default = strtoupper((string) ($data['currency'] ?? $doc->team?->default_currency ?? 'CAD'));
 
         return preg_match('/^[A-Z]{3}$/', $default) ? $default : 'CAD';
     }

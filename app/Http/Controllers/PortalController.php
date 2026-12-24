@@ -52,7 +52,7 @@ class PortalController extends Controller
             'business' => $team->businessProfile(),
             'type' => $doc::TYPE,
             'document' => [
-                ...$doc->only(['invoice_number', 'from_name', 'to_name', 'to_address', 'po_number', 'payment_terms', 'notes', 'terms', 'subtotal', 'discount', 'shipping', 'tax_total', 'tax_breakdown', 'total', 'balance', 'amount_paid', 'currency', 'quantity_label', 'display_status', 'status']),
+                ...$doc->only(['invoice_number', 'from_name', 'to_name', 'to_address', 'po_number', 'payment_terms', 'notes', 'terms', 'subtotal', 'discount', 'discount_type', 'discount_amount', 'shipping', 'tax_total', 'tax_breakdown', 'total', 'balance', 'amount_paid', 'currency', 'quantity_label', 'display_status', 'status']),
                 'date' => $doc->date?->toDateString(),
                 'due_date' => $doc->due_date?->toDateString(),
                 'valid_until' => $doc->valid_until?->toDateString(),
@@ -139,6 +139,12 @@ class PortalController extends Controller
         $doc = $this->find($token);
         abort_unless($doc instanceof Estimate && $doc->team->canUse(Feature::Estimates) && $doc->status === 'sent' && ! $doc->converted_invoice_id, 404);
         $data = $request->validate(['decision' => 'required|in:accepted,declined', 'comment' => 'nullable|string|max:1000']);
+
+        if ($doc->valid_until?->lt(today())) {
+            $this->toast('This estimate has expired. Ask '.$doc->team->name.' for a new one.', 'error');
+
+            return back();
+        }
 
         $doc->update(['status' => $data['decision']]);
         activity('estimate')->performedOn($doc)->event($data['decision'])

@@ -111,9 +111,6 @@ class GuestImportController extends Controller
             // Shown in the import prompt, which reads the invoices error
             throw ValidationException::withMessages(['invoices' => ($data['invoice_number'] ?? 'One invoice').": {$e->validator->errors()->first()} Nothing was saved."]);
         }
-        if (isset($data['currency'])) {
-            $invoice->update(['currency' => $data['currency']]);
-        }
 
         // What was already received becomes a payment, which also marks the invoice sent (or paid).
         $paid = min(round((float) ($data['amount_paid'] ?? 0), 2), (float) $invoice->total);
