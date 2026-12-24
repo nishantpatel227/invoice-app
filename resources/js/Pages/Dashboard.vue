@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { Deferred, Link, router, usePage } from '@inertiajs/vue3';
-import { ArrowRight, Check, Settings, Users, X } from 'lucide-vue-next';
+import { ArrowRight, Check, CircleAlert, Clock, FileText, Settings, Users, Wallet, X } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatusBadge from '@/Components/ui/StatusBadge.vue';
 import CountUp from '@/Components/ui/CountUp.vue';
@@ -72,6 +72,8 @@ function delta(k: Kpi) {
 const cards = computed(() => [
     {
         key: 'collected',
+        icon: Wallet,
+        chip: 'bg-primary-soft text-primary-soft-foreground',
         label: 'Collected',
         value: props.kpis.collected.value,
         money: true,
@@ -82,6 +84,8 @@ const cards = computed(() => [
     },
     {
         key: 'outstanding',
+        icon: Clock,
+        chip: 'bg-(--accent-soft) text-(--accent-soft-foreground)',
         label: 'Outstanding',
         value: props.kpis.outstanding.value,
         money: true,
@@ -92,6 +96,8 @@ const cards = computed(() => [
     },
     {
         key: 'overdue',
+        icon: CircleAlert,
+        chip: props.kpis.overdue.count ? 'bg-(--overdue-bg) text-(--overdue-fg)' : 'bg-muted text-muted-foreground',
         label: 'Overdue',
         value: props.kpis.overdue.value,
         money: true,
@@ -102,7 +108,9 @@ const cards = computed(() => [
     },
     {
         key: 'issued',
-        label: 'Invoices issued',
+        icon: FileText,
+        chip: 'bg-muted text-muted-foreground',
+        label: 'Issued',
         value: props.kpis.issued.value,
         money: false,
         delta: delta(props.kpis.issued),
@@ -184,7 +192,7 @@ function dismissWelcome() {
                     </li>
                 </ul>
             </div>
-            <Link :href="invoicesRoutes.create().url" class="btn-primary max-sm:hidden">New invoice<ArrowRight class="ic" /></Link>
+            <Link :href="invoicesRoutes.create().url" class="btn-primary cta max-sm:hidden">New invoice<ArrowRight class="ic" /></Link>
             <button
                 type="button"
                 class="absolute top-3 right-3 grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -225,8 +233,11 @@ function dismissWelcome() {
         <!-- KPIs -->
         <div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
             <Link v-for="(c, i) in cards" :key="c.key" :href="c.href" class="panel lift rise block" :style="{ '--i': i + 2 }">
-                <div class="flex items-center justify-between text-sm text-muted-foreground">
-                    {{ c.label }}<span v-if="c.danger" class="h-2 w-2 rounded-full bg-(--overdue-fg)"></span>
+                <div class="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                    {{ c.label
+                    }}<span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg" :class="c.chip"
+                        ><component :is="c.icon" class="ic" aria-hidden="true"
+                    /></span>
                 </div>
                 <div class="num mt-1 truncate text-xl font-semibold tracking-tight md:text-2xl" :class="c.danger && 'text-(--overdue-fg)'">
                     <CountUp :value="c.value" :format="c.money ? formatWhole : undefined" :delay="i * 60" />
@@ -250,7 +261,9 @@ function dismissWelcome() {
                     </div>
                     <div class="flex gap-4 text-xs text-muted-foreground">
                         <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-primary"></i>Collected</span>
-                        <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-accent"></i>Outstanding</span>
+                        <span class="flex items-center gap-1.5"
+                            ><i class="h-2.5 w-2.5 rounded-sm border border-(--accent-edge) bg-accent"></i>Outstanding</span
+                        >
                     </div>
                 </div>
                 <Deferred data="chart">

@@ -1,31 +1,35 @@
-/* InvoLeaf colours, from the "InvoLeaf logo and brand" file (2026-12-23). Text checked for WCAG AA. Names match resources/css/app.css, plus --button and --header.
-   Lime (#92c81e) is for the logo and rare special cases only, never buttons, links or charts, in either mode.
-   The leaf green #1d7f53 is the logo page, main button and links; do not go lighter, links only just pass on the sage header.
-   Night cards are close to the background, so keep their borders. */
+/* InvoLeaf colours: light blue into dark blue, chosen 2026-12-23. Names and values match resources/css/app.css.
+   The logo's leaf runs from #7fdcff to #2e8be6. Light blue (--accent) matches it and marks money still owed. */
 :root {
     --background: #ffffff;
-    --foreground: #36423c;
+    --foreground: #232c42;
     --card: #ffffff;
-    --muted: #f1f5ee;
-    --muted-foreground: #5c6862;
-    --border: #dde0dc;
-    --input: #868c88;
-    --primary: #1d7f53;
-    --primary-hover: #176a45;
+    --muted: #eef2f9;
+    --muted-foreground: #56607a;
+    --border: #d9dfeb;
+    --input: #7f889c;
+    --primary: #2b59c3;
+    --primary-hover: #2149a5;
     --primary-foreground: #ffffff;
-    --primary-soft: #f3f7f0;
-    --primary-soft-foreground: #1a744c;
-    --accent: #5b9e80;
+    --primary-soft: #eaf0fd;
+    --primary-soft-foreground: #2149a5;
+    --accent: #8fd3f7;
+    --accent-edge: #2f8fce;
+    --accent-soft: #e0f2fd;
+    --accent-soft-foreground: #0f4f80;
+    --cta: linear-gradient(135deg, #1c69c6, #16286a);
+    --cta-foreground: #ffffff;
+    --canopy: linear-gradient(165deg, #1c69c6, #16286a);
     --destructive: #b91c1c;
     --destructive-soft: #fef2f2;
-    --ring: #1d7f53;
-    --button: #1d7f53;
-    --header: #f3f7f0;
-    --header-fg: #36423c;
-    --draft-bg: #f3f7f0;
-    --draft-fg: #5c6862;
-    --sent-bg: #eceeeb;
-    --sent-fg: #36423c;
+    --ring: #2b59c3;
+    --button: #2b59c3;
+    --header: #eef2f9;
+    --header-fg: #232c42;
+    --draft-bg: #eef2f9;
+    --draft-fg: #56607a;
+    --sent-bg: #e4e8f1;
+    --sent-fg: #232c42;
     --viewed-bg: #e3eef2;
     --viewed-fg: #1c5468;
     --partial-bg: #fff3d6;
@@ -34,33 +38,39 @@
     --paid-fg: #14613a;
     --overdue-bg: #fef2f2;
     --overdue-fg: #b91c1c;
-    --void-bg: #f3f7f0;
-    --void-fg: #5c6862;
+    --void-bg: #eef2f9;
+    --void-fg: #56607a;
 }
 
 [data-theme='dark'] {
-    --background: #35433d;
+    --background: #2a3550;
     --foreground: #ffffff;
-    --card: #3d4b45;
-    --muted: #46554e;
-    --muted-foreground: #d5ddd8;
-    --border: #57675f;
-    --input: #a9b5af;
-    --primary: #b5dcc8;
-    --primary-hover: #c9e7d8;
-    --primary-foreground: #1f2a25;
-    --primary-soft: #46554e;
+    --card: #34415f;
+    --muted: #414f70;
+    --muted-foreground: #d5dcec;
+    --border: #54648a;
+    --input: #a5b0c9;
+    --primary: #cfdcff;
+    --primary-hover: #dfe8ff;
+    --primary-foreground: #1d2740;
+    --primary-soft: #414f70;
     --primary-soft-foreground: #ffffff;
-    --accent: #7fb39a;
+    --accent: #4fb6ee;
+    --accent-edge: #4fb6ee;
+    --accent-soft: #2f5480;
+    --accent-soft-foreground: #e0f2fd;
+    --cta: linear-gradient(135deg, #2a74d2, #2a50b4);
+    --cta-foreground: #ffffff;
+    --canopy: linear-gradient(165deg, #2263b4, #1b2c62);
     --destructive: #ffd3cf;
     --destructive-soft: #6b2e2e;
-    --ring: #b5dcc8;
-    --button: #1d7f53;
-    --header: #35433d;
+    --ring: #cfdcff;
+    --button: #3f69d6;
+    --header: #2a3550;
     --header-fg: #ffffff;
-    --draft-bg: #4b5a53;
-    --draft-fg: #d5ddd8;
-    --sent-bg: #5b6b63;
+    --draft-bg: #485678;
+    --draft-fg: #d5dcec;
+    --sent-bg: #58678c;
     --sent-fg: #ffffff;
     --viewed-bg: #285366;
     --viewed-fg: #cdeaf5;
@@ -70,6 +80,6 @@
     --paid-fg: #c9f7da;
     --overdue-bg: #6b2e2e;
     --overdue-fg: #ffd3cf;
-    --void-bg: #4b5a53;
-    --void-fg: #d5ddd8;
+    --void-bg: #485678;
+    --void-fg: #d5dcec;
 }

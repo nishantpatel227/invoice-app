@@ -85,7 +85,7 @@ function clearFilters() {
             ></template
         >
         <template #actions>
-            <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary"><Plus class="ic" />New invoice</Link>
+            <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary cta"><Plus class="ic" />New invoice</Link>
         </template>
 
         <EmptyState
@@ -96,7 +96,7 @@ function clearFilters() {
             class="rise"
             style="--i: 1"
         >
-            <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary"><Plus class="ic" />New invoice</Link>
+            <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary cta"><Plus class="ic" />New invoice</Link>
         </EmptyState>
 
         <template v-else>

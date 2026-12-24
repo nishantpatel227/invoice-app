@@ -101,6 +101,7 @@ function move(e: MouseEvent, bar: Bar) {
                         :height="Math.max(0, b.yc - b.yo - (b.collected ? 2 : 0))"
                         rx="4"
                         fill="var(--accent)"
+                        stroke="var(--accent-edge)"
                     />
                 </g>
                 <text v-if="b.showLabel" :x="b.x + b.bw / 2" :y="height - 8" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">

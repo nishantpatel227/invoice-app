@@ -49,7 +49,8 @@ jobs:
           trap 'rm -rf "$ssh_dir"' EXIT
           jq -er .key <<< "$DEPLOY_CONFIG" > "$ssh_dir/key"
           jq -er .knownHosts <<< "$DEPLOY_CONFIG" > "$ssh_dir/known_hosts"
-          tar -C public -czf - build | ssh -T -p "$SSH_PORT" -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" "$SSH_USER@$SSH_HOST" "$RELEASE_SHA"
+          # Hostinger sometimes does not answer, so try the connection 4 times
+          tar -C public -czf - build | ssh -T -p "$SSH_PORT" -i "$ssh_dir/key" -o BatchMode=yes -o ConnectionAttempts=4 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" "$SSH_USER@$SSH_HOST" "$RELEASE_SHA"
 
       - name: Verify the site is up
         env:

@@ -257,7 +257,7 @@ it('shows KPI cards that link to the filtered invoice list', function () {
         ->assertSee('Collected')
         ->assertSee('Outstanding')
         ->assertSee('Overdue')
-        ->assertSee('Invoices issued')
+        ->assertSee('Issued')
         ->click('section ~ div a[href*="status=overdue"], a[href*="status=overdue"]')
         ->assertPathIs('/invoices')
         ->assertQueryStringHas('status', 'overdue')

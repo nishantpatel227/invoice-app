@@ -11,28 +11,33 @@
 /* Night mode follows <html data-theme="dark">, set before paint in app.blade.php */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
-/* ---- Semantic tokens (shadcn-vue naming), from design/involeaf-logo/colors.css. Lime is for the logo only ---- */
+/* ---- Semantic tokens (shadcn-vue naming). Light blue (--accent) matches the logo's leaf and marks money still owed ---- */
 :root {
     --background: #ffffff;
-    --foreground: #36423c;
+    --foreground: #232c42;
     --card: #ffffff;
-    --muted: #f1f5ee;
-    --muted-foreground: #5c6862;
-    --border: #dde0dc;
-    --input: #868c88;
-    --ring: #1d7f53;
-    --primary: #1d7f53;
-    --primary-hover: #176a45;
+    --muted: #eef2f9;
+    --muted-foreground: #56607a;
+    --border: #d9dfeb;
+    --input: #7f889c;
+    --ring: #2b59c3;
+    --primary: #2b59c3;
+    --primary-hover: #2149a5;
     --primary-foreground: #ffffff;
-    --primary-soft: #f3f7f0;
-    --primary-soft-foreground: #1a744c;
-    --accent: #5b9e80;
+    --primary-soft: #eaf0fd;
+    --primary-soft-foreground: #2149a5;
+    --accent: #8fd3f7;
+    --accent-edge: #2f8fce;
+    --accent-soft: #e0f2fd;
+    --accent-soft-foreground: #0f4f80;
+    --cta: linear-gradient(135deg, #1c69c6, #16286a);
+    --cta-foreground: #ffffff;
     --destructive: #b91c1c;
     --destructive-soft: #fef2f2;
-    --draft-bg: #f3f7f0;
-    --draft-fg: #5c6862;
-    --sent-bg: #eceeeb;
-    --sent-fg: #36423c;
+    --draft-bg: #eef2f9;
+    --draft-fg: #56607a;
+    --sent-bg: #e4e8f1;
+    --sent-fg: #232c42;
     --viewed-bg: #e3eef2;
     --viewed-fg: #1c5468;
     --partial-bg: #fff3d6;
@@ -41,14 +46,16 @@
     --paid-fg: #14613a;
     --overdue-bg: #fef2f2;
     --overdue-fg: #b91c1c;
-    --void-bg: #f3f7f0;
-    --void-fg: #5c6862;
-    --button: #1d7f53;
-    --header: #f3f7f0;
-    --header-fg: #36423c;
+    --void-bg: #eef2f9;
+    --void-fg: #56607a;
+    --button: #2b59c3;
+    --header: #eef2f9;
+    --header-fg: #232c42;
     --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.05);
     --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.1), 0 2px 4px -2px rgb(15 23 42 / 0.06);
     --shadow-lg: 0 18px 40px -12px rgb(15 23 42 / 0.25), 0 4px 10px -4px rgb(15 23 42 / 0.08);
+    --page: linear-gradient(165deg, #e8f2fd 0%, #f7fafd 45%, #e9f1fb 100%);
+    --canopy: linear-gradient(165deg, #1c69c6, #16286a);
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-fast: 150ms;
     --dur-base: 250ms;
@@ -58,25 +65,30 @@
 }
 
 [data-theme='dark'] {
-    --background: #35433d;
+    --background: #2a3550;
     --foreground: #ffffff;
-    --card: #3d4b45;
-    --muted: #46554e;
-    --muted-foreground: #d5ddd8;
-    --border: #57675f;
-    --input: #a9b5af;
-    --ring: #b5dcc8;
-    --primary: #b5dcc8;
-    --primary-hover: #c9e7d8;
-    --primary-foreground: #1f2a25;
-    --primary-soft: #46554e;
+    --card: #34415f;
+    --muted: #414f70;
+    --muted-foreground: #d5dcec;
+    --border: #54648a;
+    --input: #a5b0c9;
+    --ring: #cfdcff;
+    --primary: #cfdcff;
+    --primary-hover: #dfe8ff;
+    --primary-foreground: #1d2740;
+    --primary-soft: #414f70;
     --primary-soft-foreground: #ffffff;
-    --accent: #7fb39a;
+    --accent: #4fb6ee;
+    --accent-edge: #4fb6ee;
+    --accent-soft: #2f5480;
+    --accent-soft-foreground: #e0f2fd;
+    --cta: linear-gradient(135deg, #2a74d2, #2a50b4);
+    --cta-foreground: #ffffff;
     --destructive: #ffd3cf;
     --destructive-soft: #6b2e2e;
-    --draft-bg: #4b5a53;
-    --draft-fg: #d5ddd8;
-    --sent-bg: #5b6b63;
+    --draft-bg: #485678;
+    --draft-fg: #d5dcec;
+    --sent-bg: #58678c;
     --sent-fg: #ffffff;
     --viewed-bg: #285366;
     --viewed-fg: #cdeaf5;
@@ -86,10 +98,12 @@
     --paid-fg: #c9f7da;
     --overdue-bg: #6b2e2e;
     --overdue-fg: #ffd3cf;
-    --void-bg: #4b5a53;
-    --void-fg: #d5ddd8;
-    --button: #1d7f53;
-    --header: #35433d;
+    --void-bg: #485678;
+    --void-fg: #d5dcec;
+    --page: linear-gradient(165deg, #2d3d61 0%, #2a3550 45%, #29395c 100%);
+    --canopy: linear-gradient(165deg, #2263b4, #1b2c62);
+    --button: #3f69d6;
+    --header: #2a3550;
     --header-fg: #ffffff;
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.55);
@@ -119,6 +133,30 @@
 
 @theme {
     --breakpoint-xs: 480px;
+}
+
+/* Light blue into dark blue: the sidebar, and the top bar on phones */
+@utility canopy {
+    --foreground: #ffffff;
+    --muted-foreground: #e6f4ec;
+    --muted: rgb(255 255 255 / 0.12);
+    --border: rgb(255 255 255 / 0.22);
+    --primary: #ffffff;
+    --primary-foreground: #22408f;
+    --primary-soft: #ffffff;
+    --primary-soft-foreground: #22408f;
+    --button: rgb(0 0 0 / 0.28);
+    --ring: #ffffff;
+    color: var(--foreground);
+    background: var(--canopy);
+    /* The logo's blue parts turn white on blue */
+    & [class*='fill-['] {
+        fill: #ffffff;
+    }
+    &:where([data-theme='dark'] *) {
+        --primary-soft: rgb(255 255 255 / 0.18);
+        --primary-soft-foreground: #ffffff;
+    }
 }
 
 @layer base {
@@ -167,6 +205,9 @@
         background: var(--header);
         color: var(--header-fg);
     }
+    .app-bg {
+        background: var(--page);
+    }
     .soft-brand {
         background: var(--primary-soft);
     }
@@ -196,6 +237,11 @@
         transform: translateY(0);
         filter: brightness(0.88);
         box-shadow: var(--shadow-sm);
+    }
+    /* The main action, New invoice: the same light to dark blue as the bar */
+    .btn-primary.cta {
+        color: var(--cta-foreground);
+        background: var(--cta);
     }
     .btn-secondary,
     .btn-ghost,
@@ -365,6 +411,28 @@
     .sw[aria-checked='true']::after {
         transform: translateX(20px);
     }
+    .day-night {
+        @apply relative h-8 w-14 shrink-0 overflow-hidden rounded-full;
+        background: linear-gradient(120deg, #4fa9d8, #a9dcf0);
+        box-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.15);
+    }
+    .day-night > span {
+        @apply absolute top-1 left-1 grid h-6 w-6 place-items-center rounded-full;
+        color: #7a4a00;
+        background: #ffd466;
+        transition: transform var(--dur-base) var(--ease-out);
+    }
+    .day-night[aria-checked='true'] {
+        background:
+            radial-gradient(circle at 28% 32%, #fff 1px, transparent 1.6px), radial-gradient(circle at 16% 62%, #fff 0.8px, transparent 1.4px),
+            radial-gradient(circle at 42% 70%, #fff 1px, transparent 1.6px), linear-gradient(120deg, #1e2a55, #4a4f96);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
+    }
+    .day-night[aria-checked='true'] > span {
+        color: #1e2a55;
+        background: #e8ecff;
+        transform: translateX(24px);
+    }
     .num {
         font-variant-numeric: tabular-nums;
     }
@@ -424,7 +492,8 @@
         color: var(--primary);
     }
     .tab.on .pill {
-        background: var(--primary-soft);
+        color: var(--accent-soft-foreground);
+        background: var(--accent-soft);
     }
     .fab {
         width: 56px;
@@ -433,8 +502,8 @@
         border-radius: 999px;
         display: grid;
         place-items: center;
-        color: #fff;
-        background: var(--button);
+        color: var(--cta-foreground);
+        background: var(--cta);
         box-shadow:
             var(--shadow-md),
             0 0 0 5px var(--card);
