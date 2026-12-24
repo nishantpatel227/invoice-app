@@ -15,7 +15,7 @@ class BusinessDay
 {
     public static function use(?Team $team): void
     {
-        Context::addHidden('timezone', $team?->timeZone());
+        Context::addHidden('timezone', $team?->localTimeZone());
     }
 
     public static function zone(): string

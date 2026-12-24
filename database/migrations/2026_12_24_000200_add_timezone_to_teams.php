@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    // Empty = worked out from the province (Team::timeZone)
+    // Empty = worked out from the province (Team::localTimeZone)
     public function up(): void
     {
         Schema::table('teams', fn (Blueprint $table) => $table->string('timezone', 64)->nullable());

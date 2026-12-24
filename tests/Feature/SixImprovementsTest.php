@@ -132,17 +132,17 @@ class SixImprovementsTest extends TestCase
     public function test_the_time_zone_can_be_chosen_and_new_businesses_outside_canada_get_the_browsers(): void
     {
         $team = $this->user->currentTeam;
-        $this->assertSame('UTC', $team->timeZone());
+        $this->assertSame('UTC', $team->localTimeZone());
         $team->update(['province' => 'QC']);
-        $this->assertSame('America/Toronto', $team->timeZone());
+        $this->assertSame('America/Toronto', $team->localTimeZone());
         $team->update(['timezone' => 'Asia/Kolkata']);
-        $this->assertSame('Asia/Kolkata', $team->timeZone());
+        $this->assertSame('Asia/Kolkata', $team->localTimeZone());
 
         $setup = ['name' => 'Acme', 'timezone' => 'Europe/London'];
         $this->post(route('setup.store'), [...$setup, 'outside_canada' => true, 'country' => 'UK']);
-        $this->assertSame('Europe/London', $team->fresh()->timeZone());
+        $this->assertSame('Europe/London', $team->fresh()->localTimeZone());
         $this->post(route('setup.store'), [...$setup, 'province' => 'BC']);
-        $this->assertSame('America/Vancouver', $team->fresh()->timeZone());
+        $this->assertSame('America/Vancouver', $team->fresh()->localTimeZone());
         $this->post(route('setup.store'), ['name' => 'Acme', 'timezone' => 'Mars/Base', 'outside_canada' => true, 'country' => 'UK'])->assertSessionHasNoErrors();
         $this->assertNull($team->fresh()->timezone);
     }
@@ -200,5 +200,11 @@ class SixImprovementsTest extends TestCase
 
         $estimate = app(InvoiceWriter::class)->create(Estimate::class, $this->user, $this->payload(['invoice_number' => 'INV-00002', 'auto_number' => true]));
         $this->assertSame('EST-00001', $estimate->invoice_number);
+    }
+
+    public function test_a_second_team_can_be_created_and_opened(): void
+    {
+        $this->followingRedirects()->post(route('teams.store'), ['name' => 'Second Venture'])
+            ->assertOk()->assertInertia(fn (Page $p) => $p->where('auth.team.name', 'Second Venture')->where('timezone', 'UTC'));
     }
 }

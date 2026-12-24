@@ -188,8 +188,8 @@ class Team extends Model
         return $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null;
     }
 
-    /** The chosen time zone, else the province's biggest city's, else UTC. */
-    public function timeZone(): string
+    /** The chosen time zone, else the province's biggest city's, else UTC. Not timeZone(): Eloquent would take that for the column. */
+    public function localTimeZone(): string
     {
         return $this->timezone ?: config('taxes.timezones')[strtoupper((string) $this->province)] ?? config('app.timezone');
     }
