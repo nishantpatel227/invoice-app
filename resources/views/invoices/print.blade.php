@@ -45,8 +45,10 @@
 
         /* Line items */
         .items { margin-top: 28px; table-layout: fixed; }
-        .items thead tr { background: #e3edfd; }
-        .items th { border: 1px solid #e3edfd; color: #1d3a8a; font-size: 9.5px; font-weight: 600; padding: 8px 12px; text-align: left; }
+        /* One bar behind the headings: a background per cell shows pale seams between them */
+        .items .bar { position: absolute; top: 0; left: 0; width: 712px; height: 30px; background: #0f1f56; border-radius: 6px; }
+        .items th span { position: relative; }
+        .items th { position: relative; height: 30px; vertical-align: middle; color: #fff; font-size: 9.5px; font-weight: 600; padding: 0 12px; text-align: left; }
         .items th.r { text-align: right; }
         .items td { padding: 11px 12px; border-bottom: 1px solid #eef2f7; }
         .items td.r { white-space: nowrap; }
@@ -59,8 +61,8 @@
         .totals { width: 100%; }
         .totals td { padding: 4px 12px; }
         .totals .total td { border-top: 1px solid #e2e8f0; padding-top: 10px; font-size: 12px; font-weight: 700; color: #0f172a; }
-        .balance { margin-top: 10px; background: #e3edfd; border-radius: 8px; }
-        .balance td { padding: 10px 12px; font-weight: 700; color: #1d3a8a; font-size: 12px; }
+        .balance { margin-top: 10px; background: #f1f4f9; border-radius: 8px; }
+        .balance td { padding: 10px 12px; font-weight: 700; color: #0f172a; font-size: 12px; }
 
         .pay { margin-top: 24px; border: 1px solid #dfe8fb; border-left: 3px solid #2b59c3; border-radius: 6px; padding: 10px 14px; background: #f8faff; }
         .pay a { color: #2b59c3; text-decoration: none; word-wrap: break-word; }
@@ -170,7 +172,7 @@
 <table class="items">
     <thead>
         <tr>
-            <th style="width: {{ $cols['item'] }}%;">Description</th>
+            <th style="width: {{ $cols['item'] }}%;"><div class="bar"></div><span>Description</span></th>
             <th class="r" style="width: {{ $cols['qty'] }}%;">{{ \App\Models\Invoice::QUANTITY_LABELS[$invoice->quantity_label ?? 'qty'] ?? 'Qty' }}</th>
             <th class="r" style="width: {{ $cols['rate'] }}%;">Rate</th>
             @if ($showTax)<th class="r" style="width: {{ $cols['tax'] }}%;">Tax</th>@endif

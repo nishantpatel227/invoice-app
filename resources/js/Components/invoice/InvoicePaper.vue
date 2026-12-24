@@ -132,7 +132,7 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
         <div class="mt-5 overflow-x-auto">
             <table class="w-full">
                 <thead>
-                    <tr class="bg-[#e3edfd] text-left text-[11px] text-[#1d3a8a]">
+                    <tr class="bg-[#0f1f56] text-left text-[11px] text-white">
                         <th class="rounded-l-md py-2 pl-2 font-semibold @sm:pl-3">Description</th>
                         <th class="py-2 text-right font-semibold">{{ quantityLabels[invoice.quantity_label ?? 'qty'] ?? 'Qty' }}</th>
                         <th class="py-2 text-right font-semibold">Rate</th>
@@ -185,7 +185,7 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                 <div v-for="(p, i) in payments" :key="p.id ?? i" class="flex justify-between text-slate-500">
                     <span>{{ p.paid_at ? `Paid ${formatDate(p.paid_at)}` : 'Amount paid' }}</span><span>−{{ formatMoney(p.amount, currency) }}</span>
                 </div>
-                <div class="-mx-3 mt-1.5 flex justify-between rounded-lg bg-[#e3edfd] px-3 py-2 text-sm font-bold text-[#1d3a8a]">
+                <div class="-mx-3 mt-1.5 flex justify-between rounded-lg bg-[#f1f4f9] px-3 py-2 text-sm font-bold text-slate-900">
                     <span>Balance due</span><span>{{ formatMoney(balance, currency) }}</span>
                 </div>
             </template>

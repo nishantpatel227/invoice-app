@@ -1470,8 +1470,8 @@ async function downloadPdf() {
     padding: 0;
     border: 0;
     border-radius: 8px;
-    background: #e3edfd;
-    color: #1d3a8a;
+    background: #0f1f56;
+    color: #ffffff;
     font-size: 13.5px;
     font-weight: 600;
 }
@@ -1484,11 +1484,10 @@ async function downloadPdf() {
 .line.head .pick {
     justify-self: end;
     margin-right: 4px;
-    background: #ffffff;
-    box-shadow: 0 1px 2px rgb(15 31 86 / 0.14);
+    background: rgb(255 255 255 / 0.16);
 }
 .line.head .pick:focus-within {
-    border-color: var(--ring);
+    border-color: #ffffff;
 }
 /* Phones: under the description, above the numbers */
 .by-line {
@@ -1604,11 +1603,7 @@ async function downloadPdf() {
     border: 0;
     border-radius: 8px;
     padding-left: 11px;
-    background: #e3edfd;
-    color: #1d3a8a;
-}
-.row.balance .val {
-    color: inherit;
+    background: #f1f4f9;
 }
 .footer {
     display: grid;
