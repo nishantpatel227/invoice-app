@@ -2,6 +2,7 @@
 // The free invoice editor (no account needed): the visitor types straight onto the invoice and downloads the PDF.
 // Laid out like InvoicePaper.vue and the PDF, so keep the three in step.
 // Used on the home page.
+import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
 import {
@@ -27,7 +28,7 @@ import type { LineItem, TaxCodes } from '@/types';
 import NumberFlow from '@number-flow/vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { CircleCheck, Copy, Download, FilePlus, History, ImagePlus, Trash2 } from 'lucide-vue-next';
+import { CircleCheck, Copy, Download, Eye, FilePlus, History, ImagePlus, Trash2, X } from 'lucide-vue-next';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
 const props = defineProps<{ taxCodes: TaxCodes }>();
@@ -116,6 +117,7 @@ async function downloadIfComplete() {
     takeOver();
     const field = document.querySelector<HTMLInputElement>('#guest-invoice-form :is(input, select, textarea):invalid');
     tried.value = !!field;
+    previewSheet.value?.close(); // so an error or a missing field is never behind it
     if (!field) return downloadPdf();
     await nextTick();
     field.reportValidity();
@@ -417,6 +419,34 @@ const money = (amount: number | string) => formatMoney(amount, form.value.curren
 const hint = (field: keyof DemoText, yours: string) => (mode.value === 'yours' ? yours : demo.value[field] || ' ');
 /** One tax for the whole invoice sits beside its picker; two-part taxes and taxes per line are listed below it. */
 const singleTax = computed(() => totals.value.taxes.length < 2 && !showOverrides.value);
+const hasTax = computed(() => mode.value === 'yours' && items.value.some((item) => item.tax_code !== 'none'));
+const taxName = (code: string) => (code === 'none' ? '—' : props.taxCodes[code]?.label.split(' (')[0]);
+
+/** The finished page as the PDF lays it out, shrunk to fit the screen. */
+const previewSheet = ref<HTMLDialogElement | null>(null);
+const previewZoom = ref(1);
+const fitPreview = () => (previewZoom.value = Math.min(1.25, (document.documentElement.clientWidth - 24) / 640));
+function openPreview() {
+    fitPreview();
+    previewSheet.value?.showModal();
+}
+onMounted(() => window.addEventListener('resize', fitPreview));
+onUnmounted(() => window.removeEventListener('resize', fitPreview));
+const preview = computed(() => ({
+    invoice: { ...form.value, items: items.value, status: 'draft' },
+    business: {
+        name: form.value.from_name,
+        address: form.value.from_address.split(/\r?\n/).filter(Boolean),
+        tax_number: form.value.tax_number,
+        tax_label: canadian.value ? 'GST/HST' : 'Tax no.',
+        logo_url: logoUrl.value,
+    },
+    currency: form.value.currency,
+    totals: taxes.value,
+    payments: paid.value > 0 ? [{ amount: paid.value, paid_at: null }] : [],
+    taxCodes: props.taxCodes,
+    hideStatus: true,
+}));
 const overpaid = computed(() => paid.value > taxes.value.total);
 const customTax = computed(() => items.value.some((item) => item.tax_code === 'custom'));
 
@@ -800,18 +830,22 @@ async function downloadPdf() {
                         locales="en-CA"
                         :format="{ style: 'currency', currency: currencyCode(form.currency) }"
                     />
+                    <span v-if="mode === 'yours' && form.due_date" class="block pt-1 text-xs text-[#dfe8fb]"
+                        >Due {{ formatDate(form.due_date) }}</span
+                    >
                 </div>
             </div>
 
-            <div class="line head">
+            <div class="line head" :class="{ taxed: hasTax }">
                 <span class="max-sm:hidden">Description</span>
                 <select v-model="form.quantity_label" class="field" aria-label="Charge by" data-test="quantity-label">
                     <option v-for="(label, value) in quantityLabels" :key="value" :value="value">{{ label }}</option>
                 </select>
                 <span>Rate</span>
+                <span v-if="hasTax" class="max-sm:hidden">Tax</span>
                 <span>Amount</span>
             </div>
-            <div v-for="(item, index) in form.items" :key="item.key" class="line">
+            <div v-for="(item, index) in form.items" :key="item.key" class="line" :class="{ taxed: hasTax }">
                 <div class="what">
                     <div class="flex items-center gap-1">
                         <input
@@ -864,6 +898,7 @@ async function downloadPdf() {
                     :aria-label="`Rate, line ${index + 1}`"
                     required
                 />
+                <div v-if="hasTax" class="sum tax max-sm:hidden">{{ taxName(items[index].tax_code) }}</div>
                 <div class="num sum">{{ money(totals.lines[index] ?? 0) }}</div>
             </div>
             <div class="adds mt-2">
@@ -1041,17 +1076,41 @@ async function downloadPdf() {
         <!-- Always in reach while you type: what it comes to, day or night, and the PDF -->
         <div v-show="showDock" class="dock" :class="{ shown: showDock }">
             <p v-if="error" role="alert" class="pb-2 text-sm font-medium text-destructive">{{ error }}</p>
-            <div class="flex items-center gap-3">
-                <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+                <div class="min-w-0 flex-1 max-sm:hidden">
                     <span class="block text-xs text-muted-foreground">Amount due</span>
                     <strong class="num block truncate text-[19px] leading-tight font-semibold">{{ money(balance) }}</strong>
                 </div>
                 <ThemeSwitch />
-                <button class="btn-primary cta get" type="submit" form="guest-invoice-form" :disabled="busy" :aria-busy="busy" data-test="download">
+                <button type="button" class="get see" data-test="open-preview" @click="openPreview">
+                    <Eye class="ic max-sm:hidden" aria-hidden="true" />Preview
+                </button>
+                <button
+                    class="btn-primary cta get max-sm:flex-1"
+                    type="submit"
+                    form="guest-invoice-form"
+                    :disabled="busy"
+                    :aria-busy="busy"
+                    data-test="download"
+                >
                     <Download class="ic" aria-hidden="true" />{{ busy ? 'Preparing…' : 'Download PDF' }}
                 </button>
             </div>
         </div>
+
+        <dialog id="guest-preview-sheet" ref="previewSheet" class="preview-sheet" aria-label="Invoice preview" @click.self="previewSheet?.close()">
+            <div class="flex h-full flex-col">
+                <div class="min-h-0 flex-1 overflow-y-auto py-4" @click.self="previewSheet?.close()">
+                    <div class="page" :style="{ zoom: previewZoom }"><InvoicePaper v-bind="preview" class="sheet-paper" /></div>
+                </div>
+                <div class="bar">
+                    <button type="button" class="get see" @click="previewSheet?.close()"><X class="ic" aria-hidden="true" />Keep editing</button>
+                    <button type="button" class="btn-primary cta get max-sm:flex-1" :disabled="busy" :aria-busy="busy" @click="downloadIfComplete">
+                        <Download class="ic" aria-hidden="true" />{{ busy ? 'Preparing…' : 'Download PDF' }}
+                    </button>
+                </div>
+            </div>
+        </dialog>
     </div>
 
     <ConfirmDialog
@@ -1316,6 +1375,12 @@ async function downloadPdf() {
     word-break: break-word;
 }
 
+.sum.tax {
+    color: var(--muted-foreground);
+    font-weight: 400;
+    word-break: normal;
+}
+
 .totals {
     max-width: 380px;
     margin: 10px 0 0 auto;
@@ -1351,6 +1416,9 @@ async function downloadPdf() {
     border-radius: 9px;
     background: #eef2f9;
     color: #2149a5;
+}
+.row.balance > .num:last-child {
+    color: inherit;
 }
 .footer {
     display: grid;
@@ -1416,10 +1484,58 @@ async function downloadPdf() {
 }
 .get {
     height: 52px;
-    padding-inline: 18px;
+    padding-inline: clamp(10px, 3.4vw, 18px);
     border-radius: 14px;
     font-size: 16px;
     font-weight: 600;
+}
+
+.see {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--pill);
+    color: var(--pill-foreground);
+    white-space: nowrap;
+}
+.see:hover {
+    background: var(--pill-hover);
+}
+.see:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+.preview-sheet {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    background: var(--page);
+    color: var(--foreground);
+}
+.preview-sheet[open] {
+    animation: slide-up 0.35s var(--ease-out);
+}
+/* A letter-size sheet, like the PDF */
+.page {
+    width: 640px;
+    margin-inline: auto;
+}
+.page :deep(.sheet-paper) {
+    min-height: 828px;
+    padding: 46px 40px 40px;
+    border-radius: 4px;
+}
+.bar {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: var(--card);
 }
 
 @media (min-width: 40rem) {
@@ -1428,6 +1544,9 @@ async function downloadPdf() {
     }
     .line {
         grid-template-columns: minmax(0, 1fr) 92px 128px 140px;
+    }
+    .line.taxed {
+        grid-template-columns: minmax(0, 1fr) 84px 112px 104px 128px;
     }
     .what {
         grid-column: auto;
@@ -1438,7 +1557,7 @@ async function downloadPdf() {
     /* A floating bar instead of one stuck to the edges */
     .dock {
         inset: auto 0 20px;
-        width: 480px;
+        width: 600px;
         margin-inline: auto;
         padding: 10px 10px 10px 22px;
         border: 1px solid var(--border);

@@ -18,7 +18,7 @@
         .r { text-align: right; }
         .muted { color: #64748b; }
         .dark { color: #0f172a; }
-        .label { color: #94a3b8; font-size: 7.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+        .label { color: #5b6b85; font-size: 9px; font-weight: 500; margin-bottom: 2px; }
 
         .accent { position: fixed; top: 0; left: 0; right: 0; height: 6px; background: #2b59c3; }
 
@@ -48,7 +48,7 @@
         /* Line items */
         .items { margin-top: 28px; table-layout: fixed; }
         .items thead tr { background: #f1f5f9; }
-        .items th { border: 1px solid #f1f5f9; color: #475569; font-size: 7.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; padding: 9px 12px; text-align: left; }
+        .items th { border: 1px solid #f1f5f9; color: #5b6b85; font-size: 9px; font-weight: 500; padding: 7px 12px; text-align: left; }
         .items th.r { text-align: right; }
         .items td { padding: 11px 12px; border-bottom: 1px solid #eef2f7; }
         .items td.r { white-space: nowrap; }

@@ -92,9 +92,13 @@ it('fills the due date from payment terms and shows the balance after an amount 
 
     $page->assertSeeIn('#guest-invoice-form', '−$20.00')
         ->assertSeeIn('.balance', '$130.00')
-        ->assertSeeIn('.dock', '$130.00') // the bar shows what is still owed
         ->select('#guest-terms', 'Custom…')
         ->type('input[placeholder="e.g. 50% upfront"]', 'Half upfront')
+        ->click('@open-preview')
+        ->assertSeeIn('#guest-preview-sheet', 'Half upfront')
+        ->assertSeeIn('#guest-preview-sheet', 'Dock 4')
+        ->assertSeeIn('#guest-preview-sheet', '−$20.00')
+        ->assertSeeIn('#guest-preview-sheet', '$130.00')
         ->assertNoJavaScriptErrors();
 })->with(['desktop', 'mobile']);
 

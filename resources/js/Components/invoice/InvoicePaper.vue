@@ -36,7 +36,7 @@ const isEstimate = computed(() => props.kind === 'estimate');
 const paid = computed(() => props.payments.reduce((s, p) => s + num(p.amount), 0));
 const balance = computed(() => Math.max(0, Math.round((props.totals.total - paid.value) * 100) / 100));
 const hasLineTax = computed(() => props.invoice.items?.some((i) => i.tax_code && i.tax_code !== 'none'));
-const taxShort = (code?: string | null) => (code && code !== 'none' ? props.taxCodes[code]?.parts?.map(([n]) => n).join('+') : '');
+const taxShort = (code?: string | null) => (code && code !== 'none' && props.taxCodes[code]?.label.split(' (')[0]) || '—';
 const businessName = computed(() => props.business?.name || props.invoice.from_name || 'Your business');
 // First line of a description is the title, the rest is detail, as on the PDF
 const lines = (text?: string | null) => (text ?? '').trim().split(/\r?\n/);
@@ -121,6 +121,9 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
             <div class="rounded-lg bg-[#2b59c3] px-3 py-2.5 text-white @max-sm:col-span-2">
                 <div class="text-[10px] font-medium text-[#eaf0fd]">{{ isEstimate ? 'Estimate total' : 'Amount due' }}</div>
                 <div class="num text-lg leading-tight font-bold break-all">{{ formatMoney(isEstimate ? totals.total : balance, currency) }}</div>
+                <div v-if="!isEstimate && invoice.due_date && (balance > 0 || !paid)" class="text-[11px] text-[#dfe8fb]">
+                    Due {{ formatDate(invoice.due_date) }}
+                </div>
             </div>
         </div>
 
