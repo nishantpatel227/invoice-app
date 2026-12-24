@@ -47,6 +47,12 @@ class InvoiceWriter
         $taxName = $rate > 0 ? (trim((string) ($data['tax_name'] ?? $doc->tax_name ?? '')) ?: null) : null;
         $discountType = ($data['discount_type'] ?? $doc->discount_type ?? 'percent') === 'amount' ? 'amount' : 'percent';
         $data['discount_type'] = $discountType;
+        // An emptied box means none; the columns can't hold null
+        foreach (['discount', 'shipping'] as $key) {
+            if (array_key_exists($key, $data)) {
+                $data[$key] ??= 0;
+            }
+        }
         $totals = InvoiceTotals::calculate($items, (float) ($data['discount'] ?? 0), (float) ($data['shipping'] ?? 0), $rate, $taxName, $discountType);
 
         if (max([$totals['subtotal'], $totals['total'], ...$totals['lines']]) > self::MAX_AMOUNT) {

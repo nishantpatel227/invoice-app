@@ -93,23 +93,26 @@ it('fills the due date from payment terms and shows the balance after an amount 
     $page->assertSeeIn('#guest-invoice-form', '−$20.00')
         ->assertSeeIn('.balance', '$130.00')
         ->select('#guest-terms', 'Custom…')
-        ->type('input[placeholder="e.g. 50% upfront"]', 'Half upfront')
-        ->click('@open-preview')
+        ->type('input[placeholder="e.g. 50% upfront"]', 'Half upfront');
+    $page->script('document.activeElement.blur()'); // phones: the bottom bar waits until the keyboard is closed
+    $page->click('@open-preview')
         ->assertSeeIn('#guest-preview-sheet', 'Half upfront')
         ->assertSeeIn('#guest-preview-sheet', 'Dock 4')
         ->assertSeeIn('#guest-preview-sheet', '−$20.00')
-        ->assertSeeIn('#guest-preview-sheet', '$130.00')
+        ->assertSeeIn('#guest-preview-sheet .font-bold.num', '$130.00')
         ->assertNoJavaScriptErrors();
 })->with(['desktop', 'mobile']);
 
 it('stops the download at the first missing field', function (string $device) {
     $page = ($device === 'mobile' ? visit('/')->on()->mobile() : visit('/'))->assertSee('Create your invoice');
 
-    $page->type('#guest-from-name', 'Guest Studio')
-        ->click('@download')
+    $page->type('#guest-from-name', 'Guest Studio');
+    $page->script('document.activeElement.blur()'); // phones: the bottom bar waits until the keyboard is closed
+    $page->click('@download')
         ->assertScript("document.activeElement.id === 'guest-to-name'")
-        ->type('#guest-to-name', 'Client A')
-        ->click('@download')
+        ->type('#guest-to-name', 'Client A');
+    $page->script('document.activeElement.blur()');
+    $page->click('@download')
         ->assertScript("document.activeElement.placeholder === 'e.g. Design services'")
         ->assertNoJavaScriptErrors();
 })->with(['desktop', 'mobile']);
@@ -117,12 +120,13 @@ it('stops the download at the first missing field', function (string $device) {
 it('offers an account when saving for later, with the invoice already kept', function (string $device) {
     $page = ($device === 'mobile' ? visit('/')->on()->mobile() : visit('/'))->assertSee('Create your invoice');
 
-    $page->type('#guest-from-name', 'Guest Studio')
-        ->click('@save-for-later')
+    $page->type('#guest-from-name', 'Guest Studio');
+    $page->script('document.activeElement.blur()'); // phones: the bottom bar waits until the keyboard is closed
+    $page->click('@save-for-later')
         ->assertSee('Save it now, send it later')
         ->assertNoJavaScriptErrors();
     expect($page->script("localStorage.getItem('involeaf.guest-history.v1')"))->toContain('Guest Studio');
-    $page->click('Keep editing')->assertValue('#guest-from-name', 'Guest Studio');
+    $page->click('dialog[open] button:has-text("Keep editing")')->assertValue('#guest-from-name', 'Guest Studio');
 })->with(['desktop', 'mobile']);
 
 it('types an example until the visitor takes over, and never saves it', function () {
