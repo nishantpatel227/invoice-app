@@ -62,10 +62,9 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
 
 <template>
     <div
-        class="@container relative overflow-hidden rounded-xl border border-slate-200 bg-white p-4 pt-6 text-[12px] leading-relaxed text-slate-700 sm:p-6 sm:pt-8"
+        class="@container relative overflow-hidden rounded-xl border border-slate-200 bg-white p-4 text-[12px] leading-relaxed text-slate-700 sm:p-6"
         style="box-shadow: var(--shadow-md); color-scheme: light"
     >
-        <div class="absolute -inset-x-px -top-px h-[7px] bg-[#2b59c3]"></div>
         <div class="flex items-start justify-between gap-4">
             <div class="min-w-0">
                 <img v-if="business?.logo_url" :src="business.logo_url" :alt="businessName" class="mb-3 max-h-12 max-w-40 object-contain" />

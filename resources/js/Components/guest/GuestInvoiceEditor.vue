@@ -550,10 +550,18 @@ async function downloadPdf() {
             <slot />
             <h2 id="create-invoice" class="sr-only">Create your invoice</h2>
             <div v-if="history.invoices.length" class="mx-auto mb-4 flex max-w-[940px] flex-wrap gap-2">
-                <button class="on-blue" type="button" :aria-expanded="showHistory" aria-controls="guest-history" @click="showHistory = !showHistory">
+                <button
+                    class="btn-duo quiet h-11! text-[15px]!"
+                    type="button"
+                    :aria-expanded="showHistory"
+                    aria-controls="guest-history"
+                    @click="showHistory = !showHistory"
+                >
                     <History class="ic" aria-hidden="true" />Your invoices ({{ history.invoices.length }})
                 </button>
-                <button class="on-blue" type="button" @click="newInvoice"><FilePlus class="ic" aria-hidden="true" />New invoice</button>
+                <button class="btn-duo quiet h-11! text-[15px]!" type="button" @click="newInvoice">
+                    <FilePlus class="ic" aria-hidden="true" />New invoice
+                </button>
             </div>
             <p v-if="historyNotice || logoNotice" role="status" class="panel mx-auto mb-5 max-w-[940px] p-3 text-sm text-muted-foreground">
                 {{ historyNotice || logoNotice }}
@@ -1093,20 +1101,13 @@ async function downloadPdf() {
                     <span class="block text-xs text-muted-foreground">Amount due</span>
                     <strong class="num block truncate text-[19px] leading-tight font-semibold">{{ money(balance) }}</strong>
                 </div>
-                <button type="button" class="get see" data-test="open-preview" @click="openPreview">
+                <button type="button" class="btn-duo quiet" data-test="open-preview" @click="openPreview">
                     <Eye class="ic" aria-hidden="true" />Preview
                 </button>
-                <button type="button" class="get see" aria-label="Save for later" data-test="save-for-later" @click="saveForLater">
+                <button type="button" class="btn-duo quiet" aria-label="Save for later" data-test="save-for-later" @click="saveForLater">
                     <Bookmark class="ic" aria-hidden="true" />Save<span class="-ml-1 max-sm:hidden">for later</span>
                 </button>
-                <button
-                    class="btn-primary cta get max-sm:flex-1"
-                    type="submit"
-                    form="guest-invoice-form"
-                    :disabled="busy"
-                    :aria-busy="busy"
-                    data-test="download"
-                >
+                <button class="btn-duo max-sm:flex-1" type="submit" form="guest-invoice-form" :disabled="busy" :aria-busy="busy" data-test="download">
                     <Download class="ic" aria-hidden="true" />{{ busy ? 'Preparing…' : 'Download PDF' }}
                 </button>
             </div>
@@ -1118,8 +1119,10 @@ async function downloadPdf() {
                     <div class="page" :style="{ zoom: previewZoom }"><InvoicePaper v-bind="preview" class="sheet-paper" /></div>
                 </div>
                 <div class="bar">
-                    <button type="button" class="get see" @click="previewSheet?.close()"><X class="ic" aria-hidden="true" />Keep editing</button>
-                    <button type="button" class="btn-primary cta get max-sm:flex-1" :disabled="busy" :aria-busy="busy" @click="downloadIfComplete">
+                    <button type="button" class="btn-duo quiet" @click="previewSheet?.close()">
+                        <X class="ic" aria-hidden="true" />Keep editing
+                    </button>
+                    <button type="button" class="btn-duo max-sm:flex-1" :disabled="busy" :aria-busy="busy" @click="downloadIfComplete">
                         <Download class="ic" aria-hidden="true" />{{ busy ? 'Preparing…' : 'Download PDF' }}
                     </button>
                 </div>
@@ -1178,7 +1181,6 @@ async function downloadPdf() {
     margin-inline: auto;
     padding: 26px 18px 24px;
     overflow: clip;
-    border-top: 8px solid #2b59c3;
     border-radius: 14px;
     background: #ffffff;
     box-shadow: var(--shadow-lg);
@@ -1479,21 +1481,6 @@ async function downloadPdf() {
         translate: 0 7px;
     }
 }
-.on-blue {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 16px;
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--ink-blue) 12%, transparent);
-    color: var(--ink-blue);
-    font-size: 14px;
-    font-weight: 500;
-}
-.on-blue:hover {
-    background: color-mix(in srgb, var(--ink-blue) 20%, transparent);
-}
 .dock {
     position: fixed;
     inset: auto 0 0;
@@ -1503,30 +1490,6 @@ async function downloadPdf() {
     background: color-mix(in srgb, var(--card) 94%, transparent);
     backdrop-filter: blur(12px);
     box-shadow: 0 -10px 30px -14px rgb(15 23 42 / 0.25);
-}
-.get {
-    height: 52px;
-    padding-inline: clamp(10px, 3.4vw, 18px);
-    border-radius: 14px;
-    font-size: 16px;
-    font-weight: 600;
-}
-
-.see {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    background: var(--pill);
-    color: var(--pill-foreground);
-    white-space: nowrap;
-}
-.see:hover {
-    background: var(--pill-hover);
-}
-.see:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
 }
 .preview-sheet {
     width: 100%;
@@ -1601,14 +1564,17 @@ async function downloadPdf() {
 }
 @media (max-width: 39.999rem) {
     /* Phones: small labels under the icons leave Download the room it needs */
-    .dock .see {
+    .dock .quiet {
         flex-direction: column;
         gap: 3px;
-        width: 68px;
+        width: 62px;
         padding-inline: 0;
         font-size: 12.5px;
     }
-    .dock .see .ic {
+    .dock .btn-duo:not(.quiet) {
+        padding-inline: 10px;
+    }
+    .dock .quiet .ic {
         width: 19px;
         height: 19px;
     }

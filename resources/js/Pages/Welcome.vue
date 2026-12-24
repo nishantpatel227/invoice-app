@@ -16,6 +16,15 @@ defineProps<{ canRegister?: boolean; taxCodes: TaxCodes }>();
 // Moves to the first field, which also stops the example
 const start = () => document.getElementById('guest-from-name')?.focus();
 
+// The buttons' second colour spreads from where the pointer comes in or presses
+function aimButton(event: PointerEvent) {
+    const button = (event.target as HTMLElement).closest<HTMLElement>('.btn-duo');
+    if (!button || button.contains(event.relatedTarget as Node | null)) return;
+    const box = button.getBoundingClientRect();
+    button.style.setProperty('--x', `${event.clientX - box.left}px`);
+    button.style.setProperty('--y', `${event.clientY - box.top}px`);
+}
+
 const steps = [
     { title: 'Add your details', text: 'Your business name, address, tax number and logo.' },
     { title: 'Add your client and what you charged', text: 'Line items with quantity and rate. Tax is worked out for you.' },
@@ -56,14 +65,29 @@ const accountFeatures = [
 
 <template>
     <Head title="Free Invoice Generator" />
-    <div class="app-bg home relative min-h-dvh overflow-x-clip">
-        <!-- One flat field of the logo's light blue with dark blue type; night swaps the two -->
-        <div class="hero-field absolute inset-x-0 top-0 h-[600px] lg:h-[620px]" aria-hidden="true"></div>
+    <div class="app-bg home relative min-h-dvh overflow-x-clip" @pointerover="aimButton" @pointerout="aimButton" @pointerdown="aimButton">
+        <!-- Sheets of blue paper, light into dark, the last one in the page's own colour -->
+        <svg class="hero-field" viewBox="0 0 1440 700" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+                <linearGradient v-for="n in 4" :id="`sheet-${n}`" :key="n" x1="0" y1="0" x2="1" y2="0.6">
+                    <stop offset="0" :style="{ stopColor: `var(--sheet-${n}a)` }" />
+                    <stop offset="1" :style="{ stopColor: `var(--sheet-${n}b)` }" />
+                </linearGradient>
+                <filter id="sheet-shadow" color-interpolation-filters="sRGB" x="-10%" y="-20%" width="120%" height="140%">
+                    <feDropShadow dx="0" dy="-10" stdDeviation="16" flood-color="#0f4fa8" flood-opacity="0.3" />
+                </filter>
+            </defs>
+            <rect width="1440" height="700" fill="url(#sheet-1)" />
+            <g filter="url(#sheet-shadow)"><path fill="url(#sheet-2)" d="M-60 470C240 500 470 420 700 270S1180 -10 1500 40V760H-60Z" /></g>
+            <g filter="url(#sheet-shadow)"><path fill="url(#sheet-3)" d="M-60 570C260 600 560 540 820 400S1260 190 1500 230V760H-60Z" /></g>
+            <g filter="url(#sheet-shadow)"><path fill="url(#sheet-4)" d="M-60 640C300 660 640 640 920 540S1320 400 1500 420V760H-60Z" /></g>
+            <path style="fill: var(--page)" d="M-60 690C340 706 760 690 1040 640S1380 580 1500 590V760H-60Z" />
+        </svg>
         <header class="hero-ink relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-3 sm:px-8 sm:py-5">
             <Link href="/" class="shrink-0" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
             <nav class="flex items-center gap-1 text-[15px] font-medium sm:gap-3" aria-label="Account">
                 <Link :href="pricing().url" class="inline-flex min-h-11 items-center px-3 underline-offset-4 hover:underline">Pricing</Link>
-                <Link :href="login().url" class="hero-button small">Sign in</Link>
+                <Link :href="login().url" class="btn-duo h-10! text-[15px]!">Sign in</Link>
             </nav>
         </header>
 
@@ -75,7 +99,7 @@ const accountFeatures = [
                         <p class="max-w-[34rem] text-lg leading-snug text-pretty sm:text-[22px]">
                             Type right on the invoice, then download the PDF. No sign-up, no watermark.
                         </p>
-                        <button type="button" class="hero-button quiet mt-6 lg:mt-0" data-test="start" @click="start">Start your invoice</button>
+                        <button type="button" class="btn-duo quiet mt-6 lg:mt-0" data-test="start" @click="start">Start your invoice</button>
                     </div>
                 </div>
             </GuestInvoiceEditor>

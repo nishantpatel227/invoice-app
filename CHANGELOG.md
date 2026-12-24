@@ -13,11 +13,12 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 - Dashboard cards have icons. Collected is a blue card and the chart bars have a gradient.
 - The free invoice page is now the invoice itself: type straight onto it, on phones and computers, with Preview, Save for later and Download PDF always at the bottom. Save for later leads to a free account or sign-in.
 - Invoice PDFs use the same quiet labels as the invoice on screen, instead of small capitals.
-- The top of the free invoice page is one flat colour with a large headline. Night swaps the logo's light and dark blue.
+- The top of the free invoice page is layered blue paper, light into dark, with a large headline. Night swaps the logo's light and dark blue.
+- Raised two-colour buttons on the free invoice page: the second blue spreads from the pointer, and a press sinks them.
 - The free invoice page has a day/night switch at the bottom of the screen.
 - The free invoice form is much shorter: optional fields such as address, due date, discount and notes open from small “+” buttons.
 - The free invoice page types an example by itself until the visitor starts their own. The example is never saved.
-- The invoice preview looks like the PDF: logo tile, colour strip and blue Amount due card.
+- The invoice preview looks like the PDF: logo tile and blue Amount due card. Both lose the blue strip across the top.
 - Loading: the logo draws itself while the app opens, its leaf sways while a page loads, buttons show a spinner while saving, and pages fade into each other. All of it is off when a device asks for less motion.
 - The sign-in pages' side panel is blue.
 - Invoice PDFs: two-tax labels, like GST 5% + QST 9.975%, no longer print over the rate.

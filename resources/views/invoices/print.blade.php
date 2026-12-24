@@ -20,8 +20,6 @@
         .dark { color: #0f172a; }
         .label { color: #5b6b85; font-size: 9px; font-weight: 500; margin-bottom: 2px; }
 
-        .accent { position: fixed; top: 0; left: 0; right: 0; height: 6px; background: #2b59c3; }
-
         /* Header */
         .brand-name { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
         .monogram { width: 42px; margin-bottom: 12px; }
@@ -91,7 +89,6 @@
     $cols = $showTax ? ['item' => 44, 'qty' => 9, 'rate' => 16, 'tax' => 13, 'amount' => 18] : ['item' => 52, 'qty' => 10, 'rate' => 18, 'amount' => 20];
 @endphp
 
-<div class="accent"></div>
 <footer>
     <table>
         <tr>
