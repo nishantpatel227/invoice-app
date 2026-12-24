@@ -1156,11 +1156,11 @@ async function downloadPdf() {
             >
             <template v-else>Save this invoice and find it later: create a free account, and the invoices in this browser come with you.</template>
         </p>
-        <div class="mt-6 grid gap-2 sm:flex sm:flex-wrap">
-            <Link :href="register().url" class="btn-primary h-11 w-full sm:w-auto">Create a free account</Link>
-            <Link :href="login().url" class="btn-secondary h-11 w-full sm:w-auto">Sign in</Link>
+        <div class="mt-6 grid gap-3">
+            <Link :href="register().url" class="btn-duo">Create a free account</Link>
+            <Link :href="login().url" class="btn-duo quiet">Sign in</Link>
             <form method="dialog">
-                <button type="submit" class="btn-secondary h-11 w-full sm:w-auto" autofocus>
+                <button type="submit" class="btn-ghost h-11 w-full rounded-full!" autofocus>
                     {{ promptFor === 'save' ? 'Keep editing' : 'Continue without an account' }}
                 </button>
             </form>

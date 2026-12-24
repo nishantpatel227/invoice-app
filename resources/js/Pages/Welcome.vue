@@ -78,7 +78,7 @@ const accountFeatures = [
                 <div class="hero-ink px-2 pt-6 pb-8 sm:px-0 sm:pt-12 lg:pb-14">
                     <h1 class="hero-title rise" style="--i: 1">Free invoice generator</h1>
                     <p class="rise mt-5 text-lg leading-snug text-pretty sm:mt-7 sm:text-[22px]" style="--i: 2">
-                        Type right on the invoice, then download the PDF. No sign-up, no watermark.
+                        Type right on the invoice, then download the PDF. No sign-up, no watermark, and we never keep a copy.
                     </p>
                 </div>
             </GuestInvoiceEditor>
