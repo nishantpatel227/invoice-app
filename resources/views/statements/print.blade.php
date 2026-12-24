@@ -15,7 +15,7 @@
 <footer>
     <table>
         <tr>
-            <td>{{ $name }}@if ($business['tax_number']) &middot; GST/HST {{ $business['tax_number'] }}@endif</td>
+            <td>{{ $name }}@if ($business['tax_number']) &middot; {{ $business['tax_label'] ?? 'GST/HST' }} {{ $business['tax_number'] }}@endif</td>
             <td class="r">Statement, {{ $today->format('M j, Y') }}</td>
         </tr>
     </table>

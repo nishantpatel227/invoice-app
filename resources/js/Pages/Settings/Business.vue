@@ -254,11 +254,13 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                             >
                         </Field>
                         <Field
-                            label="GST/HST number"
+                            :label="isCanada ? 'GST/HST number' : 'Tax number'"
                             for="b-tax"
                             optional
                             :error="form.errors.tax_number"
-                            hint="Printed on invoices. Required in Canada once you charge GST/HST."
+                            :hint="
+                                isCanada ? 'Printed on invoices. Required in Canada once you charge GST/HST.' : 'Printed on invoices and statements.'
+                            "
                             class="sm:col-span-2"
                             ><input id="b-tax" v-model="form.tax_number" class="field num" placeholder="123456789 RT0001"
                         /></Field>
