@@ -10,124 +10,145 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
     <LegalLayout title="Privacy Policy" :updated="updated">
         <p>
             InvoLeaf is an invoicing service for freelancers and small businesses<template v-if="company !== 'InvoLeaf'"
-                >, run by {{ company }}</template
-            >. This policy explains what personal information we collect, why, how long we keep it and how you can see, fix or delete it. We follow
-            Canada’s <em>Personal Information Protection and Electronic Documents Act</em> (PIPEDA).
+                >, operated by {{ company }}</template
+            >. This policy covers visitors, account holders, team members and people who receive documents or pay invoices. Contact our Privacy
+            Officer at <a :href="`mailto:${contactEmail}`">{{ contactEmail }}</a> for privacy requests, suspected breaches or questions about
+            providers outside Canada. Do not send passwords, Stripe secrets or full card numbers.
         </p>
-
-        <h2>The short version</h2>
-        <ul>
-            <li>We collect what we need to run your account and send your invoices. Nothing more.</li>
-            <li>We don’t sell your information, show ads or use advertising trackers.</li>
-            <li>You can download everything from your Profile, and deleting your account deletes your data.</li>
-        </ul>
-
-        <h2>What we collect</h2>
-        <h3>About you</h3>
-        <ul>
-            <li>Your name, email address and password. Passwords are stored only as a one-way hash, so we can’t read them.</li>
-            <li>
-                Security settings: two-factor sign-in, passkeys, and Google or Microsoft sign-in if you connect one (we get your name and email from
-                them).
-            </li>
-            <li>Sign-in history and devices: the time, IP address and browser of each sign-in, so you can spot sign-ins that weren’t you.</li>
-        </ul>
-        <h3>About your business</h3>
-        <ul>
-            <li>What you add in Business settings: business name, address, phone, website, tax numbers, logo and default invoice wording.</li>
-            <li>Your Stripe keys, if you connect Stripe. They are encrypted, and used only to create payment links for your invoices.</li>
-        </ul>
-        <h3>About your clients</h3>
         <p>
-            You add your clients’ names, contact details and invoices, and any files you attach to an invoice. We hold and process that information on
-            your behalf, only to provide the service to you. You are responsible for having your clients’ permission to use their information this
-            way. When a client opens an invoice link, we note that it was viewed, so you can see it on the invoice.
-        </p>
-        <h3>Cookies and local storage</h3>
-        <p>
-            We use only the cookies the app needs: one that keeps you signed in, one that protects forms against forgery, and one that recognises your
-            device for your sign-in history. Your light or dark mode choice is kept in your browser. Fonts are loaded from Google Fonts, which
-            receives your IP address when a page loads.
+            We handle account, billing and security information for our own operations. When a business uses InvoLeaf to manage client records, we
+            process those records on its instructions, subject to our legal duties. Contact the issuing business about invoice details, refunds or
+            corrections. We can help route privacy requests. Depending on the activity, Alberta’s Personal Information Protection Act, federal
+            Canadian privacy law or other applicable laws may govern.
         </p>
 
-        <h2>Why we use it</h2>
+        <h2>What we collect and why</h2>
         <ul>
-            <li>To run your account and the features you use: invoices, estimates, payments, reminders, reports and teams.</li>
-            <li>To send the emails you ask us to send, such as invoices, reminders and receipts, and account emails such as password resets.</li>
-            <li>To keep accounts secure and stop abuse.</li>
-            <li>To answer you when you contact us, and to meet legal obligations.</li>
-        </ul>
-        <p>We ask for your consent when you create an account. You can withdraw it at any time by deleting your account.</p>
-
-        <h2>Who we share it with</h2>
-        <p>We share information only with service providers that help us run InvoLeaf, and only what they need:</p>
-        <ul>
-            <li>Hosting and storage, where the app and its database run.</li>
-            <li>Email delivery, to send the emails you ask us to send.</li>
-            <li>Error monitoring, so we can fix problems. Reports can include the page you were on and your account ID.</li>
             <li>
-                Cloudflare Turnstile, which checks that a person, not a bot, is creating an account. It sees your IP address and some browser details
-                when you sign up.
+                <strong>Accounts and security.</strong> Names, email addresses, password hashes, sign-in provider identifiers, authentication
+                settings, IP addresses, browser details, devices, session information and sign-in events let us authenticate you, detect abuse, notify
+                you of unusual access and investigate incidents.
             </li>
-            <li>Stripe, when your client pays an invoice online. Payments go to your own Stripe account, and we never see card numbers.</li>
             <li>
-                Stripe, when you pay for the paid plan. Stripe keeps your card details and billing address; we keep your plan, its renewal date and
-                your receipts’ details, never the card number.
+                <strong>Business records.</strong> Business contacts, logos, tax details, client information, work descriptions, estimates, invoices,
+                payment entries, deposits, late fees, expenses, receipt uploads, files attached to invoices, reminders and schedules let us produce
+                documents, automate tasks and prepare reports. Team roles and activity records help you manage access and review changes.
+            </li>
+            <li>
+                <strong>Document recipients.</strong> The issuing business supplies contact details and document content. We use them to deliver
+                documents, attached files, client statements, payment links, reminders and receipts. Opening a private link can record a view and its
+                time, visible to the business. A view does not confirm who opened it. Estimate responses may also be recorded.
+            </li>
+            <li>
+                <strong>Payments.</strong> Stripe handles card entry. We process relevant customer, subscription and payment identifiers, amounts,
+                currency, status, dates, billing contacts and limited payment method details for billing, reconciliation and receipts. If a business
+                connects Stripe, we store its API key and webhook signing secret encrypted to manage checkout and verify events.
+            </li>
+            <li>
+                <strong>Support.</strong> We use your correspondence, relevant account details and diagnostic logs to answer requests, resolve errors,
+                investigate misuse and meet legal obligations. Please share only what we need.
             </li>
         </ul>
         <p>
-            Some of these providers may store or process information outside Canada, for example in the United States, where it is subject to that
-            country’s laws. Each provider is bound by contract to protect it. We may also disclose information when the law requires it.
+            We seek consent where required and otherwise collect, use or disclose information only as permitted by law. We do not sell personal
+            information or use it for targeted advertising. We will seek new consent before a materially different use where required.
         </p>
 
-        <h2>How long we keep it</h2>
-        <ul>
-            <li>Your account, business details, clients and invoices: until you delete them or your account.</li>
-            <li>Deleted invoices, estimates and clients: 30 days in the trash, then removed for good, with any files on them.</li>
-            <li>Sign-in history: 180 days. Devices: 90 days after they were last used. Team activity history: 1 year.</li>
-            <li>Backups: overwritten within 30 days, so deleted information leaves them by then.</li>
-        </ul>
+        <h2>Cookies, browser storage and guest invoices</h2>
         <p>
-            Tax rules may require you to keep your own invoices for several years (six years in Canada). Download your data before you delete your
-            account.
+            We use cookies for sign-in, device recognition and form security. Your browser may store preferences, unfinished drafts and up to 50 guest
+            invoices, including any client details you enter. Generating a guest PDF sends the document and any logo to our server for rendering. This
+            does not create a saved account invoice. Importing a guest invoice saves it in your team. On a shared device, remove local copies and
+            downloads and clear site data when finished. Signing out or deleting an account may leave browser copies behind.
         </p>
 
-        <h2>Your choices and rights</h2>
+        <h2>Who can see information</h2>
+        <p>
+            Depending on their permissions, team members can access business records. Anyone with a private document or portal link may be able to
+            open it and download the files attached to it. Check recipients and keep links confidential. Email and exported copies can remain with
+            recipients even after a link stops working.
+        </p>
         <ul>
-            <li><strong>See your information:</strong> use “Download my data” on your Profile to get a copy of everything in one file.</li>
-            <li><strong>Correct it:</strong> change your details on your Profile or in Business settings at any time.</li>
+            <li>Hosting, storage, email delivery and diagnostic providers process relevant data to operate, deliver and troubleshoot the service.</li>
+            <li>Stripe processes subscriptions and, for connected businesses, client payments under its own privacy terms.</li>
             <li>
-                <strong>Delete it:</strong> “Delete account” on your Profile removes your account and the teams you own, with their clients and
-                invoices.
+                Google Fonts receives browser requests including IP addresses. Where enabled, Cloudflare Turnstile checks browser and network signals
+                for abuse. Google or Microsoft shares account details when you choose its sign-in option.
             </li>
-            <li><strong>Ask us:</strong> email us about anything in this policy. We reply within 30 days.</li>
         </ul>
         <p>
-            If you’re not happy with our answer, you can complain to the
-            <a href="https://www.priv.gc.ca" rel="noopener" target="_blank">Office of the Privacy Commissioner of Canada</a>.
+            Providers may process information outside Canada, including in the United States, where local laws may permit government access. For a
+            copy of our practices covering foreign providers, including the countries, purposes and safeguards involved, contact the Privacy Officer
+            at <a :href="`mailto:${contactEmail}`">{{ contactEmail }}</a>.
         </p>
-
-        <h2>How we protect it</h2>
         <p>
-            All traffic is encrypted (HTTPS). Passwords are hashed, Stripe keys are encrypted, and you can add two-factor sign-in or passkeys.
-            Inactive sessions sign out on their own, and team roles limit who can see and change what. If a breach puts you at real risk of
-            significant harm, we will tell you and the Privacy Commissioner as the law requires.
+            We may disclose information to comply with law, respond to valid legal demands or prevent harm where authorized. In a proposed sale or
+            transfer, we may share necessary records under confidentiality and use restrictions where permitted by law. We will provide required
+            notices and obtain any necessary consent. Closing the service does not authorize unrestricted sale of records.
         </p>
 
-        <h2>Who can use InvoLeaf</h2>
+        <h2>Security and breach response</h2>
         <p>
-            InvoLeaf is a tool for businesses. It isn’t meant for children, and you must be the age of majority where you live to create an account.
+            Safeguards include password hashing, encrypted Stripe credentials, team permissions and optional two-factor authentication and passkeys.
+            We use outside companies for hosting, email and payments. We take reasonable steps to protect your information, but no system is
+            completely secure, and we can’t guarantee the security of services we don’t control. This does not remove our own duties under privacy
+            law.
+        </p>
+        <p>
+            If you suspect unauthorized access, contact us promptly, secure your email and account, sign out other devices and revoke exposed
+            integration keys with the provider.
+        </p>
+        <p>
+            If information is lost, accessed or disclosed without authorization, we will investigate, contain the incident, preserve relevant evidence
+            and assess potential harm. We will inform affected business customers promptly where their records are involved, subject to legal
+            restrictions, and cooperate with their response. We will keep required records and notify regulators and individuals within applicable
+            legal deadlines.
+        </p>
+        <p>
+            Where Alberta’s private-sector law applies and there is a real risk of significant harm, we will report to Alberta’s Commissioner without
+            unreasonable delay and follow required individual notification procedures. Where federal PIPEDA applies, we will report qualifying
+            breaches to the federal Commissioner and notify affected individuals as soon as feasible. We retain records of all breaches subject to
+            that federal requirement for at least 24 months from determination. Notices will describe known risks, protective steps and how to reach
+            us.
         </p>
 
+        <h2>Retention, deletion and shutdown</h2>
+        <p>
+            We keep information while needed for the purposes above. Our scheduled cleanup targets records in trash, with any files attached to them,
+            after 30 days, sign-in events after 180 days, inactive device records after 90 days and team activity after one year. These periods do not
+            apply to active invoices. Cleanup jobs may run later. You can permanently remove items from trash sooner.
+        </p>
+        <p>
+            Deleting an account removes the account and teams it owns from active use. Records held by other teams, payment providers or recipients
+            may remain. We may keep necessary billing, tax, dispute, fraud and incident records for legal or legitimate business needs. Residual
+            copies can remain in restricted backups until those backups are deleted. Once retention is no longer necessary, we will securely destroy
+            or anonymize the information.
+        </p>
+        <p>
+            If InvoLeaf closes, we will limit processing to winding down the service, exports, security, refunds and remaining legal duties. We will
+            apply the same safeguards and retention rules to remaining records. See the
+            <Link :href="terms().url">Terms of Service</Link> for notice, exports and prepaid subscriptions.
+        </p>
+
+        <h2>Your choices and complaints</h2>
+        <p>
+            “Download my data” on your Profile provides a JSON file of account information and records from teams you own. It lists attached files but
+            does not include the files themselves, PDFs or credentials. Save those separately. “Delete account” affects everyone on teams you own.
+        </p>
+        <p>
+            Contact our Privacy Officer at <a :href="`mailto:${contactEmail}`">{{ contactEmail }}</a> to request access, correction, deletion, details
+            about use or disclosure, withdrawal of consent, or a review of a concern. We may need to verify your identity or authority. Withdrawal is
+            subject to legal and contractual limits and may prevent certain features from working. We will respond within the applicable legal period
+            and explain any permitted refusal or extension.
+        </p>
+        <p>
+            You may contact the <a href="https://oipc.ab.ca/">Office of the Information and Privacy Commissioner of Alberta</a> or the
+            <a href="https://www.priv.gc.ca/">Office of the Privacy Commissioner of Canada</a>, depending on your concern.
+        </p>
         <h2>Changes</h2>
         <p>
-            When we change this policy, we update the date at the top. If a change matters, we’ll email you before it takes effect. Please also read
-            our <Link :href="terms().url">Terms of Service</Link>.
-        </p>
-
-        <h2>Contact</h2>
-        <p>
-            Our privacy officer answers questions about this policy: <a :href="`mailto:${contactEmail}`">{{ contactEmail }}</a>.
+            We will update the date above when this policy changes and notify account holders by email before material changes take effect. We will
+            obtain additional consent where required.
         </p>
     </LegalLayout>
 </template>

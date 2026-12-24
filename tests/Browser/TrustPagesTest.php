@@ -15,11 +15,15 @@ it('shows the home page and links to Privacy and Terms from the footer', functio
         ->click('Privacy')
         ->assertPathIs('/privacy')
         ->assertSee('Privacy Policy')
+        ->assertSee('services we don’t control')
         ->assertSee('Office of the Privacy Commissioner of Canada')
         ->click('main a:has-text("Terms of Service")')
         ->assertPathIs('/terms')
         ->assertSee('Acceptable use')
+        ->assertSee('Alberta law')
         ->assertNoJavaScriptErrors();
+
+    visit('/register')->assertSee('you agree to the Terms and Privacy Policy');
 });
 
 it('shows the app error page for a missing page', function () {
