@@ -268,7 +268,8 @@ class PayLinksTest extends TestCase
         $this->webhook($event)->assertOk();
         Mail::assertQueuedCount(2);
         Mail::assertQueued(InvoicePaymentMail::class, fn ($m) => $m->forOwner && $m->hasTo($this->user->email)
-            && ! $m->hasTo('customer@example.test') && ! $m->attachments() && str_contains($m->render(), 'Payment received'));
+            && ! $m->hasTo('customer@example.test') && ! $m->attachments() && str_contains($m->render(), 'Payment received')
+            && ! $m->hasReplyTo($this->user->email));
         Mail::assertQueued(InvoicePaymentMail::class, function ($m) use ($invoice) {
             if ($m->forOwner) {
                 return false;
@@ -279,6 +280,9 @@ class PayLinksTest extends TestCase
             $this->assertStringContainsString('Paid in full', $m->render());
             $this->assertSame('$0.00', $m->receipt['balance']);
             $this->assertSame('$250.00', $m->receipt['amount']);
+            // From the business, and a reply reaches it
+            $this->assertTrue($m->hasFrom(config('mail.from.address'), $invoice->team->name));
+            $this->assertTrue($m->hasReplyTo($invoice->team->business_email ?: $this->user->email));
             $this->assertCount(1, $m->attachments());
             $this->assertStringStartsWith('%PDF-', $m->pdfBytes());
 
