@@ -61,7 +61,7 @@ const faqs = [
             </nav>
         </header>
 
-        <main class="relative mx-auto max-w-7xl px-3 pb-20 sm:px-8">
+        <main class="relative mx-auto max-w-7xl px-3 pb-36 sm:px-8 sm:pb-52">
             <GuestInvoiceEditor :tax-codes="taxCodes">
                 <div class="hero-ink px-2 pt-6 pb-8 sm:px-0 sm:pt-12 lg:pb-14">
                     <h1 class="hero-title rise" style="--i: 1">Free invoice generator</h1>
@@ -72,14 +72,14 @@ const faqs = [
             </GuestInvoiceEditor>
         </main>
 
-        <div class="mx-auto grid max-w-7xl gap-20 px-4 pb-20 sm:gap-28 sm:px-8 sm:pb-28">
+        <div class="mx-auto grid max-w-7xl gap-36 px-4 pb-32 sm:gap-52 sm:px-8 sm:pb-44">
             <HowItWorks />
 
             <AccountBand :can-register="canRegister" />
 
             <!-- Questions -->
-            <section class="grid gap-8 lg:grid-cols-[1fr_1.6fr]" aria-labelledby="h-faq">
-                <h2 id="h-faq" class="text-3xl font-semibold tracking-tight sm:text-4xl">Questions</h2>
+            <section class="leafy end grid gap-10 lg:grid-cols-[1fr_1.6fr]" aria-labelledby="h-faq">
+                <h2 id="h-faq" class="home-title">Questions</h2>
                 <div class="divide-y divide-border border-y border-border">
                     <details v-for="f in faqs" :key="f.q" class="group">
                         <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-medium">

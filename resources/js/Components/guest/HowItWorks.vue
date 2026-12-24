@@ -9,7 +9,7 @@ const seen = useSeen(sheetEnd);
 </script>
 
 <template>
-    <section aria-labelledby="h-steps">
+    <section class="leafy" aria-labelledby="h-steps">
         <h2 id="h-steps" class="home-title">How it works</h2>
         <ol>
             <li>
@@ -57,8 +57,8 @@ const seen = useSeen(sheetEnd);
 <style scoped>
 ol {
     display: grid;
-    gap: 32px;
-    margin-top: 28px;
+    gap: 40px;
+    margin-top: 40px;
 }
 li {
     display: grid;
