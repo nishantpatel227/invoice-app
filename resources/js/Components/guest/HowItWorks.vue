@@ -1,28 +1,16 @@
 <script setup lang="ts">
 // Three steps, each beside its own piece of one invoice: side by side the pieces join into a single sheet.
+import { useSeen } from '@/lib/useSeen';
 import { FileCheck2 } from 'lucide-vue-next';
-import { onMounted, onUnmounted, ref } from 'vue';
+import { ref } from 'vue';
 
 const sheetEnd = ref<HTMLElement | null>(null);
-const seen = ref(false);
-let observer: IntersectionObserver | undefined;
-onMounted(() => {
-    observer = new IntersectionObserver(
-        ([entry]) => {
-            if (!entry.isIntersecting) return;
-            seen.value = true;
-            observer?.disconnect();
-        },
-        { rootMargin: '0px 0px -90px 0px', threshold: 1 }, // above the phone's address bar
-    );
-    observer.observe(sheetEnd.value!);
-});
-onUnmounted(() => observer?.disconnect());
+const seen = useSeen(sheetEnd);
 </script>
 
 <template>
     <section aria-labelledby="h-steps">
-        <h2 id="h-steps">How it works</h2>
+        <h2 id="h-steps" class="home-title">How it works</h2>
         <ol>
             <li>
                 <div class="step">
@@ -67,15 +55,6 @@ onUnmounted(() => observer?.disconnect());
 </template>
 
 <style scoped>
-h2 {
-    font-family: 'Mona Sans Variable', var(--font-sans);
-    font-size: clamp(2.25rem, 5vw, 3.75rem);
-    font-stretch: 118%;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.04em;
-    word-spacing: 0.06em;
-}
 ol {
     display: grid;
     gap: 32px;

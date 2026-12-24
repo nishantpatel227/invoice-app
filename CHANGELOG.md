@@ -18,6 +18,7 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 - The free invoice page says up front that we never keep a copy of the invoice. The link preview picture shows the new page.
 - The free invoice form sits on one grid: every box is the same height and lines up, labels are bold, and the due date and PO number are always there. The preview and PDF match it and show the currency code.
 - How it works shows one invoice being built: each step sits beside its piece of the sheet, and the finished PDF prints out at the end.
+- The account section shows the real dashboard (phone or computer, day or night) and says what the paid plan adds. It has the logo's leaf shape.
 - iPhone: the first tap on the example opens the field, the bottom bar steps aside while the keyboard is open, and an empty due date shows a hint.
 - Free invoices start in Canadian dollars for everyone, and the currency is picked from a list.
 - Floating two-colour buttons on the free invoice page: they lift, the second blue spreads from the pointer, and a press pushes them down.

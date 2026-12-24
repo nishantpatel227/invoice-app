@@ -2,15 +2,16 @@
 // The home page is the free invoice generator: the editor first, then how it works,
 // questions and what an account adds. Signed-in users go to their dashboard instead.
 import AppFooter from '@/Components/AppFooter.vue';
+import AccountBand from '@/Components/guest/AccountBand.vue';
 import GuestInvoiceEditor from '@/Components/guest/GuestInvoiceEditor.vue';
 import HowItWorks from '@/Components/guest/HowItWorks.vue';
 import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
 import InvoLeafLogo from '@/Components/InvoLeafLogo.vue';
-import { login, pricing, register } from '@/routes';
+import { login, pricing } from '@/routes';
 import type { TaxCodes } from '@/types';
 import '@fontsource-variable/mona-sans/wdth.css';
 import { Head, Link } from '@inertiajs/vue3';
-import { ArrowRight, BarChart3, Bell, CreditCard, Plus, Repeat, Users } from 'lucide-vue-next';
+import { Plus } from 'lucide-vue-next';
 
 defineProps<{ canRegister?: boolean; taxCodes: TaxCodes }>();
 
@@ -45,14 +46,6 @@ const faqs = [
         a: 'To keep every invoice in one place and find it later, duplicate past invoices and come back to them from any device.',
     },
 ];
-
-const accountFeatures = [
-    { icon: Users, title: 'Clients', text: 'Save clients once and bill them again in a few clicks.' },
-    { icon: CreditCard, title: 'Get paid online', text: 'A Pay now button on every invoice, marked paid for you.' },
-    { icon: Bell, title: 'Automatic reminders', text: 'Polite emails go out when an invoice is overdue.' },
-    { icon: Repeat, title: 'Recurring invoices', text: 'Retainers and subscriptions created and sent on schedule.' },
-    { icon: BarChart3, title: 'Reports for tax time', text: 'Tax collected, who owes what, and sales by client.' },
-];
 </script>
 
 <template>
@@ -82,35 +75,7 @@ const accountFeatures = [
         <div class="mx-auto grid max-w-7xl gap-20 px-4 pb-20 sm:gap-28 sm:px-8 sm:pb-28">
             <HowItWorks />
 
-            <!-- What an account adds -->
-            <section class="grid gap-10 rounded-3xl canopy px-6 py-10 sm:p-12 lg:grid-cols-2 lg:gap-16" aria-labelledby="h-account">
-                <div>
-                    <h2 id="h-account" class="text-4xl leading-[1.05] font-semibold tracking-[-0.03em] sm:text-5xl">Billing clients every month?</h2>
-                    <p class="mt-5 max-w-md text-lg text-muted-foreground">
-                        Create a free account to keep your invoices in one place. When you need more, try the paid plan free for 30 days, no card
-                        needed.
-                    </p>
-                    <div class="mt-8 flex flex-wrap items-center gap-3">
-                        <Link v-if="canRegister" :href="register().url" class="btn-white max-sm:w-full"
-                            >Create an account<ArrowRight class="ic"
-                        /></Link>
-                        <Link
-                            :href="pricing().url"
-                            class="inline-flex min-h-11 items-center justify-center rounded-lg px-4 font-medium hover:bg-muted max-sm:w-full"
-                            >See pricing</Link
-                        >
-                    </div>
-                </div>
-                <ul class="divide-y divide-border">
-                    <li v-for="f in accountFeatures" :key="f.title" class="flex gap-4 py-4 first:pt-0 last:pb-0">
-                        <component :is="f.icon" class="mt-0.5 h-5 w-5 shrink-0 text-[#7fdcff]" aria-hidden="true" />
-                        <div>
-                            <h3 class="font-semibold">{{ f.title }}</h3>
-                            <p class="text-sm text-muted-foreground">{{ f.text }}</p>
-                        </div>
-                    </li>
-                </ul>
-            </section>
+            <AccountBand :can-register="canRegister" />
 
             <!-- Questions -->
             <section class="grid gap-8 lg:grid-cols-[1fr_1.6fr]" aria-labelledby="h-faq">
