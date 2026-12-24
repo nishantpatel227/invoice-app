@@ -24,6 +24,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
+    /** Day, night, or match the device. */
+    public const THEMES = ['light', 'dark', 'system'];
+
     /**
      * The attributes that are mass assignable.
      *
@@ -225,6 +228,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         }
         data_set($prefs, $key, $value);
         $this->forceFill(['preferences' => $prefs])->saveQuietly();
+    }
+
+    /** 'light', 'dark' or 'system' (match the device, the default). */
+    public function themePreference(): string
+    {
+        $theme = $this->preference('theme');
+
+        return in_array($theme, self::THEMES, true) ? $theme : 'system';
     }
 
     /** @return HasMany<SocialAccount, $this> */

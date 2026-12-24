@@ -22,6 +22,7 @@ New in the paid plan:
 
 Also:
 
+- Day and night (#95): every page starts on the device's setting and changes with it. When signed in, tapping the switch saves Day or Night on the account, so it's the same on every phone and computer until "Match device" is picked again. Signed out, a tap only lasts for that visit and nothing is kept. Signing in uses the account's choice right away; signing out goes back to the device.
 - The invoices report has a Late fee column.
 - The "Your plan" label on Pricing is readable at night, and a wide invoice table can be scrolled with the keyboard.
 - New invoice and New estimate look like the free invoice page and the PDF: you type straight onto the invoice, on phones

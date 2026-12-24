@@ -314,14 +314,80 @@ it('creates a new team from the switcher and becomes its owner', function () {
 
 // ---- Theme ----
 
-it('switches to dark mode and keeps it after a reload', function () {
+it('follows the device until a choice is made', function () {
     $this->actingAs($this->owner);
 
-    visit('/dashboard')
+    visit('/dashboard')->inDarkMode()
+        ->assertScript("document.documentElement.dataset.theme === 'dark'")
+        ->assertNoJavaScriptErrors();
+});
+
+it('saves night mode on the account and keeps it on a device set to day', function () {
+    $this->actingAs($this->owner);
+
+    visit('/dashboard')->inLightMode()
         ->assertScript("document.documentElement.dataset.theme === 'light'")
         ->click('[data-test="theme-switch"]')
         ->assertScript("document.documentElement.dataset.theme === 'dark'")
+        ->assertAttributeContains('[data-test="theme-switch"]', 'title', 'Night (saved to your account)')
+        ->wait(1) // saved to the account in the background
+        ->assertNoJavaScriptErrors();
+
+    expect($this->owner->fresh()->themePreference())->toBe('dark');
+
+    // Another browser, nothing stored in it
+    visit('/dashboard')->inLightMode()
+        ->assertScript("document.documentElement.dataset.theme === 'dark'")
+        ->assertScript("localStorage.getItem('involeaf-theme') === null")
+        ->assertNoJavaScriptErrors();
+});
+
+it('goes back to following the device from the account menu', function () {
+    $this->owner->rememberPreference('theme', 'light');
+    $this->actingAs($this->owner);
+
+    visit('/dashboard')->inDarkMode()
+        ->assertScript("document.documentElement.dataset.theme === 'light'")
+        ->click('aside button:has-text("demo@involeaf.test")')
+        ->click('[role=menuitem]:has-text("Match device")')
+        ->assertScript("document.documentElement.dataset.theme === 'dark'")
+        ->wait(1) // saved to the account in the background
+        ->assertNoJavaScriptErrors();
+
+    expect($this->owner->fresh()->themePreference())->toBe('system');
+});
+
+it('uses the account’s choice right after signing in, and the device after signing out', function () {
+    $this->owner->rememberPreference('theme', 'dark');
+
+    visit('/login')->inLightMode()
+        ->assertScript("document.documentElement.dataset.theme === 'light'")
+        ->type('email', 'demo@involeaf.test')
+        ->type('password', 'password')
+        ->press('Sign in')
+        ->assertPathIs('/dashboard')
+        ->assertScript("document.documentElement.dataset.theme === 'dark'")
+        ->click('aside button:has-text("demo@involeaf.test")')
+        ->click('[role=menuitem]:has-text("Sign out")')
+        ->assertPathIs('/')
+        ->assertScript("document.documentElement.dataset.theme === 'light'")
+        ->assertNoJavaScriptErrors();
+});
+
+it('keeps a visitor’s tap for this visit only and saves nothing', function () {
+    visit('/')->inDarkMode()
+        ->assertScript("document.documentElement.dataset.theme === 'dark'")
+        ->click('[data-test="theme-switch"]')
+        ->assertScript("document.documentElement.dataset.theme === 'light'")
+        ->assertScript("sessionStorage.getItem('involeaf-theme') === 'light'")
+        ->assertScript("localStorage.getItem('involeaf-theme') === null")
+        ->assertAttributeContains('[data-test="theme-switch"]', 'title', 'Day (for this visit)')
         ->refresh()
+        ->assertScript("document.documentElement.dataset.theme === 'light'")
+        ->assertNoJavaScriptErrors();
+
+    // A new visit follows the device again
+    visit('/')->inDarkMode()
         ->assertScript("document.documentElement.dataset.theme === 'dark'")
         ->assertNoJavaScriptErrors();
 });
