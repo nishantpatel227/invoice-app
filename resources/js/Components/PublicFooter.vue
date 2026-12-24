@@ -27,7 +27,6 @@ const links = computed(() => [
                     l.label
                 }}</Link>
             </nav>
-            <span v-if="page.props.appVersion" class="text-muted-foreground">v{{ page.props.appVersion }}</span>
             <ThemeSwitch />
         </div>
     </footer>

@@ -44,3 +44,13 @@ it('shows the version and legal links in the signed-in footer, and offers the da
         ->assertAttribute('a:has-text("Download my data")', 'href', '/profile/export')
         ->assertNoJavaScriptErrors();
 });
+
+it('keeps the app version off public pages and shows it inside the app (#115)', function () {
+    config(['app.version' => '9.9.9']);
+
+    visit('/')->assertTitle('Free invoice generator · InvoLeaf')->assertDontSee('v9.9.9');
+    visit('/pricing')->assertDontSee('v9.9.9');
+
+    $this->actingAs(User::factory()->create());
+    visit('/dashboard')->assertSee('InvoLeaf v9.9.9');
+});
