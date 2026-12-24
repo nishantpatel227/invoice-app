@@ -51,7 +51,7 @@ Route::get('/', function (Request $request) {
         'canRegister' => Route::has('register'),
         'taxCodes' => config('taxes.codes'),
     ])->withViewData(['meta' => PageMeta::page(
-        'Free Invoice Generator',
+        'Free invoice generator',
         'Make a professional invoice in a minute and download it as a PDF. Free, no sign-up, no watermark, and your invoice stays in your browser.',
         '/',
     )]);

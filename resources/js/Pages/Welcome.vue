@@ -38,7 +38,7 @@ const faqs = [
 </script>
 
 <template>
-    <Head title="Free Invoice Generator" />
+    <Head title="Free invoice generator" />
     <PublicLayout home>
         <PublicHeader />
 
