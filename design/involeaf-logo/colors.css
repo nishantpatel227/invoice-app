@@ -1,13 +1,15 @@
-/* InvoLeaf colours: light blue into dark blue, chosen 2026-12-23. Names and values match resources/css/app.css.
-   The logo's leaf runs from #7fdcff to #2e8be6. Light blue (--accent) matches it and marks money still owed. */
+/* InvoLeaf colours, generated from resources/css/app.css (the source of truth). Do not edit by hand:
+   change app.css, then run: node design/involeaf-logo/build-colors.mjs
+   Brand navy: #0f1f56 (text, logo wordmark, main buttons). The logo's leaf runs from #7fdcff to #2e8be6. */
 :root {
     --background: #ffffff;
-    --foreground: #232c42;
+    --foreground: #0f1f56;
     --card: #ffffff;
     --muted: #eef2f9;
     --muted-foreground: #56607a;
-    --border: #d9dfeb;
-    --input: #7f889c;
+    --border: #dde4ef;
+    --input: #8792ab;
+    --ring: #2b59c3;
     --primary: #2b59c3;
     --primary-hover: #2149a5;
     --primary-foreground: #ffffff;
@@ -17,19 +19,14 @@
     --accent-edge: #2f8fce;
     --accent-soft: #e0f2fd;
     --accent-soft-foreground: #0f4f80;
-    --cta: linear-gradient(135deg, #1c69c6, #16286a);
+    --cta: #0f1f56;
     --cta-foreground: #ffffff;
-    --canopy: linear-gradient(165deg, #1c69c6, #16286a);
     --destructive: #b91c1c;
     --destructive-soft: #fef2f2;
-    --ring: #2b59c3;
-    --button: #2b59c3;
-    --header: #eef2f9;
-    --header-fg: #232c42;
     --draft-bg: #eef2f9;
     --draft-fg: #56607a;
     --sent-bg: #e4e8f1;
-    --sent-fg: #232c42;
+    --sent-fg: #0f1f56;
     --viewed-bg: #e3eef2;
     --viewed-fg: #1c5468;
     --partial-bg: #fff3d6;
@@ -40,37 +37,77 @@
     --overdue-fg: #b91c1c;
     --void-bg: #eef2f9;
     --void-fg: #56607a;
+    --button: #0f1f56;
+    --ink-blue: #0f1f56;
+    --sky: #d3eaff;
+    --leaf-a: #a9d6ff;
+    --leaf-b: #6fb0fa;
+    --field: #ffffff;
+    --line: #dde4ef;
+    --pill: #eef3fa;
+    --pill-hover: #dfe9f6;
+    --pill-foreground: #0f1f56;
+    --button-foreground: #ffffff;
+    --menu: #ffffff;
+    --page: #f4f7fb;
+    --late-soft: #f0908c;
+    --late: #e0524d;
+    --bar-top: #2b59c3;
+    --bar-end: #0f1f56;
+    --canopy: #0f1f56;
+    --navy: #0f1f56;
+    --blue: #2b63d9;
+    --ice: #a6d8ff;
+    --band-light: linear-gradient(135deg, #c4e4ff, #7fbafc);
+    --band-light-text: #1c2f6e;
+    --button-second: var(--blue);
+    --button-mark: var(--ice);
+    --raised: #ffffff;
+    --raised-hover: #e0f2fd;
+    --raised-mark: var(--blue);
+    --paper: #ffffff;
+    --paper-ink: #0f172a;
+    --paper-text: #334155;
+    --paper-quiet: #5b6b85;
+    --paper-line: #dbe3ef; /* dividers */
+    --paper-field: #7a87a2; /* field edges: 3.6:1 on white, so a box is visible (#101) */
+    --paper-line-hover: #5b6b85;
+    --paper-soft: #f8fafc;
+    --paper-total: #f1f4f9;
+    --paper-tint: #eaf2fe;
+    --paper-link: #2149a5;
+    --paper-ring: #2b59c3;
+    --paper-red: #b91c1c;
+    --paper-red-soft: #fdeeee;
+    --on-navy: rgb(255 255 255 / 0.12);
+    --on-navy-text: #dfe8fb;
 }
 
 [data-theme='dark'] {
-    --background: #2a3550;
+    --background: #141926;
     --foreground: #ffffff;
-    --card: #34415f;
-    --muted: #414f70;
-    --muted-foreground: #d5dcec;
-    --border: #54648a;
-    --input: #a5b0c9;
+    --card: #20273a;
+    --muted: #2d364c;
+    --muted-foreground: #c4cbd9;
+    --border: #343d52;
+    --input: #8490aa;
+    --ring: #cfdcff;
     --primary: #cfdcff;
     --primary-hover: #dfe8ff;
-    --primary-foreground: #1d2740;
-    --primary-soft: #414f70;
+    --primary-foreground: #0f1f56;
+    --primary-soft: #2f3b5c;
     --primary-soft-foreground: #ffffff;
     --accent: #4fb6ee;
     --accent-edge: #4fb6ee;
-    --accent-soft: #2f5480;
+    --accent-soft: #25405f;
     --accent-soft-foreground: #e0f2fd;
-    --cta: linear-gradient(135deg, #2a74d2, #2a50b4);
-    --cta-foreground: #ffffff;
-    --canopy: linear-gradient(165deg, #2263b4, #1b2c62);
+    --cta: #a6d8ff;
+    --cta-foreground: #0f1f56;
     --destructive: #ffd3cf;
     --destructive-soft: #6b2e2e;
-    --ring: #cfdcff;
-    --button: #3f69d6;
-    --header: #2a3550;
-    --header-fg: #ffffff;
-    --draft-bg: #485678;
+    --draft-bg: #374056;
     --draft-fg: #d5dcec;
-    --sent-bg: #58678c;
+    --sent-bg: #4a5878;
     --sent-fg: #ffffff;
     --viewed-bg: #285366;
     --viewed-fg: #cdeaf5;
@@ -80,6 +117,27 @@
     --paid-fg: #c9f7da;
     --overdue-bg: #6b2e2e;
     --overdue-fg: #ffd3cf;
-    --void-bg: #485678;
+    --void-bg: #374056;
     --void-fg: #d5dcec;
+    --page: #141926;
+    --bar-top: #cfdcff;
+    --bar-end: #6f8fe0;
+    --canopy: #1a2f78;
+    --button: #a6d8ff;
+    --ink-blue: #cfeaff;
+    --sky: #1a2138;
+    --leaf-a: #1b2a5c;
+    --leaf-b: #2a4aa0;
+    --field: #20273a;
+    --line: #343d52;
+    --pill: #2d364c;
+    --pill-hover: #3a4560;
+    --pill-foreground: #ffffff;
+    --button-foreground: #0f1f56;
+    --menu: #2d364c;
+    --button-second: #ffffff;
+    --button-mark: #2450c4;
+    --raised: #3a4560;
+    --raised-hover: #455172;
+    --raised-mark: var(--ice);
 }
