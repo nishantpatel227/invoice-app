@@ -53,7 +53,7 @@ const links = computed(() => [
     color: #d3e2ff;
 }
 [data-theme='dark'] .foot {
-    background: #1b3283;
+    background: var(--canopy);
 }
 /* The logo's blue parts turn white on blue */
 .foot :deep([class*='fill-[']) {

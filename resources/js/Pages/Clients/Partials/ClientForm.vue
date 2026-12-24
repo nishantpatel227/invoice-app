@@ -28,7 +28,7 @@ const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
     <form class="grid gap-5" novalidate @submit.prevent="emit('submit')">
         <section class="panel rise" style="--i: 1">
             <h3 class="mb-4 text-lg font-semibold">Client</h3>
-            <div class="mb-4 grid w-max grid-cols-2 gap-1 rounded-xl bg-muted p-1 text-sm" role="radiogroup" aria-label="Client type">
+            <div class="seg mb-4 w-max" role="radiogroup" aria-label="Client type">
                 <button
                     v-for="t in [
                         ['individual', 'Person'],
@@ -38,8 +38,7 @@ const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
                     type="button"
                     role="radio"
                     :aria-checked="form.type === t[0]"
-                    class="rounded-lg px-4 py-1.5"
-                    :class="form.type === t[0] ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground'"
+                    :class="{ on: form.type === t[0] }"
                     @click="form.type = t[0]"
                 >
                     {{ t[1] }}
@@ -98,9 +97,9 @@ const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
                 <Field label="Country" for="b-country"><input id="b-country" v-model="form.billing_country" class="field" /></Field>
             </div>
             <label class="mt-5 flex items-center gap-3 text-sm"
-                ><input v-model="sameAsBilling" type="checkbox" class="h-4 w-4 rounded accent-(--primary)" />Shipping address is the same</label
+                ><input v-model="sameAsBilling" type="checkbox" class="check" />Shipping address is the same</label
             >
-            <div v-if="!sameAsBilling" class="mt-4 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+            <div v-if="!sameAsBilling" class="mt-4 grid gap-4 sm:grid-cols-2">
                 <h4 class="font-medium sm:col-span-2">Shipping address</h4>
                 <Field label="Address" for="s-1" class="sm:col-span-2"><input id="s-1" v-model="form.shipping_address_line1" class="field" /></Field>
                 <Field label="Address line 2" for="s-2" optional class="sm:col-span-2"

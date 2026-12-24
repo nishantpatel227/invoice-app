@@ -133,9 +133,7 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                 <Wallet class="ic" />Record payment
             </button>
             <DropdownMenuRoot v-if="can.edit">
-                <DropdownMenuTrigger class="btn-icon border border-border bg-card" aria-label="More actions"
-                    ><Ellipsis class="ic"
-                /></DropdownMenuTrigger>
+                <DropdownMenuTrigger class="btn-secondary w-10 px-0" aria-label="More actions"><Ellipsis class="ic" /></DropdownMenuTrigger>
                 <DropdownMenuPortal>
                     <DropdownMenuContent align="end" :side-offset="8" class="menu pop w-60">
                         <DropdownMenuItem v-if="inv.status === 'draft'" class="menu-i" @select="setStatus('sent')"
@@ -209,7 +207,7 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                             {{ formatMoney(inv.amount_paid, inv.currency) }} of {{ formatMoney(inv.total, inv.currency) }} paid
                         </p>
                     </div>
-                    <div v-if="portalUrl" class="mt-4 grid gap-3 border-t border-border pt-4">
+                    <div v-if="portalUrl" class="mt-4 grid gap-3">
                         <CopyLink :url="portalUrl" :label="payUrl ? 'Link for your client to view the invoice' : 'Link for your client to view it'" />
                         <!-- Straight to card payment for what's owed; also on the PDF and in the email -->
                         <CopyLink v-if="payUrl" :url="payUrl" label="Pay link (card payment by Stripe)" />
@@ -224,7 +222,7 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                             <Plus class="ic" />Add
                         </button>
                     </div>
-                    <ul v-if="payments.length" class="divide-y divide-border text-sm">
+                    <ul v-if="payments.length" class="text-sm">
                         <li v-for="p in payments" :key="p.id" class="flex items-center gap-3 py-2.5">
                             <div class="min-w-0 flex-1">
                                 <div class="num font-medium">{{ formatMoney(p.amount, inv.currency) }}</div>

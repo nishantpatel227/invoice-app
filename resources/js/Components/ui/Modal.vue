@@ -15,7 +15,7 @@ defineProps({
         <DialogPortal>
             <DialogOverlay class="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-[fade-in_.2s]" />
             <DialogContent
-                class="fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-2xl border border-border bg-card p-6 text-foreground focus:outline-none"
+                class="fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-3xl bg-card p-6 text-foreground focus:outline-none"
                 :class="size"
                 style="box-shadow: var(--shadow-lg)"
             >

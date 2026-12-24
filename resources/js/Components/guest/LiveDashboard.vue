@@ -104,10 +104,10 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
     font-variant-numeric: tabular-nums;
 }
 [data-theme='dark'] .dash {
-    --panel: #0f1c4c;
-    --tile: #1b2d6d;
+    --panel: #141926;
+    --tile: #20273a;
     --text: #ffffff;
-    --quiet: #c6d2f0;
+    --quiet: #c4cbd9;
     --late: #ffc9c9;
     --bar: linear-gradient(#cfe0ff, #86a6f5);
     --owed: #4db5ef;
@@ -132,11 +132,13 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
 }
 .tile:first-child {
     --text: #ffffff;
-    background: linear-gradient(165deg, #1c69c6, #16286a);
+    background: #0f1f56;
     color: #eaf1ff;
 }
 [data-theme='dark'] .tile:first-child {
-    background: linear-gradient(165deg, #3a7be0, #2349b0);
+    --text: #0f1f56;
+    background: linear-gradient(135deg, #c4e4ff, #7fbafc);
+    color: #1c2f6e;
 }
 .between {
     display: flex;

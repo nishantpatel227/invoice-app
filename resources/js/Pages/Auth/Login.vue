@@ -83,7 +83,7 @@ const passkeyMessage = computed(() =>
                 </div>
             </Field>
             <label class="flex items-center gap-2.5"
-                ><input v-model="form.remember" type="checkbox" class="h-5 w-5 rounded accent-(--primary)" />Keep me signed in on this device</label
+                ><input v-model="form.remember" type="checkbox" class="check h-5 w-5" />Keep me signed in on this device</label
             >
             <button type="submit" class="btn-duo mt-2 w-full" :disabled="form.processing">Sign in</button>
         </form>

@@ -103,20 +103,20 @@ function downloadCodes() {
 </script>
 
 <template>
-    <div class="rounded-xl border border-border p-4">
+    <div class="well p-4">
         <div class="flex flex-wrap items-start gap-4">
             <span
                 class="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
-                :class="enabled ? 'bg-(--paid-bg) text-(--paid-fg)' : 'bg-muted text-muted-foreground'"
+                :class="enabled ? 'bg-(--paid-bg) text-(--paid-fg)' : 'bg-card text-muted-foreground'"
                 ><ShieldCheck v-if="enabled" class="h-5 w-5" /><Smartphone v-else class="h-5 w-5"
             /></span>
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 flex-1 max-sm:basis-[60%]">
                 <div class="flex items-center gap-2 font-medium">Two-factor sign-in <span v-if="enabled" class="badge b-paid">On</span></div>
                 <p class="text-sm text-muted-foreground">
                     After your password, enter a code from an authenticator app like 1Password, Google Authenticator or Authy.
                 </p>
             </div>
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-2 max-sm:ml-14">
                 <template v-if="enabled">
                     <button type="button" class="btn-secondary btn-sm" :disabled="busy" @click="showCodes">Recovery codes</button>
                     <button type="button" class="btn-secondary btn-sm text-destructive" :disabled="busy" @click="confirmOff = true">Turn off</button>
@@ -129,7 +129,7 @@ function downloadCodes() {
         </div>
 
         <!-- Step 1: scan and confirm -->
-        <div v-if="step === 'setup'" class="pop mt-5 grid gap-5 border-t border-border pt-5 sm:grid-cols-[auto_minmax(0,1fr)]">
+        <div v-if="step === 'setup'" class="pop mt-5 grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)]">
             <div class="w-max rounded-xl bg-white p-3" v-html="qr" aria-label="QR code for your authenticator app"></div>
             <div class="grid content-start gap-3 text-sm">
                 <p><b class="font-medium">1.</b> Scan the QR code with your authenticator app.</p>
@@ -159,7 +159,7 @@ function downloadCodes() {
         </div>
 
         <!-- Recovery codes -->
-        <div v-if="step === 'codes'" class="pop mt-5 border-t border-border pt-5">
+        <div v-if="step === 'codes'" class="pop mt-5">
             <p class="text-sm">
                 <b class="font-medium">Save your recovery codes.</b>
                 <span class="text-muted-foreground"

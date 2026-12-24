@@ -22,15 +22,14 @@ const show = (value: string) =>
 
 <template>
     <AuthenticatedLayout title="Activity" subtitle="Who did what in this team, newest first. Kept for a year.">
-        <div class="rise mb-5 inline-flex rounded-xl bg-muted p-1 text-sm" role="tablist" aria-label="Show" style="--i: 1">
+        <div class="rise seg mb-5 w-max" role="tablist" aria-label="Show" style="--i: 1">
             <button
                 v-for="t in types"
                 :key="t.value"
                 type="button"
                 role="tab"
-                class="rounded-lg px-3 py-1.5 transition-colors"
                 :aria-selected="type === t.value"
-                :class="type === t.value ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+                :class="{ on: type === t.value }"
                 @click="show(t.value)"
             >
                 {{ t.label }}
@@ -39,7 +38,7 @@ const show = (value: string) =>
 
         <section v-if="entries.length" class="panel rise max-w-3xl" style="--i: 2">
             <ActivityTimeline :entries="entries" grouped />
-            <nav v-if="next || prev" class="mt-6 flex justify-between border-t border-border pt-4" aria-label="Pages">
+            <nav v-if="next || prev" class="mt-8 flex justify-between" aria-label="Pages">
                 <Link v-if="prev" :href="prev" class="btn-secondary btn-sm" preserve-scroll><ChevronLeft class="ic" />Newer</Link><span v-else></span>
                 <Link v-if="next" :href="next" class="btn-secondary btn-sm" preserve-scroll>Older<ChevronRight class="ic" /></Link>
             </nav>

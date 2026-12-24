@@ -14,13 +14,13 @@
     .boot svg { overflow: visible; }
     .boot .p { fill: #2b59c3; }
     .boot .l { fill: #f7fafd; }
-    [data-theme='dark'] #app:empty ~ .boot { background: #2a3550; }
+    [data-theme='dark'] #app:empty ~ .boot { background: #141926; }
     [data-theme='dark'] .boot .p { fill: #fff; }
-    [data-theme='dark'] .boot .l { fill: #2a3550; }
+    [data-theme='dark'] .boot .l { fill: #141926; }
     #app:empty ~ .boot-home { background: #d3eaff; }
     .boot-home .l { fill: #d3eaff; }
-    [data-theme='dark'] #app:empty ~ .boot-home { background: #14235f; }
-    [data-theme='dark'] .boot-home .l { fill: #14235f; }
+    [data-theme='dark'] #app:empty ~ .boot-home { background: #1a2138; }
+    [data-theme='dark'] .boot-home .l { fill: #1a2138; }
     .boot .l, .boot .f { transform-box: fill-box; }
     .boot .l { transform-origin: 0 50%; animation: boot-write 1.8s cubic-bezier(.22,1,.36,1) infinite both; }
     .boot .l2 { animation-delay: .18s; }

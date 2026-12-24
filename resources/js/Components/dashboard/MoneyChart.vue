@@ -117,7 +117,7 @@ function move(e: MouseEvent, bar: Bar) {
         </svg>
         <div
             v-if="hover"
-            class="pointer-events-none absolute z-10 w-44 rounded-lg border border-border bg-card px-3 py-2 text-xs"
+            class="pointer-events-none absolute z-10 w-44 rounded-xl bg-(--menu) px-3 py-2 text-xs"
             :style="{ left: tip.x + 'px', top: tip.y + 'px', boxShadow: 'var(--shadow-md)' }"
         >
             <div class="mb-1 font-semibold">{{ hover.label }}</div>

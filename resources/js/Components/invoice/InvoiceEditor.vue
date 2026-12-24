@@ -492,7 +492,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
 
         <div
             v-if="restorable"
-            class="rise mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
+            class="rise mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
         >
             <span class="flex-1"
                 >You have an unsaved {{ noun }} from
@@ -888,11 +888,11 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
 
         <!-- Phone: total + save above the tab bar -->
         <div
-            class="fixed inset-x-3 bottom-[84px] z-20 flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-2.5 md:hidden"
+            class="fixed inset-x-3 bottom-[84px] z-20 flex items-center gap-3 rounded-3xl bg-(--menu) px-4 py-2.5 md:hidden"
             style="box-shadow: var(--shadow-lg)"
         >
             <button type="button" class="min-w-0 flex-1 text-left" @click="preview = true">
-                <span class="block text-xs text-muted-foreground">Total · tap to preview</span>
+                <span class="block text-xs text-muted-foreground">Total, tap to see</span>
                 <span class="num block truncate text-lg font-semibold">{{ formatMoney(totals.total, currency) }}</span>
             </button>
             <button v-if="isDraft" type="button" class="btn-secondary btn-sm" :disabled="form.processing" @click="submit('draft')">Save</button>

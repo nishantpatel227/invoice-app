@@ -82,7 +82,7 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
         </EmptyState>
 
         <section v-else class="panel rise p-0" style="--i: 1">
-            <div class="flex flex-wrap items-center gap-3 border-b border-border p-4">
+            <div class="flex flex-wrap items-center gap-3 p-4">
                 <div class="relative min-w-48 flex-1">
                     <Search class="ic absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
                     <input
@@ -95,14 +95,14 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
                 </div>
                 <span class="text-sm text-muted-foreground">{{ plural(products.length, 'item') }}</span>
             </div>
-            <ul class="divide-y divide-border">
+            <ul>
                 <li v-for="p in products" :key="p.id" class="flex flex-wrap items-center gap-3 px-4 py-3.5" :class="!p.is_active && 'opacity-60'">
-                    <div class="min-w-48 flex-1">
+                    <div class="min-w-48 flex-1 max-sm:basis-full">
                         <div class="font-medium">{{ p.name }} <span v-if="!p.is_active" class="badge b-draft ml-1">Hidden</span></div>
                         <div v-if="p.description" class="line-clamp-1 text-sm text-muted-foreground">{{ p.description }}</div>
                     </div>
                     <span class="hidden w-40 truncate text-xs text-muted-foreground sm:block">{{ taxLabel(p.tax_code) }}</span>
-                    <span class="num w-32 text-right font-medium"
+                    <span class="num font-medium whitespace-nowrap max-sm:flex-1 sm:w-40 sm:text-right"
                         >{{ formatMoney(p.unit_price, currency)
                         }}<span v-if="p.unit" class="text-xs font-normal text-muted-foreground"> / {{ p.unit }}</span></span
                     >

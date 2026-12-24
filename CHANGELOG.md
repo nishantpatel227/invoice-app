@@ -19,6 +19,9 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 - The free invoice form sits on one grid: every box is the same height and lines up, labels are bold, and the due date and PO number are always there. The preview and PDF match it and show the currency code.
 - How it works shows one invoice being built: each step sits beside its piece of the sheet, and the finished PDF prints out at the end.
 - The account section plays the app's dashboard live (a reminder goes out, the invoice is paid, the totals move) and says what the paid plan adds. It has the logo's leaf shape.
+- The signed-in app has the home page's look too: dark blue menu, big headings, raised buttons, and panels without outlines.
+- Night mode everywhere is dark slate instead of blue on blue; blue stays for the top bar, menu and main actions.
+- Phones: Reports no longer runs off the side, product, expense and schedule rows line up, and tapping a field no longer zooms the page on iPhones.
 - Every page outside the app now shares the home page's look: sign in, sign up, password and two-factor pages, pricing, privacy, terms, errors, and the pages clients see (invoice, estimate and their list). One header and footer for all of them.
 - Questions open one at a time, with the open one highlighted.
 - More space between the home page sections, one soft leaf shape behind How it works, larger section titles, and a light blue account section at night.

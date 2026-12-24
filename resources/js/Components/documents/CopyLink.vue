@@ -22,10 +22,10 @@ async function copy(url: string) {
                 :aria-label="label"
                 @focus="($event.target as HTMLInputElement).select()"
             />
-            <button type="button" class="btn-icon h-9 w-9 border border-border" :aria-label="copied ? 'Copied' : 'Copy link'" @click="copy(url)">
+            <button type="button" class="btn-icon h-10 w-10 bg-(--pill)" :aria-label="copied ? 'Copied' : 'Copy link'" @click="copy(url)">
                 <Check v-if="copied" class="ic text-(--paid-fg)" /><Copy v-else class="ic" />
             </button>
-            <a :href="url" target="_blank" rel="noopener" class="btn-icon h-9 w-9 border border-border" aria-label="Open as your client sees it"
+            <a :href="url" target="_blank" rel="noopener" class="btn-icon h-10 w-10 bg-(--pill)" aria-label="Open as your client sees it"
                 ><ExternalLink class="ic"
             /></a>
         </div>

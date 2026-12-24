@@ -25,7 +25,7 @@ const tones = {
             <div
                 v-for="t in toasts"
                 :key="t.id"
-                class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border border-border bg-card p-4 text-sm"
+                class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl bg-(--menu) p-4 text-sm"
                 style="box-shadow: var(--shadow-lg)"
             >
                 <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full" :class="tones[t.type]"
