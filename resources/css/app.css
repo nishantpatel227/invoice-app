@@ -109,6 +109,8 @@
     /* One set of speeds for the whole site: colour changes, moves, entrances, and charts or counters */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-fast: 150ms;
+    /* Phone tab bar: its tabs plus the home bar on iPhones (#104) */
+    --tabbar-h: calc(58px + max(10px, env(safe-area-inset-bottom)));
     --dur-base: 250ms;
     --dur-slow: 450ms;
     --dur-long: 800ms;
@@ -897,7 +899,9 @@
     .fab:active {
         transform: scale(0.94);
     }
+    /* A fixed height including the iPhone home bar, so bars above it can sit at calc(var(--tabbar-h) + 12px) (#104) */
     .tabbar {
+        height: var(--tabbar-h);
         padding-bottom: max(10px, env(safe-area-inset-bottom));
         background: color-mix(in srgb, var(--card) 92%, transparent);
         backdrop-filter: blur(12px);

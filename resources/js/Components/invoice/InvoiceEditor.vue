@@ -999,14 +999,14 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
 
         <div class="h-20 md:hidden" aria-hidden="true"></div>
 
-        <!-- Phone: total + save above the tab bar -->
-        <div class="floatbar fixed inset-x-3 bottom-[84px] z-20 md:hidden">
+        <!-- Phone: total + save, always 12px above the tab bar (which hides its New button here), 44px buttons (#104) -->
+        <div class="floatbar fixed inset-x-3 bottom-[calc(var(--tabbar-h)+12px)] z-20 md:hidden">
             <button type="button" class="min-w-0 flex-1 text-left" @click="preview = true">
                 <span class="block text-xs text-muted-foreground">Total, tap to see</span>
                 <span class="num block truncate text-lg font-semibold">{{ formatMoney(totals.total, currency) }}</span>
             </button>
-            <button v-if="isDraft" type="button" class="btn-secondary btn-sm" :disabled="form.processing" @click="submit('draft')">Save</button>
-            <button type="button" class="btn-primary btn-sm" :disabled="form.processing" @click="isDraft ? finishDraft() : submit()">
+            <button v-if="isDraft" type="button" class="btn-secondary btn-sm h-11" :disabled="form.processing" @click="submit('draft')">Save</button>
+            <button type="button" class="btn-primary btn-sm h-11" :disabled="form.processing" @click="isDraft ? finishDraft() : submit()">
                 <Send v-if="isDraft" class="ic" />{{ isDraft ? (canEmailInvoice ? 'Review email' : 'Mark sent (no email)') : 'Save' }}
             </button>
         </div>
