@@ -8,6 +8,10 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 ## [Unreleased]
 
+- New invoice and New estimate look like the free invoice page and the PDF: you type straight onto the invoice, on phones
+  and computers, with Preview and Save always in reach. The preview beside the form is now behind the Preview button.
+- Invoices and estimates can have a "Ship to" address, and the due date can be typed directly. The "From" box is gone: it
+  never showed, because invoices always use the business name.
 - Easier with a keyboard or screen reader: Command or Control S saves the invoice or estimate you're editing, Command or
   Control / lists the shortcuts (also in the account menu), and the first Tab offers "Skip to content". Every page has one
   main heading with sections under it, a client's contact details are labelled, and pale numbers and links are easier to see.

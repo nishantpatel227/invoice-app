@@ -164,6 +164,30 @@ it('adds and removes a second line in the editor', function () {
         ->assertNoJavaScriptErrors();
 });
 
+it('keeps a ship to address, a chosen due date and a discount typed on the invoice', function (string $device) {
+    $page = visit('/invoices/create');
+    ($device === 'mobile' ? $page->on()->mobile() : $page->on()->desktop())
+        ->click('Choose a client')
+        ->click('[role=option]:has-text("Maple & Co.")')
+        ->click('[data-test="open-ship_to"]')
+        ->type('#e-ship_to', '12 Dock Road, Halifax')
+        ->type('#e-due', '2030-01-15')
+        ->assertSelected('#e-terms', 'custom')
+        ->type('[aria-label="Line 1 description"]', 'Crate')
+        ->type('[aria-label="Line 1 rate"]', '100')
+        ->click('[data-test="open-discount"]')
+        ->type('#e-discount', '10')
+        ->assertSee('101.70')
+        ->click($device === 'mobile' ? 'button:visible:text-is("Save")' : 'Save draft')
+        ->assertSee('Timeline')
+        ->assertSee('12 Dock Road, Halifax')
+        ->assertNoJavaScriptErrors();
+
+    $invoice = Invoice::where('team_id', $this->teamId)->latest('id')->first();
+    expect($invoice)->ship_to->toBe('12 Dock Road, Halifax')->total->toBe(101.7)
+        ->and($invoice->due_date->toDateString())->toBe('2030-01-15');
+})->with(['desktop', 'mobile']);
+
 it('records a partial payment, removes it, then marks the invoice paid', function () {
     $invoice = sentInvoice($this->teamId);
 
