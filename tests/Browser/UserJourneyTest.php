@@ -16,10 +16,11 @@ beforeEach(function () {
 it('bills a typed name with a custom tax rate', function () {
     visit('/invoices/create')
         ->assertSee('Choose a client')
-        ->click('[role=radio]:has-text("Someone else")')
+        ->click('[data-test="bill-typed"]')
         ->type('#e-to-name', 'Acme GmbH')
         ->type('#e-to-email', 'billing@acme.test')
-        ->type('#e-to-address', "Hauptstr. 1\nBerlin")
+        ->click('[data-test="open-to_address"]')
+        ->type('#e-to_address', "Hauptstr. 1\nBerlin")
         ->type('[aria-label="Line 1 description"]', 'Workshop')
         ->type('[aria-label="Line 1 rate"]', '1000')
         ->select('[aria-label="Line 1 tax"]', 'custom')
@@ -41,7 +42,7 @@ it('bills a typed name with a custom tax rate', function () {
 
 it('asks for a client or a name before saving', function () {
     visit('/invoices/create')
-        ->click('[role=radio]:has-text("Someone else")')
+        ->click('[data-test="bill-typed"]')
         ->type('[aria-label="Line 1 description"]', 'Workshop')
         ->type('[aria-label="Line 1 rate"]', '100')
         ->click('Save draft')

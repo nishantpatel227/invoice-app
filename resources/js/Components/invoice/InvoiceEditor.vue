@@ -3,20 +3,22 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem } from 'reka-ui';
-import { BookOpen, ChevronDown, CircleAlert, Eye, Info, Pencil, Plus, Send, X, Check, LoaderCircle } from 'lucide-vue-next';
+import { Check, CircleAlert, Eye, Info, LoaderCircle, Send, Trash2 } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClientPicker from './ClientPicker.vue';
 import InvoicePaper from './InvoicePaper.vue';
 import Modal from '@/Components/ui/Modal.vue';
-import SelectField from '@/Components/ui/SelectField.vue';
 import { isShortcut } from '@/lib/keys';
 import { currencySymbol, formatMoney } from '@/lib/money';
-import { addDays, formatDate, toISODate, today } from '@/lib/dates';
+import { addDays, toISODate, today } from '@/lib/dates';
 import { calculateTotals, num } from '@/lib/totals';
 import { quantityLabels } from '@/lib/status';
+import { useCan } from '@/lib/can';
+import { initials } from '@/lib/utils';
 import { toast } from '@/lib/toast';
 import invoiceRoutes from '@/routes/invoices';
 import estimateRoutes from '@/routes/estimates';
+import businessRoutes from '@/routes/business';
 import clientsRoutes from '@/routes/clients';
 import productsRoutes from '@/routes/products';
 import type { Product } from '@/types';
@@ -51,7 +53,7 @@ type FormData = {
     to_name: string;
     to_email: string;
     to_address: string;
-    from_name: string;
+    ship_to: string;
     invoice_number: string;
     date: string;
     due_date: string | null;
@@ -70,9 +72,11 @@ type FormData = {
     items: Item[];
 };
 
+const can = useCan();
 const isEstimate = computed(() => props.kind === 'estimate');
 const noun = computed(() => (isEstimate.value ? 'estimate' : 'invoice'));
 const Noun = computed(() => (isEstimate.value ? 'Estimate' : 'Invoice'));
+const amountLabel = computed(() => (isEstimate.value ? 'Estimate total' : 'Amount due'));
 const docRoutes = computed(() => (isEstimate.value ? estimateRoutes : invoiceRoutes));
 const isEdit = computed(() => !!props.invoice);
 const isDraft = computed(() => !props.invoice || props.invoice.status === 'draft');
@@ -125,7 +129,7 @@ function initialState(): FormData {
             to_name: '',
             to_email: '',
             to_address: '',
-            from_name: props.defaults.from_name ?? props.user?.name ?? '',
+            ship_to: '',
             invoice_number: props.nextInvoiceNumber ?? '',
             date: today(),
             due_date: isEstimate.value ? null : toISODate(addDays(today(), termsDays)),
@@ -149,7 +153,7 @@ function initialState(): FormData {
         to_name: inv.to_name ?? '',
         to_email: inv.to_email ?? '',
         to_address: inv.to_address ?? '',
-        from_name: inv.from_name ?? '',
+        ship_to: inv.ship_to ?? '',
         invoice_number: inv.invoice_number,
         date: inv.date ?? today(),
         due_date: inv.due_date ?? '',
@@ -183,6 +187,11 @@ const form = useForm<FormData>(initialState());
 
 // Bill a saved client, or type who it's for (one-off jobs, or before adding them as a client)
 const billMode = ref<'client' | 'typed'>(form.client_id || (props.clients.length && !form.to_name) ? 'client' : 'typed');
+async function billTo(mode: 'client' | 'typed') {
+    billMode.value = mode;
+    await nextTick();
+    if (mode === 'typed') document.getElementById('e-to-name')?.focus();
+}
 const hasBillTo = computed(() => (billMode.value === 'client' ? !!form.client_id : !!form.to_name.trim()));
 // A new document's first line takes the default once the client (and so the province) is known
 if (!props.invoice) form.items[0].tax_code = defaultTax.value;
@@ -346,34 +355,25 @@ function finishDraft() {
     else submit('sent');
 }
 
-/** On phones these stay behind small "+" buttons until they're tapped, or have something wrong or an amount to show */
-const extras = { notes: 'Notes', terms: 'Terms', discount: 'Discount', shipping: 'Shipping' };
+/** Optional boxes stay behind small "+" links until they're opened, already filled in, or have something wrong */
+const extras = { to_address: 'Address', ship_to: 'Ship to', discount: 'Discount', shipping: 'Shipping', notes: 'Notes', terms: 'Terms' } as const;
 type Extra = keyof typeof extras;
-const opened = ref(new Set<Extra>());
-const shows = (k: Extra) => opened.value.has(k) || !!form.errors[k] || ((k === 'discount' || k === 'shipping') && num(form[k]) !== 0);
-const closedExtras = computed(() =>
-    (Object.keys(extras) as Extra[])
-        .filter((k) => !shows(k))
-        .map((k) => ({ key: k, label: extras[k], text: k in { notes: 1, terms: 1 } ? form[k] : '' })),
-);
-const extraIds: Record<Extra, string> = { notes: 'e-notes', terms: 'e-tt', discount: 'e-disc', shipping: 'e-ship' };
+const isFilled = (k: Extra) => (k === 'discount' || k === 'shipping' ? num(form[k]) !== 0 : !!form[k]);
+const filled = () => (Object.keys(extras) as Extra[]).filter(isFilled);
+const opened = ref(new Set<Extra>(filled()));
+const shows = (k: Extra) => opened.value.has(k) || !!form.errors[k];
+const closed = (...keys: Extra[]) => keys.filter((k) => !shows(k));
+const extraLabel = (k: Extra) => (k === 'terms' && !isEstimate.value ? 'Payment details' : extras[k]);
 async function openExtra(k: Extra) {
     opened.value.add(k);
     await nextTick();
-    const box = document.getElementById(extraIds[k]);
+    const box = document.getElementById(k === 'terms' ? 'e-terms_text' : `e-${k}`);
     box?.focus();
     if (box instanceof HTMLInputElement) box.select(); // typing replaces the 0
 }
 
-/** On phones the details fold into one line until they're tapped or something in them is wrong */
-const detailsOpen = ref(false);
-const detailsFolded = computed(
-    () =>
-        !detailsOpen.value &&
-        !duplicateNumber.value &&
-        !dueBeforeIssue.value &&
-        !(['invoice_number', 'date', 'due_date', 'valid_until', 'payment_terms', 'po_number', 'from_name'] as const).some((k) => form.errors[k]),
-);
+const business = computed(() => props.business);
+const businessInitials = computed(() => initials(business.value?.name));
 
 /** What's wrong with a line's numbers or tax, under the line */
 const lineErrors = (i: number) =>
@@ -459,6 +459,7 @@ function restore() {
         client_id: form.client_id ?? restorable.value.data.client_id,
     });
     termsChoice.value = TERMS.find((t) => t.label === form.payment_terms)?.value ?? 'custom';
+    filled().forEach((k) => opened.value.add(k));
     restorable.value = null;
     nextTick(regrowAll);
 }
@@ -521,7 +522,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
 </script>
 
 <template>
-    <AuthenticatedLayout :title="title" :crumbs="[{ label: indexLabel, href: docRoutes.index().url }]" wide>
+    <AuthenticatedLayout :title="title" :crumbs="[{ label: indexLabel, href: docRoutes.index().url }]">
         <template #subtitle>
             <span class="inline-flex items-center gap-1.5">
                 <LoaderCircle v-if="saveState === 'saving'" class="ic animate-spin" />
@@ -531,16 +532,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
             </span>
         </template>
         <template #actions>
-            <button type="button" class="btn-secondary xl:hidden" @click="preview = true"><Eye class="ic" />Preview</button>
-            <button v-if="isDraft" type="button" class="btn-secondary hidden md:inline-flex" :disabled="form.processing" @click="submit('draft')">
-                Save draft
-            </button>
-            <button v-if="isDraft" type="button" class="btn-primary hidden md:inline-flex" :disabled="form.processing" @click="finishDraft">
-                <Send class="ic" />{{ canEmailInvoice ? 'Save & review email' : 'Save & mark sent (no email)' }}
-            </button>
-            <button v-else type="button" class="btn-primary hidden md:inline-flex" :disabled="form.processing" @click="submit()">
-                <Check class="ic" />Save changes
-            </button>
+            <button type="button" class="btn-secondary md:hidden" @click="preview = true"><Eye class="ic" />Preview</button>
         </template>
 
         <div
@@ -549,456 +541,407 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
         >
             <span class="flex-1"
                 >You have an unsaved {{ noun }} from
-                {{ new Date(restorable.at).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' }) }}.</span
+                {{ new Date(restorable.at).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' }) }}</span
             >
             <button type="button" class="btn-secondary btn-sm" @click="discardLocal">Discard</button>
             <button type="button" class="btn-primary btn-sm" @click="restore">Restore it</button>
         </div>
 
-        <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
-            <form class="grid grid-cols-[minmax(0,1fr)] content-start gap-5" novalidate @submit.prevent="submit()">
-                <!-- Bill to -->
-                <section class="panel rise" style="--i: 1" aria-labelledby="h-bill">
-                    <div class="mb-4 flex items-center justify-between gap-3">
-                        <h2 id="h-bill" class="text-lg font-semibold">Bill to</h2>
-                        <Link
-                            v-if="client && billMode === 'client'"
-                            :href="clientsRoutes.edit(client.id).url"
-                            class="text-sm font-medium text-primary hover:underline"
-                            >Edit client</Link
-                        >
+        <div class="paper-box">
+            <form class="paper rise max-w-none!" style="--i: 1" :aria-label="title" novalidate @submit.prevent="submit()">
+                <div class="grid12 top">
+                    <div class="brand">
+                        <img v-if="business?.logo_url" :src="business.logo_url" :alt="business.name" class="max-h-14 max-w-40 object-contain" />
+                        <div v-else class="logo mark" aria-hidden="true">{{ businessInitials }}</div>
                     </div>
-                    <div class="seg mb-4 w-max" role="radiogroup" aria-label="Who you're billing">
-                        <button
-                            type="button"
-                            role="radio"
-                            :aria-checked="billMode === 'client'"
-                            :class="billMode === 'client' && 'on'"
-                            @click="billMode = 'client'"
-                        >
-                            Saved client
-                        </button>
-                        <button
-                            type="button"
-                            role="radio"
-                            :aria-checked="billMode === 'typed'"
-                            :class="billMode === 'typed' && 'on'"
-                            @click="billMode = 'typed'"
-                        >
-                            Someone else
-                        </button>
+                    <div class="title side" aria-hidden="true">{{ Noun }}</div>
+                    <div class="side">
+                        <label for="e-num" class="tag">{{ Noun }} number</label>
+                        <input
+                            id="e-num"
+                            v-model="form.invoice_number"
+                            class="field text-right"
+                            :class="(duplicateNumber || form.errors.invoice_number) && 'field-err'"
+                        />
+                        <p v-if="duplicateNumber" class="err" role="alert">An invoice or estimate already has this number.</p>
+                        <p v-else-if="form.errors.invoice_number" class="err" role="alert">{{ form.errors.invoice_number }}</p>
                     </div>
-                    <div v-if="billMode === 'typed'" class="grid gap-4 sm:grid-cols-2">
-                        <div>
-                            <label for="e-to-name" class="lbl">Name</label>
+                    <div class="party from">
+                        <span class="tag">From</span>
+                        <div class="said">
+                            <strong>{{ business?.name }}</strong>
+                            <div>{{ business?.address.join(', ') }}</div>
+                            <div v-if="business?.tax_number">{{ business.tax_label || 'GST/HST' }} {{ business.tax_number }}</div>
+                        </div>
+                        <div v-if="can.manageTeam" class="adds">
+                            <Link :href="businessRoutes.edit().url" class="add plain">Edit business details</Link>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="facts grid12">
+                    <div class="party">
+                        <template v-if="billMode === 'typed'">
+                            <label for="e-to-name" class="tag">{{ isEstimate ? 'For' : 'Bill to' }}</label>
                             <input
                                 id="e-to-name"
                                 v-model="form.to_name"
                                 class="field"
                                 :class="(form.errors.to_name || form.errors.client_id) && 'field-err'"
-                                placeholder="Person or business"
+                                placeholder="Client name"
                                 autocomplete="off"
                             />
                             <p v-if="form.errors.to_name || form.errors.client_id" class="err" role="alert">
                                 {{ form.errors.to_name || form.errors.client_id }}
                             </p>
-                        </div>
-                        <div>
-                            <label for="e-to-email" class="lbl">Email <span class="font-normal text-muted-foreground">(optional)</span></label>
                             <input
                                 id="e-to-email"
                                 v-model="form.to_email"
                                 type="email"
-                                class="field"
+                                class="field spaced"
                                 :class="form.errors.to_email && 'field-err'"
+                                placeholder="Email (optional)"
+                                aria-label="Client email, optional"
                                 autocomplete="off"
                             />
                             <p v-if="form.errors.to_email" class="err" role="alert">{{ form.errors.to_email }}</p>
-                        </div>
-                        <div class="fld sm:col-span-2">
-                            <label for="e-to-address" class="lbl">Address <span class="font-normal text-muted-foreground">(optional)</span></label>
-                            <textarea id="e-to-address" v-model="form.to_address" rows="3" class="field"></textarea>
-                            <p v-if="form.errors.to_address" class="err" role="alert">{{ form.errors.to_address }}</p>
-                        </div>
-                    </div>
-                    <div v-else-if="!clients.length" class="soft-brand rounded-lg p-4 text-sm">
-                        You have no clients yet.
-                        <Link :href="clientsRoutes.create({ query: { return: 'invoice' } }).url" class="font-medium text-primary underline"
-                            >Add your first client</Link
-                        >
-                        and you'll come straight back here, or choose <em>Someone else</em> to type a name.
-                    </div>
-                    <template v-else>
-                        <ClientPicker v-model="form.client_id" :clients="clients" :invalid="!!form.errors.client_id" />
-                        <p v-if="form.errors.client_id" class="err" role="alert">{{ form.errors.client_id }}</p>
-                        <dl v-if="client" class="mt-4 grid gap-x-6 gap-y-3 rounded-lg bg-muted/60 p-4 text-sm sm:grid-cols-3">
-                            <div class="min-w-0">
-                                <dt class="text-xs text-muted-foreground">Email</dt>
-                                <dd class="truncate">{{ client.email || '—' }}</dd>
-                            </div>
-                            <div class="min-w-0">
-                                <dt class="text-xs text-muted-foreground">Address</dt>
-                                <dd class="truncate">{{ clientAddress || '—' }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-xs text-muted-foreground">Currency</dt>
-                                <dd>{{ currency }}</dd>
-                            </div>
-                        </dl>
-                    </template>
-                </section>
-
-                <!-- Details -->
-                <section class="panel rise" style="--i: 2" aria-labelledby="h-det">
-                    <h2 id="h-det" class="text-lg font-semibold sm:mb-4" :class="detailsFolded ? 'max-sm:sr-only' : 'max-sm:mb-4'">Details</h2>
-                    <button
-                        v-if="detailsFolded"
-                        type="button"
-                        class="flex w-full items-center gap-3 text-left sm:hidden"
-                        aria-expanded="false"
-                        data-test="open-details"
-                        @click="detailsOpen = true"
-                    >
-                        <span class="min-w-0 flex-1">
-                            <span class="num block truncate font-medium">{{ form.invoice_number || `${Noun} number` }}</span>
-                            <span class="block text-sm text-muted-foreground"
-                                >{{ formatDate(form.date) }} · {{ isEstimate ? 'valid to' : 'due' }}
-                                {{ formatDate(isEstimate ? form.valid_until : form.due_date) }}</span
-                            >
-                        </span>
-                        <span class="flex items-center gap-1.5 text-sm font-medium text-primary"><Pencil class="ic" />Edit</span>
-                    </button>
-                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" :class="detailsFolded && 'max-sm:hidden'">
-                        <div>
-                            <label for="e-num" class="lbl">{{ Noun }} number</label>
-                            <input
-                                id="e-num"
-                                v-model="form.invoice_number"
-                                class="field num"
-                                :class="(duplicateNumber || form.errors.invoice_number) && 'field-err'"
-                            />
-                            <p v-if="duplicateNumber" class="err flex items-center gap-1.5" role="alert">
-                                <CircleAlert class="ic" />An invoice or estimate already has this number.
-                            </p>
-                            <p v-else-if="form.errors.invoice_number" class="err" role="alert">{{ form.errors.invoice_number }}</p>
-                        </div>
-                        <div>
-                            <label for="e-date" class="lbl">Issue date</label>
-                            <input id="e-date" v-model="form.date" type="date" class="field" :class="form.errors.date && 'field-err'" />
-                            <p v-if="form.errors.date" class="err">{{ form.errors.date }}</p>
-                        </div>
-                        <div v-if="isEstimate" class="lg:col-span-2">
-                            <label for="e-valid" class="lbl">Valid until</label>
-                            <input
-                                id="e-valid"
-                                v-model="form.valid_until"
-                                type="date"
-                                class="field"
-                                :class="(dueBeforeIssue || form.errors.valid_until) && 'field-err'"
-                            />
-                            <p v-if="dueBeforeIssue" class="err" role="alert">Can't be before the issue date.</p>
-                            <p v-else-if="form.errors.valid_until" class="err">{{ form.errors.valid_until }}</p>
-                        </div>
-                        <div v-if="!isEstimate">
-                            <label for="e-terms" class="lbl">Payment terms</label>
-                            <SelectField id="e-terms" v-model="termsChoice"
-                                ><option v-for="t in TERMS" :key="t.value" :value="t.value">{{ t.label }}</option></SelectField
-                            >
-                        </div>
-                        <div v-if="!isEstimate">
-                            <label :for="termsChoice === 'custom' ? 'e-due' : undefined" class="lbl">Due date</label>
-                            <input
-                                v-if="termsChoice === 'custom'"
-                                id="e-due"
-                                v-model="form.due_date"
-                                type="date"
-                                class="field"
-                                :class="(dueBeforeIssue || form.errors.due_date) && 'field-err'"
-                            />
-                            <div v-else class="flex h-[38px] items-center text-sm font-medium">{{ formatDate(form.due_date) }}</div>
-                            <p v-if="dueBeforeIssue" class="err" role="alert">Due date can't be before the issue date.</p>
-                            <p v-else-if="form.errors.due_date" class="err">{{ form.errors.due_date }}</p>
-                        </div>
-                    </div>
-                    <details
-                        class="group mt-4"
-                        :class="detailsFolded && 'max-sm:hidden'"
-                        :open="!!form.po_number || !!form.errors.po_number || !!form.errors.from_name || undefined"
-                    >
-                        <summary
-                            class="flex w-max cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
-                        >
-                            <ChevronDown class="ic transition-transform group-open:rotate-180" />More options
-                        </summary>
-                        <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                            <div class="fld">
-                                <label for="e-po" class="lbl">PO number <span class="font-normal text-muted-foreground">(optional)</span></label
-                                ><input id="e-po" v-model="form.po_number" class="field" placeholder="e.g. PO-4471" />
-                                <p v-if="form.errors.po_number" class="err" role="alert">{{ form.errors.po_number }}</p>
-                            </div>
-                            <div class="fld">
-                                <label for="e-from" class="lbl">From</label><input id="e-from" v-model="form.from_name" class="field" />
-                                <p v-if="form.errors.from_name" class="err" role="alert">{{ form.errors.from_name }}</p>
-                            </div>
-                        </div>
-                    </details>
-                </section>
-
-                <!-- Line items -->
-                <section class="panel rise" style="--i: 3" aria-labelledby="h-items">
-                    <div class="mb-3 flex items-center gap-3">
-                        <h2 id="h-items" class="text-lg font-semibold">Line items</h2>
-                        <span class="ml-auto hidden text-xs text-muted-foreground md:inline">Enter in Rate adds a line</span>
-                        <label class="flex items-center gap-2 text-sm text-muted-foreground max-md:ml-auto"
-                            >Charge by<SelectField v-model="form.quantity_label" data-test="quantity-label" class="w-28"
-                                ><option v-for="(label, value) in quantityLabels" :key="value" :value="value">{{ label }}</option></SelectField
-                            ></label
-                        >
-                    </div>
-                    <div v-if="legacyTax > 0" class="mb-3 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                        <Info class="ic mt-0.5 shrink-0" />This {{ noun }} uses one {{ legacyTax }}% tax for everything. Choose a tax on a line to
-                        switch to per-line taxes.
-                    </div>
-                    <!-- One row when there's room; numbers under the description when there isn't (container query) -->
-                    <div class="@container">
-                        <div
-                            class="hidden grid-cols-[minmax(0,1fr)_64px_104px_128px_96px_36px] gap-3 border-b border-border pb-2 text-xs font-medium text-muted-foreground @3xl:grid"
-                        >
-                            <span>Description</span><span class="text-right">{{ qtyLabel }}</span
-                            ><span class="text-right">Rate</span><span>Tax</span><span class="text-right">Amount</span><span></span>
-                        </div>
-                        <div ref="itemsEl" class="divide-y divide-border">
-                            <div
-                                v-for="(item, i) in form.items"
-                                :key="i"
-                                class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_36px] items-start gap-x-3 gap-y-2 py-3 @lg:grid-cols-[72px_104px_minmax(0,1fr)_96px_36px] @3xl:grid-cols-[minmax(0,1fr)_64px_104px_128px_96px_36px]"
-                            >
-                                <div class="col-span-3 @lg:col-span-4 @3xl:col-span-1">
-                                    <textarea
-                                        v-model="item.description"
-                                        rows="1"
-                                        class="field resize-none overflow-hidden"
-                                        :class="form.errors[`items.${i}.description`] && 'field-err'"
-                                        placeholder="What did you do?"
-                                        :aria-label="`Line ${i + 1} description`"
-                                        @input="grow"
-                                    ></textarea>
-                                    <p v-if="form.errors[`items.${i}.description`]" class="err" role="alert">
-                                        {{ form.errors[`items.${i}.description`] }}
-                                    </p>
-                                </div>
-                                <button type="button" class="btn-icon @3xl:order-last" :aria-label="`Remove line ${i + 1}`" @click="removeItem(i)">
-                                    <X class="ic" />
-                                </button>
-                                <div>
-                                    <span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">{{ qtyLabel }}</span><input
-                                        v-model="item.quantity"
-                                        inputmode="decimal"
-                                        class="field num text-right"
-                                        :class="form.errors[`items.${i}.quantity`] && 'field-err'"
-                                        :aria-label="`Line ${i + 1} quantity`"
-                                    />
-                                </div>
-                                <div>
-                                    <span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">Rate</span
-                                    ><input
-                                        v-model="item.rate"
-                                        inputmode="decimal"
-                                        class="field num text-right"
-                                        :class="form.errors[`items.${i}.rate`] && 'field-err'"
-                                        placeholder="0.00"
-                                        :aria-label="`Line ${i + 1} rate`"
-                                        @keydown.enter.prevent="i === form.items.length - 1 ? addItem() : null"
-                                    />
-                                </div>
-                                <div class="order-last col-span-3 @lg:order-none @lg:col-span-1">
-                                    <span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">Tax</span>
-                                    <SelectField
-                                        v-model="item.tax_code"
-                                        :aria-label="`Line ${i + 1} tax`"
-                                        :class="form.errors[`items.${i}.tax_code`] && 'field-err'"
-                                    >
-                                        <option :value="null" disabled>Choose tax</option>
-                                        <option v-for="t in taxOptions" :key="t.value" :value="t.value">{{ t.label }}</option>
-                                    </SelectField>
-                                </div>
-                                <div class="min-w-0 text-right">
-                                    <span class="mb-1 block text-xs text-muted-foreground @3xl:hidden">Amount</span
-                                    ><span class="num block py-[9px] text-sm/5 font-medium break-all">{{
-                                        formatMoney(num(item.quantity) * num(item.rate), currency)
-                                    }}</span>
-                                </div>
-                                <p v-if="lineErrors(i)" class="err order-last col-span-full mt-0!" role="alert">{{ lineErrors(i) }}</p>
-                            </div>
-                        </div>
-                    </div>
-                    <p v-if="form.errors.items" class="err" role="alert">{{ form.errors.items }}</p>
-                    <div class="mt-3 flex flex-wrap items-center gap-2">
-                        <button type="button" class="btn-ghost text-primary" @click="addItem()"><Plus class="ic" />Add line</button>
-                        <DropdownMenuRoot v-if="products.length" @update:open="(o) => o && (productQuery = '')">
-                            <DropdownMenuTrigger class="btn-ghost"
-                                ><BookOpen class="ic" />From catalogue<ChevronDown class="ic text-muted-foreground"
-                            /></DropdownMenuTrigger>
-                            <DropdownMenuPortal>
-                                <DropdownMenuContent align="start" :side-offset="6" class="menu pop max-h-80 w-80 overflow-y-auto">
-                                    <div v-if="products.length > 8" class="p-1.5">
-                                        <input
-                                            v-model="productQuery"
-                                            class="field h-9"
-                                            placeholder="Search products and services"
-                                            aria-label="Search catalogue"
-                                            @keydown.stop
-                                        />
-                                    </div>
-                                    <DropdownMenuItem v-for="p in shownProducts" :key="p.id" class="menu-i items-start" @select="addProduct(p)">
-                                        <span class="min-w-0 flex-1"
-                                            ><span class="block truncate font-medium">{{ p.name }}</span
-                                            ><span v-if="p.description" class="block truncate text-xs text-muted-foreground">{{
-                                                p.description
-                                            }}</span></span
-                                        >
-                                        <span class="num shrink-0 text-xs text-muted-foreground"
-                                            >{{ formatMoney(p.unit_price, currency) }}<template v-if="p.unit"> / {{ p.unit }}</template></span
-                                        >
-                                    </DropdownMenuItem>
-                                    <p v-if="!shownProducts.length" class="px-3 py-2 text-sm text-muted-foreground">Nothing matches.</p>
-                                </DropdownMenuContent>
-                            </DropdownMenuPortal>
-                        </DropdownMenuRoot>
-                        <Link v-else :href="productsRoutes.index().url" class="btn-ghost text-muted-foreground"
-                            ><BookOpen class="ic" />Save things you sell often</Link
-                        >
-                    </div>
-                </section>
-
-                <!-- Notes and totals -->
-                <section
-                    class="panel rise grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)]"
-                    style="--i: 4"
-                    aria-label="Notes and totals"
-                >
-                    <div class="grid grid-cols-1 content-start gap-4">
-                        <div class="fld" :class="!shows('notes') && 'max-md:hidden'">
-                            <label for="e-notes" class="lbl">Notes <span class="font-normal text-muted-foreground">(shown to client)</span></label
-                            ><textarea id="e-notes" v-model="form.notes" rows="3" class="field"></textarea>
-                            <p v-if="form.errors.notes" class="err" role="alert">{{ form.errors.notes }}</p>
-                        </div>
-                        <div class="fld" :class="!shows('terms') && 'max-md:hidden'">
-                            <label for="e-tt" class="lbl">Terms</label
-                            ><textarea
-                                id="e-tt"
-                                v-model="form.terms"
+                            <textarea
+                                v-if="shows('to_address')"
+                                id="e-to_address"
+                                v-model="form.to_address"
                                 rows="2"
-                                class="field"
-                                placeholder="e.g. Payment by e-transfer to you@example.com"
+                                class="field spaced"
+                                placeholder="Client address"
+                                aria-label="Client address"
                             ></textarea>
-                            <p v-if="form.errors.terms" class="err" role="alert">{{ form.errors.terms }}</p>
-                        </div>
-                        <div v-if="closedExtras.length" class="flex flex-wrap gap-1 md:hidden">
+                            <p v-if="form.errors.to_address" class="err" role="alert">{{ form.errors.to_address }}</p>
+                        </template>
+                        <template v-else>
+                            <span class="tag">{{ isEstimate ? 'For' : 'Bill to' }}</span>
+                            <ClientPicker v-model="form.client_id" :clients="clients" :invalid="!!form.errors.client_id" />
+                            <p v-if="form.errors.client_id" class="err" role="alert">{{ form.errors.client_id }}</p>
+                            <div v-if="client" class="said mt-2">
+                                <div v-if="clientAddress">{{ clientAddress }}</div>
+                                <div class="break-words">{{ client.email || 'No email saved' }}</div>
+                            </div>
+                        </template>
+                        <template v-if="shows('ship_to')">
+                            <label for="e-ship_to" class="tag">Ship to</label>
+                            <textarea
+                                id="e-ship_to"
+                                v-model="form.ship_to"
+                                rows="1"
+                                maxlength="255"
+                                class="field"
+                                :class="form.errors.ship_to && 'field-err'"
+                                placeholder="Delivery address"
+                            ></textarea>
+                            <p v-if="form.errors.ship_to" class="err" role="alert">{{ form.errors.ship_to }}</p>
+                        </template>
+                        <div class="adds">
                             <button
-                                v-for="x in closedExtras"
-                                :key="x.key"
+                                v-for="k in billMode === 'typed' ? closed('to_address', 'ship_to') : closed('ship_to')"
+                                :key="k"
                                 type="button"
-                                class="btn-ghost max-w-full px-2 text-primary"
-                                :data-test="`open-${x.key}`"
-                                @click="openExtra(x.key)"
+                                class="add"
+                                :aria-label="`Add ${extraLabel(k).toLowerCase()}`"
+                                :data-test="`open-${k}`"
+                                @click="openExtra(k)"
                             >
-                                <component :is="x.text ? Pencil : Plus" class="ic shrink-0" />{{ x.label
-                                }}<span v-if="x.text" class="min-w-0 truncate font-normal text-muted-foreground">{{ x.text }}</span>
+                                {{ extraLabel(k) }}
                             </button>
+                            <Link v-if="client" :href="clientsRoutes.edit(client.id).url" class="add plain">Edit client</Link>
+                            <button v-if="billMode === 'client'" type="button" class="add plain" data-test="bill-typed" @click="billTo('typed')">
+                                Someone else
+                            </button>
+                            <button v-else-if="clients.length" type="button" class="add plain" data-test="bill-client" @click="billTo('client')">
+                                Saved client
+                            </button>
+                            <Link v-else :href="clientsRoutes.create({ query: { return: 'invoice' } }).url" class="add plain">Save a client</Link>
                         </div>
                     </div>
-                    <div class="grid content-start gap-3 text-sm break-all">
-                        <div class="flex items-center justify-between">
-                            <span class="text-muted-foreground">Subtotal</span
-                            ><span class="num font-medium">{{ formatMoney(totals.subtotal, currency) }}</span>
+                    <div class="fact">
+                        <label for="e-date" class="tag">Issued</label>
+                        <input id="e-date" v-model="form.date" type="date" class="field" :class="form.errors.date && 'field-err'" />
+                        <p v-if="form.errors.date" class="err" role="alert">{{ form.errors.date }}</p>
+                    </div>
+                    <div v-if="!isEstimate" class="fact">
+                        <label for="e-terms" class="tag">Terms</label>
+                        <select id="e-terms" v-model="termsChoice" class="field">
+                            <option v-for="t in TERMS" :key="t.value" :value="t.value">{{ t.label }}</option>
+                        </select>
+                    </div>
+                    <div v-if="isEstimate" class="fact">
+                        <label for="e-valid" class="tag">Valid until</label>
+                        <input
+                            id="e-valid"
+                            v-model="form.valid_until"
+                            type="date"
+                            class="field"
+                            :class="{ 'field-err': dueBeforeIssue || form.errors.valid_until, blank: !form.valid_until }"
+                        />
+                        <p v-if="dueBeforeIssue" class="err" role="alert">Can't be before the issue date.</p>
+                        <p v-else-if="form.errors.valid_until" class="err" role="alert">{{ form.errors.valid_until }}</p>
+                    </div>
+                    <div v-else class="fact">
+                        <label for="e-due" class="tag">Due</label>
+                        <input
+                            id="e-due"
+                            v-model="form.due_date"
+                            type="date"
+                            class="field"
+                            :class="{ 'field-err': dueBeforeIssue || form.errors.due_date, blank: !form.due_date }"
+                            @input="termsChoice = 'custom'"
+                        />
+                        <p v-if="dueBeforeIssue" class="err" role="alert">Due date can't be before the issue date.</p>
+                        <p v-else-if="form.errors.due_date" class="err" role="alert">{{ form.errors.due_date }}</p>
+                    </div>
+                    <div class="fact">
+                        <label for="e-po" class="tag">PO number</label>
+                        <input
+                            id="e-po"
+                            v-model="form.po_number"
+                            class="field"
+                            :class="form.errors.po_number && 'field-err'"
+                            placeholder="Optional"
+                        />
+                        <p v-if="form.errors.po_number" class="err" role="alert">{{ form.errors.po_number }}</p>
+                    </div>
+                    <div class="due">
+                        <div class="flex items-center justify-between gap-2 text-sm font-semibold">
+                            <span>{{ amountLabel }}</span><span>{{ currency }}</span>
                         </div>
-                        <div class="flex items-center justify-between gap-3" :class="!shows('discount') && 'max-md:hidden'">
-                            <label for="e-disc" class="text-muted-foreground">Discount</label>
-                            <div class="flex w-40 gap-1">
+                        <div
+                            class="num pt-2 leading-none font-bold tracking-tight break-all"
+                            :class="formatMoney(totals.total, currency).length > 13 ? 'text-base' : 'text-[26px]'"
+                        >
+                            {{ formatMoney(totals.total, currency) }}
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="legacyTax > 0" class="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
+                    <Info class="ic mt-0.5 shrink-0" />This {{ noun }} uses one {{ legacyTax }}% tax for everything. Choose a tax on a line to switch
+                    to per-line taxes.
+                </div>
+                <div class="grid12 line head taxed">
+                    <span class="what">Description</span>
+                    <span class="pick">
+                        {{ qtyLabel }}
+                        <select v-model="form.quantity_label" aria-label="Charge by" data-test="quantity-label">
+                            <option v-for="(label, value) in quantityLabels" :key="value" :value="value">{{ label }}</option>
+                        </select>
+                    </span>
+                    <span>Rate</span>
+                    <span class="wide-only text-left!">Tax</span>
+                    <span>Amount</span>
+                </div>
+                <div ref="itemsEl">
+                    <div v-for="(item, i) in form.items" :key="i" class="grid12 line taxed">
+                        <div class="what">
+                            <textarea
+                                v-model="item.description"
+                                rows="1"
+                                class="field overflow-hidden"
+                                :class="form.errors[`items.${i}.description`] && 'field-err'"
+                                placeholder="What did you do?"
+                                :aria-label="`Line ${i + 1} description`"
+                                @input="grow"
+                            ></textarea>
+                            <button type="button" class="remove" :aria-label="`Remove line ${i + 1}`" @click="removeItem(i)">
+                                <Trash2 class="ic" />
+                            </button>
+                            <p v-if="form.errors[`items.${i}.description`]" class="err" role="alert">{{ form.errors[`items.${i}.description`] }}</p>
+                        </div>
+                        <input
+                            v-model="item.quantity"
+                            inputmode="decimal"
+                            class="field num"
+                            :class="form.errors[`items.${i}.quantity`] && 'field-err'"
+                            :aria-label="`Line ${i + 1} quantity`"
+                        />
+                        <input
+                            v-model="item.rate"
+                            inputmode="decimal"
+                            class="field num"
+                            :class="form.errors[`items.${i}.rate`] && 'field-err'"
+                            placeholder="0.00"
+                            :aria-label="`Line ${i + 1} rate`"
+                            @keydown.enter.prevent="i === form.items.length - 1 ? addItem() : null"
+                        />
+                        <select
+                            v-model="item.tax_code"
+                            class="field by-line"
+                            :class="form.errors[`items.${i}.tax_code`] && 'field-err'"
+                            :aria-label="`Line ${i + 1} tax`"
+                        >
+                            <option :value="null" disabled>Choose tax</option>
+                            <option v-for="t in taxOptions" :key="t.value" :value="t.value">{{ t.label }}</option>
+                        </select>
+                        <div class="num sum">{{ formatMoney(num(item.quantity) * num(item.rate), currency) }}</div>
+                        <p v-if="lineErrors(i)" class="err full" role="alert">{{ lineErrors(i) }}</p>
+                    </div>
+                </div>
+                <p v-if="form.errors.items" class="err" role="alert">{{ form.errors.items }}</p>
+                <div class="adds mt-2">
+                    <button type="button" class="add" @click="addItem()">Add line</button>
+                    <DropdownMenuRoot v-if="products.length" @update:open="(o) => o && (productQuery = '')">
+                        <DropdownMenuTrigger class="add plain">From catalogue</DropdownMenuTrigger>
+                        <DropdownMenuPortal>
+                            <DropdownMenuContent align="start" :side-offset="6" class="menu pop max-h-80 w-80 overflow-y-auto">
+                                <div v-if="products.length > 8" class="p-1.5">
+                                    <input
+                                        v-model="productQuery"
+                                        class="field h-9"
+                                        placeholder="Search products and services"
+                                        aria-label="Search catalogue"
+                                        @keydown.stop
+                                    />
+                                </div>
+                                <DropdownMenuItem v-for="p in shownProducts" :key="p.id" class="menu-i items-start" @select="addProduct(p)">
+                                    <span class="min-w-0 flex-1"
+                                        ><span class="block truncate font-medium">{{ p.name }}</span
+                                        ><span v-if="p.description" class="block truncate text-xs text-muted-foreground">{{
+                                            p.description
+                                        }}</span></span
+                                    >
+                                    <span class="num shrink-0 text-xs text-muted-foreground"
+                                        >{{ formatMoney(p.unit_price, currency) }}<template v-if="p.unit"> / {{ p.unit }}</template></span
+                                    >
+                                </DropdownMenuItem>
+                                <p v-if="!shownProducts.length" class="px-3 py-2 text-sm text-muted-foreground">Nothing matches.</p>
+                            </DropdownMenuContent>
+                        </DropdownMenuPortal>
+                    </DropdownMenuRoot>
+                    <Link v-else :href="productsRoutes.index().url" class="add plain">Save things you sell often</Link>
+                </div>
+
+                <div class="totals">
+                    <div class="row">
+                        <span>Subtotal</span><span class="num val">{{ formatMoney(totals.subtotal, currency) }}</span>
+                    </div>
+                    <template v-if="shows('discount')">
+                        <div class="row">
+                            <label for="e-discount">Discount</label>
+                            <span class="pair">
                                 <input
-                                    id="e-disc"
+                                    id="e-discount"
                                     v-model="form.discount"
                                     inputmode="decimal"
-                                    class="field num min-w-0 flex-1 text-right"
+                                    class="field num"
                                     :class="form.errors.discount && 'field-err'"
                                 />
-                                <select v-model="form.discount_type" class="field w-16 px-2" aria-label="Discount type">
+                                <select v-model="form.discount_type" class="field" aria-label="Discount type">
                                     <option value="percent">%</option>
                                     <option value="amount">{{ currencySymbol(currency) }}</option>
                                 </select>
-                            </div>
+                            </span>
+                            <span class="num val">{{ totals.discount ? '−' : '' }}{{ formatMoney(totals.discount, currency) }}</span>
                         </div>
-                        <p v-if="form.errors.discount" class="err -mt-2! text-right break-normal" role="alert">{{ form.errors.discount }}</p>
-                        <div v-if="usesCustomTax" class="grid gap-2 rounded-lg bg-muted/60 p-3">
-                            <span class="text-xs font-medium text-muted-foreground">Custom rate</span>
-                            <div class="flex gap-2">
-                                <input
-                                    id="e-taxname"
-                                    v-model="form.tax_name"
-                                    class="field min-w-0 flex-1"
-                                    maxlength="40"
-                                    placeholder="Tax"
-                                    aria-label="Custom tax name"
-                                />
-                                <div class="relative w-24">
-                                    <input
-                                        id="e-taxrate"
-                                        v-model="form.tax_percent"
-                                        inputmode="decimal"
-                                        class="field num pr-7 text-right"
-                                        :class="form.errors.tax_percent && 'field-err'"
-                                        aria-label="Custom tax rate"
-                                    /><span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground">%</span>
-                                </div>
-                            </div>
-                            <p v-if="form.errors.tax_percent" class="err" role="alert">{{ form.errors.tax_percent }}</p>
+                        <p v-if="form.errors.discount" class="err mt-0! text-right" role="alert">{{ form.errors.discount }}</p>
+                    </template>
+                    <template v-if="usesCustomTax">
+                        <div class="row">
+                            <span>Tax</span>
+                            <input
+                                v-model="form.tax_name"
+                                class="field min-w-0 flex-1"
+                                maxlength="40"
+                                placeholder="Tax name"
+                                aria-label="Custom tax name"
+                            />
+                            <span class="percent"
+                                ><input
+                                    v-model="form.tax_percent"
+                                    inputmode="decimal"
+                                    class="field num"
+                                    :class="form.errors.tax_percent && 'field-err'"
+                                    placeholder="0"
+                                    aria-label="Custom tax rate"
+                            /></span>
                         </div>
-                        <div v-for="t in totals.taxes" :key="t.label" class="flex items-center justify-between">
-                            <span class="text-muted-foreground">{{ t.label }}</span><span class="num">{{ formatMoney(t.amount, currency) }}</span>
-                        </div>
-                        <div v-if="!totals.taxes.length" class="flex items-center justify-between text-xs text-muted-foreground">
-                            <span>Tax</span><span class="num">{{ formatMoney(0, currency) }}</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-3" :class="!shows('shipping') && 'max-md:hidden'">
-                            <label for="e-ship" class="text-muted-foreground">Shipping</label
-                            ><input
-                                id="e-ship"
+                        <p v-if="form.errors.tax_percent" class="err mt-0! text-right" role="alert">{{ form.errors.tax_percent }}</p>
+                    </template>
+                    <div v-for="t in totals.taxes" :key="t.label" class="row">
+                        <span>{{ t.label }}</span><span class="num val">{{ formatMoney(t.amount, currency) }}</span>
+                    </div>
+                    <template v-if="shows('shipping')">
+                        <div class="row">
+                            <label for="e-shipping">Shipping</label>
+                            <input
+                                id="e-shipping"
                                 v-model="form.shipping"
                                 inputmode="decimal"
-                                class="field num w-28 text-right"
+                                class="field num end"
                                 :class="form.errors.shipping && 'field-err'"
                             />
                         </div>
-                        <p v-if="form.errors.shipping" class="err -mt-2! text-right break-normal" role="alert">{{ form.errors.shipping }}</p>
-                        <div class="mt-1 flex items-end justify-between border-t border-border pt-3">
-                            <span class="font-semibold">Total</span>
-                            <span class="text-right"
-                                ><span class="num block text-2xl font-semibold tracking-tight">{{ formatMoney(totals.total, currency) }}</span
-                                ><span class="text-xs text-muted-foreground">{{ currency }}</span></span
-                            >
-                        </div>
+                        <p v-if="form.errors.shipping" class="err mt-0! text-right" role="alert">{{ form.errors.shipping }}</p>
+                    </template>
+                    <div class="row strong">
+                        <span>Total</span><span class="num val">{{ formatMoney(totals.total, currency) }}</span>
                     </div>
-                </section>
-            </form>
-
-            <!-- Live preview (wide screens) -->
-            <aside class="rise hidden xl:block" style="--i: 2" aria-label="Live preview">
-                <div class="sticky top-0">
-                    <div class="mb-3 flex items-center justify-between">
-                        <span class="text-sm font-medium">Live preview</span><span class="text-xs text-muted-foreground">What your client sees</span>
+                    <div class="adds">
+                        <button
+                            v-for="k in closed('discount', 'shipping')"
+                            :key="k"
+                            type="button"
+                            class="add"
+                            :aria-label="`Add ${extraLabel(k).toLowerCase()}`"
+                            :data-test="`open-${k}`"
+                            @click="openExtra(k)"
+                        >
+                            {{ extraLabel(k) }}
+                        </button>
                     </div>
-                    <InvoicePaper
-                        :invoice="paperInvoice"
-                        :client="client"
-                        :totals="totals"
-                        :currency="currency"
-                        :business="business"
-                        :kind="kind"
-                        :tax-codes="taxCodes"
-                    />
                 </div>
-            </aside>
+
+                <div class="footer">
+                    <div v-if="shows('notes')">
+                        <label for="e-notes" class="tag">Notes</label>
+                        <textarea id="e-notes" v-model="form.notes" rows="2" class="field" placeholder="Thank you for your business"></textarea>
+                        <p v-if="form.errors.notes" class="err" role="alert">{{ form.errors.notes }}</p>
+                    </div>
+                    <div v-if="shows('terms')">
+                        <label for="e-terms_text" class="tag">{{ extraLabel('terms') }}</label>
+                        <textarea
+                            id="e-terms_text"
+                            v-model="form.terms"
+                            rows="2"
+                            class="field"
+                            :placeholder="isEstimate ? 'e.g. 50% before work starts' : 'How your client should pay you'"
+                        ></textarea>
+                        <p v-if="form.errors.terms" class="err" role="alert">{{ form.errors.terms }}</p>
+                    </div>
+                    <div class="adds sm:col-span-2">
+                        <button
+                            v-for="k in closed('notes', 'terms')"
+                            :key="k"
+                            type="button"
+                            class="add"
+                            :aria-label="`Add ${extraLabel(k).toLowerCase()}`"
+                            :data-test="`open-${k}`"
+                            @click="openExtra(k)"
+                        >
+                            {{ extraLabel(k) }}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Computers: always in reach, like the free invoice page -->
+        <div class="floatbar sticky bottom-4 z-20 mx-auto mt-6 w-max max-w-full gap-2 max-md:hidden">
+            <div class="min-w-32 pr-4 pl-2">
+                <span class="block text-xs text-muted-foreground">{{ amountLabel }}</span>
+                <strong class="num block truncate text-lg leading-tight font-semibold">{{ formatMoney(totals.total, currency) }}</strong>
+            </div>
+            <button type="button" class="btn-secondary" data-test="open-preview" @click="preview = true"><Eye class="ic" />Preview</button>
+            <button v-if="isDraft" type="button" class="btn-secondary" :disabled="form.processing" @click="submit('draft')">Save draft</button>
+            <button v-if="isDraft" type="button" class="btn-primary" :disabled="form.processing" @click="finishDraft">
+                <Send class="ic" />{{ canEmailInvoice ? 'Save & review email' : 'Save & mark sent (no email)' }}
+            </button>
+            <button v-else type="button" class="btn-primary" :disabled="form.processing" @click="submit()"><Check class="ic" />Save changes</button>
         </div>
 
         <div class="h-20 md:hidden" aria-hidden="true"></div>
@@ -1028,3 +971,5 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
         </Modal>
     </AuthenticatedLayout>
 </template>
+
+<style scoped src="./paper.css"></style>

@@ -41,7 +41,7 @@ it('works from the keyboard: skips the menu, lists the shortcuts and saves an in
         ->keys('html > body', 'Control+/')
         ->assertSee('Keyboard shortcuts')
         ->keys('[role=dialog]', 'Escape')
-        ->click('Someone else')
+        ->click('[data-test="bill-typed"]')
         ->type('#e-to-name', 'Keyboard Kay')
         ->type('[aria-label="Line 1 description"]', 'Typing')
         ->type('[aria-label="Line 1 rate"]', '10')

@@ -373,9 +373,8 @@ it('saves business name, address and GST number and shows them in the invoice pr
         ->assertValue('#b-name', 'Martin & Daughters Studio')
         ->assertValue('#b-tax', '555666777 RT0001');
 
-    // the invoice editor's live preview uses the new business details
+    // the invoice editor shows the new business details
     visit('/invoices/create')
-        ->assertSee('Live preview')
         ->assertSee('Martin & Daughters Studio')
         ->assertSee('77 Granville Street')
         ->assertSee('555666777 RT0001')
