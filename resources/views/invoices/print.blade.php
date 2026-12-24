@@ -45,8 +45,8 @@
 
         /* Line items */
         .items { margin-top: 28px; table-layout: fixed; }
-        .items thead tr { background: #f1f5f9; }
-        .items th { border: 1px solid #f1f5f9; color: #5b6b85; font-size: 9px; font-weight: 500; padding: 7px 12px; text-align: left; }
+        .items thead tr { background: #e3edfd; }
+        .items th { border: 1px solid #e3edfd; color: #1d3a8a; font-size: 9.5px; font-weight: 600; padding: 8px 12px; text-align: left; }
         .items th.r { text-align: right; }
         .items td { padding: 11px 12px; border-bottom: 1px solid #eef2f7; }
         .items td.r { white-space: nowrap; }
@@ -59,8 +59,8 @@
         .totals { width: 100%; }
         .totals td { padding: 4px 12px; }
         .totals .total td { border-top: 1px solid #e2e8f0; padding-top: 10px; font-size: 12px; font-weight: 700; color: #0f172a; }
-        .balance { margin-top: 10px; background: #eef2f9; border-radius: 8px; }
-        .balance td { padding: 10px 12px; font-weight: 700; color: #2149a5; font-size: 12px; }
+        .balance { margin-top: 10px; background: #e3edfd; border-radius: 8px; }
+        .balance td { padding: 10px 12px; font-weight: 700; color: #1d3a8a; font-size: 12px; }
 
         .pay { margin-top: 24px; border: 1px solid #dfe8fb; border-left: 3px solid #2b59c3; border-radius: 6px; padding: 10px 14px; background: #f8faff; }
         .pay a { color: #2b59c3; text-decoration: none; word-wrap: break-word; }
@@ -151,7 +151,10 @@
         </td>
         <td style="width: 26%;">
             <div class="due-card">
-                <div class="label">{{ $isEstimate ? 'Estimate total' : ($status === 'paid' ? 'Paid in full' : 'Amount due') }}</div>
+                <table class="label"><tr>
+                    <td>{{ $isEstimate ? 'Estimate total' : ($status === 'paid' ? 'Paid in full' : 'Amount due') }}</td>
+                    <td class="r" style="font-weight: 600;">{{ strtoupper($invoice->currency ?: 'CAD') }}</td>
+                </tr></table>
                 <div class="amount">{{ $money($isEstimate || $status === 'paid' ? $invoice->total : $invoice->balance) }}</div>
                 @if (! $isEstimate && $status !== 'paid' && $invoice->due_date)
                     <div class="sub">{{ $status === 'overdue' ? 'Was due' : 'Due' }} {{ $invoice->due_date->format('M j, Y') }}</div>
@@ -190,7 +193,7 @@
                 @if ($showTax)
                     <td class="r tax-tag">{{ $item->tax_code && $item->tax_code !== 'none' ? \Illuminate\Support\Str::before($taxLabels[$item->tax_code] ?? '', ' (') : '—' }}</td>
                 @endif
-                <td class="r dark">{{ $money($item->amount) }}</td>
+                <td class="r dark" style="font-weight: 500;">{{ $money($item->amount) }}</td>
             </tr>
         @endforeach
     </tbody>

@@ -18,7 +18,7 @@ import {
     type SaveResult,
 } from '@/lib/guestHistory';
 import { type DemoText, useInvoiceDemo } from '@/lib/invoiceDemo';
-import { currencyCode, currencyForLocale, currencySymbol, formatMoney, usesCanadianTax } from '@/lib/money';
+import { currencies, currencyCode, currencySymbol, formatMoney, usesCanadianTax } from '@/lib/money';
 import { quantityLabels } from '@/lib/status';
 import { calculateTotals } from '@/lib/totals';
 import { dashboard, login, register } from '@/routes';
@@ -46,12 +46,12 @@ const blankForm = () => ({
     date: today,
     payment_terms: '',
     due_date: '',
-    currency: currencyForLocale(typeof navigator === 'undefined' ? null : navigator.language),
-    discount: 0 as number | string,
+    currency: 'CAD',
+    discount: '' as number | string,
     discount_type: 'percent' as 'percent' | 'amount',
-    amount_paid: 0 as number | string,
-    shipping: 0,
-    tax_percent: 0,
+    amount_paid: '' as number | string,
+    shipping: '' as number | string,
+    tax_percent: '' as number | string,
     tax_name: '',
     quantity_label: 'qty',
     notes: '',
@@ -92,7 +92,7 @@ const optional = {
     to: { to_address: 'Address', ship_to: 'Ship to' },
     due: { due_date: 'Add date' },
     po: { po_number: 'PO number' },
-    totals: { discount: 'Discount', shipping: 'Shipping', amount_paid: 'Already paid' },
+    totals: { discount: 'Discount', shipping: 'Shipping', amount_paid: 'Amount paid' },
     footer: { notes: 'Notes', terms: 'Payment details' },
 };
 type OptionalField =
@@ -272,7 +272,7 @@ function duplicateInvoice(entry: GuestEntry) {
             ),
             date: today,
             due_date: '',
-            amount_paid: 0,
+            amount_paid: '',
         },
         entry.invoiceTax,
     );
@@ -374,6 +374,8 @@ const taxes = computed(() =>
     ),
 );
 // Canadian rates only for invoices in CAD; otherwise no tax, or a custom name and rate (VAT, sales tax…)
+/** An older invoice may use a currency that isn't in the list. */
+const currencyChoices = computed(() => [...new Set([...currencies, form.value.currency])].filter(Boolean));
 const canadian = computed(() => usesCanadianTax(form.value.currency));
 const availableTaxes = computed(() =>
     canadian.value ? props.taxCodes : Object.fromEntries(Object.entries(props.taxCodes).filter(([code]) => ['none', 'custom'].includes(code))),
@@ -421,6 +423,8 @@ const hint = (field: keyof DemoText, yours: string) => (mode.value === 'yours' ?
 /** One tax for the whole invoice sits beside its picker; two-part taxes and taxes per line are listed below it. */
 const singleTax = computed(() => totals.value.taxes.length < 2 && !showOverrides.value);
 const hasTax = computed(() => mode.value === 'yours' && items.value.some((item) => item.tax_code !== 'none'));
+/** A Tax column: to read once something is taxed, to choose from while tax per line is open. */
+const taxColumn = computed(() => showOverrides.value || hasTax.value);
 const taxName = (code: string) => (code === 'none' ? '—' : props.taxCodes[code]?.label.split(' (')[0]);
 
 /** The finished page as the PDF lays it out, shrunk to fit the screen. */
@@ -642,7 +646,7 @@ async function downloadPdf() {
                 </div>
                 <div class="shrink-0 text-right">
                     <div class="text-[30px] leading-none font-bold tracking-tight sm:text-[40px]" aria-hidden="true">Invoice</div>
-                    <label class="mt-1.5 flex items-center justify-end text-slate-500"
+                    <label class="mt-1.5 flex items-center justify-end gap-1.5 text-slate-500"
                         ><span class="sr-only">Invoice number</span>#<input
                             id="guest-number"
                             v-model="form.invoice_number"
@@ -707,7 +711,7 @@ async function downloadPdf() {
                     <input
                         id="guest-to-name"
                         v-model="form.to_name"
-                        class="field font-semibold"
+                        class="field"
                         data-demo="to_name"
                         :placeholder="hint('to_name', 'Client name')"
                         required
@@ -726,7 +730,7 @@ async function downloadPdf() {
                         autocomplete="section-client billing street-address"
                     />
                     <template v-if="opened.has('ship_to')">
-                        <label for="guest-ship" class="tag mt-2">Ship to</label>
+                        <label for="guest-ship" class="tag">Ship to</label>
                         <textarea
                             id="guest-ship"
                             v-model="form.ship_to"
@@ -762,7 +766,7 @@ async function downloadPdf() {
                         required
                         @change="form.date = ($event.target as HTMLInputElement).value"
                     />
-                    <label for="guest-due" class="tag mt-2">Due</label>
+                    <label for="guest-due" class="tag">Due</label>
                     <input
                         v-if="opened.has('due_date')"
                         id="guest-due"
@@ -803,7 +807,7 @@ async function downloadPdf() {
                         aria-label="Custom terms"
                     />
                     <template v-if="opened.has('po_number')">
-                        <label for="guest-po" class="tag mt-2">PO number</label>
+                        <label for="guest-po" class="tag">PO number</label>
                         <input
                             id="guest-po"
                             v-model="form.po_number"
@@ -813,7 +817,9 @@ async function downloadPdf() {
                             placeholder="PO number"
                         />
                     </template>
-                    <div v-else class="mt-[26px]">
+                    <div v-else class="mt-2">
+                        <!-- As tall as the Due label beside it -->
+                        <span class="tag" aria-hidden="true">&nbsp;</span>
                         <button
                             v-for="field in closedIn('po')"
                             :key="field.key"
@@ -830,18 +836,12 @@ async function downloadPdf() {
                 <div class="due">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[13px]">Amount due</span>
-                        <input
-                            id="guest-currency"
-                            :value="form.currency"
-                            class="field"
-                            aria-label="Currency"
-                            title="Currency, like CAD, USD or EUR"
-                            required
-                            pattern="[A-Z]{3}"
-                            maxlength="3"
-                            autocapitalize="characters"
-                            @input="form.currency = ($event.target as HTMLInputElement).value.toUpperCase()"
-                        />
+                        <span class="pick">
+                            {{ form.currency }}
+                            <select id="guest-currency" v-model="form.currency" aria-label="Currency">
+                                <option v-for="code in currencyChoices" :key="code">{{ code }}</option>
+                            </select>
+                        </span>
                     </div>
                     <NumberFlow
                         class="num leading-none font-bold tracking-tight"
@@ -856,22 +856,25 @@ async function downloadPdf() {
                 </div>
             </div>
 
-            <div class="line head" :class="{ taxed: hasTax }">
-                <span class="max-sm:hidden">Description</span>
-                <select v-model="form.quantity_label" class="field" aria-label="Charge by" data-test="quantity-label">
-                    <option v-for="(label, value) in quantityLabels" :key="value" :value="value">{{ label }}</option>
-                </select>
+            <div class="line head" :class="{ taxed: taxColumn }">
+                <span class="max-md:hidden">Description</span>
+                <span class="pick">
+                    {{ quantityLabels[form.quantity_label] ?? 'Qty' }}
+                    <select v-model="form.quantity_label" aria-label="Charge by" data-test="quantity-label">
+                        <option v-for="(label, value) in quantityLabels" :key="value" :value="value">{{ label }}</option>
+                    </select>
+                </span>
                 <span>Rate</span>
-                <span v-if="hasTax" class="max-sm:hidden">Tax</span>
+                <span v-if="taxColumn" class="max-md:hidden" :style="showOverrides ? { textAlign: 'left' } : {}">Tax</span>
                 <span>Amount</span>
             </div>
-            <div v-for="(item, index) in form.items" :key="item.key" class="line" :class="{ taxed: hasTax }">
+            <div v-for="(item, index) in form.items" :key="item.key" class="line" :class="{ taxed: taxColumn }">
                 <div class="what">
-                    <div class="flex items-center gap-1">
+                    <div class="flex items-center gap-2">
                         <input
                             :id="`guest-item-${item.key}`"
                             v-model="item.description"
-                            class="field min-w-0 flex-1 font-semibold"
+                            class="field min-w-0 flex-1"
                             :data-demo="index ? undefined : 'description'"
                             :placeholder="index ? 'e.g. Design services' : hint('description', 'e.g. Design services')"
                             :aria-label="`Description, line ${index + 1}`"
@@ -880,7 +883,7 @@ async function downloadPdf() {
                         />
                         <button
                             v-if="form.items.length > 1"
-                            class="grid h-11 w-9 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"
+                            class="remove"
                             type="button"
                             :aria-label="`Remove line item ${index + 1}`"
                             @click="form.items.splice(index, 1)"
@@ -888,10 +891,6 @@ async function downloadPdf() {
                             <Trash2 class="ic" aria-hidden="true" />
                         </button>
                     </div>
-                    <select v-if="showOverrides" v-model="item.tax_code" class="field text-slate-500" :aria-label="`Tax for line ${index + 1}`">
-                        <option :value="null">Use invoice tax</option>
-                        <option v-for="(tax, code) in availableTaxes" :key="code" :value="code">{{ tax.label }}</option>
-                    </select>
                 </div>
                 <input
                     v-model.number="item.quantity"
@@ -918,7 +917,11 @@ async function downloadPdf() {
                     :aria-label="`Rate, line ${index + 1}`"
                     required
                 />
-                <div v-if="hasTax" class="sum tax max-sm:hidden">{{ taxName(items[index].tax_code) }}</div>
+                <select v-if="showOverrides" v-model="item.tax_code" class="field by-line" :aria-label="`Tax for line ${index + 1}`">
+                    <option :value="null">Invoice tax</option>
+                    <option v-for="(tax, code) in availableTaxes" :key="code" :value="code">{{ tax.label }}</option>
+                </select>
+                <div v-else-if="hasTax" class="sum tax max-md:hidden">{{ taxName(items[index].tax_code) }}</div>
                 <div class="num sum">{{ money(totals.lines[index] ?? 0) }}</div>
             </div>
             <div class="adds mt-2">
@@ -931,11 +934,11 @@ async function downloadPdf() {
 
             <div class="totals">
                 <div class="row">
-                    <span>Subtotal</span><span class="num">{{ money(totals.subtotal) }}</span>
+                    <span>Subtotal</span><span class="num val">{{ money(totals.subtotal) }}</span>
                 </div>
                 <div v-if="opened.has('discount')" class="row">
                     <label for="guest-discount">Discount</label>
-                    <span class="flex w-32 gap-1">
+                    <span class="pair">
                         <input
                             id="guest-discount"
                             v-model.number="form.discount"
@@ -945,24 +948,27 @@ async function downloadPdf() {
                             min="0"
                             :max="form.discount_type === 'amount' ? 10000000 : 100"
                             step=".01"
-                            class="field num min-w-0 flex-1"
+                            class="field num"
+                            placeholder="0"
                         />
-                        <select v-model="form.discount_type" class="field w-12! shrink-0" aria-label="Discount type">
+                        <select v-model="form.discount_type" class="field" aria-label="Discount type">
                             <option value="percent">%</option>
                             <option value="amount">{{ currencySymbol(form.currency) }}</option>
                         </select>
                     </span>
-                    <span class="num">−{{ money(totals.discount) }}</span>
+                    <span class="num val">{{ totals.discount ? '−' : '' }}{{ money(totals.discount) }}</span>
                 </div>
                 <div class="row">
-                    <select v-model="invoiceTax" class="field min-w-0 flex-1" aria-label="Invoice tax" data-test="invoice-tax">
+                    <label for="guest-tax">Tax</label>
+                    <select id="guest-tax" v-model="invoiceTax" class="field min-w-0 flex-1" data-test="invoice-tax">
                         <option v-for="(tax, code) in availableTaxes" :key="code" :value="code">{{ tax.label }}</option>
                     </select>
-                    <span v-if="singleTax" class="num">{{ money(totals.taxes[0]?.amount ?? 0) }}</span>
+                    <span v-if="singleTax" class="num val">{{ money(totals.taxes[0]?.amount ?? 0) }}</span>
                 </div>
                 <div v-if="customTax" class="row">
+                    <span></span>
                     <input v-model="form.tax_name" class="field min-w-0 flex-1" maxlength="40" placeholder="Tax name" aria-label="Custom tax name" />
-                    <span class="flex w-24 items-center gap-1"
+                    <span class="percent"
                         ><input
                             v-model.number="form.tax_percent"
                             type="number"
@@ -971,14 +977,14 @@ async function downloadPdf() {
                             max="100"
                             step=".001"
                             class="field num"
+                            placeholder="0"
                             aria-label="Custom tax rate, percent"
                             required
-                        />%</span
-                    >
+                    /></span>
                 </div>
                 <template v-if="!singleTax">
                     <div v-for="t in totals.taxes" :key="t.label" class="row">
-                        <span>{{ t.label }}</span><span class="num">{{ money(t.amount) }}</span>
+                        <span>{{ t.label }}</span><span class="num val">{{ money(t.amount) }}</span>
                     </div>
                 </template>
                 <div v-if="opened.has('shipping')" class="row">
@@ -992,11 +998,12 @@ async function downloadPdf() {
                         min="0"
                         max="10000000"
                         step=".01"
-                        class="field num w-32"
+                        class="field num end"
+                        placeholder="0.00"
                     />
                 </div>
                 <div class="row strong">
-                    <span>Total</span><span class="num">{{ money(totals.total) }}</span>
+                    <span>Total</span><span class="num val">{{ money(totals.total) }}</span>
                 </div>
                 <template v-if="opened.has('amount_paid')">
                     <div class="row">
@@ -1010,8 +1017,9 @@ async function downloadPdf() {
                             min="0"
                             :max="taxes.total"
                             step=".01"
-                            class="field num w-32"
+                            class="field num end"
                             :class="overpaid && 'field-err'"
+                            placeholder="0.00"
                             :aria-invalid="overpaid"
                             aria-describedby="guest-paid-help"
                         />
@@ -1020,7 +1028,7 @@ async function downloadPdf() {
                         overpaid ? 'More than the invoice total.' : 'Shows a balance due on the invoice.'
                     }}</span>
                     <div v-if="paid > 0" class="row strong balance">
-                        <span>Balance due</span><span class="num">{{ money(balance) }}</span>
+                        <span>Balance due</span><span class="num val">{{ money(balance) }}</span>
                     </div>
                 </template>
                 <div class="adds justify-end">
@@ -1189,48 +1197,55 @@ async function downloadPdf() {
     font-size: 15px;
     scroll-margin-top: 12px;
 }
-/* Empty parts are tinted. Filled parts lose the tint, so the invoice looks finished as you go. */
+/* Every field is the same quiet box: a darker edge under the pointer, a thin blue one while typing */
 .paper .field {
-    min-height: 40px;
-    padding: 6px 8px;
-    border: 0;
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1px solid #dbe3ef;
     border-radius: 8px;
-    background-color: transparent;
-    box-shadow: inset 0 -1px 0 #dbe4f1;
+    background-color: #ffffff;
+    color: var(--foreground);
     font-size: 15px;
-    transition: background-color var(--dur-fast);
+    font-weight: 500;
+    transition:
+        border-color var(--dur-fast),
+        background-color var(--dur-fast);
 }
-.paper .field:not(:placeholder-shown, :focus) {
-    border-radius: 8px 8px 0 0;
+.paper .field::placeholder {
+    color: #64748b;
+    font-weight: 400;
 }
-.paper .field:placeholder-shown {
-    background-color: var(--tint);
-    box-shadow: none;
-}
-.paper .field:hover {
-    background-color: var(--tint);
+@media (hover: hover) {
+    .paper .field:hover {
+        border-color: #a8b9d6;
+    }
 }
 .paper .field:focus {
-    background-color: #ffffff;
-    box-shadow: inset 0 0 0 2px var(--ring);
+    border-color: var(--ring);
+    background-color: #f7faff;
+    box-shadow: none;
 }
 .paper.example .field::placeholder {
     color: var(--foreground);
+    font-weight: 500;
 }
 .paper .field.invite {
-    box-shadow:
-        inset 0 0 0 2px #4fb6ee,
-        0 0 0 5px rgb(79 182 238 / 0.25);
+    border-color: #4fb6ee;
+    box-shadow: 0 0 0 4px rgb(79 182 238 / 0.22);
 }
 .paper.tried .field:user-invalid,
 .paper .field.field-err {
+    border-color: var(--destructive);
     background-color: #fdeeee;
-    box-shadow: inset 0 0 0 2px var(--destructive);
+}
+.paper .field + .field:not(.line > *, .pair > *),
+.tag:not(:first-child) {
+    margin-top: 8px;
 }
 .paper .name {
     min-height: 46px;
-    font-size: 20px;
-    font-weight: 700;
+    font-size: 18px;
+    font-weight: 600;
 }
 .paper input.num {
     text-align: right;
@@ -1254,18 +1269,103 @@ async function downloadPdf() {
 }
 .paper textarea.field {
     display: block;
-    margin-top: 4px;
     resize: none;
     field-sizing: content;
 }
 .paper select.field {
-    padding-right: 22px;
+    padding-right: 28px;
+    overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
     cursor: pointer;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6b85' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-position: right 4px center;
+    background-position: right 9px center;
     background-size: 15px;
     background-repeat: no-repeat;
+}
+.paper input[type='date']::-webkit-calendar-picker-indicator {
+    opacity: 0.55;
+    cursor: pointer;
+}
+/* The smallest phones have no room for the icon beside the date; tapping the field opens the calendar anyway */
+@media (max-width: 24rem) {
+    .paper input[type='date']::-webkit-calendar-picker-indicator {
+        display: none;
+    }
+}
+/* A small label that opens a list. The real select lies over it, at 16px so iPhones don't zoom in. */
+.pick {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 30px;
+    padding-inline: 9px 7px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-weight: 600;
+}
+.pick::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    margin: -3px 2px 0;
+    border: solid currentcolor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+.pick select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    appearance: none;
+    border: 0;
+    border-radius: inherit;
+    outline: none;
+    background: none;
+    color: transparent;
+    font-size: 16px;
+    cursor: pointer;
+}
+.pick option {
+    color: #0f172a;
+}
+/* Browsers that can style the open list get one that matches the invoice; the rest keep their own */
+@supports (appearance: base-select) {
+    .paper select,
+    .paper select::picker(select) {
+        appearance: base-select;
+    }
+    .paper select::picker-icon {
+        display: none;
+    }
+    .paper select::picker(select) {
+        margin-block: 6px;
+        padding: 5px;
+        border: 1px solid #dbe3ef;
+        border-radius: 12px;
+        background: #ffffff;
+        box-shadow: 0 14px 34px -10px rgb(15 31 86 / 0.32);
+    }
+    .paper option {
+        padding: 8px 10px;
+        border-radius: 8px;
+        color: #0f172a;
+        font-size: 14.5px;
+        font-weight: 500;
+    }
+    .paper option:is(:hover, :focus) {
+        outline: none;
+        background: var(--tint);
+    }
+    .paper option:checked {
+        color: #2149a5;
+        font-weight: 600;
+    }
+    .paper option::checkmark {
+        order: 1;
+        margin-left: auto;
+    }
 }
 .logo {
     display: grid;
@@ -1291,19 +1391,20 @@ async function downloadPdf() {
 }
 .tag {
     display: block;
-    padding-left: 8px;
+    margin-bottom: 5px;
     color: var(--muted-foreground);
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 500;
 }
 .adds {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    column-gap: 4px;
+    column-gap: 12px;
 }
 .add {
     min-height: 40px;
+    margin-left: -8px;
     padding: 0 8px;
     border-radius: 8px;
     color: #2149a5;
@@ -1329,7 +1430,7 @@ async function downloadPdf() {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     margin-top: 14px;
-    padding: 14px 10px 10px;
+    padding: 14px 12px 10px;
     border-block: 1px solid #e2e8f0;
     background: #f8fafc;
 }
@@ -1343,105 +1444,170 @@ async function downloadPdf() {
     background: #2b59c3;
     color: #ffffff;
 }
-.paper .due .field {
-    width: 58px;
-    min-height: 32px;
-    border-radius: 8px !important;
-    background-color: rgb(255 255 255 / 0.16);
-    box-shadow: none;
-    color: #ffffff;
-    font-weight: 600;
-    text-align: center;
+.due .pick {
+    margin-right: -4px;
+    background: rgb(255 255 255 / 0.16);
+    font-size: 13px;
 }
-.paper .due .field:focus {
-    box-shadow: inset 0 0 0 2px #ffffff;
+.due .pick:focus-within {
+    border-color: #ffffff;
 }
 
 /* Phones: the description on its own line, the numbers under their headings */
 .line {
+    position: relative;
     display: grid;
     grid-template-columns: 4fr 5fr 6fr;
-    gap: 4px 8px;
+    gap: 8px;
     align-items: start;
     padding: 10px 0;
     border-bottom: 1px solid #edf1f7;
 }
 .line.head {
     align-items: center;
+    min-height: 42px;
     margin-top: 18px;
-    padding: 2px 0;
+    padding: 0;
     border: 0;
     border-radius: 8px;
-    background: #f1f5f9;
-    color: var(--muted-foreground);
-    font-size: 13px;
-    font-weight: 500;
+    background: #e3edfd;
+    color: #1d3a8a;
+    font-size: 13.5px;
+    font-weight: 600;
 }
-.line.head span {
-    padding-inline: 8px;
+.line.head > span:not(.pick) {
+    padding-inline: 11px;
 }
-.line.head span:not(:first-child) {
+.line.head > span:not(:first-child) {
     text-align: right;
 }
-.paper .line.head .field {
-    box-shadow: none;
-    color: var(--muted-foreground);
-    font-weight: 500;
+.line.head .pick {
+    justify-self: end;
+    margin-right: 4px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgb(15 31 86 / 0.14);
+}
+.line.head .pick:focus-within {
+    border-color: var(--ring);
+}
+/* Phones: under the description, above the numbers */
+.by-line {
+    grid-column: 1 / -1;
+    order: -1;
+}
+.remove {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 42px;
+    margin-right: -6px;
+    border-radius: 8px;
+    color: #64748b;
+    cursor: pointer;
+}
+.remove:hover {
+    color: var(--destructive);
+}
+.remove:focus-visible {
+    outline: 1px solid var(--ring);
 }
 .what {
     grid-column: 1 / -1;
+    order: -1;
     min-width: 0;
 }
 .sum {
-    padding: 9px 8px 0 0;
-    font-weight: 600;
+    padding: 10px 11px 0 0;
+    font-weight: 500;
     text-align: right;
     word-break: break-word;
 }
 
 .sum.tax {
     color: var(--muted-foreground);
-    font-weight: 400;
     word-break: normal;
 }
 
 .totals {
-    max-width: 380px;
-    margin: 10px 0 0 auto;
+    display: grid;
+    gap: 6px;
+    max-width: 400px;
+    margin: 12px 0 0 auto;
 }
+/* A name, sometimes something to choose, and the amount in one straight column */
 .row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    min-height: 40px;
-    padding-inline: 8px;
+    gap: 8px;
+    min-height: 34px;
     color: var(--muted-foreground);
 }
-.row > .num:last-child:not(.field) {
+.row > :first-child {
+    min-width: 70px;
+}
+.val {
+    min-width: 104px;
+    margin-left: auto;
+    padding-right: 11px;
     color: var(--foreground);
+    font-weight: 500;
+    text-align: right;
 }
-.row > select.field:first-child,
-.row > input.field:first-child {
-    margin-left: -8px;
+.paper .end,
+.percent {
+    width: 128px;
+    margin-left: auto;
 }
-.row > .field:last-child {
-    margin-right: -8px;
+.percent {
+    position: relative;
+}
+.percent .field {
+    padding-right: 30px;
+}
+.percent::after {
+    content: '%';
+    position: absolute;
+    top: 50%;
+    right: 11px;
+    translate: 0 -50%;
+}
+.pair {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+}
+.paper .pair input {
+    min-width: 0;
+    border-radius: 8px 0 0 8px;
+}
+.paper .pair select {
+    flex: 0 0 58px;
+    margin-left: -1px;
+    border-radius: 0 8px 8px 0;
+}
+.paper .pair .field:is(:hover, :focus) {
+    z-index: 1;
 }
 .row.strong {
-    border-top: 1px solid #e2e8f0;
+    min-height: 44px;
+    margin-top: 4px;
+    border-top: 1px solid #dbe3ef;
     color: var(--foreground);
     font-size: 17px;
     font-weight: 700;
 }
-.row.balance {
-    margin-top: 6px;
-    border: 0;
-    border-radius: 9px;
-    background: #eef2f9;
-    color: #2149a5;
+.row.strong .val {
+    font-weight: 700;
 }
-.row.balance > .num:last-child {
+.row.balance {
+    border: 0;
+    border-radius: 8px;
+    padding-left: 11px;
+    background: #e3edfd;
+    color: #1d3a8a;
+}
+.row.balance .val {
     color: inherit;
 }
 .footer {
@@ -1527,15 +1693,6 @@ async function downloadPdf() {
     .paper {
         padding: 40px 44px 32px;
     }
-    .line {
-        grid-template-columns: minmax(0, 1fr) 92px 128px 140px;
-    }
-    .line.taxed {
-        grid-template-columns: minmax(0, 1fr) 84px 112px 104px 128px;
-    }
-    .what {
-        grid-column: auto;
-    }
     .footer {
         grid-template-columns: 1fr 1fr;
     }
@@ -1548,6 +1705,27 @@ async function downloadPdf() {
         border: 1px solid var(--border);
         border-radius: 22px;
         box-shadow: var(--shadow-lg);
+    }
+}
+@media (min-width: 48rem) {
+    .line {
+        grid-template-columns: minmax(0, 1fr) 84px 116px 132px;
+    }
+    .line.taxed {
+        grid-template-columns: minmax(0, 1fr) 76px 104px 130px 120px;
+    }
+    .what,
+    .by-line {
+        grid-column: auto;
+        order: 0;
+    }
+    /* At the end of the line, in the paper's margin, so the amounts stay lined up */
+    .remove {
+        position: absolute;
+        top: 10px;
+        right: -38px;
+        width: 32px;
+        margin: 0;
     }
 }
 @media (min-width: 60rem) {
@@ -1592,6 +1770,9 @@ async function downloadPdf() {
     }
     .sum {
         padding-top: 11px;
+    }
+    .remove {
+        height: 44px;
     }
 }
 </style>

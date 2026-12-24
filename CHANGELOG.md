@@ -16,6 +16,8 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 - The top of the free invoice page is two soft blues, with the logo's leaf as one large shape and a large headline. Night swaps the logo's light and dark blue.
 - The header logo on public pages draws itself once, like the loading logo. The browser tab icon has no background and turns white in dark browsers.
 - The free invoice page says up front that we never keep a copy of the invoice. The link preview picture shows the new page.
+- The free invoice form has one style for every field, a stronger heading row, the delete button at the end of each line and tidier totals. The preview and PDF match it and show the currency code.
+- Free invoices start in Canadian dollars for everyone, and the currency is picked from a list.
 - Floating two-colour buttons on the free invoice page: they lift, the second blue spreads from the pointer, and a press pushes them down.
 - The free invoice page has a day/night switch at the bottom of the screen.
 - The free invoice form is much shorter: optional fields such as address, due date, discount and notes open from small “+” buttons.

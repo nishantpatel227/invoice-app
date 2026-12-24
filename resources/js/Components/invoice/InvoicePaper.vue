@@ -118,7 +118,9 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                 >
             </div>
             <div class="rounded-lg bg-[#2b59c3] px-3 py-2.5 text-white @max-sm:col-span-2">
-                <div class="text-[10px] font-medium text-[#eaf0fd]">{{ isEstimate ? 'Estimate total' : 'Amount due' }}</div>
+                <div class="flex justify-between gap-2 text-[10px] font-medium text-[#eaf0fd]">
+                    <span>{{ isEstimate ? 'Estimate total' : 'Amount due' }}</span><span class="font-semibold">{{ currency }}</span>
+                </div>
                 <div class="num text-lg leading-tight font-bold break-all">{{ formatMoney(isEstimate ? totals.total : balance, currency) }}</div>
                 <div v-if="!isEstimate && invoice.due_date && (balance > 0 || !paid)" class="text-[11px] text-[#dfe8fb]">
                     Due {{ formatDate(invoice.due_date) }}
@@ -130,12 +132,12 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
         <div class="mt-5 overflow-x-auto">
             <table class="w-full">
                 <thead>
-                    <tr class="bg-slate-100 text-left text-[10px] text-slate-600">
-                        <th class="rounded-l-md py-1.5 pl-2 font-medium @sm:pl-3">Description</th>
-                        <th class="py-1.5 text-right font-medium">{{ quantityLabels[invoice.quantity_label ?? 'qty'] ?? 'Qty' }}</th>
-                        <th class="py-1.5 text-right font-medium">Rate</th>
-                        <th v-if="hasLineTax" class="py-1.5 pl-3 text-right font-medium">Tax</th>
-                        <th class="rounded-r-md py-1.5 pr-2 text-right font-medium @sm:pr-3">Amount</th>
+                    <tr class="bg-[#e3edfd] text-left text-[11px] text-[#1d3a8a]">
+                        <th class="rounded-l-md py-2 pl-2 font-semibold @sm:pl-3">Description</th>
+                        <th class="py-2 text-right font-semibold">{{ quantityLabels[invoice.quantity_label ?? 'qty'] ?? 'Qty' }}</th>
+                        <th class="py-2 text-right font-semibold">Rate</th>
+                        <th v-if="hasLineTax" class="py-2 pl-3 text-right font-semibold">Tax</th>
+                        <th class="rounded-r-md py-2 pr-2 text-right font-semibold @sm:pr-3">Amount</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -148,10 +150,10 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                         </td>
                         <td class="num py-2.5 pl-2 text-right @sm:pl-3">{{ item.quantity }}</td>
                         <td class="num py-2.5 pl-2 text-right whitespace-nowrap @sm:pl-3">{{ formatMoney(item.rate, currency) }}</td>
-                        <td v-if="hasLineTax" class="py-2.5 pl-2 text-right text-[10px] whitespace-nowrap text-slate-500 @sm:pl-3">
+                        <td v-if="hasLineTax" class="py-2.5 pl-2 text-right whitespace-nowrap text-slate-500 @sm:pl-3">
                             {{ taxShort(item.tax_code) }}
                         </td>
-                        <td class="num py-2.5 pr-2 pl-2 text-right whitespace-nowrap text-slate-900 @sm:pr-3 @sm:pl-3">
+                        <td class="num py-2.5 pr-2 pl-2 text-right font-medium whitespace-nowrap text-slate-900 @sm:pr-3 @sm:pl-3">
                             {{ formatMoney(num(item.quantity) * num(item.rate), currency) }}
                         </td>
                     </tr>
@@ -183,7 +185,7 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                 <div v-for="(p, i) in payments" :key="p.id ?? i" class="flex justify-between text-slate-500">
                     <span>{{ p.paid_at ? `Paid ${formatDate(p.paid_at)}` : 'Amount paid' }}</span><span>−{{ formatMoney(p.amount, currency) }}</span>
                 </div>
-                <div class="-mx-3 mt-1.5 flex justify-between rounded-lg bg-[#eef2f9] px-3 py-2 text-sm font-bold text-[#2149a5]">
+                <div class="-mx-3 mt-1.5 flex justify-between rounded-lg bg-[#e3edfd] px-3 py-2 text-sm font-bold text-[#1d3a8a]">
                     <span>Balance due</span><span>{{ formatMoney(balance, currency) }}</span>
                 </div>
             </template>

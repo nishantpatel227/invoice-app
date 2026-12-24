@@ -75,8 +75,8 @@ it('fills the due date from payment terms and shows the balance after an amount 
     // Resolve the page once: each call on a pending mobile page would open a new one.
     $page = ($device === 'mobile' ? visit('/')->on()->mobile() : visit('/'))->assertSee('Create your invoice');
 
-    // The starting currency follows the browser's locale; this test is about the amounts, in dollars
-    $page->type('#guest-currency', 'CAD')
+    // Canadian dollars to start with, whatever the browser's language
+    $page->assertValue('#guest-currency', 'CAD')
         ->type('#guest-date', '2026-12-01')
         ->select('#guest-terms', 'Net 30')
         ->assertValue('#guest-due', '2026-12-31')
@@ -167,14 +167,14 @@ it('offers Canadian taxes only on invoices in Canadian dollars', function () {
     $options = "Array.from(document.querySelector('[data-test=invoice-tax]').options).map(o => o.text)";
 
     $page = visit('/')->assertSee('Create your invoice')
-        ->type($currency, 'CAD')
+        ->assertValue($currency, 'CAD')
         ->click('@add-tax_number')
         ->assertPresent('[aria-label="GST/HST number"]')
         ->select('@invoice-tax', 'hst13')
         ->assertValue('@invoice-tax', 'hst13');
     expect($page->script($options))->toContain('HST 13% (ON)');
 
-    $page->type($currency, 'EUR')
+    $page->select($currency, 'EUR')
         ->assertPresent('[aria-label="Tax number"]')
         ->assertMissing('[aria-label="GST/HST number"]')
         ->assertValue('@invoice-tax', 'none')
