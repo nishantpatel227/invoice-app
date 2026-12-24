@@ -643,7 +643,7 @@ async function downloadPdf() {
                 </div>
                 <div class="title side" aria-hidden="true">Invoice</div>
                 <div class="side">
-                    <label for="guest-number" class="tag max-lg:sr-only">Invoice number</label>
+                    <label for="guest-number" class="tag">Invoice number</label>
                     <input id="guest-number" v-model="form.invoice_number" class="field text-right" required maxlength="60" />
                 </div>
                 <div class="party from">
@@ -814,7 +814,7 @@ async function downloadPdf() {
             </div>
 
             <div class="grid12 line head" :class="{ taxed: taxColumn }">
-                <span class="what max-lg:hidden">Description</span>
+                <span class="what">Description</span>
                 <span class="pick">
                     {{ quantityLabels[form.quantity_label] ?? 'Qty' }}
                     <select v-model="form.quantity_label" aria-label="Charge by" data-test="quantity-label">
@@ -1342,7 +1342,7 @@ async function downloadPdf() {
     cursor: pointer;
 }
 .logo:not(:has(img), .empty) {
-    background: #2b59c3;
+    background: #0f1f56;
     color: #ffffff;
 }
 .logo.empty {
@@ -1423,7 +1423,7 @@ async function downloadPdf() {
 .due {
     padding: 10px 11px 12px;
     border-radius: 8px;
-    background: #2b59c3;
+    background: #0f1f56;
     color: #ffffff;
 }
 .due .pick {
@@ -1445,11 +1445,13 @@ async function downloadPdf() {
 .line > * {
     grid-column: span 4;
 }
+/* Phones: two rows, like each item below it */
 .line.head {
     align-items: center;
+    row-gap: 2px;
     min-height: 44px;
     margin-top: 18px;
-    padding: 0;
+    padding: 10px 0 6px;
     border: 0;
     border-radius: 8px;
     background: #0f1f56;
@@ -1746,6 +1748,9 @@ async function downloadPdf() {
     }
     .line > * {
         grid-column: span 2;
+    }
+    .line.head {
+        padding: 0;
     }
     .line > .what {
         position: static;

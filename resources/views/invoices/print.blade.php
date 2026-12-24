@@ -25,7 +25,7 @@
         /* Header */
         .brand-name { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
         .monogram { width: 42px; margin-bottom: 12px; }
-        .monogram td { width: 42px; height: 34.5px; padding-bottom: 7.5px; border-radius: 10px; background: #2b59c3; color: #fff; font-size: 15px; font-weight: 700; text-align: center; vertical-align: middle; }
+        .monogram td { width: 42px; height: 34.5px; padding-bottom: 7.5px; border-radius: 10px; background: #0f1f56; color: #fff; font-size: 15px; font-weight: 700; text-align: center; vertical-align: middle; }
         .doc-title { font-size: 30px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px; line-height: 1; margin: 0; }
         .doc-number { font-size: 11px; color: #64748b; margin-top: 6px; }
         .pill { display: inline-block; margin-top: 10px; padding: 1px 10px 5px; border-radius: 10px; font-size: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; background: #f1f5f9; color: #475569; }
@@ -40,7 +40,7 @@
         .summary td.cell { padding: 16px 12px 16px 0; }
         .summary td.cell.first { padding-left: 52px; }
                 .summary .gap { margin-top: 10px; }
-        .due-card { background: #2b59c3; color: #fff; border-radius: 8px; padding: 11px 16px 17px; margin: 16px 0; }
+        .due-card { background: #0f1f56; color: #fff; border-radius: 8px; padding: 11px 16px 17px; margin: 16px 0; }
         .due-card .label { color: #fff; }
         .due-card .amount { font-size: 19px; font-weight: 700; line-height: 1.2; }
         .due-card .sub { color: #dfe8fb; font-size: 10px; margin-top: 2px; }

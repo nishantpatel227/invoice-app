@@ -70,7 +70,7 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                 <img v-if="business?.logo_url" :src="business.logo_url" :alt="businessName" class="mb-3 max-h-12 max-w-40 object-contain" />
                 <div
                     v-else
-                    class="mb-3 grid h-10 w-10 place-items-center rounded-[10px] bg-[#2b59c3] text-sm font-bold text-white"
+                    class="mb-3 grid h-10 w-10 place-items-center rounded-[10px] bg-[#0f1f56] text-sm font-bold text-white"
                     aria-hidden="true"
                 >
                     {{ initials }}
@@ -117,7 +117,7 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                     <div class="break-words">{{ invoice.po_number }}</div></template
                 >
             </div>
-            <div class="rounded-lg bg-[#2b59c3] px-3 py-2.5 text-white @max-lg:col-span-2">
+            <div class="rounded-lg bg-[#0f1f56] px-3 py-2.5 text-white @max-lg:col-span-2">
                 <div class="flex justify-between gap-2 font-semibold">
                     <span>{{ isEstimate ? 'Estimate total' : 'Amount due' }}</span><span class="font-semibold">{{ currency }}</span>
                 </div>
