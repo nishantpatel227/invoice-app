@@ -6,7 +6,7 @@ import { login, pricing, privacy, terms } from '@/routes';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-// The home page has its own floating day/night switch
+// The home page leaves room under the footer for the free invoice's Download bar on phones
 defineProps<{ home?: boolean }>();
 
 const page = usePage();
@@ -28,7 +28,7 @@ const links = computed(() => [
                 }}</Link>
             </nav>
             <span v-if="page.props.appVersion" class="text-muted-foreground">v{{ page.props.appVersion }}</span>
-            <ThemeSwitch v-if="!home" />
+            <ThemeSwitch />
         </div>
     </footer>
 </template>
