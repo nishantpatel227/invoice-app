@@ -62,11 +62,11 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
 
 <template>
     <div
-        class="@container relative overflow-hidden rounded-xl border border-slate-200 bg-white p-4 text-[12px] leading-relaxed text-slate-700 sm:p-6"
+        class="@container relative overflow-hidden rounded-xl border border-slate-200 bg-white p-(--pad) text-[12px] leading-relaxed text-slate-700 [--pad:1rem] sm:[--pad:1.5rem]"
         style="box-shadow: var(--shadow-md); color-scheme: light"
     >
-        <div class="flex items-start justify-between gap-4">
-            <div class="min-w-0">
+        <div class="grid grid-cols-2 items-start gap-3 @lg:grid-cols-3">
+            <div class="min-w-0 @lg:col-span-2">
                 <img v-if="business?.logo_url" :src="business.logo_url" :alt="businessName" class="mb-3 max-h-12 max-w-40 object-contain" />
                 <div
                     v-else
@@ -76,53 +76,53 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                     {{ initials }}
                 </div>
                 <div class="text-sm font-bold text-slate-900">{{ businessName }}</div>
-                <div v-if="business" class="text-[11px] text-slate-500">
+                <div v-if="business" class="text-[12px]">
                     <div v-for="line in business.address" :key="line">{{ line }}</div>
                     <div v-if="contact.length">{{ contact.join(' · ') }}</div>
                     <div v-if="business.tax_number">{{ business.tax_label || 'GST/HST' }} {{ business.tax_number }}</div>
                 </div>
             </div>
-            <div class="shrink-0 text-right">
+            <div class="min-w-0 text-right">
                 <div class="text-[28px] leading-none font-bold tracking-tight text-slate-900">{{ isEstimate ? 'Estimate' : 'Invoice' }}</div>
-                <div class="num mt-1.5 text-slate-500">#{{ invoice.invoice_number }}</div>
+                <div class="num mt-1.5">#{{ invoice.invoice_number }}</div>
                 <span v-if="!hideStatus" class="badge mt-2 bg-slate-100 text-slate-600">{{ statusLabels[status ?? invoice.status] ?? 'Draft' }}</span>
             </div>
         </div>
 
         <div
-            class="mt-6 grid grid-cols-2 items-start gap-x-3 gap-y-4 border-y border-slate-200 bg-slate-50 p-3 @sm:grid-cols-[minmax(0,1.3fr)_auto_auto_minmax(0,1.4fr)]"
+            class="-mx-(--pad) mt-6 grid grid-cols-2 items-start gap-x-3 gap-y-4 border-y border-slate-200 bg-slate-50 px-(--pad) py-3.5 @lg:grid-cols-[2fr_1fr_1fr_2fr] @lg:*:min-w-0"
         >
-            <div class="min-w-0 @max-sm:col-span-2">
-                <div class="text-[10px] font-medium text-slate-600">{{ isEstimate ? 'For' : 'Bill to' }}</div>
-                <div class="font-semibold text-slate-900">{{ (client?.name ?? invoice.to_name) || '—' }}</div>
-                <div class="whitespace-pre-line text-slate-500">{{ client ? address(client) : invoice.to_address }}</div>
+            <div class="min-w-0 @max-lg:col-span-2">
+                <div class="font-semibold text-slate-900">{{ isEstimate ? 'For' : 'Bill to' }}</div>
+                <div class="text-slate-700">{{ (client?.name ?? invoice.to_name) || '—' }}</div>
+                <div class="whitespace-pre-line">{{ client ? address(client) : invoice.to_address }}</div>
                 <template v-if="invoice.ship_to"
-                    ><div class="mt-1.5 text-[10px] font-medium text-slate-600">Ship to</div>
-                    <div class="whitespace-pre-line text-slate-500">{{ invoice.ship_to }}</div></template
+                    ><div class="mt-1.5 font-semibold text-slate-900">Ship to</div>
+                    <div class="whitespace-pre-line">{{ invoice.ship_to }}</div></template
                 >
             </div>
             <div>
-                <div class="text-[10px] font-medium text-slate-600">Issued</div>
-                <div class="text-slate-900">{{ formatDate(invoice.date) }}</div>
-                <div class="mt-1.5 text-[10px] font-medium text-slate-600">{{ isEstimate ? 'Valid until' : 'Due' }}</div>
-                <div class="text-slate-900">{{ formatDate(isEstimate ? invoice.valid_until : invoice.due_date) }}</div>
+                <div class="font-semibold text-slate-900">Issued</div>
+                <div>{{ formatDate(invoice.date) }}</div>
+                <div class="mt-1.5 font-semibold text-slate-900">{{ isEstimate ? 'Valid until' : 'Due' }}</div>
+                <div>{{ formatDate(isEstimate ? invoice.valid_until : invoice.due_date) }}</div>
             </div>
             <div class="min-w-0">
                 <template v-if="!isEstimate"
-                    ><div class="text-[10px] font-medium text-slate-600">Terms</div>
-                    <div class="mb-1.5 text-slate-900">{{ invoice.payment_terms || '—' }}</div></template
+                    ><div class="font-semibold text-slate-900">Terms</div>
+                    <div class="mb-1.5">{{ invoice.payment_terms || '—' }}</div></template
                 >
                 <template v-if="invoice.po_number"
-                    ><div class="text-[10px] font-medium text-slate-600">PO number</div>
-                    <div class="break-words text-slate-900">{{ invoice.po_number }}</div></template
+                    ><div class="font-semibold text-slate-900">PO number</div>
+                    <div class="break-words">{{ invoice.po_number }}</div></template
                 >
             </div>
-            <div class="rounded-lg bg-[#2b59c3] px-3 py-2.5 text-white @max-sm:col-span-2">
-                <div class="flex justify-between gap-2 text-[10px] font-medium text-[#eaf0fd]">
+            <div class="rounded-lg bg-[#2b59c3] px-3 py-2.5 text-white @max-lg:col-span-2">
+                <div class="flex justify-between gap-2 font-semibold">
                     <span>{{ isEstimate ? 'Estimate total' : 'Amount due' }}</span><span class="font-semibold">{{ currency }}</span>
                 </div>
                 <div class="num text-lg leading-tight font-bold break-all">{{ formatMoney(isEstimate ? totals.total : balance, currency) }}</div>
-                <div v-if="!isEstimate && invoice.due_date && (balance > 0 || !paid)" class="text-[11px] text-[#dfe8fb]">
+                <div v-if="!isEstimate && invoice.due_date && (balance > 0 || !paid)" class="text-[12px] text-[#dfe8fb]">
                     Due {{ formatDate(invoice.due_date) }}
                 </div>
             </div>
@@ -132,7 +132,8 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
         <div class="mt-5 overflow-x-auto">
             <table class="w-full">
                 <thead>
-                    <tr class="bg-[#0f1f56] text-left text-[11px] text-white">
+                    <!-- The shadow covers the pale seams between cells when the sheet is scaled -->
+                    <tr class="bg-[#0f1f56] text-left text-white [&>th:not(:last-child)]:shadow-[1px_0_#0f1f56]">
                         <th class="rounded-l-md py-2 pl-2 font-semibold @sm:pl-3">Description</th>
                         <th class="py-2 text-right font-semibold">{{ quantityLabels[invoice.quantity_label ?? 'qty'] ?? 'Qty' }}</th>
                         <th class="py-2 text-right font-semibold">Rate</th>
@@ -143,17 +144,17 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                 <tbody class="divide-y divide-slate-100">
                     <tr v-for="(item, i) in invoice.items" :key="i" class="align-top">
                         <td class="py-2.5 pr-1 pl-2 @sm:pl-3">
-                            <div class="font-semibold text-slate-900">{{ lines(item.description)[0] || '—' }}</div>
-                            <div v-if="lines(item.description).length > 1" class="text-[11px] whitespace-pre-line text-slate-500">
+                            <div>{{ lines(item.description)[0] || '—' }}</div>
+                            <div v-if="lines(item.description).length > 1" class="text-[12px] whitespace-pre-line">
                                 {{ lines(item.description).slice(1).join('\n') }}
                             </div>
                         </td>
                         <td class="num py-2.5 pl-2 text-right @sm:pl-3">{{ item.quantity }}</td>
                         <td class="num py-2.5 pl-2 text-right whitespace-nowrap @sm:pl-3">{{ formatMoney(item.rate, currency) }}</td>
-                        <td v-if="hasLineTax" class="py-2.5 pl-2 text-right whitespace-nowrap text-slate-500 @sm:pl-3">
+                        <td v-if="hasLineTax" class="py-2.5 pl-2 text-right whitespace-nowrap @sm:pl-3">
                             {{ taxShort(item.tax_code) }}
                         </td>
-                        <td class="num py-2.5 pr-2 pl-2 text-right font-medium whitespace-nowrap text-slate-900 @sm:pr-3 @sm:pl-3">
+                        <td class="num py-2.5 pr-2 pl-2 text-right whitespace-nowrap @sm:pr-3 @sm:pl-3">
                             {{ formatMoney(num(item.quantity) * num(item.rate), currency) }}
                         </td>
                     </tr>
@@ -161,43 +162,45 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
             </table>
         </div>
 
-        <div class="num mt-4 ml-auto grid w-60 max-w-full gap-1 px-3">
+        <div class="num mt-4 ml-auto grid w-60 max-w-full gap-1 pr-3 @lg:w-[calc(50%-6px)]">
             <div class="flex justify-between">
-                <span class="text-slate-500">Subtotal</span><span>{{ formatMoney(totals.subtotal, currency) }}</span>
+                <span class="font-semibold text-slate-900">Subtotal</span><span>{{ formatMoney(totals.subtotal, currency) }}</span>
             </div>
             <div v-if="totals.discount" class="flex justify-between">
-                <span class="text-slate-500"
+                <span class="font-semibold text-slate-900"
                     >Discount<template v-if="invoice.discount_type !== 'amount' && num(invoice.discount) > 0">
                         ({{ num(invoice.discount) }}%)</template
                     ></span
                 ><span>−{{ formatMoney(totals.discount, currency) }}</span>
             </div>
             <div v-for="t in totals.taxes" :key="t.label" class="flex justify-between">
-                <span class="text-slate-500">{{ t.label }}</span><span>{{ formatMoney(t.amount, currency) }}</span>
+                <span class="font-semibold text-slate-900">{{ t.label }}</span><span>{{ formatMoney(t.amount, currency) }}</span>
             </div>
             <div v-if="totals.shipping" class="flex justify-between">
-                <span class="text-slate-500">Shipping</span><span>{{ formatMoney(totals.shipping, currency) }}</span>
+                <span class="font-semibold text-slate-900">Shipping</span><span>{{ formatMoney(totals.shipping, currency) }}</span>
             </div>
             <div class="mt-1 flex justify-between border-t border-slate-200 pt-1.5 text-sm font-semibold text-slate-900">
                 <span>Total</span><span>{{ formatMoney(totals.total, currency) }}</span>
             </div>
             <template v-if="!isEstimate && payments.length">
-                <div v-for="(p, i) in payments" :key="p.id ?? i" class="flex justify-between text-slate-500">
-                    <span>{{ p.paid_at ? `Paid ${formatDate(p.paid_at)}` : 'Amount paid' }}</span><span>−{{ formatMoney(p.amount, currency) }}</span>
+                <div v-for="(p, i) in payments" :key="p.id ?? i" class="flex justify-between">
+                    <span class="font-semibold text-slate-900">{{ p.paid_at ? `Paid ${formatDate(p.paid_at)}` : 'Amount paid' }}</span><span
+                        >−{{ formatMoney(p.amount, currency) }}</span
+                    >
                 </div>
-                <div class="-mx-3 mt-1.5 flex justify-between rounded-lg bg-[#f1f4f9] px-3 py-2 text-sm font-bold text-slate-900">
+                <div class="mt-1.5 -mr-3 flex justify-between rounded-lg bg-[#f1f4f9] px-3 py-2 text-sm font-bold text-slate-900">
                     <span>Balance due</span><span>{{ formatMoney(balance, currency) }}</span>
                 </div>
             </template>
         </div>
 
-        <div v-if="invoice.notes || invoice.terms" class="mt-5 grid grid-cols-2 gap-4 border-t border-slate-200 pt-3 text-slate-500">
+        <div v-if="invoice.notes || invoice.terms" class="mt-5 grid grid-cols-2 gap-3 border-t border-slate-200 pt-3">
             <div v-if="invoice.notes">
-                <div class="text-[10px] font-medium text-slate-600">Notes</div>
+                <div class="font-semibold text-slate-900">Notes</div>
                 <div class="whitespace-pre-line">{{ invoice.notes }}</div>
             </div>
             <div v-if="invoice.terms">
-                <div class="text-[10px] font-medium text-slate-600">{{ isEstimate ? 'Terms' : 'Payment details' }}</div>
+                <div class="font-semibold text-slate-900">{{ isEstimate ? 'Terms' : 'Payment details' }}</div>
                 <div class="whitespace-pre-line">{{ invoice.terms }}</div>
             </div>
         </div>
