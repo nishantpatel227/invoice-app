@@ -20,13 +20,15 @@
         .dark { color: #0f172a; }
         .label { color: #5b6b85; font-size: 9px; font-weight: 500; margin-bottom: 2px; }
 
+        /* DomPDF sets Work Sans low in its line, so boxes have less padding above the text than below it */
+
         /* Header */
         .brand-name { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
         .monogram { width: 42px; margin-bottom: 12px; }
-        .monogram td { width: 42px; height: 42px; border-radius: 10px; background: #2b59c3; color: #fff; font-size: 15px; font-weight: 700; text-align: center; vertical-align: middle; }
+        .monogram td { width: 42px; height: 34.5px; padding-bottom: 7.5px; border-radius: 10px; background: #2b59c3; color: #fff; font-size: 15px; font-weight: 700; text-align: center; vertical-align: middle; }
         .doc-title { font-size: 30px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px; line-height: 1; margin: 0; }
         .doc-number { font-size: 11px; color: #64748b; margin-top: 6px; }
-        .pill { display: inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 10px; font-size: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; background: #f1f5f9; color: #475569; }
+        .pill { display: inline-block; margin-top: 10px; padding: 1px 10px 5px; border-radius: 10px; font-size: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; background: #f1f5f9; color: #475569; }
         .pill.paid, .pill.accepted { background: #dcfce7; color: #166534; }
         .pill.overdue, .pill.declined { background: #fee2e2; color: #991b1b; }
         .pill.sent, .pill.viewed { background: #dfe8fb; color: #2149a5; }
@@ -38,7 +40,7 @@
         .summary td.cell.first { padding-left: 16px; }
         .summary .bill-name { font-size: 11.5px; font-weight: 600; color: #0f172a; }
         .summary .gap { margin-top: 10px; }
-        .due-card { background: #2b59c3; color: #fff; border-radius: 8px; padding: 14px 16px; margin: 10px 0; }
+        .due-card { background: #2b59c3; color: #fff; border-radius: 8px; padding: 11px 16px 17px; margin: 10px 0; }
         .due-card .label { color: #eaf0fd; }
         .due-card .amount { font-size: 19px; font-weight: 700; line-height: 1.2; }
         .due-card .sub { color: #dfe8fb; font-size: 8.5px; margin-top: 2px; }
@@ -48,9 +50,9 @@
         /* One bar behind the headings: a background per cell shows pale seams between them */
         .items .bar { position: absolute; top: 0; left: 0; width: 712px; height: 30px; background: #0f1f56; border-radius: 6px; }
         .items th span { position: relative; }
-        .items th { position: relative; height: 30px; vertical-align: middle; color: #fff; font-size: 9.5px; font-weight: 600; padding: 0 12px; text-align: left; }
+        .items th { position: relative; height: 25px; vertical-align: middle; color: #fff; font-size: 9.5px; font-weight: 600; padding: 0 12px 5px; text-align: left; }
         .items th.r { text-align: right; }
-        .items td { padding: 11px 12px; border-bottom: 1px solid #eef2f7; }
+        .items td { padding: 8.5px 12px 13.5px; border-bottom: 1px solid #eef2f7; }
         .items td.r { white-space: nowrap; }
         .item-title { font-weight: 600; color: #0f172a; }
         .item-more { color: #64748b; font-size: 9px; margin-top: 2px; }
@@ -59,10 +61,10 @@
         /* Totals */
         .totals-wrap { margin-top: 18px; }
         .totals { width: 100%; }
-        .totals td { padding: 4px 12px; }
-        .totals .total td { border-top: 1px solid #e2e8f0; padding-top: 10px; font-size: 12px; font-weight: 700; color: #0f172a; }
+        .totals td { padding: 1.5px 12px 6.5px; }
+        .totals .total td { border-top: 1px solid #e2e8f0; padding-top: 7.5px; font-size: 12px; font-weight: 700; color: #0f172a; }
         .balance { margin-top: 10px; background: #f1f4f9; border-radius: 8px; }
-        .balance td { padding: 10px 12px; font-weight: 700; color: #0f172a; font-size: 12px; }
+        .balance td { padding: 7px 12px 13px; font-weight: 700; color: #0f172a; font-size: 12px; }
 
         .pay { margin-top: 24px; border: 1px solid #dfe8fb; border-left: 3px solid #2b59c3; border-radius: 6px; padding: 10px 14px; background: #f8faff; }
         .pay a { color: #2b59c3; text-decoration: none; word-wrap: break-word; }
