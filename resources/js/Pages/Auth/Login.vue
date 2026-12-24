@@ -42,7 +42,7 @@ const passkeyMessage = computed(() =>
 
 <template>
     <GuestLayout title="Welcome back" subtitle="Sign in to see where your money stands.">
-        <div v-if="status" class="mb-5 rounded-lg bg-(--paid-bg) px-4 py-3 text-sm text-(--paid-fg)">{{ status }}</div>
+        <div v-if="status" class="mb-5 rounded-xl bg-(--pill) px-4 py-3 text-(--pill-foreground)">{{ status }}</div>
         <SocialButtons :providers="socialProviders" />
         <form class="grid gap-4" @submit.prevent="submit">
             <Field label="Email" for="email" :error="form.errors.email">
@@ -59,24 +59,22 @@ const passkeyMessage = computed(() =>
             </Field>
             <Field for="password" :error="form.errors.password">
                 <div class="mb-1.5 flex items-center justify-between">
-                    <label for="password" class="text-sm font-medium">Password</label
-                    ><Link v-if="canResetPassword" :href="passwordRoutes.request().url" class="text-sm text-primary hover:underline"
-                        >Forgot password?</Link
-                    >
+                    <label for="password" class="lbl mb-0!">Password</label
+                    ><Link v-if="canResetPassword" :href="passwordRoutes.request().url" class="text-primary hover:underline">Forgot password?</Link>
                 </div>
                 <div class="relative">
                     <input
                         id="password"
                         v-model="form.password"
                         :type="show ? 'text' : 'password'"
-                        class="field pr-10"
+                        class="field pr-12!"
                         :class="form.errors.password && 'field-err'"
                         required
                         autocomplete="current-password"
                     />
                     <button
                         type="button"
-                        class="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                        class="absolute top-1/2 right-1 -translate-y-1/2 rounded-lg p-3 text-muted-foreground hover:text-foreground"
                         :aria-label="show ? 'Hide password' : 'Show password'"
                         @click="show = !show"
                     >
@@ -84,21 +82,19 @@ const passkeyMessage = computed(() =>
                     </button>
                 </div>
             </Field>
-            <label class="flex items-center gap-2.5 text-sm"
-                ><input v-model="form.remember" type="checkbox" class="h-4 w-4 rounded accent-(--primary)" />Keep me signed in on this device</label
+            <label class="flex items-center gap-2.5"
+                ><input v-model="form.remember" type="checkbox" class="h-5 w-5 rounded accent-(--primary)" />Keep me signed in on this device</label
             >
-            <button type="submit" class="btn-primary btn-lg mt-2 w-full" :disabled="form.processing">Sign in</button>
+            <button type="submit" class="btn-duo mt-2 w-full" :disabled="form.processing">Sign in</button>
         </form>
         <template v-if="isSupported">
-            <div class="my-4 flex items-center gap-3 text-xs text-muted-foreground">
-                <span class="h-px flex-1 bg-border"></span>or<span class="h-px flex-1 bg-border"></span>
-            </div>
-            <button type="button" class="btn-secondary btn-lg w-full" :disabled="passkeyLoading" @click="signInWithPasskey">
+            <div class="my-4 text-center text-muted-foreground">or</div>
+            <button type="button" class="btn-duo quiet w-full" :disabled="passkeyLoading" @click="signInWithPasskey">
                 <Fingerprint class="ic" />{{ passkeyLoading ? 'Waiting for your device…' : 'Sign in with a passkey' }}
             </button>
             <p v-if="passkeyMessage" class="err text-center">{{ passkeyMessage }}</p>
         </template>
-        <p class="mt-8 text-center text-sm text-muted-foreground">
+        <p class="mt-8 text-center text-muted-foreground">
             New to InvoLeaf? <Link :href="register().url" class="font-medium text-primary hover:underline">Create an account</Link>
         </p>
     </GuestLayout>

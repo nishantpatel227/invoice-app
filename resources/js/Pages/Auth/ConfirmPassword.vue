@@ -22,7 +22,7 @@ const submit = () => form.post(passwordRoutes.confirm.store().url, { onFinish: (
                     autofocus
                     autocomplete="current-password"
             /></Field>
-            <button type="submit" class="btn-primary btn-lg mt-2 w-full" :disabled="form.processing">Confirm</button>
+            <button type="submit" class="btn-duo mt-2 w-full" :disabled="form.processing">Confirm</button>
         </form>
     </GuestLayout>
 </template>

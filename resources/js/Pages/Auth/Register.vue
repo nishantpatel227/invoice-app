@@ -57,14 +57,14 @@ const submit = () =>
                         id="password"
                         v-model="form.password"
                         :type="show ? 'text' : 'password'"
-                        class="field pr-10"
+                        class="field pr-12!"
                         :class="form.errors.password && 'field-err'"
                         required
                         autocomplete="new-password"
                     />
                     <button
                         type="button"
-                        class="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                        class="absolute top-1/2 right-1 -translate-y-1/2 rounded-lg p-3 text-muted-foreground hover:text-foreground"
                         :aria-label="show ? 'Hide password' : 'Show password'"
                         @click="show = !show"
                     >
@@ -86,9 +86,9 @@ const submit = () =>
                 <TurnstileWidget ref="turnstile" v-model="form['cf-turnstile-response']" :site-key="turnstileSiteKey" />
                 <p v-if="form.errors['cf-turnstile-response']" class="err" role="alert">{{ form.errors['cf-turnstile-response'] }}</p>
             </div>
-            <button type="submit" class="btn-primary btn-lg mt-2 w-full" :disabled="form.processing">Create account</button>
+            <button type="submit" class="btn-duo mt-2 w-full" :disabled="form.processing">Create account</button>
         </form>
-        <p class="mt-8 text-center text-sm text-muted-foreground">
+        <p class="mt-8 text-center text-muted-foreground">
             Already have an account? <Link :href="login().url" class="font-medium text-primary hover:underline">Sign in</Link>
         </p>
     </GuestLayout>

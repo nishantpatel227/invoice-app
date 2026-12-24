@@ -1,26 +1,68 @@
 <script setup lang="ts">
-// Privacy Policy and Terms of Service: plain reading page with the public header and footer
-import { Head } from '@inertiajs/vue3';
-import AppFooter from '@/Components/AppFooter.vue';
+// Privacy Policy and Terms of Service: a reading page with the public header and footer
+import PublicFooter from '@/Components/PublicFooter.vue';
 import PublicHeader from '@/Components/PublicHeader.vue';
+import PublicLayout from '@/Layouts/PublicLayout.vue';
 import { formatDate } from '@/lib/dates';
+import { Head } from '@inertiajs/vue3';
 
 defineProps<{ title: string; updated: string }>();
 </script>
 
 <template>
     <Head :title="title" />
-    <div class="min-h-dvh bg-background">
+    <PublicLayout>
         <PublicHeader />
-        <main class="mx-auto max-w-3xl px-6 py-12">
-            <h1 class="text-3xl font-semibold tracking-tight">{{ title }}</h1>
-            <p class="mt-2 text-sm text-muted-foreground">Last updated {{ formatDate(updated) }}</p>
-            <article
-                class="mt-8 leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline-offset-2 hover:[&_a]:underline [&_h2]:mt-10 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-foreground [&_h3]:mt-6 [&_h3]:font-semibold [&_h3]:text-foreground [&_li]:mt-1.5 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5"
-            >
-                <slot />
-            </article>
+        <main class="relative mx-auto max-w-4xl px-4 pt-10 sm:px-8 sm:pt-20">
+            <h1 class="hero-ink home-title page-title px-1">{{ title }}</h1>
+            <p class="hero-ink mt-5 px-1 text-lg">Last updated {{ formatDate(updated) }}</p>
+            <article class="sheet mt-10 sm:mt-14"><slot /></article>
         </main>
-        <AppFooter class="mx-auto max-w-3xl border-t border-border px-6 py-8" />
-    </div>
+        <PublicFooter />
+    </PublicLayout>
 </template>
+
+<style scoped>
+article {
+    font-size: 17px;
+    line-height: 1.7;
+}
+article :deep(h2) {
+    margin-top: 56px;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+}
+article :deep(h3) {
+    margin-top: 28px;
+    font-size: 18px;
+    font-weight: 600;
+}
+article :deep(:is(p, ul)) {
+    margin-top: 14px;
+}
+article :deep(> p:first-child) {
+    margin-top: 0;
+}
+article :deep(ul) {
+    padding-left: 20px;
+    list-style: disc;
+}
+article :deep(li) {
+    margin-top: 8px;
+}
+article :deep(li::marker) {
+    color: var(--primary);
+}
+article :deep(a) {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+@media (min-width: 40rem) {
+    article {
+        padding: 56px 64px 64px;
+    }
+}
+</style>

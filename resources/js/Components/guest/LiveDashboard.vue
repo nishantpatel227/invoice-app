@@ -94,6 +94,7 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
     --late: #b91c1c;
     --bar: linear-gradient(#2b63d9, #16286a);
     --owed: #8fd3f7;
+    container-type: inline-size;
     padding: 18px 14px 0;
     border-radius: 24px;
     background: var(--panel);
@@ -280,7 +281,7 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
     }
 }
 /* One row, as in the app */
-@media (min-width: 80rem) {
+@container (min-width: 34rem) {
     .tiles {
         grid-template-columns: repeat(4, 1fr);
         gap: 10px;

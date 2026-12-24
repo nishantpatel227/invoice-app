@@ -47,9 +47,9 @@ const submit = () => form.post(twoFactorRoutes.login.store().url, { onError: () 
                     autocomplete="off"
                 />
             </Field>
-            <button type="submit" class="btn-primary btn-lg mt-2 w-full" :disabled="form.processing">Verify and sign in</button>
+            <button type="submit" class="btn-duo mt-2 w-full" :disabled="form.processing">Verify and sign in</button>
         </form>
-        <p class="mt-6 text-center text-sm">
+        <p class="mt-6 text-center">
             <button type="button" class="text-primary hover:underline" @click="toggle">
                 {{ recovery ? 'Use an authentication code' : 'Lost your phone? Use a recovery code' }}
             </button>
