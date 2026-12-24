@@ -66,7 +66,7 @@ const accountFeatures = [
         <!-- One large leaf, the shape from the logo -->
         <div class="hero-field" aria-hidden="true"></div>
         <header class="hero-ink relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-3 sm:px-8 sm:py-5">
-            <Link href="/" class="shrink-0" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
+            <Link href="/" class="shrink-0" aria-label="InvoLeaf home"><InvoLeafLogo class="logo-draw h-7 w-auto" /></Link>
             <nav class="flex items-center gap-1 text-[15px] font-medium sm:gap-3" aria-label="Account">
                 <Link :href="pricing().url" class="inline-flex min-h-11 items-center px-3 underline-offset-4 hover:underline">Pricing</Link>
                 <Link :href="login().url" class="btn-duo h-10! text-[15px]!">Sign in</Link>

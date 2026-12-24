@@ -13,7 +13,7 @@ defineProps({ title: { type: String, required: true }, subtitle: String });
     <div class="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <!-- Brand panel -->
         <aside class="relative hidden overflow-hidden canopy p-12 lg:flex lg:flex-col">
-            <Link href="/" class="relative w-max" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
+            <Link href="/" class="relative w-max" aria-label="InvoLeaf home"><InvoLeafLogo class="logo-draw h-7 w-auto" /></Link>
             <div class="relative mt-auto max-w-md">
                 <h2 class="rise text-4xl leading-tight font-semibold tracking-tight" style="--i: 1">
                     Invoices out the door in minutes. Paid on time.
@@ -38,7 +38,9 @@ defineProps({ title: { type: String, required: true }, subtitle: String });
 
         <!-- Form -->
         <main class="flex flex-col px-6 py-10 sm:px-12">
-            <Link href="/" class="mb-10 w-max text-foreground lg:hidden" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
+            <Link href="/" class="mb-10 w-max text-foreground lg:hidden" aria-label="InvoLeaf home"
+                ><InvoLeafLogo class="logo-draw h-7 w-auto"
+            /></Link>
             <div class="my-auto w-full max-w-sm self-center">
                 <h1 class="rise text-2xl font-semibold tracking-tight" style="--i: 1">{{ title }}</h1>
                 <p v-if="subtitle" class="rise mt-1.5 text-sm text-muted-foreground" style="--i: 2">{{ subtitle }}</p>

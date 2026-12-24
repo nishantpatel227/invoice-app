@@ -16,7 +16,7 @@ const links = [
 <template>
     <header class="border-b border-border">
         <div class="mx-auto flex items-center justify-between gap-2 px-6 py-5" :class="width">
-            <Link href="/" class="shrink-0 text-foreground" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
+            <Link href="/" class="shrink-0 text-foreground" aria-label="InvoLeaf home"><InvoLeafLogo class="logo-draw h-7 w-auto" /></Link>
             <nav class="flex items-center gap-1 text-sm">
                 <Link
                     v-for="l in links"

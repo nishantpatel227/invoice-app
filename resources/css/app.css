@@ -682,6 +682,32 @@
     [data-loading] .leaf {
         animation: sway 0.9s ease-in-out infinite;
     }
+    /* Public pages: the header logo draws itself once, like the loading logo (partials/boot), and sways on hover.
+       logo-leaf stays in each list, so it does not play again when the sway ends. */
+    .ink {
+        transform-box: fill-box;
+        transform-origin: 100% 50%;
+        transform: scaleX(0);
+    }
+    .logo-draw .ink {
+        animation: logo-ink 0.8s var(--ease-out) 0.3s backwards;
+    }
+    .logo-draw .ink-2 {
+        animation-delay: 0.48s;
+    }
+    .logo-draw .leaf {
+        animation: logo-leaf 0.8s var(--ease-out) 0.66s backwards;
+    }
+    a:hover > .logo-draw .leaf {
+        animation:
+            logo-leaf 0.8s var(--ease-out) 0.66s backwards,
+            sway 0.9s ease-in-out;
+    }
+    [data-loading] .logo-draw .leaf {
+        animation:
+            logo-leaf 0.8s var(--ease-out) 0.66s backwards,
+            sway 0.9s ease-in-out infinite;
+    }
     /* A saved message draws its check mark */
     .draw {
         stroke-dasharray: 24;
@@ -795,6 +821,16 @@
     }
     to {
         background-position: 0 0;
+    }
+}
+@keyframes logo-ink {
+    from {
+        transform: scaleX(1);
+    }
+}
+@keyframes logo-leaf {
+    from {
+        transform: scale(0) rotate(-40deg);
     }
 }
 @keyframes sway {

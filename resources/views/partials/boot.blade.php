@@ -1,5 +1,5 @@
 {{-- While the app downloads, the logo draws itself. It goes away by itself once Vue fills #app. Fast loads never show it. --}}
-<div class="boot" aria-hidden="true">
+<div @class(['boot', 'boot-home' => $page['component'] === 'Welcome']) aria-hidden="true">
     <svg viewBox="8 3 51 57" width="72" height="80">
         <defs><linearGradient id="boot-leaf" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#7fdcff"/><stop offset="1" stop-color="#2e8be6"/></linearGradient></defs>
         <path class="p" d="M15 6H29V19A10 10 0 0 0 39 29H52V53A7 7 0 0 1 45 60H15A7 7 0 0 1 8 53V13A7 7 0 0 1 15 6Z"/>
@@ -17,6 +17,10 @@
     [data-theme='dark'] #app:empty ~ .boot { background: #2a3550; }
     [data-theme='dark'] .boot .p { fill: #fff; }
     [data-theme='dark'] .boot .l { fill: #2a3550; }
+    #app:empty ~ .boot-home { background: #d3eaff; }
+    .boot-home .l { fill: #d3eaff; }
+    [data-theme='dark'] #app:empty ~ .boot-home { background: #14235f; }
+    [data-theme='dark'] .boot-home .l { fill: #14235f; }
     .boot .l, .boot .f { transform-box: fill-box; }
     .boot .l { transform-origin: 0 50%; animation: boot-write 1.8s cubic-bezier(.22,1,.36,1) infinite both; }
     .boot .l2 { animation-delay: .18s; }

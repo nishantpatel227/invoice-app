@@ -20,7 +20,8 @@
         <meta property="og:image:width" content="1200">
         <meta property="og:image:height" content="630">
         <meta name="twitter:card" content="summary_large_image">
-        <link rel="icon" type="image/png" href="/favicon.png">
+        <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=2">
+        <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         {{-- Day / Night / Match device, applied before paint so night mode never flashes white --}}
