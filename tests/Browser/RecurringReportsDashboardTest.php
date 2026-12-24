@@ -214,8 +214,8 @@ it('points every CSV link at the export route and each download is a CSV', funct
 it('exports the invoices CSV for the chosen period', function () {
     $invoice = Invoice::where('team_id', $this->team->id)->where('status', '!=', 'draft')->orderByDesc('date')->firstOrFail();
 
-    $page = visit('/reports')->select('[aria-label="Period"]', 'last_year')->wait(1.5);
-    $href = $page->attribute('section[aria-labelledby="h-export"] a:has-text("Invoices")', 'href');
+    $page = visit('/reports')->select('[aria-label="Period"]', 'last_year')->wait(1.5)->click('@download-menu');
+    $href = $page->attribute('[role=menuitem]:has-text("Invoices")', 'href');
     expect($href)->toContain('preset=last_year');
 
     $body = $this->get($href)->streamedContent();
