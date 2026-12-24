@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Invoice;
 use App\Services\InvoiceWriter;
+use App\Support\BusinessDay;
 use App\Support\DailyCount;
 use App\Support\GuestInvoiceRules;
 use Illuminate\Http\RedirectResponse;
@@ -102,7 +103,7 @@ class GuestImportController extends Controller
                 ...$data,
                 'invoice_number' => $number,
                 'from_name' => $data['from_name'] ?? '',
-                'date' => $data['date'] ?? today()->toDateString(),
+                'date' => $data['date'] ?? BusinessDay::today()->toDateString(),
                 'to_name' => $data['to_name'] ?? null,
                 'to_address' => $data['to_address'] ?? null,
                 'status' => 'draft',

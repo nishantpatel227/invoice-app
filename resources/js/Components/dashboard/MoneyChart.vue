@@ -4,7 +4,7 @@ import { formatShort, formatWhole } from '@/lib/money';
 import type { ChartBucket } from '@/types/dashboard';
 
 // Collected (primary) stacked under outstanding (accent), one bar per bucket.
-const props = defineProps<{ data: ChartBucket[] }>();
+const props = defineProps<{ data: ChartBucket[]; currency?: string }>();
 
 interface Bar extends ChartBucket {
     i: number;
@@ -87,7 +87,7 @@ function move(e: MouseEvent, bar: Bar) {
             </defs>
             <g v-for="v in ticks" :key="v">
                 <line :x1="L" :x2="width - R" :y1="y(v)" :y2="y(v)" stroke="var(--border)" />
-                <text :x="L - 8" :y="y(v) + 4" text-anchor="end" font-size="11" fill="var(--muted-foreground)">{{ formatShort(v) }}</text>
+                <text :x="L - 8" :y="y(v) + 4" text-anchor="end" font-size="11" fill="var(--muted-foreground)">{{ formatShort(v, currency) }}</text>
             </g>
             <template v-for="b in bars" :key="b.label + b.i">
                 <g
@@ -122,10 +122,11 @@ function move(e: MouseEvent, bar: Bar) {
         >
             <div class="mb-1 font-semibold">{{ hover.label }}</div>
             <div class="flex justify-between gap-6">
-                <span class="text-muted-foreground">Collected</span><span class="num font-medium">{{ formatWhole(hover.collected) }}</span>
+                <span class="text-muted-foreground">Collected</span><span class="num font-medium">{{ formatWhole(hover.collected, currency) }}</span>
             </div>
             <div class="flex justify-between gap-6">
-                <span class="text-muted-foreground">Outstanding</span><span class="num font-medium">{{ formatWhole(hover.outstanding) }}</span>
+                <span class="text-muted-foreground">Outstanding</span
+                ><span class="num font-medium">{{ formatWhole(hover.outstanding, currency) }}</span>
             </div>
         </div>
         <!-- Screen readers get the numbers as a table -->
@@ -140,8 +141,8 @@ function move(e: MouseEvent, bar: Bar) {
             </tr>
             <tr v-for="d in data" :key="d.label">
                 <td>{{ d.label }}</td>
-                <td>{{ formatWhole(d.collected) }}</td>
-                <td>{{ formatWhole(d.outstanding) }}</td>
+                <td>{{ formatWhole(d.collected, currency) }}</td>
+                <td>{{ formatWhole(d.outstanding, currency) }}</td>
             </tr>
         </table>
     </div>

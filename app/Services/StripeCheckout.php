@@ -6,6 +6,7 @@ use App\Mail\InvoicePaymentMail;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Team;
+use App\Support\BusinessDay;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -140,11 +141,12 @@ class StripeCheckout
             return null;
         }
 
+        BusinessDay::use($team);
         $payment = Payment::firstOrCreate(['stripe_session_id' => $session['id']], [
             'team_id' => $team->id,
             'invoice_id' => $invoice->id,
             'amount' => round(((int) ($session['amount_total'] ?? 0)) / 100, 2),
-            'paid_at' => today(),
+            'paid_at' => BusinessDay::today(),
             'method' => 'stripe',
             'reference' => $session['payment_intent'] ?? null,
             'notes' => 'Paid online with Stripe',

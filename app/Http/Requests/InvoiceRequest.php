@@ -56,8 +56,10 @@ class InvoiceRequest extends FormRequest
             'to_address' => 'nullable|string|max:1000',
             'invoice_number' => [
                 'required', 'string', 'max:255',
-                Rule::unique('invoices')->where('team_id', $teamId)->ignore($this->document()?->id),
+                // A new document still on the suggested number gets the next free one instead (InvoiceWriter::create)
+                ...($this->document() === null && $this->boolean('auto_number') ? [] : [Rule::unique('invoices')->where('team_id', $teamId)->ignore($this->document()?->id)]),
             ],
+            'auto_number' => 'boolean',
             'date' => 'nullable|date',
             'due_date' => 'nullable|date|after_or_equal:date',
             'valid_until' => 'nullable|date|after_or_equal:date',
@@ -79,6 +81,7 @@ class InvoiceRequest extends FormRequest
             'items.*.quantity' => 'required|numeric|min:0|max:999999.99',
             'items.*.rate' => 'required|numeric|min:0|max:99999999.99',
             'items.*.tax_code' => ['nullable', 'string', Rule::in(array_keys(config('taxes.codes')))],
+            'items.*.expense_id' => 'nullable|integer', // InvoiceWriter decides whether the line may bill it
             'items.*.product_id' => ['nullable', 'integer', Rule::exists('products', 'id')->where('team_id', $teamId)],
         ];
     }

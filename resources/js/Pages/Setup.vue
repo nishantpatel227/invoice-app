@@ -13,6 +13,7 @@ const props = defineProps<{
     provinces: Record<string, string>;
 }>();
 
+const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
 const form = useForm({
     name: props.business.name,
     province: props.business.province ?? '',
@@ -22,6 +23,7 @@ const form = useForm({
     tax_name: '',
     tax_rate: '',
     logo: null as File | null,
+    timezone: browserZone,
 });
 
 const logoInput = ref<HTMLInputElement | null>(null);
@@ -42,7 +44,7 @@ const taxHint = computed(() =>
 );
 
 const submit = () => form.post(setupRoutes.store().url); // sent as multipart only when a logo is attached
-const skip = () => router.post(setupRoutes.skip().url);
+const skip = () => router.post(setupRoutes.skip().url, { timezone: browserZone });
 </script>
 
 <template>

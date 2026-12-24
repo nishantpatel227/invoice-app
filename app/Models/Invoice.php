@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\BusinessDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -138,7 +139,7 @@ class Invoice extends Model
             if ($this->status !== 'sent') {
                 return $this->status;
             }
-            if ($this->due_date && $this->due_date->lt(today())) {
+            if ($this->due_date && $this->due_date->lt(BusinessDay::today())) {
                 return 'overdue';
             }
             if ($this->amount_paid > 0) {
@@ -152,7 +153,7 @@ class Invoice extends Model
     /** "Sent" means money is still owed: payments that cover the total mark it paid. */
     public function scopeOverdue(Builder $query): Builder
     {
-        return $query->where('status', 'sent')->whereDate('due_date', '<', today());
+        return $query->where('status', 'sent')->whereDate('due_date', '<', BusinessDay::today());
     }
 
     /** Filter by the status the user sees, including the calculated ones. */
@@ -160,7 +161,7 @@ class Invoice extends Model
     {
         return match ($status) {
             'overdue' => $this->scopeOverdue($query),
-            'sent' => $query->where('status', 'sent')->where(fn ($q) => $q->whereNull('due_date')->orWhereDate('due_date', '>=', today())),
+            'sent' => $query->where('status', 'sent')->where(fn ($q) => $q->whereNull('due_date')->orWhereDate('due_date', '>=', BusinessDay::today())),
             'partial' => $query->where('status', 'sent')->where('amount_paid', '>', 0),
             'unpaid' => $query->where('status', 'sent'),
             'draft', 'paid' => $query->where('status', $status),
@@ -334,7 +335,7 @@ class Invoice extends Model
     public static function nextNumberFor(?int $teamId): string
     {
         $team = $teamId ? Team::find($teamId) : null;
-        $prefix = str_replace('{YYYY}', now()->format('Y'), (string) ($team?->{static::TYPE.'_prefix'} ?? (static::TYPE === 'estimate' ? 'EST-' : 'INV-')));
+        $prefix = str_replace('{YYYY}', BusinessDay::today()->format('Y'), (string) ($team?->{static::TYPE.'_prefix'} ?? (static::TYPE === 'estimate' ? 'EST-' : 'INV-')));
         $padding = (int) ($team?->number_padding ?? 5);
 
         $highest = self::withoutGlobalScope('type')->withTrashed()->where('team_id', $teamId)

@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\RecurringProfile;
 use App\Services\InvoiceWriter;
 use App\Support\ActivityPresenter;
+use App\Support\BusinessDay;
 use App\Support\InvoicePdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -113,7 +114,7 @@ class InvoiceController extends Controller
     public function store(InvoiceRequest $request)
     {
         $invoice = $this->writer->create(Invoice::class, $request->user(), $request->validated());
-        $this->toast($invoice->status === 'sent' ? "{$invoice->invoice_number} saved and marked sent." : "{$invoice->invoice_number} saved.");
+        $this->toast("{$invoice->invoice_number} saved".($invoice->status === 'sent' ? ' and marked sent.' : '.').$this->renumbered($request, $invoice));
 
         return $this->afterSave($request, $invoice);
     }
@@ -223,7 +224,7 @@ class InvoiceController extends Controller
             if ($invoice->balance > 0) {
                 $invoice->payments()->create([
                     'team_id' => $invoice->team_id, 'user_id' => $request->user()->id, 'amount' => $invoice->balance,
-                    'paid_at' => today(), 'method' => 'other', 'notes' => 'Marked as paid',
+                    'paid_at' => BusinessDay::today(), 'method' => 'other', 'notes' => 'Marked as paid',
                 ]);
             } else {
                 $invoice->update(['status' => 'paid', 'paid_at' => $invoice->paid_at ?? now()]);

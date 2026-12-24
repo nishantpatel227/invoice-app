@@ -43,6 +43,7 @@ class SetupController extends Controller
             'province' => ['nullable', 'required_without:outside_canada', Rule::in(array_keys(config('taxes.provinces')))],
             'outside_canada' => 'boolean',
             'country' => 'nullable|required_if:outside_canada,true|string|max:255',
+            'timezone' => 'nullable|string|max:64',
             'currency' => ['nullable', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
             'tax_name' => 'nullable|string|max:40',
             'tax_rate' => 'nullable|numeric|min:0|max:100',
@@ -58,6 +59,7 @@ class SetupController extends Controller
             'province' => $outside ? null : $data['province'],
             'country' => $outside ? $data['country'] : 'Canada',
             'setup_completed_at' => now(),
+            'timezone' => $outside ? $this->browserZone($request) : null,
         ]);
         if ($outside) {
             $rate = (float) ($data['tax_rate'] ?? 0);
@@ -82,8 +84,16 @@ class SetupController extends Controller
     {
         $team = $request->user()->currentTeam;
         Gate::authorize('manage', $team);
-        $team->forceFill(['setup_completed_at' => now()])->save();
+        $team->forceFill(['setup_completed_at' => now(), 'timezone' => $team->timezone ?? $this->browserZone($request)])->save();
 
         return redirect()->route('dashboard');
+    }
+
+    /** The browser's time zone, when it's one PHP knows. A wrong one is ignored: it can be set in Settings. */
+    private function browserZone(Request $request): ?string
+    {
+        $zone = $request->input('timezone');
+
+        return in_array($zone, timezone_identifiers_list(), true) ? $zone : null;
     }
 }

@@ -23,6 +23,7 @@ interface BusinessSettings {
     country: string | null;
     tax_number: string | null;
     default_currency: string | null;
+    timezone: string | null;
     default_terms_days: number | null;
     default_tax_code: string | null;
     custom_tax_name: string | null;
@@ -48,6 +49,7 @@ const props = defineProps<{
     webhookUrl: string;
     provinces: Record<string, string>;
     taxCodes: TaxCodes;
+    timezones: string[];
     canManage?: boolean;
 }>();
 
@@ -65,6 +67,7 @@ const form = useForm({
     country: b.country ?? 'Canada',
     tax_number: b.tax_number ?? '',
     default_currency: b.default_currency ?? 'CAD',
+    timezone: b.timezone,
     default_terms_days: b.default_terms_days ?? 14,
     default_tax_code: (b.default_tax_code ?? null) as string | null,
     custom_tax_name: b.custom_tax_name ?? '',
@@ -224,6 +227,17 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                         <Field label="Country" for="b-country" :error="form.errors.country"
                             ><input id="b-country" v-model="form.country" class="field" autocomplete="country-name"
                         /></Field>
+                        <Field
+                            label="Time zone"
+                            for="b-zone"
+                            :error="form.errors.timezone"
+                            hint="Decides when an invoice becomes overdue and the date on new ones."
+                        >
+                            <SelectField id="b-zone" v-model="form.timezone"
+                                ><option :value="null">From my province</option>
+                                <option v-for="z in timezones" :key="z" :value="z">{{ z.replaceAll('_', ' ') }}</option></SelectField
+                            >
+                        </Field>
                         <Field
                             label="GST/HST number"
                             for="b-tax"

@@ -6,6 +6,7 @@ use App\Enums\Feature;
 use App\Models\Invoice;
 use App\Models\RecurringProfile;
 use App\Services\RecurringRunner;
+use App\Support\BusinessDay;
 use App\Support\InvoiceTotals;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -105,7 +106,7 @@ class RecurringController extends Controller
     public function runNow(Request $request, RecurringProfile $recurring, RecurringRunner $runner)
     {
         $this->authorizeProfile($request, $recurring);
-        $invoice = $runner->run($recurring->load(['team', 'client', 'user']), now()->toImmutable()->startOfDay());
+        $invoice = $runner->run($recurring->load(['team', 'client', 'user']), BusinessDay::today());
         if (! $invoice) {
             $this->toast('This schedule’s client was deleted, so it has been paused.', 'error');
 
@@ -130,7 +131,7 @@ class RecurringController extends Controller
         return $request->validate([
             'name' => 'nullable|string|max:255',
             'frequency' => ['required', Rule::in(array_keys(RecurringProfile::FREQUENCIES))],
-            'next_run_on' => ['required', 'date', $creating ? 'after_or_equal:today' : 'date'],
+            'next_run_on' => ['required', 'date', $creating ? 'after_or_equal:'.BusinessDay::today()->toDateString() : 'date'],
             'ends_on' => 'nullable|date|after_or_equal:next_run_on',
             'auto_send' => 'boolean',
         ]);

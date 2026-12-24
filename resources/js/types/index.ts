@@ -75,6 +75,8 @@ export interface LineItem {
     amount?: number;
     tax_code?: string | null;
     product_id?: number | null;
+    /** The expense this line bills */
+    expense_id?: number | null;
 }
 
 export interface TaxLine {

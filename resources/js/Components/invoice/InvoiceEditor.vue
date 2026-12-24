@@ -41,6 +41,8 @@ type Item = {
     rate: number | string;
     tax_code: string | null;
     product_id: number | null;
+    /** Kept so a billed expense stays billed when its line is removed and brought back */
+    expense_id?: number | null;
 };
 type SaveState = 'new' | 'dirty' | 'saving' | 'saved' | 'error' | 'local';
 type FormData = {
@@ -170,6 +172,7 @@ function initialState(): FormData {
                   rate: i.rate,
                   tax_code: i.tax_code ?? null,
                   product_id: i.product_id ?? null,
+                  expense_id: i.expense_id ?? null,
               }))
             : [blankItem()],
     };
@@ -317,6 +320,8 @@ onMounted(() => {
 // ---- Saving ----
 const payload = (status?: string) => ({
     ...form.data(),
+    // Still the suggested number: if a teammate just used it, the server picks the next one
+    auto_number: !isEdit.value && form.invoice_number === props.nextInvoiceNumber,
     ...(billMode.value === 'client' ? { to_name: '', to_email: '', to_address: '' } : { client_id: null }),
     status: status ?? form.status,
     discount: num(form.discount),

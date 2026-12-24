@@ -14,6 +14,7 @@ import type { Aging, AgingKey, ClientSales, MonthRow, ReportSummary, TaxRow } fr
 const props = defineProps<{
     range: { from: string; to: string; preset: string };
     currency: string;
+    currencies: string[];
     summary: ReportSummary;
     tax: TaxRow[];
     aging: Aging;
@@ -31,10 +32,14 @@ const presets = [
     { value: 'last_year', label: 'Last year' },
     { value: 'custom', label: 'Custom dates' },
 ];
-const f = reactive({ preset: props.range.preset, from: props.range.from, to: props.range.to });
-const query = computed(() => (f.preset === 'custom' ? { preset: 'custom', from: f.from, to: f.to } : { preset: f.preset }));
+const f = reactive({ preset: props.range.preset, from: props.range.from, to: props.range.to, currency: props.currency });
+const query = computed(() => ({
+    preset: f.preset,
+    ...(f.preset === 'custom' && { from: f.from, to: f.to }),
+    ...(props.currencies.length > 1 && { currency: f.currency }),
+}));
 watch(
-    () => [f.preset, f.from, f.to],
+    () => [f.preset, f.from, f.to, f.currency],
     () => {
         if (f.preset === 'custom' && !(f.from && f.to)) return;
         router.get(reportsRoutes.index().url, query.value, { preserveState: true, preserveScroll: true, replace: true });
@@ -93,6 +98,20 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
             <label class="grid gap-1 text-sm"><span class="text-muted-foreground">To</span><input v-model="f.to" type="date" class="field" /></label>
         </div>
 
+        <!-- One currency at a time: they're never added together -->
+        <div v-if="currencies.length > 1" class="seg rise mb-5 w-fit" role="group" aria-label="Currency" data-test="currency">
+            <button
+                v-for="c in currencies"
+                :key="c"
+                type="button"
+                :aria-pressed="currency === c"
+                :class="{ on: currency === c }"
+                @click="f.currency = c"
+            >
+                {{ c }}
+            </button>
+        </div>
+
         <!-- Summary -->
         <div class="rise grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4" style="--i: 1">
             <div class="panel">
@@ -113,7 +132,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
             <div class="panel">
                 <div class="flex items-center gap-2 text-sm text-muted-foreground"><Hourglass class="ic" />Owed to you now</div>
                 <div class="num mt-2 text-xl font-bold [overflow-wrap:anywhere] md:text-2xl">{{ money(summary.outstanding) }}</div>
-                <div class="text-xs text-muted-foreground">across all open invoices</div>
+                <div class="text-xs text-muted-foreground">across all open {{ currencies.length > 1 ? `${currency} ` : '' }}invoices</div>
             </div>
         </div>
 
@@ -147,7 +166,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                 <div class="mt-1.5 flex gap-1 text-[10px] text-muted-foreground sm:gap-2">
                     <span v-for="m in months" :key="m.label" class="min-w-4 flex-1 text-center max-sm:text-[9px]">{{ m.label }}</span>
                 </div>
-                <p class="mt-2 text-xs text-muted-foreground">Highest month {{ formatShort(maxMonth) }}.</p>
+                <p class="mt-2 text-xs text-muted-foreground">Highest month {{ formatShort(maxMonth, currency) }}.</p>
             </section>
 
             <!-- Tax -->

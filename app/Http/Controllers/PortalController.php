@@ -6,7 +6,9 @@ use App\Enums\Feature;
 use App\Models\Client;
 use App\Models\Estimate;
 use App\Models\Invoice;
+use App\Notifications\EstimateAnswered;
 use App\Services\StripeCheckout;
+use App\Support\BusinessDay;
 use App\Support\InvoicePdf;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -21,6 +23,7 @@ class PortalController extends Controller
     {
         $client = Client::where('portal_token', $token)->firstOrFail();
         $team = $client->team;
+        BusinessDay::use($team);
         // The client's own page is a paid feature; links to single invoices keep working
         abort_unless($team?->canUse(Feature::Portal), 404);
 
@@ -61,7 +64,7 @@ class PortalController extends Controller
             'client' => $doc->client?->only('name', 'company_name', 'email', 'billing_address_line1', 'billing_address_line2', 'billing_city', 'billing_state', 'billing_postal_code', 'billing_country'),
             'payments' => $isEstimate ? [] : $doc->payments->map(fn ($p) => ['amount' => $p->amount, 'paid_at' => $p->paid_at->toDateString(), 'method' => $p->method]),
             'canPay' => $doc->canBePaidOnline(),
-            'canRespond' => $isEstimate && $team->canUse(Feature::Estimates) && $doc->status === 'sent' && ! $doc->converted_invoice_id && ! ($doc->valid_until?->lt(today())),
+            'canRespond' => $isEstimate && $team->canUse(Feature::Estimates) && $doc->status === 'sent' && ! $doc->converted_invoice_id && ! ($doc->valid_until?->lt(BusinessDay::today())),
             'justPaid' => $request->boolean('paid'),
             'portalUrl' => $team->canUse(Feature::Portal) ? $doc->client?->portalUrl() : null,
             'taxCodes' => config('taxes.codes'),
@@ -140,7 +143,7 @@ class PortalController extends Controller
         abort_unless($doc instanceof Estimate && $doc->team->canUse(Feature::Estimates) && $doc->status === 'sent' && ! $doc->converted_invoice_id, 404);
         $data = $request->validate(['decision' => 'required|in:accepted,declined', 'comment' => 'nullable|string|max:1000']);
 
-        if ($doc->valid_until?->lt(today())) {
+        if ($doc->valid_until?->lt(BusinessDay::today())) {
             $this->toast('This estimate has expired. Ask '.$doc->team->name.' for a new one.', 'error');
 
             return back();
@@ -150,6 +153,7 @@ class PortalController extends Controller
         activity('estimate')->performedOn($doc)->event($data['decision'])
             ->withProperties(array_filter(['actor' => $doc->billToName() ?: 'The client', 'comment' => $data['comment'] ?? null]))
             ->log($data['decision'].' '.$doc->invoice_number);
+        $doc->team->owner?->notify(new EstimateAnswered($doc, $data['decision'], $data['comment'] ?? null));
 
         $this->toast($data['decision'] === 'accepted'
             ? 'Thank you! '.$doc->team->name.' has been told you accepted.'
@@ -166,6 +170,7 @@ class PortalController extends Controller
 
         $doc = $class::with(['items', 'client', 'team', 'payments'])->where('public_token', $token)->where('status', '!=', 'draft')->first();
         abort_unless($doc !== null, 404);
+        BusinessDay::use($doc->team);
 
         return $doc;
     }

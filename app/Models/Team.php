@@ -37,7 +37,7 @@ class Team extends Model
 
     protected $fillable = [
         'name', 'personal_team', 'plan', 'trial_ends_at', 'trial_reminder_sent_at', 'trial_ended_sent_at', 'logo_path', 'business_email', 'phone', 'website', 'address_line1', 'address_line2',
-        'city', 'province', 'postal_code', 'country', 'tax_number', 'default_currency', 'default_terms_days',
+        'city', 'province', 'postal_code', 'country', 'tax_number', 'default_currency', 'timezone', 'default_terms_days',
         'default_tax_code', 'custom_tax_name', 'custom_tax_rate', 'setup_completed_at', 'default_notes', 'default_terms', 'invoice_prefix', 'estimate_prefix', 'number_padding',
         'reminders_enabled', 'reminder_days', 'email_subject', 'email_message', 'stripe_secret', 'stripe_webhook_secret',
     ];
@@ -186,6 +186,12 @@ class Team extends Model
     public function logoUrl(): ?string
     {
         return $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null;
+    }
+
+    /** The chosen time zone, else the province's biggest city's, else UTC. */
+    public function timeZone(): string
+    {
+        return $this->timezone ?: config('taxes.timezones')[strtoupper((string) $this->province)] ?? config('app.timezone');
     }
 
     /** Overdue reminders: days after the due date. */

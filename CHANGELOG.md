@@ -63,6 +63,12 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 - Undoing a removed line puts it back in its place. Invoices whose client was deleted can still be edited.
 - Marking several invoices at once says how many changed and how many were skipped. An expired estimate can't be accepted. Estimates and invoices with the same prefix no longer suggest a used number.
 - The invoices download lists the discount in money.
+- Dashboard and reports show one currency at a time, with a switch when a business invoices in more than one. They used to add them together.
+- The owner gets an email when a client accepts or declines an estimate, with the client's comment.
+- Dates follow the business's time zone, taken from its province or chosen in Business settings, so an invoice isn't overdue until the day ends there. Schedules and reminders run in the morning, Canadian time.
+- Sales by client includes invoices with a typed name.
+- A billed expense stays billed when its line is removed and brought back with Undo.
+- When two people save the same suggested number at once, the second invoice or estimate gets the next number.
 
 ## [1.0.0] - 2026-12-23
 

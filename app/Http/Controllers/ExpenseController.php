@@ -6,6 +6,7 @@ use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\RecurringProfile;
 use App\Services\ExpenseBiller;
+use App\Support\BusinessDay;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
@@ -204,7 +205,7 @@ class ExpenseController extends Controller
             $expense->frequency = $data['frequency'];
         }
         if ($expense->isDirty(['frequency', 'date']) || ($expense->frequency && ! $expense->next_run_on)) {
-            $expense->next_run_on = $expense->frequency ? $expense->nextOccurrence(today()) : null;
+            $expense->next_run_on = $expense->frequency ? $expense->nextOccurrence(BusinessDay::today()) : null;
         }
         $expense->save();
     }
