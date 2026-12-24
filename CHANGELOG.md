@@ -38,6 +38,13 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 - Billing has one main button. Subscribing before the trial is folded under it.
 - Tap a product or expense to edit it; delete is in its menu. Expense filters sit side by side on phones.
 - Reports have one Download menu. Profile shows three signed-in devices, then Show all.
+- The Privacy, Terms and Pricing pages show support@involeaf.com when `CONTACT_EMAIL` is blank, never the address that sends the mail.
+- Dashboard on phones: Needs attention comes before the chart.
+- Lists on phones: the Add button sits beside a short line, product and expense rows are shorter, the chosen filter tab stays in view and the edge fades when there are more.
+- New invoice and estimate on phones: number and dates are one line until tapped.
+- Invoice and estimate pages on phones: amount and status come before the paper, and PDF and Edit are named.
+- Client page: delete is in the ⋯ menu, and phone numbers can be tapped to call. New client on phones folds the optional boxes.
+- Profile: the password boxes open when you press Change password. Team: people and invites come before the team name.
 - iPhone: the first tap on the example opens the field, the bottom bar steps aside while the keyboard is open, and an empty due date shows a hint.
 - Free invoices start in Canadian dollars for everyone, and the currency is picked from a list.
 - Floating two-colour buttons on the free invoice page: they lift, the second blue spreads from the pointer, and a press pushes them down.

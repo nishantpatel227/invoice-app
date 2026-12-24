@@ -355,6 +355,16 @@ async function openExtra(k: Extra) {
     if (box instanceof HTMLInputElement) box.select(); // typing replaces the 0
 }
 
+/** On phones the details fold into one line until they're tapped or something in them is wrong */
+const detailsOpen = ref(false);
+const detailsFolded = computed(
+    () =>
+        !detailsOpen.value &&
+        !duplicateNumber.value &&
+        !dueBeforeIssue.value &&
+        !(['invoice_number', 'date', 'due_date', 'valid_until', 'payment_terms', 'po_number', 'from_name'] as const).some((k) => form.errors[k]),
+);
+
 /** What's wrong with a line's numbers or tax, under the line */
 const lineErrors = (i: number) =>
     ['quantity', 'rate', 'tax_code'].flatMap((k) => (form.errors as Record<string, string>)[`items.${i}.${k}`] ?? []).join(' ');
@@ -619,8 +629,25 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
 
                 <!-- Details -->
                 <section class="panel rise" style="--i: 2" aria-labelledby="h-det">
-                    <h3 id="h-det" class="mb-4 text-lg font-semibold">Details</h3>
-                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <h3 id="h-det" class="text-lg font-semibold sm:mb-4" :class="detailsFolded ? 'max-sm:sr-only' : 'max-sm:mb-4'">Details</h3>
+                    <button
+                        v-if="detailsFolded"
+                        type="button"
+                        class="flex w-full items-center gap-3 text-left sm:hidden"
+                        aria-expanded="false"
+                        data-test="open-details"
+                        @click="detailsOpen = true"
+                    >
+                        <span class="min-w-0 flex-1">
+                            <span class="num block truncate font-medium">{{ form.invoice_number || `${Noun} number` }}</span>
+                            <span class="block text-sm text-muted-foreground"
+                                >{{ formatDate(form.date) }} · {{ isEstimate ? 'valid to' : 'due' }}
+                                {{ formatDate(isEstimate ? form.valid_until : form.due_date) }}</span
+                            >
+                        </span>
+                        <span class="flex items-center gap-1.5 text-sm font-medium text-primary"><Pencil class="ic" />Edit</span>
+                    </button>
+                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" :class="detailsFolded && 'max-sm:hidden'">
                         <div>
                             <label for="e-num" class="lbl">{{ Noun }} number</label>
                             <input
@@ -672,7 +699,11 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             <p v-else-if="form.errors.due_date" class="err">{{ form.errors.due_date }}</p>
                         </div>
                     </div>
-                    <details class="group mt-4" :open="!!form.po_number || !!form.errors.po_number || !!form.errors.from_name || undefined">
+                    <details
+                        class="group mt-4"
+                        :class="detailsFolded && 'max-sm:hidden'"
+                        :open="!!form.po_number || !!form.errors.po_number || !!form.errors.from_name || undefined"
+                    >
                         <summary
                             class="flex w-max cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
                         >

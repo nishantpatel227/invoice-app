@@ -285,7 +285,12 @@ function dismissWelcome() {
             </section>
 
             <!-- Needs attention -->
-            <section class="panel rise flex flex-col" style="--i: 7" aria-labelledby="h-att">
+            <section
+                class="panel rise flex flex-col"
+                :class="attention.length || drafts > 1 ? 'max-xl:order-first' : ''"
+                style="--i: 7"
+                aria-labelledby="h-att"
+            >
                 <div class="mb-3 flex items-center justify-between gap-3">
                     <h3 id="h-att" class="text-lg font-semibold">Needs attention</h3>
                     <span v-if="overdueCount" class="rounded-full bg-(--overdue-bg) px-2 py-0.5 text-xs font-medium text-(--overdue-fg)"

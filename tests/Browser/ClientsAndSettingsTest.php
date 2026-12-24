@@ -154,7 +154,8 @@ it('deletes a client from its page, sends it to the trash and can undo', functio
     $invoiceCount = Invoice::where('client_id', $client->id)->count();
 
     visit("/clients/{$client->id}")
-        ->click('[aria-label="Delete client"]')
+        ->click('[aria-label="More actions"]')
+        ->click('Delete client')
         ->assertSee('Delete Blue Fern Yoga?')
         ->click('Move to trash')
         ->assertPathIs('/clients')
@@ -172,7 +173,8 @@ it('restores a deleted client with the Undo button on the toast', function () {
     $client = Client::where('name', 'Blue Fern Yoga')->firstOrFail();
 
     visit("/clients/{$client->id}")
-        ->click('[aria-label="Delete client"]')
+        ->click('[aria-label="More actions"]')
+        ->click('Delete client')
         ->click('Move to trash')
         ->assertSee('moved to the trash')
         ->assertSee('Undo')

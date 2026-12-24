@@ -820,6 +820,15 @@
     /* Two or three choices side by side, like the dashboard's period switch */
     .seg {
         @apply flex max-w-full gap-1 overflow-x-auto rounded-full bg-card p-1 text-sm;
+        scrollbar-width: none;
+    }
+    /* More tabs than fit: the side that hides some fades out. No overflow, no fade. */
+    @supports (animation-timeline: scroll(self inline)) {
+        .seg {
+            mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+            animation: seg-fade linear both;
+            animation-timeline: scroll(self inline);
+        }
     }
     /* Inside a panel it needs its own fill */
     .panel .seg {
@@ -1057,4 +1066,25 @@
     --mark: var(--blue);
     --busy: var(--navy);
     color: var(--navy);
+}
+
+@property --fade-l {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+@property --fade-r {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+@keyframes seg-fade {
+    from {
+        --fade-l: 0px;
+        --fade-r: 40px;
+    }
+    to {
+        --fade-l: 40px;
+        --fade-r: 0px;
+    }
 }

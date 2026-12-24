@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import { Plus } from 'lucide-vue-next';
 import Field from '@/Components/ui/Field.vue';
 import SelectField from '@/Components/ui/SelectField.vue';
 
@@ -20,6 +21,11 @@ watch(
     },
     { immediate: true },
 );
+
+// The optional boxes stay behind a button on phones until they're wanted, filled in or wrong
+const OPTIONAL = ['company_name', 'contact_person', 'phone_business', 'phone_personal', 'phone_extension', 'tax_number'];
+const more = ref(OPTIONAL.some((k) => props.form[k]));
+const folded = computed(() => !more.value && !OPTIONAL.some((k) => props.form.errors[k]));
 
 const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
 </script>
@@ -48,10 +54,22 @@ const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
                 <Field label="Name" for="c-name" :error="form.errors.name"
                     ><input id="c-name" v-model="form.name" class="field" :class="form.errors.name && 'field-err'" required autofocus
                 /></Field>
-                <Field v-if="form.type === 'business'" label="Company name" for="c-company" optional :error="form.errors.company_name"
+                <Field
+                    v-if="form.type === 'business'"
+                    label="Company name"
+                    for="c-company"
+                    optional
+                    :class="folded && 'max-sm:hidden'"
+                    :error="form.errors.company_name"
                     ><input id="c-company" v-model="form.company_name" class="field"
                 /></Field>
-                <Field v-if="form.type === 'business'" label="Contact person" for="c-contact" optional :error="form.errors.contact_person"
+                <Field
+                    v-if="form.type === 'business'"
+                    label="Contact person"
+                    for="c-contact"
+                    optional
+                    :class="folded && 'max-sm:hidden'"
+                    :error="form.errors.contact_person"
                     ><input id="c-contact" v-model="form.contact_person" class="field"
                 /></Field>
                 <Field label="Email" for="c-email" hint="Invoices are sent here." :error="form.errors.email"
@@ -61,6 +79,7 @@ const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
                     label="Phone"
                     for="c-phone"
                     optional
+                    :class="folded && 'max-sm:hidden'"
                     :error="form.errors.phone_business || form.errors.phone_personal || form.errors.phone_extension"
                 >
                     <div class="flex gap-2">
@@ -81,9 +100,12 @@ const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
                         <option v-for="c in currencies" :key="c" :value="c">{{ c }}</option></SelectField
                     >
                 </Field>
-                <Field label="Tax number" for="c-tax" optional :error="form.errors.tax_number"
+                <Field label="Tax number" for="c-tax" optional :class="folded && 'max-sm:hidden'" :error="form.errors.tax_number"
                     ><input id="c-tax" v-model="form.tax_number" class="field" placeholder="e.g. GST/HST number"
                 /></Field>
+                <button v-if="folded" type="button" class="btn-ghost w-max px-2 text-primary sm:hidden" data-test="client-more" @click="more = true">
+                    <Plus class="ic" />Phone, tax number{{ form.type === 'business' ? ', company' : '' }}
+                </button>
             </div>
         </section>
 

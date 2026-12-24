@@ -192,6 +192,16 @@ function onKey(e: KeyboardEvent) {
 }
 const offNav = router.on('navigate', () => (sheet.value = false));
 onMounted(() => document.addEventListener('keydown', onKey));
+
+// Filter tabs that don't fit on a phone: keep the chosen one in view
+const main = ref<HTMLElement | null>(null);
+function showTab(tab: Element | null | undefined, behavior: ScrollBehavior = 'auto') {
+    const row = tab?.parentElement;
+    if (!tab || !row || row.scrollWidth <= row.clientWidth) return;
+    const [t, r] = [tab.getBoundingClientRect(), row.getBoundingClientRect()];
+    row.scrollBy({ left: t.left + t.width / 2 - (r.left + r.width / 2), behavior });
+}
+onMounted(() => main.value?.querySelectorAll('.seg > .on').forEach((tab) => showTab(tab)));
 onUnmounted(() => {
     document.removeEventListener('keydown', onKey);
     offNav();
@@ -374,10 +384,17 @@ function resend() {
                 >
             </div>
 
-            <main class="min-h-0 flex-1 overflow-y-auto" id="main" scroll-region tabindex="-1">
+            <main
+                id="main"
+                ref="main"
+                class="min-h-0 flex-1 overflow-y-auto"
+                scroll-region
+                tabindex="-1"
+                @click="showTab(($event.target as Element).closest('.seg > button'), 'smooth')"
+            >
                 <div class="mx-auto p-4 pb-28 md:p-6 md:pb-8 lg:p-8" :class="wide ? 'max-w-7xl' : 'max-w-6xl'">
-                    <div v-if="!bare" class="rise mb-6 flex flex-wrap items-end justify-between gap-4" style="--i: 0">
-                        <div class="min-w-0">
+                    <div v-if="!bare" class="rise mb-6 flex flex-wrap items-end justify-between gap-4 max-md:items-center" style="--i: 0">
+                        <div class="min-w-0 max-md:flex-1 max-md:basis-32">
                             <h2 class="app-title hidden md:block">{{ title }}</h2>
                             <p v-if="subtitle || $slots.subtitle" class="mt-1 text-sm text-muted-foreground">
                                 <slot name="subtitle">{{ subtitle }}</slot>

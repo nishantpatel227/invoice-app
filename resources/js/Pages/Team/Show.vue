@@ -85,32 +85,6 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
     >
         <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div class="grid gap-5">
-                <!-- Name -->
-                <section class="panel rise" style="--i: 1" aria-labelledby="h-team">
-                    <h3 id="h-team" class="flex items-center gap-2 text-lg font-semibold">
-                        <Building2 class="h-5 w-5 text-muted-foreground" />{{ canManage ? 'Team name' : team.name }}
-                    </h3>
-                    <p class="mb-4 text-sm text-muted-foreground">
-                        {{
-                            !canManage
-                                ? `You’re ${myRole === 'accountant' ? 'an accountant' : 'a viewer'} on this team.`
-                                : team.personal_team
-                                  ? 'Your own team. Its invoices and clients are the ones you’ve always had.'
-                                  : 'A separate set of invoices and clients.'
-                        }}
-                    </p>
-                    <form
-                        v-if="canManage"
-                        class="flex flex-wrap items-start gap-3"
-                        @submit.prevent="nameForm.put(teamRoutes.update().url, { preserveScroll: true })"
-                    >
-                        <Field :error="nameForm.errors.name" class="min-w-0 flex-1 basis-60"
-                            ><input v-model="nameForm.name" class="field" aria-label="Team name" required autocomplete="organization"
-                        /></Field>
-                        <button type="submit" class="btn-primary" :disabled="nameForm.processing || !nameForm.isDirty">Save</button>
-                    </form>
-                </section>
-
                 <!-- People -->
                 <section class="panel rise p-0" style="--i: 2" aria-labelledby="h-people">
                     <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
@@ -123,11 +97,11 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
                         <li
                             v-for="m in members"
                             :key="m.id"
-                            class="flex flex-wrap items-center gap-3 px-5 py-3.5"
+                            class="flex flex-wrap items-center gap-3 px-5 py-3.5 max-sm:gap-y-2"
                             :class="busy === m.id && 'opacity-60'"
                         >
                             <Avatar :name="m.name" />
-                            <div class="min-w-40 flex-1">
+                            <div class="min-w-0 flex-1 max-sm:basis-1/2 sm:min-w-40">
                                 <div class="truncate text-sm font-medium">
                                     {{ m.name }} <span v-if="m.is_you" class="font-normal text-muted-foreground">(you)</span>
                                 </div>
@@ -136,7 +110,7 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
                             <SelectField
                                 v-if="canManage && m.role !== 'owner'"
                                 :model-value="m.role"
-                                class="w-36 max-sm:ml-12"
+                                class="w-36 max-sm:order-last max-sm:ml-12"
                                 :aria-label="`Role for ${m.name}`"
                                 :disabled="busy === m.id"
                                 @update:model-value="setRole(m, $event)"
@@ -210,6 +184,32 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
                             </li>
                         </ul>
                     </template>
+                </section>
+
+                <!-- Name -->
+                <section class="panel rise" style="--i: 1" aria-labelledby="h-team">
+                    <h3 id="h-team" class="flex items-center gap-2 text-lg font-semibold">
+                        <Building2 class="h-5 w-5 text-muted-foreground" />{{ canManage ? 'Team name' : team.name }}
+                    </h3>
+                    <p class="mb-4 text-sm text-muted-foreground">
+                        {{
+                            !canManage
+                                ? `You’re ${myRole === 'accountant' ? 'an accountant' : 'a viewer'} on this team.`
+                                : team.personal_team
+                                  ? 'Your own team. Its invoices and clients are the ones you’ve always had.'
+                                  : 'A separate set of invoices and clients.'
+                        }}
+                    </p>
+                    <form
+                        v-if="canManage"
+                        class="flex flex-wrap items-start gap-3"
+                        @submit.prevent="nameForm.put(teamRoutes.update().url, { preserveScroll: true })"
+                    >
+                        <Field :error="nameForm.errors.name" class="min-w-0 flex-1 basis-60"
+                            ><input v-model="nameForm.name" class="field" aria-label="Team name" required autocomplete="organization"
+                        /></Field>
+                        <button type="submit" class="btn-primary" :disabled="nameForm.processing || !nameForm.isDirty">Save</button>
+                    </form>
                 </section>
 
                 <!-- Delete -->

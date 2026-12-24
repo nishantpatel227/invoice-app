@@ -190,7 +190,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
 </script>
 
 <template>
-    <AuthenticatedLayout title="Expenses" subtitle="What the business spent, with receipts. Bill the billable ones on to clients at cost.">
+    <AuthenticatedLayout title="Expenses" subtitle="What you spent, with receipts.">
         <template #actions
             ><button v-if="can.edit" type="button" class="btn-primary" data-test="add-expense" @click="edit()">
                 <Plus class="ic" />Add expense
@@ -213,7 +213,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                 <h2 class="px-4 pt-4 pb-1 font-semibold">Ready to bill</h2>
                 <ul>
                     <li v-for="g in unbilled" :key="`${g.client.id}-${g.currency}`" class="flex flex-wrap items-center gap-3 px-4 py-3">
-                        <div class="min-w-40 flex-1">
+                        <div class="min-w-0 flex-1 sm:min-w-40">
                             <div class="font-medium">{{ g.client.name }}</div>
                             <div class="text-sm text-muted-foreground">{{ plural(g.count, 'unbilled expense') }}</div>
                         </div>
@@ -264,7 +264,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                     <li
                         v-for="e in rows"
                         :key="e.id"
-                        class="flex flex-wrap items-center gap-3 px-4 py-3.5"
+                        class="flex flex-wrap items-center gap-3 px-4 py-3 max-sm:gap-y-1 sm:py-3.5"
                         :class="can.edit && 'row-tap'"
                         :data-test="`expense-${e.id}`"
                     >
@@ -281,7 +281,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                         <time :datetime="e.date" class="text-sm text-muted-foreground max-sm:order-2 max-sm:pl-8 sm:w-24">{{
                             formatDate(e.date)
                         }}</time>
-                        <div class="min-w-0 flex-1 basis-[45%] sm:basis-48">
+                        <div class="min-w-0 flex-1 basis-1/3 sm:basis-48">
                             <div class="font-medium">
                                 <button v-if="can.edit" type="button" class="row-open" :aria-label="`Edit the ${e.vendor} expense`" @click="edit(e)">
                                     {{ e.vendor }}</button><template v-else>{{ e.vendor }}</template>
@@ -304,21 +304,21 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                                 {{ categoryLabel(e.category) }}<template v-if="e.description"> · {{ e.description }}</template>
                             </div>
                         </div>
-                        <div class="min-w-0 text-sm max-sm:order-2 max-sm:flex-1 sm:w-44">
+                        <div class="min-w-0 text-sm max-sm:order-2 max-sm:flex max-sm:flex-1 max-sm:items-baseline max-sm:gap-2 sm:w-44">
                             <template v-if="e.billable && e.client">
                                 <div class="truncate">{{ e.client.name }}</div>
                                 <Link v-if="e.invoice" :href="invoicesRoutes.show(e.invoice.id).url" class="text-xs text-primary hover:underline"
                                     >Billed on {{ e.invoice.invoice_number }}</Link
                                 >
-                                <span v-else class="text-xs text-(--overdue-fg)">Unbilled</span>
+                                <span v-else class="shrink-0 text-xs text-(--overdue-fg)">Unbilled</span>
                             </template>
-                            <span v-else class="text-xs text-muted-foreground">Not billable</span>
+                            <span v-else class="text-xs text-muted-foreground max-sm:hidden">Not billable</span>
                         </div>
                         <div class="num text-right sm:w-32">
                             <div class="font-medium">{{ formatMoney(e.total, e.currency) }}</div>
                             <div v-if="e.tax_amount" class="text-xs text-muted-foreground">incl. {{ formatMoney(e.tax_amount, e.currency) }} tax</div>
                         </div>
-                        <RowMenu v-if="can.edit" class="max-sm:order-2" :label="`the ${e.vendor} expense`" @edit="edit(e)" @delete="removing = e" />
+                        <RowMenu v-if="can.edit" :label="`the ${e.vendor} expense`" @edit="edit(e)" @delete="removing = e" />
                     </li>
                 </ul>
                 <p v-if="!rows.length" class="px-6 py-10 text-center text-sm text-muted-foreground">No expenses match.</p>
