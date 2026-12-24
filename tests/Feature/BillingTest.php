@@ -275,6 +275,8 @@ class BillingTest extends TestCase
             && $r['client_reference_id'] == $team->id
             && $r['subscription_data']['metadata']['team_id'] == $team->id
             && (int) $r['subscription_data']['trial_end'] === $team->trial_ends_at->timestamp
+            && $r['branding_settings']['display_name'] === config('app.name')
+            && $r['branding_settings']['icon']['url'] === asset('apple-touch-icon.png')
             && $r['success_url'] === route('billing.show', ['checkout' => 'done']));
     }
 
