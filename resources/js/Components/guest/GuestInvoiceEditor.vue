@@ -1446,7 +1446,7 @@ async function downloadPdf() {
 }
 .due .pick {
     margin-right: -4px;
-    background: rgb(255 255 255 / 0.16);
+    background: rgb(255 255 255 / 0.12);
     font-size: 13px;
 }
 .due .pick:focus-within {
@@ -1484,7 +1484,7 @@ async function downloadPdf() {
 .line.head .pick {
     justify-self: end;
     margin-right: 4px;
-    background: rgb(255 255 255 / 0.16);
+    background: rgb(255 255 255 / 0.12);
 }
 .line.head .pick:focus-within {
     border-color: #ffffff;

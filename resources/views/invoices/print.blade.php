@@ -72,7 +72,7 @@
         .notes { margin-top: 32px; }
         .notes td { padding-right: 20px; }
 
-        footer { position: fixed; bottom: 28px; left: 52px; right: 52px; border-top: 1px solid #e2e8f0; padding-top: 10px; color: #94a3b8; font-size: 8px; }
+        footer { position: fixed; bottom: 28px; left: 52px; right: 52px; border-top: 1px solid #e2e8f0; padding-top: 10px; color: #64748b; font-size: 8px; }
     </style>
 </head>
 <body>
