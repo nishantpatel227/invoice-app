@@ -13,9 +13,6 @@ import { ArrowRight, BarChart3, Bell, CreditCard, Plus, Repeat, Users } from 'lu
 
 defineProps<{ canRegister?: boolean; taxCodes: TaxCodes }>();
 
-// Moves to the first field, which also stops the example
-const start = () => document.getElementById('guest-from-name')?.focus();
-
 // The buttons' second colour spreads from where the pointer comes in or presses
 function aimButton(event: PointerEvent) {
     const button = (event.target as HTMLElement).closest<HTMLElement>('.btn-duo');
@@ -80,12 +77,9 @@ const accountFeatures = [
             <GuestInvoiceEditor :tax-codes="taxCodes">
                 <div class="hero-ink px-2 pt-6 pb-8 sm:px-0 sm:pt-12 lg:pb-14">
                     <h1 class="hero-title rise" style="--i: 1">Free invoice generator</h1>
-                    <div class="rise mt-5 gap-12 sm:mt-7 lg:flex lg:items-center" style="--i: 2">
-                        <p class="max-w-[34rem] text-lg leading-snug text-pretty sm:text-[22px]">
-                            Type right on the invoice, then download the PDF. No sign-up, no watermark.
-                        </p>
-                        <button type="button" class="btn-duo quiet mt-6 lg:mt-0" data-test="start" @click="start">Start your invoice</button>
-                    </div>
+                    <p class="rise mt-5 text-lg leading-snug text-pretty sm:mt-7 sm:text-[22px]" style="--i: 2">
+                        Type right on the invoice, then download the PDF. No sign-up, no watermark.
+                    </p>
                 </div>
             </GuestInvoiceEditor>
         </main>
