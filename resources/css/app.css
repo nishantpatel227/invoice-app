@@ -266,18 +266,9 @@
         bottom: max(16px, env(safe-area-inset-bottom));
         z-index: 19;
     }
-    /* Computers: centred over the gap between the form and the invoice, so it covers neither */
-    @media (min-width: 64rem) {
-        .theme-dock {
-            right: 50%;
-            transform: translateX(50%);
-        }
-    }
-    /* Phones: the bar with Next has its own switch */
-    @media (max-width: 63.999rem) {
-        .home:has(.dock.shown) .theme-dock {
-            display: none;
-        }
+    /* The Download bar has its own switch */
+    .home:has(.dock.shown) .theme-dock {
+        display: none;
     }
     .panel {
         @apply rounded-xl border border-border bg-card p-5;

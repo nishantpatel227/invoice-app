@@ -19,7 +19,7 @@ const start = () => document.getElementById('guest-from-name')?.focus();
 const steps = [
     { title: 'Add your details', text: 'Your business name, address, tax number and logo.' },
     { title: 'Add your client and what you charged', text: 'Line items with quantity and rate. Tax is worked out for you.' },
-    { title: 'Download the PDF', text: 'Check the live preview, download, and send it to your client.' },
+    { title: 'Download the PDF', text: 'Save it and send it to your client.' },
 ];
 
 const faqs = [
@@ -64,12 +64,6 @@ const accountFeatures = [
             <nav class="-mr-3 flex items-center text-[15px] font-medium sm:mr-0 sm:gap-2" aria-label="Account">
                 <Link :href="pricing().url" class="inline-flex min-h-11 items-center px-3 underline-offset-4 hover:underline">Pricing</Link>
                 <Link :href="login().url" class="inline-flex min-h-11 items-center px-3 underline-offset-4 hover:underline">Sign in</Link>
-                <Link
-                    v-if="canRegister"
-                    :href="register().url"
-                    class="inline-flex min-h-11 items-center px-3 underline-offset-4 hover:underline max-sm:hidden"
-                    >Create account</Link
-                >
             </nav>
         </header>
 
@@ -79,7 +73,7 @@ const accountFeatures = [
                     <h1 class="hero-title rise" style="--i: 1">Free invoice generator</h1>
                     <div class="rise mt-5 gap-10 sm:mt-7 lg:flex lg:items-end lg:justify-between" style="--i: 2">
                         <p class="max-w-[34rem] text-lg leading-snug text-pretty sm:text-[22px]">
-                            Fill it in, download the PDF. No sign-up, no watermark, and nothing leaves your browser until you download.
+                            Type right on the invoice, then download the PDF. No sign-up, no watermark.
                         </p>
                         <button type="button" class="hero-button mt-6 lg:mt-0" @click="start">Start your invoice</button>
                     </div>

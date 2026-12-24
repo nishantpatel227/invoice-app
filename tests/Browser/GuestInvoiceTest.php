@@ -2,12 +2,6 @@
 
 // The free invoice generator (the home page) keeps the visitor's draft in their own browser
 
-/** Phones show one step at a time: 1 you and client, 2 the work, 3 tax and extras. Computers show them all. */
-function guestStep($page, string $device, int $step)
-{
-    return $device === 'mobile' ? $page->click("@step-{$step}") : $page;
-}
-
 it('keeps a history of guest invoices to reopen, duplicate and delete', function (string $device) {
     $business = '#guest-from-name';
     $client = '#guest-to-name';
@@ -17,7 +11,7 @@ it('keeps a history of guest invoices to reopen, duplicate and delete', function
     // Resolve the page once: each call on a pending mobile page would open a new one.
     $page = ($device === 'mobile' ? visit('/')->on()->mobile() : visit('/'))->assertSee('Create your invoice');
     $page->type($business, 'Guest Studio')->type($client, 'Client A');
-    guestStep($page, $device, 2)->type('input[placeholder="e.g. Design services"]', 'Logo design')
+    $page->type('input[placeholder="e.g. Design services"]', 'Logo design')
         ->wait(1) // saved shortly after typing stops
         ->refresh()
         ->assertValue($business, 'Guest Studio')
@@ -29,7 +23,7 @@ it('keeps a history of guest invoices to reopen, duplicate and delete', function
         ->assertValue($client, '')
         ->assertValue($number, 'INV-002')
         ->type($client, 'Client B');
-    guestStep($page, $device, 2)->type('input[placeholder="e.g. Design services"]', 'Website')
+    $page->type('input[placeholder="e.g. Design services"]', 'Website')
         ->click($history)
         ->assertSeeIn('#guest-history', 'INV-002')
         ->assertSeeIn('#guest-history', 'Client B')
@@ -82,65 +76,44 @@ it('fills the due date from payment terms and shows the balance after an amount 
     $page = ($device === 'mobile' ? visit('/')->on()->mobile() : visit('/'))->assertSee('Create your invoice');
 
     // The starting currency follows the browser's locale; this test is about the amounts, in dollars
-    $page->type('label:has-text("Currency") input', 'CAD')
+    $page->type('#guest-currency', 'CAD')
         ->type('#guest-date', '2026-12-01')
         ->select('#guest-terms', 'Net 30')
         ->assertValue('#guest-due', '2026-12-31')
         ->click('@add-ship_to')
         ->type('textarea[autocomplete="section-client shipping street-address"]', 'Dock 4');
-    guestStep($page, $device, 2)->type('input[placeholder="e.g. Design services"]', 'Logo design')
+    $page->type('input[placeholder="e.g. Design services"]', 'Logo design')
         ->type('input[placeholder="0.00"]', '200');
-    guestStep($page, $device, 3)->click('@add-discount')
+    $page->click('@add-discount')
         ->click('@add-amount_paid')
         ->select('select[aria-label="Discount type"]', 'amount')
         ->type('#guest-discount', '20')
         ->type('input[aria-describedby="guest-paid-help"]', '50');
 
-    $preview = $device === 'mobile' ? '#guest-preview-sheet' : '#guest-preview';
-    if ($device === 'mobile') {
-        $page->click('@open-preview');
-    }
-    $page->assertSeeIn($preview, 'Net 30')
-        ->assertSeeIn($preview, 'Dock 4')
-        ->assertSeeIn($preview, '−$20.00')
-        ->assertSeeIn($preview, 'Amount paid')
-        ->assertSeeIn($preview, 'Balance due')
-        ->assertSeeIn("{$preview} .text-lg.num", '$130.00'); // the amount due card shows the balance
-
-    if ($device === 'mobile') {
-        $page->click('button[aria-label="Close preview"]');
-    }
-    guestStep($page, $device, 1)->select('#guest-terms', 'Custom…')
-        ->type('input[placeholder="e.g. 50% upfront"]', 'Half upfront');
-    if ($device === 'mobile') {
-        $page->click('@open-preview');
-    }
-    $page->assertSeeIn($preview, 'Half upfront')
+    $page->assertSeeIn('#guest-invoice-form', '−$20.00')
+        ->assertSeeIn('.balance', '$130.00')
+        ->assertSeeIn('.dock', '$130.00') // the bar shows what is still owed
+        ->select('#guest-terms', 'Custom…')
+        ->type('input[placeholder="e.g. 50% upfront"]', 'Half upfront')
         ->assertNoJavaScriptErrors();
 })->with(['desktop', 'mobile']);
 
-it('walks through the steps on a phone and stops at a missing field', function () {
-    $page = visit('/')->on()->mobile()->assertSee('Create your invoice');
-    $current = "document.querySelector('.steps [aria-current=step]').textContent.trim()";
+it('stops the download at the first missing field', function (string $device) {
+    $page = ($device === 'mobile' ? visit('/')->on()->mobile() : visit('/'))->assertSee('Create your invoice');
 
-    $page->click('@next')->assertScript("{$current} === 'You and client'"); // the names are missing
     $page->type('#guest-from-name', 'Guest Studio')
+        ->click('@download')
+        ->assertScript("document.activeElement.id === 'guest-to-name'")
         ->type('#guest-to-name', 'Client A')
-        ->click('@next')
-        ->assertScript("{$current} === 'The work'")
-        ->click('@step-3')
-        ->click('@next') // Download: the line item is still empty, so it goes back there
-        ->assertScript("{$current} === 'The work'")
+        ->click('@download')
+        ->assertScript("document.activeElement.placeholder === 'e.g. Design services'")
         ->assertNoJavaScriptErrors();
-});
+})->with(['desktop', 'mobile']);
 
 it('types an example until the visitor takes over, and never saves it', function () {
-    $page = visit('/')->assertSeeIn('#guest-preview', 'Marlow Studio')
-        ->assertMissing('.peek'); // one invoice on screen, never two
+    $page = visit('/')->wait(3)->assertAttribute('#guest-from-name', 'placeholder', 'Marlow Studio');
     $page->type('#guest-from-name', 'Guest Studio')
-        ->assertSeeIn('#guest-preview', 'Guest Studio')
-        ->assertSeeIn('#guest-preview', 'Live preview')
-        ->assertDontSeeIn('#guest-preview', 'Marlow Studio')
+        ->assertAttribute('#guest-to-name', 'placeholder', 'Client name')
         ->wait(1);
     expect($page->script("localStorage.getItem('involeaf.guest-history.v1')"))->toContain('Guest Studio')->not->toContain('Marlow');
 });
@@ -174,20 +147,21 @@ it('saves the browser invoices to a new account after sign-up', function () {
 });
 
 it('offers Canadian taxes only on invoices in Canadian dollars', function () {
-    $currency = 'label:has-text("Currency") input';
+    $currency = '#guest-currency';
     // A closed select's options aren't "visible" text, so read them from the page
     $options = "Array.from(document.querySelector('[data-test=invoice-tax]').options).map(o => o.text)";
 
     $page = visit('/')->assertSee('Create your invoice')
         ->type($currency, 'CAD')
-        ->assertSee('GST/HST number')
+        ->click('@add-tax_number')
+        ->assertPresent('[aria-label="GST/HST number"]')
         ->select('@invoice-tax', 'hst13')
         ->assertValue('@invoice-tax', 'hst13');
     expect($page->script($options))->toContain('HST 13% (ON)');
 
     $page->type($currency, 'EUR')
-        ->assertSee('Tax number')
-        ->assertDontSee('GST/HST number')
+        ->assertPresent('[aria-label="Tax number"]')
+        ->assertMissing('[aria-label="GST/HST number"]')
         ->assertValue('@invoice-tax', 'none')
         ->assertNoJavaScriptErrors();
     expect($page->script($options))->not->toContain('HST 13% (ON)')->toContain('Custom rate');
