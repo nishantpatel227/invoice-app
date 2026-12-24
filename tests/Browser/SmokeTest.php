@@ -46,7 +46,7 @@ it('works from the keyboard: skips the menu, lists the shortcuts and saves an in
         ->type('[aria-label="Line 1 description"]', 'Typing')
         ->type('[aria-label="Line 1 rate"]', '10')
         ->keys('[aria-label="Line 1 rate"]', 'Control+s')
-        ->assertPathContains('/invoices/')
+        ->assertSee('History')
         ->assertSee('Keyboard Kay')
         ->assertNoJavaScriptErrors();
 
