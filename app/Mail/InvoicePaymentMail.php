@@ -9,6 +9,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -27,10 +28,16 @@ class InvoicePaymentMail extends Mailable implements ShouldQueue
     public static function snapshot(Invoice $invoice, Payment $payment): array
     {
         $currency = $invoice->currency ?: 'CAD';
+        $team = $invoice->team;
 
         return [
             'number' => $invoice->invoice_number,
-            'business' => $invoice->team->name,
+            'business' => $team->name,
+            // The client's receipt comes from the business, and a reply reaches it (as DocumentMail does)
+            'replyTo' => $team->business_email ?: $team->owner?->email,
+            'profile' => $team->businessProfile(), // the client's email is in the business's layout
+            'invoiceUrl' => route('invoices.show', $invoice), // the owner opens it in the app
+            'publicUrl' => $invoice->publicUrl(), // the client opens their copy
             'customer' => $invoice->billToName() ?: 'Customer',
             'receiptNumber' => 'RCT-'.$payment->id,
             'date' => $payment->paid_at->format('M j, Y'),
@@ -47,17 +54,33 @@ class InvoicePaymentMail extends Mailable implements ShouldQueue
         $r = $this->receipt;
         $label = $this->forOwner ? 'Payment received' : 'Payment receipt';
 
-        return new Envelope(subject: $label.' · '.$r['number'].' · '.$r['amount'].' '.$r['currency']);
+        $subject = $label.' · '.$r['number'].' · '.$r['amount'].' '.$r['currency'];
+        if ($this->forOwner) {
+            return new Envelope(subject: $subject); // InvoLeaf telling the owner
+        }
+        $replyTo = $r['replyTo'] ?? null; // receipts queued before this was kept have none
+
+        return new Envelope(
+            from: new Address(config('mail.from.address'), $r['business'] ?: config('mail.from.name')),
+            replyTo: $replyTo ? [new Address($replyTo, $r['business'])] : [],
+            subject: $subject,
+        );
     }
 
     public function content(): Content
     {
-        return new Content(view: 'mail.invoice-payment', with: $this->receipt + ['owner' => $this->forOwner, 'pdf' => false]);
+        // Receipts queued before these were kept fall back to the business name and no button
+        return new Content(markdown: 'mail.receipt', with: $this->receipt + [
+            'owner' => $this->forOwner,
+            'profile' => $this->receipt['profile'] ?? ['name' => $this->receipt['business']],
+            'invoiceUrl' => $this->receipt['invoiceUrl'] ?? null,
+            'publicUrl' => $this->receipt['publicUrl'] ?? null,
+        ]);
     }
 
     public function pdfBytes(): string
     {
-        return Pdf::loadView('mail.invoice-payment', $this->receipt + ['owner' => false, 'pdf' => true])->setPaper('letter')->output();
+        return Pdf::loadView('receipts.print', $this->receipt)->setPaper('letter')->output();
     }
 
     public function attachments(): array

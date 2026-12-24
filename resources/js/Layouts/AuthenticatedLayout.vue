@@ -87,6 +87,8 @@ withDefaults(
 );
 
 const page = usePage();
+// Creating or editing an invoice or estimate: the save bar sits above the tab bar, so the round New button steps aside (#104)
+const editingDocument = computed(() => /^(Invoices|Estimates)\/(Create|Edit)$/.test(page.component));
 const user = computed(() => page.props.auth.user!);
 const overdue = computed(() => page.props.overdueCount ?? 0);
 const team = computed(() => page.props.auth.team);
@@ -437,7 +439,7 @@ function resend() {
         <!-- Bottom tab bar (phone) -->
         <nav
             class="tabbar fixed inset-x-0 bottom-0 z-30 grid items-end px-2 [view-transition-name:tabbar] md:hidden"
-            :class="can.edit ? 'grid-cols-5' : 'grid-cols-4'"
+            :class="can.edit && !editingDocument ? 'grid-cols-5' : 'grid-cols-4'"
             aria-label="Main"
         >
             <Link
@@ -455,7 +457,7 @@ function resend() {
                     >{{ overdue }}</span
                 >
             </Link>
-            <div v-if="can.edit" class="grid justify-items-center">
+            <div v-if="can.edit && !editingDocument" class="grid justify-items-center">
                 <Link :href="invoicesRoutes.create().url" class="fab" aria-label="New invoice"><Plus class="h-6 w-6" /></Link>
                 <span class="pt-1 pb-1 text-[11px] font-medium text-muted-foreground">New</span>
             </div>

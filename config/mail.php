@@ -115,4 +115,21 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Markdown Mail Settings
+    |--------------------------------------------------------------------------
+    |
+    | InvoLeaf's own email look (#103): resources/views/vendor/mail holds the
+    | InvoLeaf layout for account emails and the business layout for client emails.
+    |
+    */
+
+    'markdown' => [
+        'theme' => 'involeaf',
+        'paths' => [
+            resource_path('views/vendor/mail'),
+        ],
+    ],
+
 ];

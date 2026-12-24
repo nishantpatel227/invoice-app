@@ -37,7 +37,7 @@
     --draft-bg: #eef2f9;
     --draft-fg: #56607a;
     --sent-bg: #e4e8f1;
-    --sent-fg: #232c42;
+    --sent-fg: #0f1f56;
     --viewed-bg: #e3eef2;
     --viewed-fg: #1c5468;
     --partial-bg: #fff3d6;
@@ -88,8 +88,9 @@
     --paper-ink: #0f172a;
     --paper-text: #334155;
     --paper-quiet: #5b6b85;
-    --paper-line: #dbe3ef;
-    --paper-line-hover: #a8b9d6;
+    --paper-line: #dbe3ef; /* dividers */
+    --paper-field: #7a87a2; /* field edges: 3.6:1 on white, so a box is visible (#101) */
+    --paper-line-hover: #5b6b85;
     --paper-soft: #f8fafc;
     --paper-total: #f1f4f9;
     --paper-tint: #eaf2fe;
@@ -108,6 +109,8 @@
     /* One set of speeds for the whole site: colour changes, moves, entrances, and charts or counters */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-fast: 150ms;
+    /* Phone tab bar: its tabs plus the home bar on iPhones (#104) */
+    --tabbar-h: calc(58px + max(10px, env(safe-area-inset-bottom)));
     --dur-base: 250ms;
     --dur-slow: 450ms;
     --dur-long: 800ms;
@@ -423,18 +426,6 @@
         font-weight: 600;
         &:not(:focus) {
             clip-path: inset(50%);
-        }
-    }
-    .theme-dock {
-        position: fixed;
-        right: 16px;
-        bottom: max(16px, env(safe-area-inset-bottom));
-        z-index: 19;
-    }
-    /* Phones have no room for it beside the Download bar */
-    @media (max-width: 63.999rem) {
-        .home:has(.dock.shown) .theme-dock {
-            display: none;
         }
     }
     /* A coloured section on public pages */
@@ -908,7 +899,9 @@
     .fab:active {
         transform: scale(0.94);
     }
+    /* A fixed height including the iPhone home bar, so bars above it can sit at calc(var(--tabbar-h) + 12px) (#104) */
     .tabbar {
+        height: var(--tabbar-h);
         padding-bottom: max(10px, env(safe-area-inset-bottom));
         background: color-mix(in srgb, var(--card) 92%, transparent);
         backdrop-filter: blur(12px);
