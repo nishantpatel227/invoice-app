@@ -73,7 +73,7 @@ const cards = computed(() => [
     {
         key: 'collected',
         icon: Wallet,
-        chip: 'bg-primary-soft text-primary-soft-foreground',
+        chip: 'bg-muted text-foreground',
         label: 'Collected',
         value: props.kpis.collected.value,
         money: true,
@@ -119,7 +119,8 @@ const cards = computed(() => [
         href: invoicesRoutes.index().url,
     },
 ]);
-const tone = (c: { delta: { up: boolean } | null; good?: string | null }) => {
+const tone = (c: { key: string; delta: { up: boolean } | null; good?: string | null }) => {
+    if (c.key === 'collected') return ''; // white on its blue card
     if (!c.delta || c.good === null) return 'text-muted-foreground';
     return c.delta.up ? 'text-(--paid-fg)' : 'text-(--overdue-fg)';
 };
@@ -192,7 +193,7 @@ function dismissWelcome() {
                     </li>
                 </ul>
             </div>
-            <Link :href="invoicesRoutes.create().url" class="btn-primary cta max-sm:hidden">New invoice<ArrowRight class="ic" /></Link>
+            <Link :href="invoicesRoutes.create().url" class="btn-primary max-sm:hidden">New invoice<ArrowRight class="ic" /></Link>
             <button
                 type="button"
                 class="absolute top-3 right-3 grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -206,17 +207,14 @@ function dismissWelcome() {
 
         <!-- Period -->
         <div class="rise mb-5 flex flex-wrap items-center justify-between gap-3" style="--i: 1">
-            <div class="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-muted p-1 text-sm" role="tablist" aria-label="Period">
+            <div class="seg" role="tablist" aria-label="Period">
                 <button
                     v-for="p in periods"
                     :key="p.value"
                     type="button"
                     role="tab"
                     :aria-selected="(showCustom ? 'custom' : period) === p.value"
-                    class="rounded-lg px-3 py-1.5 whitespace-nowrap transition-colors"
-                    :class="
-                        (showCustom ? 'custom' : period) === p.value ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                    "
+                    :class="{ on: (showCustom ? 'custom' : period) === p.value }"
                     @click="setPeriod(p.value)"
                 >
                     {{ p.label }}
@@ -232,14 +230,21 @@ function dismissWelcome() {
 
         <!-- KPIs -->
         <div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-            <Link v-for="(c, i) in cards" :key="c.key" :href="c.href" class="panel lift rise block" :style="{ '--i': i + 2 }">
+            <Link
+                v-for="(c, i) in cards"
+                :key="c.key"
+                :href="c.href"
+                class="panel lift rise block"
+                :class="i === 0 && 'canopy'"
+                :style="{ '--i': i + 2 }"
+            >
                 <div class="flex items-center justify-between gap-2 text-sm text-muted-foreground">
                     {{ c.label
-                    }}<span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg" :class="c.chip"
+                    }}<span class="grid h-7 w-7 shrink-0 place-items-center rounded-full" :class="c.chip"
                         ><component :is="c.icon" class="ic" aria-hidden="true"
                     /></span>
                 </div>
-                <div class="num mt-1 truncate text-xl font-semibold tracking-tight md:text-2xl" :class="c.danger && 'text-(--overdue-fg)'">
+                <div class="num mt-1 truncate text-xl font-bold tracking-tight md:text-[28px]" :class="c.danger && 'text-(--overdue-fg)'">
                     <CountUp :value="c.value" :format="c.money ? formatWhole : undefined" :delay="i * 60" />
                 </div>
                 <div class="mt-1 truncate text-xs">
@@ -256,7 +261,10 @@ function dismissWelcome() {
                     <div>
                         <h3 id="h-chart" class="text-lg font-semibold">Money in</h3>
                         <p class="text-sm text-muted-foreground">
-                            <Deferred data="chart"><template #fallback>Loading…</template>{{ formatWhole(chartTotal) }} collected</Deferred>
+                            <Deferred data="chart"
+                                ><template #fallback><span class="skel inline-block h-4 w-32 align-middle"></span></template
+                                >{{ formatWhole(chartTotal) }} collected</Deferred
+                            >
                         </p>
                     </div>
                     <div class="flex gap-4 text-xs text-muted-foreground">
@@ -267,7 +275,10 @@ function dismissWelcome() {
                     </div>
                 </div>
                 <Deferred data="chart">
-                    <template #fallback><div class="skel mt-3 h-64"></div></template>
+                    <template #fallback
+                        ><div class="mt-3 flex h-64 items-end justify-around gap-4 pb-7 pl-12">
+                            <div v-for="h in [35, 80, 55]" :key="h" class="skel w-10" :style="{ height: h + '%' }"></div></div
+                    ></template>
                     <MoneyChart :data="chart ?? []" class="mt-3" />
                 </Deferred>
             </section>
@@ -283,7 +294,7 @@ function dismissWelcome() {
                 <ul v-if="attention.length" class="-mx-2 grid gap-1">
                     <li v-for="(a, i) in attention" :key="a.id" class="rise" :style="{ '--i': 8 + i }">
                         <div class="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted">
-                            <span class="h-9 w-1 shrink-0 rounded-full" :style="{ background: `var(--${a.tone}-fg)` }"></span>
+                            <span class="h-2.5 w-2.5 shrink-0 rounded-full" :style="{ background: `var(--${a.tone}-fg)` }"></span>
                             <Link :href="invoicesRoutes.show(a.id).url" class="min-w-0 flex-1">
                                 <b class="block truncate text-sm font-medium">{{ a.client }}</b>
                                 <div class="truncate text-xs">
@@ -322,7 +333,7 @@ function dismissWelcome() {
                     <h3 id="h-rec" class="text-lg font-semibold">Recent invoices</h3>
                     <Link :href="invoicesRoutes.index().url" class="text-sm font-medium text-primary hover:underline">View all</Link>
                 </div>
-                <div class="hidden overflow-x-auto md:block">
+                <div class="relative hidden overflow-x-auto md:block">
                     <table class="w-full text-sm">
                         <thead class="bg-muted/60 text-left text-xs text-muted-foreground">
                             <tr>
@@ -353,7 +364,7 @@ function dismissWelcome() {
                         </tbody>
                     </table>
                 </div>
-                <ul class="divide-y divide-border md:hidden">
+                <ul class="md:hidden">
                     <li v-for="r in recent" :key="r.id">
                         <Link
                             :href="invoicesRoutes.show(r.id).url"
@@ -399,7 +410,7 @@ function dismissWelcome() {
                                     :style="{
                                         width: (c.total / topMax) * 100 + '%',
                                         background: 'var(--button)',
-                                        animation: `growx .7s var(--ease-out) ${0.4 + i * 0.07}s both`,
+                                        animation: `growx var(--dur-long) var(--ease-out) ${0.4 + i * 0.07}s both`,
                                     }"
                                 ></div>
                             </div>

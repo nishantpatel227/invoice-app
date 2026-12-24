@@ -99,9 +99,7 @@ function destroy() {
                 <ArrowRightLeft class="ic" />Turn into invoice
             </button>
             <DropdownMenuRoot v-if="can.edit && !converted">
-                <DropdownMenuTrigger class="btn-icon border border-border bg-card" aria-label="More actions"
-                    ><Ellipsis class="ic"
-                /></DropdownMenuTrigger>
+                <DropdownMenuTrigger class="btn-secondary w-10 px-0" aria-label="More actions"><Ellipsis class="ic" /></DropdownMenuTrigger>
                 <DropdownMenuPortal>
                     <DropdownMenuContent align="end" :side-offset="8" class="menu pop w-60">
                         <DropdownMenuItem v-if="est.status === 'draft'" class="menu-i" @select="setStatus('sent')"
@@ -157,7 +155,7 @@ function destroy() {
                     <p v-if="est.status === 'sent' && !converted" class="mt-3 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
                         Your client can accept or decline it from the link. You’ll see their answer in the timeline.
                     </p>
-                    <div v-if="portalUrl" class="mt-4 border-t border-border pt-4">
+                    <div v-if="portalUrl" class="mt-4">
                         <CopyLink :url="portalUrl" label="Link for your client to view and accept" />
                     </div>
                 </section>

@@ -336,6 +336,10 @@ function finishDraft() {
     else submit('sent');
 }
 
+/** What's wrong with a line's numbers or tax, under the line */
+const lineErrors = (i: number) =>
+    ['quantity', 'rate', 'tax_code'].flatMap((k) => (form.errors as Record<string, string>)[`items.${i}.${k}`] ?? []).join(' ');
+
 function submit(status?: string, composeEmail = false) {
     clearTimeout(autosaveTimer);
     form.transform(() => ({ ...payload(status), compose_email: composeEmail }));
@@ -344,7 +348,6 @@ function submit(status?: string, composeEmail = false) {
         onSuccess: () => localStorage.removeItem(LOCAL_KEY.value),
         onError: () => {
             toast('Check the highlighted fields', { type: 'error' });
-            nextTick(() => document.querySelector('.field-err, [role=alert]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
         },
     };
     if (isEdit.value) form.put(docRoutes.value.update(props.invoice!.id).url, opts);
@@ -492,7 +495,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
 
         <div
             v-if="restorable"
-            class="rise mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
+            class="rise mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
         >
             <span class="flex-1"
                 >You have an unsaved {{ noun }} from
@@ -562,9 +565,10 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             />
                             <p v-if="form.errors.to_email" class="err" role="alert">{{ form.errors.to_email }}</p>
                         </div>
-                        <div class="sm:col-span-2">
+                        <div class="fld sm:col-span-2">
                             <label for="e-to-address" class="lbl">Address <span class="font-normal text-muted-foreground">(optional)</span></label>
                             <textarea id="e-to-address" v-model="form.to_address" rows="3" class="field"></textarea>
+                            <p v-if="form.errors.to_address" class="err" role="alert">{{ form.errors.to_address }}</p>
                         </div>
                     </div>
                     <div v-else-if="!clients.length" class="soft-brand rounded-lg p-4 text-sm">
@@ -649,18 +653,22 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             <p v-else-if="form.errors.due_date" class="err">{{ form.errors.due_date }}</p>
                         </div>
                     </div>
-                    <details class="group mt-4" :open="!!form.po_number || undefined">
+                    <details class="group mt-4" :open="!!form.po_number || !!form.errors.po_number || !!form.errors.from_name || undefined">
                         <summary
                             class="flex w-max cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
                         >
                             <ChevronDown class="ic transition-transform group-open:rotate-180" />More options
                         </summary>
                         <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                            <div>
+                            <div class="fld">
                                 <label for="e-po" class="lbl">PO number <span class="font-normal text-muted-foreground">(optional)</span></label
                                 ><input id="e-po" v-model="form.po_number" class="field" placeholder="e.g. PO-4471" />
+                                <p v-if="form.errors.po_number" class="err" role="alert">{{ form.errors.po_number }}</p>
                             </div>
-                            <div><label for="e-from" class="lbl">From</label><input id="e-from" v-model="form.from_name" class="field" /></div>
+                            <div class="fld">
+                                <label for="e-from" class="lbl">From</label><input id="e-from" v-model="form.from_name" class="field" />
+                                <p v-if="form.errors.from_name" class="err" role="alert">{{ form.errors.from_name }}</p>
+                            </div>
                         </div>
                     </details>
                 </section>
@@ -704,7 +712,9 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                                         :aria-label="`Line ${i + 1} description`"
                                         @input="grow"
                                     ></textarea>
-                                    <p v-if="form.errors[`items.${i}.description`]" class="err">Add a description.</p>
+                                    <p v-if="form.errors[`items.${i}.description`]" class="err" role="alert">
+                                        {{ form.errors[`items.${i}.description`] }}
+                                    </p>
                                 </div>
                                 <button type="button" class="btn-icon @3xl:order-last" :aria-label="`Remove line ${i + 1}`" @click="removeItem(i)">
                                     <X class="ic" />
@@ -714,6 +724,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                                         v-model="item.quantity"
                                         inputmode="decimal"
                                         class="field num text-right"
+                                        :class="form.errors[`items.${i}.quantity`] && 'field-err'"
                                         :aria-label="`Line ${i + 1} quantity`"
                                     />
                                 </div>
@@ -723,6 +734,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                                         v-model="item.rate"
                                         inputmode="decimal"
                                         class="field num text-right"
+                                        :class="form.errors[`items.${i}.rate`] && 'field-err'"
                                         placeholder="0.00"
                                         :aria-label="`Line ${i + 1} rate`"
                                         @keydown.enter.prevent="i === form.items.length - 1 ? addItem() : null"
@@ -745,10 +757,11 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                                         formatMoney(num(item.quantity) * num(item.rate), currency)
                                     }}</span>
                                 </div>
+                                <p v-if="lineErrors(i)" class="err order-last col-span-full mt-0!" role="alert">{{ lineErrors(i) }}</p>
                             </div>
                         </div>
                     </div>
-                    <p v-if="form.errors.items" class="err">{{ form.errors.items }}</p>
+                    <p v-if="form.errors.items" class="err" role="alert">{{ form.errors.items }}</p>
                     <div class="mt-3 flex flex-wrap items-center gap-2">
                         <button type="button" class="btn-ghost text-primary" @click="addItem()"><Plus class="ic" />Add line</button>
                         <DropdownMenuRoot v-if="products.length" @update:open="(o) => o && (productQuery = '')">
@@ -790,11 +803,12 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 <!-- Notes and totals -->
                 <section class="panel rise grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)]" style="--i: 4" aria-label="Notes and totals">
                     <div class="grid content-start gap-4">
-                        <div>
+                        <div class="fld">
                             <label for="e-notes" class="lbl">Notes <span class="font-normal text-muted-foreground">(shown to client)</span></label
                             ><textarea id="e-notes" v-model="form.notes" rows="3" class="field"></textarea>
+                            <p v-if="form.errors.notes" class="err" role="alert">{{ form.errors.notes }}</p>
                         </div>
-                        <div>
+                        <div class="fld">
                             <label for="e-tt" class="lbl">Terms</label
                             ><textarea
                                 id="e-tt"
@@ -803,6 +817,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                                 class="field"
                                 placeholder="e.g. Payment by e-transfer to you@example.com"
                             ></textarea>
+                            <p v-if="form.errors.terms" class="err" role="alert">{{ form.errors.terms }}</p>
                         </div>
                     </div>
                     <div class="grid content-start gap-3 text-sm break-all">
@@ -813,13 +828,20 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         <div class="flex items-center justify-between gap-3">
                             <label for="e-disc" class="text-muted-foreground">Discount</label>
                             <div class="flex w-40 gap-1">
-                                <input id="e-disc" v-model="form.discount" inputmode="decimal" class="field num min-w-0 flex-1 text-right" />
+                                <input
+                                    id="e-disc"
+                                    v-model="form.discount"
+                                    inputmode="decimal"
+                                    class="field num min-w-0 flex-1 text-right"
+                                    :class="form.errors.discount && 'field-err'"
+                                />
                                 <select v-model="form.discount_type" class="field w-16 px-2" aria-label="Discount type">
                                     <option value="percent">%</option>
                                     <option value="amount">{{ currencySymbol(currency) }}</option>
                                 </select>
                             </div>
                         </div>
+                        <p v-if="form.errors.discount" class="err -mt-2! text-right break-normal" role="alert">{{ form.errors.discount }}</p>
                         <div v-if="usesCustomTax" class="grid gap-2 rounded-lg bg-muted/60 p-3">
                             <span class="text-xs font-medium text-muted-foreground">Custom rate</span>
                             <div class="flex gap-2">
@@ -852,8 +874,15 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         </div>
                         <div class="flex items-center justify-between gap-3">
                             <label for="e-ship" class="text-muted-foreground">Shipping</label
-                            ><input id="e-ship" v-model="form.shipping" inputmode="decimal" class="field num w-28 text-right" />
+                            ><input
+                                id="e-ship"
+                                v-model="form.shipping"
+                                inputmode="decimal"
+                                class="field num w-28 text-right"
+                                :class="form.errors.shipping && 'field-err'"
+                            />
                         </div>
+                        <p v-if="form.errors.shipping" class="err -mt-2! text-right break-normal" role="alert">{{ form.errors.shipping }}</p>
                         <div class="mt-1 flex items-end justify-between border-t border-border pt-3">
                             <span class="font-semibold">Total</span>
                             <span class="text-right"
@@ -888,11 +917,11 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
 
         <!-- Phone: total + save above the tab bar -->
         <div
-            class="fixed inset-x-3 bottom-[84px] z-20 flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-2.5 md:hidden"
+            class="fixed inset-x-3 bottom-[84px] z-20 flex items-center gap-3 rounded-3xl bg-(--menu) px-4 py-2.5 md:hidden"
             style="box-shadow: var(--shadow-lg)"
         >
             <button type="button" class="min-w-0 flex-1 text-left" @click="preview = true">
-                <span class="block text-xs text-muted-foreground">Total · tap to preview</span>
+                <span class="block text-xs text-muted-foreground">Total, tap to see</span>
                 <span class="num block truncate text-lg font-semibold">{{ formatMoney(totals.total, currency) }}</span>
             </button>
             <button v-if="isDraft" type="button" class="btn-secondary btn-sm" :disabled="form.processing" @click="submit('draft')">Save</button>

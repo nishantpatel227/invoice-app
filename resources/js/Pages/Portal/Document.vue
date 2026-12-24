@@ -85,13 +85,13 @@ function sendAnswer() {
     <PortalLayout :title="`${label} ${doc.invoice_number} from ${business.name}`" :business="business">
         <div
             v-if="justPaid && status !== 'paid'"
-            class="rise mb-5 flex items-start gap-3 rounded-xl border border-border bg-(--paid-bg) p-4 text-sm text-(--paid-fg)"
+            class="rise mb-5 flex items-start gap-3 rounded-2xl bg-(--pill) p-5 text-(--pill-foreground)"
             role="status"
         >
             <PartyPopper class="mt-0.5 h-5 w-5 shrink-0" /><span>Thank you, your payment went through. It can take a minute to show here.</span>
         </div>
 
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
             <div class="rise order-2 lg:order-1" style="--i: 2">
                 <InvoicePaper
                     :invoice="doc"
@@ -107,55 +107,46 @@ function sendAnswer() {
             </div>
 
             <aside class="order-1 grid grid-cols-[minmax(0,1fr)] content-start gap-4 lg:order-2">
-                <section class="panel rise" style="--i: 1">
+                <section class="band rise canopy" style="--i: 1">
                     <div class="flex items-center justify-between gap-3">
-                        <span class="text-sm text-muted-foreground">{{ label }} {{ doc.invoice_number }}</span
+                        <span>{{ label }} {{ doc.invoice_number }}</span
                         ><StatusBadge :status="status" />
                     </div>
-                    <div class="mt-3 text-sm text-muted-foreground">{{ isEstimate ? 'Total' : status === 'paid' ? 'Total' : 'Amount due' }}</div>
-                    <div class="num text-3xl font-semibold tracking-tight">
+                    <div class="mt-7 text-muted-foreground">{{ isEstimate ? 'Total' : status === 'paid' ? 'Total' : 'Amount due' }}</div>
+                    <div class="num mt-1 text-[clamp(2rem,9.5vw,2.625rem)] leading-tight font-bold tracking-tight">
                         {{ formatMoney(isEstimate || status === 'paid' ? doc.total : doc.balance, doc.currency) }}
                     </div>
-                    <p class="mt-1 text-sm" :class="status === 'overdue' ? 'text-(--overdue-fg)' : 'text-muted-foreground'">{{ when }}</p>
+                    <p class="mt-1" :class="status === 'overdue' ? 'font-semibold' : 'text-muted-foreground'">{{ when }}</p>
 
-                    <div class="mt-5 grid gap-2">
-                        <button
-                            v-if="canPay"
-                            type="button"
-                            class="btn-primary w-full justify-center py-2.5 text-base"
-                            :disabled="paying"
-                            @click="pay"
-                        >
+                    <div class="mt-7 grid gap-3">
+                        <button v-if="canPay" type="button" class="btn-duo w-full" :disabled="paying" @click="pay">
                             <CreditCard class="ic" />Pay {{ formatMoney(doc.balance, doc.currency) }} now
                         </button>
                         <template v-if="canRespond">
-                            <button type="button" class="btn-primary w-full justify-center py-2.5" @click="answer = 'accepted'">
+                            <button type="button" class="btn-duo w-full" @click="answer = 'accepted'">
                                 <CircleCheck class="ic" />Accept estimate
                             </button>
-                            <button type="button" class="btn-secondary w-full justify-center" @click="answer = 'declined'">
-                                <CircleX class="ic" />Decline
-                            </button>
+                            <button type="button" class="btn-duo quiet w-full" @click="answer = 'declined'"><CircleX class="ic" />Decline</button>
                         </template>
-                        <a :href="urls.pdf" target="_blank" class="btn-secondary w-full justify-center"><Download class="ic" />Download PDF</a>
+                        <a :href="urls.pdf" target="_blank" class="btn-duo w-full" :class="(canPay || canRespond) && 'quiet'"
+                            ><Download class="ic" />Download PDF</a
+                        >
                     </div>
-                    <p v-if="canPay" class="mt-3 text-center text-xs text-muted-foreground">Secure card payment by Stripe</p>
+                    <p v-if="canPay" class="mt-4 text-center text-sm text-muted-foreground">Secure card payment by Stripe</p>
                     <p
                         v-else-if="!isEstimate && status !== 'paid' && doc.terms"
-                        class="mt-4 rounded-lg bg-muted/60 p-3 text-xs wrap-anywhere whitespace-pre-line text-muted-foreground"
+                        class="mt-6 text-[15px] wrap-anywhere whitespace-pre-line text-muted-foreground"
                     >
                         {{ doc.terms }}
                     </p>
-                    <p
-                        v-if="isEstimate && ['accepted', 'converted'].includes(status)"
-                        class="mt-4 rounded-lg bg-(--paid-bg) p-3 text-sm text-(--paid-fg)"
-                    >
+                    <p v-if="isEstimate && ['accepted', 'converted'].includes(status)" class="mt-6 text-[15px]">
                         You accepted this estimate. {{ business.name }} will be in touch.
                     </p>
                 </section>
 
-                <section v-if="payments.length" class="panel rise text-sm" style="--i: 2">
+                <section v-if="payments.length" class="sheet rise" style="--i: 2">
                     <h3 class="mb-2 font-semibold">Payments received</h3>
-                    <ul class="divide-y divide-border">
+                    <ul>
                         <li v-for="(p, i) in payments" :key="i" class="flex justify-between py-2">
                             <span class="text-muted-foreground">{{ formatDate(p.paid_at) }}</span><span class="num font-medium">{{
                                 formatMoney(p.amount, doc.currency)
@@ -164,8 +155,8 @@ function sendAnswer() {
                     </ul>
                 </section>
 
-                <Link v-if="portalUrl" :href="portalUrl" class="btn-ghost rise justify-center text-sm" style="--i: 3"
-                    ><LayoutList class="ic" />All your invoices from {{ business.name }}</Link
+                <Link v-if="portalUrl" :href="portalUrl" class="btn-duo quiet rise" style="--i: 3"
+                    ><LayoutList class="ic" />See all your invoices</Link
                 >
             </aside>
         </div>

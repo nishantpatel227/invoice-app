@@ -10,7 +10,34 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 - New blue look in day and night mode, light blue into dark blue, replacing leaf green, across the app, app icon, PDFs, receipts, payment emails and Stripe checkout.
 - A day/night switch at the top of every signed-in page. "Match device" is in the account menu.
-- Dashboard cards have icons.
+- Dashboard cards have icons. Collected is a blue card and the chart bars have a gradient.
+- The free invoice page is now the invoice itself: type straight onto it, on phones and computers, with Preview, Save for later and Download PDF always at the bottom. Save for later leads to a free account or sign-in.
+- Invoice PDFs use the same quiet labels as the invoice on screen, instead of small capitals.
+- The top of the free invoice page is two soft blues, with the logo's leaf as one large shape and a large headline. Night swaps the logo's light and dark blue.
+- The header logo on public pages draws itself once, like the loading logo. The browser tab icon has no background and turns white in dark browsers.
+- The free invoice page says up front that we never keep a copy of the invoice. The link preview picture shows the new page.
+- The free invoice form sits on one grid: every box is the same height and lines up, labels are bold, and the due date and PO number are always there. The preview and PDF match it and show the currency code.
+- How it works is three short steps in a row. Home page sections sit closer together, and the footer is one line on computers and two on phones.
+- The account section plays the app's dashboard live (a reminder goes out, the invoice is paid, the totals move) and says what the paid plan adds.
+- The signed-in app has the home page's look too: dark blue menu, big headings, raised buttons, and panels without outlines.
+- Night mode everywhere is dark slate instead of blue on blue; blue stays for the top bar, menu and main actions.
+- Phones: Reports no longer runs off the side, product, expense and schedule rows line up, and tapping a field no longer zooms the page on iPhones.
+- Every page outside the app now shares the home page's look: sign in, sign up, password and two-factor pages, pricing, privacy, terms, errors, and the pages clients see (invoice, estimate and their list). One header and footer for all of them.
+- Pricing shows both plans, their prices and buttons on one laptop screen, with the paid features in their own section below. Sign-in, sign-up and password pages fit a laptop screen without scrolling.
+- Questions open one at a time, with the open one highlighted.
+- Larger section titles on the home page, and a light blue account section at night. Sections have even corners; the leaf shape stays at the top only.
+- Buttons, menus and windows move the same way in the app and on the public pages.
+- Forms: every mistake shows beside its box in plain words, including all client address boxes and invoice lines, and the page moves to the first one.
+- Business settings no longer freezes when a very large number is typed in Digits.
+- iPhone: the first tap on the example opens the field, the bottom bar steps aside while the keyboard is open, and an empty due date shows a hint.
+- Free invoices start in Canadian dollars for everyone, and the currency is picked from a list.
+- Floating two-colour buttons on the free invoice page: they lift, the second blue spreads from the pointer, and a press pushes them down.
+- The free invoice page has a day/night switch at the bottom of the screen.
+- The free invoice form is much shorter: optional fields such as address, due date, discount and notes open from small “+” buttons.
+- The free invoice page types an example by itself until the visitor starts their own. The example is never saved.
+- The invoice preview looks like the PDF: logo tile and dark blue Amount due card. Both lose the blue strip across the top.
+- Loading: the logo draws itself while the app opens, its leaf sways while a page loads, buttons show a spinner while saving, and pages fade into each other. All of it is off when a device asks for less motion.
+- The sign-in pages' side panel is blue.
 - Invoice PDFs: two-tax labels, like GST 5% + QST 9.975%, no longer print over the rate.
 - Deploys try the connection to the server 4 times.
 

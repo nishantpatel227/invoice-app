@@ -97,7 +97,18 @@ class InvoiceRequest extends FormRequest
         return [
             'invoice_number.unique' => 'Another invoice or estimate already uses this number (check the trash too).',
             'client_id.exists' => 'Choose one of your clients.',
+            'items.*.description.required' => 'Add a description.',
+            'discount.max' => $this->input('discount_type') === 'amount' ? 'That discount is too large.' : 'A discount can be at most 100%.',
             'client_id.required_without' => 'Choose a client, or type who you’re billing.',
+        ];
+    }
+
+    /** Error messages name the box as it's labelled */
+    public function attributes(): array
+    {
+        return [
+            'from_name' => 'from', 'to_name' => 'name', 'to_email' => 'email', 'to_address' => 'address', 'po_number' => 'PO number',
+            'items.*.description' => 'description', 'items.*.quantity' => 'quantity', 'items.*.rate' => 'rate', 'items.*.tax_code' => 'tax',
         ];
     }
 }

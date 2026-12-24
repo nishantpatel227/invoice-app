@@ -35,7 +35,7 @@ const credit = computed(() => props.receipt.status === 'credit');
                 <span class="badge" :class="status.badge" data-test="receipt-status">{{ status.label }}</span>
             </div>
 
-            <dl class="mt-6 grid gap-x-6 gap-y-4 border-t border-border pt-5 text-sm sm:grid-cols-2">
+            <dl class="mt-6 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
                 <div>
                     <dt class="text-muted-foreground">Receipt number</dt>
                     <dd class="font-medium">{{ receipt.number ?? '—' }}</dd>
@@ -65,7 +65,7 @@ const credit = computed(() => props.receipt.status === 'credit');
                 </div>
             </dl>
 
-            <ul class="mt-6 divide-y divide-border border-t border-border text-sm">
+            <ul class="mt-6 text-sm">
                 <li v-for="(line, i) in receipt.lines" :key="i" class="flex gap-4 py-2.5">
                     <span class="flex-1">{{ line.description }}</span>
                     <span class="font-medium tabular-nums">{{ formatMoney(line.amount, receipt.currency) }}</span>

@@ -79,23 +79,23 @@ const askAll = () => (forever.value = { ids: rows.value.map((r) => r.id), label:
             </button>
         </template>
 
-        <div class="rise mb-5 inline-flex rounded-xl bg-muted p-1 text-sm" role="tablist" style="--i: 1">
+        <div class="rise seg mb-5 w-max" role="tablist" style="--i: 1">
             <button
                 v-for="t in tabs"
                 :key="t.key"
                 type="button"
                 role="tab"
-                class="flex items-center gap-2 rounded-lg px-3 py-1.5"
+                class="flex items-center gap-2"
                 :aria-selected="tab === t.key"
-                :class="tab === t.key ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground'"
+                :class="{ on: tab === t.key }"
                 @click="tab = t.key"
             >
-                {{ t.label }} <span class="text-xs text-muted-foreground">{{ listFor(t.key).length }}</span>
+                {{ t.label }} <span class="text-xs opacity-75">{{ listFor(t.key).length }}</span>
             </button>
         </div>
 
         <section v-if="rows.length" class="panel rise overflow-hidden p-0" style="--i: 2">
-            <ul class="divide-y divide-border">
+            <ul>
                 <li v-for="r in rows" :key="r.id" class="flex flex-wrap items-center gap-3 px-5 py-3.5">
                     <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"
                         ><component :is="tab === 'client' ? Users : tab === 'expense' ? Receipt : FileText" class="ic"

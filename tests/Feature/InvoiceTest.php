@@ -32,6 +32,23 @@ class InvoiceTest extends TestCase
         ], $overrides);
     }
 
+    public function test_mistakes_in_the_editor_come_back_with_plain_messages(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user)->post(route('invoices.store'), $this->payload($client, [
+            'discount' => 150,
+            'items' => [['description' => '', 'quantity' => -1, 'rate' => 'abc']],
+        ]))->assertSessionHasErrors([
+            'discount' => 'A discount can be at most 100%.',
+            'items.0.description' => 'Add a description.',
+            'items.0.quantity' => 'The quantity field must be at least 0.',
+            'items.0.rate' => 'The rate field must be a number.',
+        ]);
+        $this->assertDatabaseCount('invoices', 0);
+    }
+
     public function test_email_review_saves_a_draft_without_sending_on_create_and_edit(): void
     {
         Mail::fake();

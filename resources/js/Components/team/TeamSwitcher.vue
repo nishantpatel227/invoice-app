@@ -46,12 +46,12 @@ function create() {
 <template>
     <DropdownMenuRoot v-if="team">
         <DropdownMenuTrigger
-            class="flex w-full items-center gap-2.5 rounded-lg border border-border p-2 text-left transition-colors hover:bg-muted"
-            :class="rail && 'justify-center border-transparent'"
+            class="flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-muted"
+            :class="rail ? 'justify-center' : 'bg-muted'"
             :title="rail ? team.name : undefined"
             aria-label="Switch team"
         >
-            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">{{
+            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground">{{
                 initials(team.name)
             }}</span>
             <template v-if="!rail">

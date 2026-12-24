@@ -119,7 +119,7 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
                             <span class="text-sm font-normal text-muted-foreground">{{ members.length }}</span>
                         </h3>
                     </div>
-                    <ul class="divide-y divide-border border-t border-border">
+                    <ul>
                         <li
                             v-for="m in members"
                             :key="m.id"
@@ -136,7 +136,7 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
                             <SelectField
                                 v-if="canManage && m.role !== 'owner'"
                                 :model-value="m.role"
-                                class="w-36"
+                                class="w-36 max-sm:ml-12"
                                 :aria-label="`Role for ${m.name}`"
                                 :disabled="busy === m.id"
                                 @update:model-value="setRole(m, $event)"
@@ -188,7 +188,7 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
 
                     <template v-if="invitations.length">
                         <h4 class="mt-6 mb-2 text-sm font-medium">Waiting to join</h4>
-                        <ul class="divide-y divide-border rounded-xl border border-border">
+                        <ul class="well">
                             <li v-for="inv in invitations" :key="inv.id" class="flex flex-wrap items-center gap-3 px-4 py-3">
                                 <span class="grid h-9 w-9 place-items-center rounded-full bg-muted text-muted-foreground"><Mail class="ic" /></span>
                                 <div class="min-w-0 flex-1">

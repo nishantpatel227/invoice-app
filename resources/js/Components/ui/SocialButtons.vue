@@ -6,7 +6,7 @@ withDefaults(defineProps<{ providers?: { key: string; label: string }[] }>(), { 
 
 <template>
     <div v-if="providers.length" class="grid gap-2">
-        <a v-for="p in providers" :key="p.key" :href="socialRoutes.redirect(p.key).url" class="btn-secondary btn-lg w-full">
+        <a v-for="p in providers" :key="p.key" :href="socialRoutes.redirect(p.key).url" class="btn-duo quiet w-full">
             <svg v-if="p.key === 'google'" class="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.7-2.4 3.5v2.9h3.9c2.2-2 3.5-5 3.5-8.5z" />
                 <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.4 7.4 24 12 24z" />
@@ -24,8 +24,6 @@ withDefaults(defineProps<{ providers?: { key: string; label: string }[] }>(), { 
             </svg>
             Continue with {{ p.label }}
         </a>
-        <div class="my-3 flex items-center gap-3 text-xs text-muted-foreground">
-            <span class="h-px flex-1 bg-border"></span>or<span class="h-px flex-1 bg-border"></span>
-        </div>
+        <div class="my-3 text-center text-muted-foreground">or</div>
     </div>
 </template>

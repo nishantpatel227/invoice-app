@@ -82,7 +82,8 @@ const form = useForm({
 const save = () => form.put(businessRoutes.update().url, { preserveScroll: true });
 
 // Number preview as you type
-const preview = (prefix: string) => prefix.replace('{YYYY}', String(new Date().getFullYear())) + '1'.padStart(Number(form.number_padding) || 1, '0');
+const preview = (prefix: string) =>
+    prefix.replace('{YYYY}', String(new Date().getFullYear())) + '1'.padStart(Math.min(8, Number(form.number_padding) || 1), '0');
 
 // Reminder steps
 const newDay = ref('');
@@ -333,7 +334,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                         <span
                             v-for="d in form.reminder_days"
                             :key="d"
-                            class="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 py-1 pr-1 pl-3 text-sm"
+                            class="inline-flex items-center gap-1 rounded-full bg-(--pill) py-1 pr-1 pl-3 text-sm"
                         >
                             {{ d }} {{ d === 1 ? 'day' : 'days' }} late
                             <button

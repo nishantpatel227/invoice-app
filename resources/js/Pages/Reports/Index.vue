@@ -50,11 +50,11 @@ const agingLabels: Record<AgingKey, string> = {
     over: 'Over 90 days late',
 };
 const agingColors: Record<AgingKey, string> = {
-    current: 'var(--sent-fg)',
-    d30: 'var(--partial-fg)',
-    d60: '#ea580c',
-    d90: 'var(--overdue-fg)',
-    over: '#7f1d1d',
+    current: 'var(--accent)',
+    d30: 'var(--primary)',
+    d60: 'var(--late-soft)',
+    d90: 'var(--late)',
+    over: 'var(--destructive)',
 };
 const agingTotal = computed(() => Object.values(props.aging.buckets).reduce((s: number, v) => s + v, 0));
 const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
@@ -76,30 +76,30 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
         </div>
 
         <!-- Summary -->
-        <div class="rise grid gap-4 sm:grid-cols-2 xl:grid-cols-4" style="--i: 1">
+        <div class="rise grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4" style="--i: 1">
             <div class="panel">
                 <div class="flex items-center gap-2 text-sm text-muted-foreground"><Receipt class="ic" />Invoiced</div>
-                <div class="num mt-2 text-2xl font-semibold">{{ money(summary.invoiced) }}</div>
+                <div class="num mt-2 text-xl font-bold [overflow-wrap:anywhere] md:text-2xl">{{ money(summary.invoiced) }}</div>
                 <div class="text-xs text-muted-foreground">{{ summary.invoiced_count }} invoices issued</div>
             </div>
             <div class="panel">
                 <div class="flex items-center gap-2 text-sm text-muted-foreground"><Wallet class="ic" />Collected</div>
-                <div class="num mt-2 text-2xl font-semibold text-(--paid-fg)">{{ money(summary.collected) }}</div>
+                <div class="num mt-2 text-xl font-bold [overflow-wrap:anywhere] text-(--paid-fg) md:text-2xl">{{ money(summary.collected) }}</div>
                 <div class="text-xs text-muted-foreground">{{ summary.payments_count }} payments received</div>
             </div>
             <div class="panel">
                 <div class="flex items-center gap-2 text-sm text-muted-foreground"><FileSpreadsheet class="ic" />Tax charged</div>
-                <div class="num mt-2 text-2xl font-semibold">{{ money(summary.tax) }}</div>
+                <div class="num mt-2 text-xl font-bold [overflow-wrap:anywhere] md:text-2xl">{{ money(summary.tax) }}</div>
                 <div class="text-xs text-muted-foreground">on invoices issued in this period</div>
             </div>
             <div class="panel">
                 <div class="flex items-center gap-2 text-sm text-muted-foreground"><Hourglass class="ic" />Owed to you now</div>
-                <div class="num mt-2 text-2xl font-semibold">{{ money(summary.outstanding) }}</div>
+                <div class="num mt-2 text-xl font-bold [overflow-wrap:anywhere] md:text-2xl">{{ money(summary.outstanding) }}</div>
                 <div class="text-xs text-muted-foreground">across all open invoices</div>
             </div>
         </div>
 
-        <div class="mt-5 grid gap-5 xl:grid-cols-2">
+        <div class="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
             <!-- By month -->
             <section class="panel rise" style="--i: 2" aria-labelledby="h-month">
                 <div class="mb-4 flex items-center justify-between gap-3">
@@ -110,14 +110,14 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                     </div>
                 </div>
                 <div
-                    class="flex h-48 items-end gap-2 overflow-x-auto border-b border-border pb-px"
+                    class="flex h-48 items-end gap-1 overflow-x-auto border-b border-border pb-px sm:gap-2"
                     role="img"
                     :aria-label="`Monthly invoiced and collected, ${monthly.length} months`"
                 >
                     <div
                         v-for="m in monthly"
                         :key="m.label"
-                        class="flex min-w-7 flex-1 flex-col items-center gap-1"
+                        class="flex min-w-4 flex-1 flex-col items-center gap-1"
                         :title="`${m.label}: invoiced ${money(m.invoiced)}, collected ${money(m.collected)}`"
                     >
                         <div class="flex h-40 w-full items-end justify-center gap-0.5">
@@ -126,8 +126,8 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                         </div>
                     </div>
                 </div>
-                <div class="mt-1.5 flex gap-2 text-[10px] text-muted-foreground">
-                    <span v-for="m in monthly" :key="m.label" class="min-w-7 flex-1 text-center">{{ m.label }}</span>
+                <div class="mt-1.5 flex gap-1 text-[10px] text-muted-foreground sm:gap-2">
+                    <span v-for="m in monthly" :key="m.label" class="min-w-4 flex-1 text-center max-sm:text-[9px]">{{ m.label }}</span>
                 </div>
                 <p class="mt-2 text-xs text-muted-foreground">Highest month {{ formatShort(maxMonth) }}.</p>
             </section>
@@ -198,7 +198,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                         </div>
                     </dl>
                 </div>
-                <ul class="divide-y divide-border border-t border-border text-sm">
+                <ul class="text-sm">
                     <li v-for="c in aging.clients.slice(0, 6)" :key="c.id" class="flex items-center justify-between gap-3 px-5 py-2.5">
                         <span class="truncate">{{ c.name }}</span>
                         <span class="num shrink-0 font-medium" :class="c.total - c.buckets.current > 0 && 'text-(--overdue-fg)'">{{
@@ -227,7 +227,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                     </thead>
                     <tbody class="divide-y divide-border">
                         <tr v-for="c in clients" :key="c.id">
-                            <td class="max-w-48 truncate py-2.5 pr-2 pl-5">
+                            <td class="py-2.5 pr-2 pl-5 sm:max-w-48 sm:truncate">
                                 {{ c.name }} <span class="text-xs text-muted-foreground">· {{ c.count }}</span>
                             </td>
                             <td class="num px-2 py-2.5 text-right">{{ money(c.invoiced) }}</td>

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import AppFooter from '@/Components/AppFooter.vue';
 import { Head } from '@inertiajs/vue3';
+import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
 import Toaster from '@/Components/ui/Toaster.vue';
 import InvoLeafMark from '@/Components/InvoLeafMark.vue';
+import PublicLayout from '@/Layouts/PublicLayout.vue';
 import type { Business } from '@/types';
 
 // What clients see: the business's name and logo, never the app's navigation.
@@ -11,26 +13,25 @@ defineProps<{ title: string; business: Business }>();
 
 <template>
     <Head :title="title" />
-    <div class="min-h-dvh bg-muted/40">
-        <header class="border-b border-border bg-card">
-            <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-4 sm:px-6">
-                <img v-if="business.logo_url" :src="business.logo_url" :alt="business.name" class="h-9 max-w-40 object-contain" />
-                <span v-else class="grid h-9 w-9 place-items-center rounded-xl bg-primary text-sm font-semibold text-primary-foreground">{{
-                    business.name?.charAt(0)
-                }}</span>
-                <div class="min-w-0">
-                    <div class="truncate font-semibold">{{ business.name }}</div>
-                    <div v-if="business.email || business.phone" class="truncate text-xs text-muted-foreground">
-                        {{ [business.email, business.phone].filter(Boolean).join(' · ') }}
-                    </div>
+    <PublicLayout>
+        <header class="hero-ink relative mx-auto flex max-w-6xl items-center gap-3 px-5 py-5 sm:px-8 sm:py-7">
+            <img v-if="business.logo_url" :src="business.logo_url" :alt="business.name" class="h-11 max-w-40 object-contain" />
+            <span v-else class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-(--navy) text-lg font-semibold text-white">{{
+                business.name?.charAt(0)
+            }}</span>
+            <div class="min-w-0">
+                <div class="truncate text-lg leading-snug font-semibold">{{ business.name }}</div>
+                <div v-if="business.email || business.phone" class="truncate text-sm">
+                    {{ [business.email, business.phone].filter(Boolean).join(' · ') }}
                 </div>
             </div>
+            <ThemeSwitch class="ml-auto shrink-0" />
         </header>
-        <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10"><slot /></main>
-        <footer class="pb-8 text-center text-xs text-muted-foreground">
-            <span class="inline-flex items-center gap-1.5"><InvoLeafMark class="h-3.5 w-3.5" />Sent with InvoLeaf · this page is private to you</span>
-            <AppFooter class="mt-2" center />
+        <main class="relative mx-auto max-w-6xl px-3 pt-4 pb-20 sm:px-8 sm:pt-8 sm:pb-28"><slot /></main>
+        <footer class="relative px-4 pb-10 text-center text-sm text-muted-foreground">
+            <span class="inline-flex items-center gap-1.5"><InvoLeafMark class="h-4 w-4" />Sent with InvoLeaf. This page is private to you.</span>
+            <AppFooter class="mt-3" center />
         </footer>
-    </div>
+    </PublicLayout>
     <Toaster />
 </template>

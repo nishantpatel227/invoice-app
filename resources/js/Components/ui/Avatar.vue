@@ -8,9 +8,9 @@ const text = computed(() => initials(props.name).slice(0, 1));
 
 <template>
     <span
-        class="grid shrink-0 place-items-center rounded-full font-semibold text-white"
+        class="grid shrink-0 place-items-center rounded-full font-semibold"
         :class="size"
-        style="background: var(--button)"
+        style="color: var(--button-foreground); background: var(--button)"
         aria-hidden="true"
         >{{ text }}</span
     >

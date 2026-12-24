@@ -209,8 +209,8 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
 
         <template v-else>
             <section v-if="unbilled.length" class="panel rise mb-5 p-0" style="--i: 1" aria-label="Ready to bill">
-                <h2 class="border-b border-border px-4 py-3 text-sm font-semibold">Ready to bill</h2>
-                <ul class="divide-y divide-border">
+                <h2 class="px-4 pt-4 pb-1 font-semibold">Ready to bill</h2>
+                <ul>
                     <li v-for="g in unbilled" :key="`${g.client.id}-${g.currency}`" class="flex flex-wrap items-center gap-3 px-4 py-3">
                         <div class="min-w-40 flex-1">
                             <div class="font-medium">{{ g.client.name }}</div>
@@ -231,7 +231,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
             </section>
 
             <section class="panel rise p-0" style="--i: 2">
-                <div class="flex flex-wrap items-center gap-3 border-b border-border p-4">
+                <div class="flex flex-wrap items-center gap-3 p-4">
                     <div class="relative min-w-48 flex-1">
                         <Search class="ic absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
                         <input
@@ -251,10 +251,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                     </SelectField>
                 </div>
 
-                <div
-                    v-if="can.edit && sel.count.value"
-                    class="flex flex-wrap items-center gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-sm"
-                >
+                <div v-if="can.edit && sel.count.value" class="flex flex-wrap items-center gap-3 bg-muted/50 px-4 py-2.5 text-sm">
                     <span>{{ plural(sel.count.value, 'expense') }} selected</span>
                     <span v-if="mixed" class="text-(--overdue-fg)">Pick expenses for one client and currency at a time.</span>
                     <button type="button" class="btn-primary btn-sm ml-auto" :disabled="mixed" data-test="bill-selected" @click="billSelected">
@@ -262,7 +259,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                     </button>
                 </div>
 
-                <ul class="divide-y divide-border" :class="loading && 'opacity-60'">
+                <ul :class="loading && 'opacity-60'">
                     <li v-for="e in rows" :key="e.id" class="flex flex-wrap items-center gap-3 px-4 py-3.5" :data-test="`expense-${e.id}`">
                         <span class="w-5">
                             <input
@@ -274,8 +271,10 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                                 @change="sel.toggle(e.id)"
                             />
                         </span>
-                        <time :datetime="e.date" class="w-24 text-sm text-muted-foreground">{{ formatDate(e.date) }}</time>
-                        <div class="min-w-48 flex-1">
+                        <time :datetime="e.date" class="text-sm text-muted-foreground max-sm:order-2 max-sm:pl-8 sm:w-24">{{
+                            formatDate(e.date)
+                        }}</time>
+                        <div class="min-w-0 flex-1 basis-[45%] sm:basis-48">
                             <div class="font-medium">
                                 {{ e.vendor }}
                                 <a
@@ -297,7 +296,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                                 {{ categoryLabel(e.category) }}<template v-if="e.description"> · {{ e.description }}</template>
                             </div>
                         </div>
-                        <div class="w-44 text-sm">
+                        <div class="min-w-0 text-sm max-sm:order-2 max-sm:flex-1 sm:w-44">
                             <template v-if="e.billable && e.client">
                                 <div class="truncate">{{ e.client.name }}</div>
                                 <Link v-if="e.invoice" :href="invoicesRoutes.show(e.invoice.id).url" class="text-xs text-primary hover:underline"
@@ -307,17 +306,22 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                             </template>
                             <span v-else class="text-xs text-muted-foreground">Not billable</span>
                         </div>
-                        <div class="num w-32 text-right">
+                        <div class="num text-right sm:w-32">
                             <div class="font-medium">{{ formatMoney(e.total, e.currency) }}</div>
                             <div v-if="e.tax_amount" class="text-xs text-muted-foreground">incl. {{ formatMoney(e.tax_amount, e.currency) }} tax</div>
                         </div>
                         <template v-if="can.edit">
-                            <button type="button" class="btn-icon h-8 w-8" :aria-label="`Edit the ${e.vendor} expense`" @click="edit(e)">
+                            <button
+                                type="button"
+                                class="btn-icon h-8 w-8 max-sm:order-2"
+                                :aria-label="`Edit the ${e.vendor} expense`"
+                                @click="edit(e)"
+                            >
                                 <Pencil class="ic" />
                             </button>
                             <button
                                 type="button"
-                                class="btn-icon h-8 w-8 text-muted-foreground hover:text-destructive"
+                                class="btn-icon h-8 w-8 text-muted-foreground hover:text-destructive max-sm:order-2"
                                 :aria-label="`Delete the ${e.vendor} expense`"
                                 @click="removing = e"
                             >

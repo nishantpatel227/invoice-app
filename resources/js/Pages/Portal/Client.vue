@@ -33,22 +33,22 @@ const closed = computed(() => props.invoices.filter((i) => !open.value.includes(
 
 <template>
     <PortalLayout :title="`Your invoices from ${business.name}`" :business="business">
-        <div class="rise mb-6" style="--i: 1">
-            <h1 class="text-2xl font-semibold tracking-tight">Hi {{ client.name }}</h1>
-            <p class="mt-1 text-muted-foreground">Everything {{ business.name }} has sent you, in one place.</p>
+        <div class="hero-ink rise mb-10 px-2 pt-4 sm:px-0 sm:pt-8" style="--i: 1">
+            <h1 class="home-title">Hi {{ client.name }}</h1>
+            <p class="mt-4 text-lg">Everything {{ business.name }} has sent you, in one place.</p>
         </div>
 
-        <div class="rise mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" style="--i: 2">
-            <div class="panel">
-                <div class="text-sm text-muted-foreground">You owe</div>
-                <div v-if="owed.length" class="num mt-1 text-2xl font-semibold">
+        <div class="band rise mb-6 flex flex-wrap gap-x-18 gap-y-6 canopy" style="--i: 2">
+            <div>
+                <div class="text-muted-foreground">You owe</div>
+                <div v-if="owed.length" class="num mt-1 text-4xl font-bold tracking-tight">
                     <div v-for="[cur, v] in owed" :key="cur">{{ formatMoney(v, cur) }}</div>
                 </div>
-                <div v-else class="mt-1 text-2xl font-semibold text-(--paid-fg)">Nothing. All paid up!</div>
+                <div v-else class="mt-1 text-3xl font-bold tracking-tight">Nothing. All paid up!</div>
             </div>
-            <div class="panel">
-                <div class="text-sm text-muted-foreground">Open invoices</div>
-                <div class="num mt-1 text-2xl font-semibold">{{ open.length }}</div>
+            <div>
+                <div class="text-muted-foreground">Open invoices</div>
+                <div class="num mt-1 text-4xl font-bold tracking-tight">{{ open.length }}</div>
             </div>
         </div>
 
@@ -60,29 +60,31 @@ const closed = computed(() => props.invoices.filter((i) => !open.value.includes(
             ]"
             :key="group.title"
         >
-            <section v-if="group.rows.length || group.empty" class="panel rise mb-5 p-0" style="--i: 3">
-                <h2 class="px-5 pt-4 pb-2 font-semibold">{{ group.title }}</h2>
-                <ul class="divide-y divide-border border-t border-border">
+            <section v-if="group.rows.length || group.empty" class="sheet rise mb-6 px-3! pb-3! sm:px-5! sm:pb-5!" style="--i: 3">
+                <h2 class="px-3 pb-2 text-2xl font-semibold">{{ group.title }}</h2>
+                <ul>
                     <li v-for="d in group.rows" :key="d.url">
-                        <a :href="d.url" class="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-muted/60">
+                        <a :href="d.url" class="flex items-center gap-3 rounded-2xl px-3 py-3.5 transition-colors hover:bg-(--pill)">
                             <div class="min-w-0 flex-1">
-                                <div class="font-medium">{{ d.number }}</div>
-                                <div class="text-xs text-muted-foreground">
-                                    Issued {{ formatDate(d.date)
-                                    }}<template v-if="d.due_date && group.title === 'To pay'"> · due {{ formatDate(d.due_date) }}</template
-                                    ><template v-if="d.valid_until && group.title === 'Estimates'">
-                                        · valid to {{ formatDate(d.valid_until) }}</template
+                                <div class="text-lg font-semibold">{{ d.number }}</div>
+                                <div class="text-sm text-muted-foreground">
+                                    <template v-if="d.due_date && group.title === 'To pay'">Due {{ formatDate(d.due_date) }}</template>
+                                    <template v-else-if="d.valid_until && group.title === 'Estimates'"
+                                        >Valid to {{ formatDate(d.valid_until) }}</template
                                     >
+                                    <template v-else>Issued {{ formatDate(d.date) }}</template>
                                 </div>
                             </div>
-                            <StatusBadge :status="d.status" />
-                            <span class="num w-28 text-right font-semibold">{{
-                                formatMoney(group.title === 'To pay' ? d.balance : d.total, d.currency)
-                            }}</span>
+                            <div class="grid justify-items-end gap-1">
+                                <span class="num text-lg font-semibold">{{
+                                    formatMoney(group.title === 'To pay' ? d.balance : d.total, d.currency)
+                                }}</span>
+                                <StatusBadge :status="d.status" />
+                            </div>
                             <ChevronRight class="ic text-muted-foreground" />
                         </a>
                     </li>
-                    <li v-if="!group.rows.length" class="px-5 py-6 text-sm text-muted-foreground">{{ group.empty }}</li>
+                    <li v-if="!group.rows.length" class="px-3 py-5 text-muted-foreground">{{ group.empty }}</li>
                 </ul>
             </section>
         </template>

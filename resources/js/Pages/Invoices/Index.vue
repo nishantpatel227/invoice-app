@@ -85,7 +85,7 @@ function clearFilters() {
             ></template
         >
         <template #actions>
-            <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary cta"><Plus class="ic" />New invoice</Link>
+            <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary md:hidden"><Plus class="ic" />New invoice</Link>
         </template>
 
         <EmptyState
@@ -96,31 +96,26 @@ function clearFilters() {
             class="rise"
             style="--i: 1"
         >
-            <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary cta"><Plus class="ic" />New invoice</Link>
+            <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary"><Plus class="ic" />New invoice</Link>
         </EmptyState>
 
         <template v-else>
             <!-- Status tabs -->
-            <div
-                class="rise mb-4 flex max-w-full gap-1 overflow-x-auto rounded-xl bg-muted p-1 text-sm md:w-max"
-                role="tablist"
-                aria-label="Status"
-                style="--i: 1"
-            >
+            <div class="rise seg mb-4 md:w-max" role="tablist" aria-label="Status" style="--i: 1">
                 <button
                     v-for="t in tabs"
                     :key="t.value"
                     type="button"
                     role="tab"
                     :aria-selected="filters.status === t.value"
-                    class="flex items-center gap-1.5 rounded-lg px-3 py-1.5 whitespace-nowrap transition-colors"
-                    :class="filters.status === t.value ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+                    class="flex items-center gap-1.5"
+                    :class="{ on: filters.status === t.value }"
                     @click="filters.status = t.value"
                 >
                     {{ t.label
                     }}<span
                         class="num rounded-full px-1.5 text-xs"
-                        :class="t.value === 'overdue' && counts.overdue ? 'bg-(--overdue-bg) text-(--overdue-fg)' : 'text-muted-foreground'"
+                        :class="t.value === 'overdue' && counts.overdue ? 'bg-(--overdue-bg) text-(--overdue-fg)' : 'opacity-75'"
                         >{{ counts[t.value] }}</span
                     >
                 </button>
@@ -130,7 +125,7 @@ function clearFilters() {
                 <!-- Toolbar / bulk bar -->
                 <div
                     v-if="sel.count.value"
-                    class="flex flex-wrap items-center gap-2 border-b border-border bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
+                    class="flex flex-wrap items-center gap-2 rounded-t-[20px] bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
                 >
                     <b class="mr-2 font-medium">{{ sel.count.value }} selected</b>
                     <button type="button" class="btn-secondary btn-sm" :disabled="busy" @click="bulk('sent')"><Send class="ic" />Mark sent</button>
@@ -147,7 +142,7 @@ function clearFilters() {
                     </button>
                     <button type="button" class="btn-icon ml-auto h-8 w-8" aria-label="Clear selection" @click="sel.clear()"><X class="ic" /></button>
                 </div>
-                <div v-else class="flex flex-wrap items-center gap-3 border-b border-border p-4">
+                <div v-else class="flex flex-wrap items-center gap-3 p-4">
                     <div class="relative min-w-48 flex-1">
                         <Search class="ic absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
                         <input
@@ -167,14 +162,14 @@ function clearFilters() {
 
                 <div :class="loading && 'opacity-60 transition-opacity'">
                     <!-- Desktop table -->
-                    <div class="hidden overflow-x-auto md:block">
+                    <div class="relative hidden overflow-x-auto md:block">
                         <table class="w-full text-sm">
                             <thead class="bg-muted/60 text-left text-xs text-muted-foreground">
                                 <tr>
                                     <th v-if="can.edit" class="w-10 py-2.5 pl-4">
                                         <input
                                             type="checkbox"
-                                            class="h-4 w-4 rounded accent-(--primary)"
+                                            class="check"
                                             :checked="sel.all.value"
                                             :indeterminate="sel.some.value"
                                             aria-label="Select all on this page"
@@ -219,7 +214,7 @@ function clearFilters() {
                                     <td v-if="can.edit" class="py-3 pl-4">
                                         <input
                                             type="checkbox"
-                                            class="h-4 w-4 rounded accent-(--primary)"
+                                            class="check"
                                             :checked="sel.selected.value.has(inv.id)"
                                             :aria-label="`Select ${inv.invoice_number}`"
                                             @change="sel.toggle(inv.id)"
@@ -297,7 +292,7 @@ function clearFilters() {
                     </div>
 
                     <!-- Phone list -->
-                    <ul class="divide-y divide-border md:hidden">
+                    <ul class="md:hidden">
                         <li v-for="inv in rows" :key="inv.id">
                             <Link
                                 :href="invoicesRoutes.show(inv.id).url"

@@ -54,26 +54,26 @@ const remove = () =>
         </EmptyState>
 
         <template v-else>
-            <div class="rise mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" style="--i: 1">
+            <div class="rise mb-5 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3" style="--i: 1">
                 <div class="panel">
                     <div class="text-sm text-muted-foreground">Active schedules</div>
-                    <div class="num mt-1 text-2xl font-semibold">{{ active.length }}</div>
+                    <div class="num mt-1 text-xl font-bold md:text-2xl">{{ active.length }}</div>
                 </div>
                 <div class="panel">
                     <div class="text-sm text-muted-foreground">About a month’s worth</div>
-                    <div class="num mt-1 text-2xl font-semibold">{{ formatMoney(monthly, profiles[0]?.currency) }}</div>
+                    <div class="num mt-1 text-xl font-bold md:text-2xl">{{ formatMoney(monthly, profiles[0]?.currency) }}</div>
                 </div>
             </div>
 
             <section class="panel rise p-0" style="--i: 2">
-                <ul class="divide-y divide-border">
+                <ul>
                     <li v-for="p in profiles" :key="p.id" class="flex flex-wrap items-center gap-4 px-4 py-4" :class="!p.is_active && 'opacity-70'">
                         <span
                             class="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
                             :class="p.is_active ? 'bg-primary-soft text-primary' : 'bg-muted text-muted-foreground'"
                             ><Repeat class="h-5 w-5"
                         /></span>
-                        <div class="min-w-48 flex-1">
+                        <div class="min-w-0 flex-1 basis-1/2 sm:basis-48">
                             <div class="font-medium">{{ p.name || p.client }}</div>
                             <div class="text-sm text-muted-foreground">
                                 <template v-if="p.name">{{ p.client }} · </template>{{ frequencies[p.frequency] }}
@@ -82,7 +82,7 @@ const remove = () =>
                                 >
                             </div>
                         </div>
-                        <div class="w-40 text-sm">
+                        <div class="text-sm max-sm:order-2 max-sm:flex-1 max-sm:basis-[55%] sm:w-40">
                             <div v-if="p.is_active" class="font-medium">Next {{ formatDate(p.next_run_on) }}</div>
                             <div v-else class="font-medium text-muted-foreground">Paused</div>
                             <div class="text-xs text-muted-foreground">
@@ -94,7 +94,7 @@ const remove = () =>
                                 >
                             </div>
                         </div>
-                        <div class="num w-28 text-right font-semibold">{{ formatMoney(p.amount, p.currency) }}</div>
+                        <div class="num text-right font-semibold max-sm:order-2 sm:w-28">{{ formatMoney(p.amount, p.currency) }}</div>
                         <DropdownMenuRoot v-if="can.edit">
                             <DropdownMenuTrigger class="btn-icon h-8 w-8" :aria-label="`Actions for ${p.name || p.client}`"
                                 ><Ellipsis class="ic"

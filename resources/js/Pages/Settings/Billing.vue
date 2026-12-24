@@ -93,11 +93,7 @@ onUnmounted(() => clearInterval(timer));
                 <span v-else>Thank you! Your payment went through. Your plan updates in a moment.</span>
             </div>
 
-            <div
-                v-if="pastDue"
-                class="flex items-center gap-3 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm"
-                role="alert"
-            >
+            <div v-if="pastDue" class="flex items-center gap-3 rounded-2xl bg-(--overdue-bg) px-4 py-3 text-sm" role="alert">
                 <CircleAlert class="ic shrink-0 text-destructive" />
                 <span class="flex-1"
                     >Your last payment didn’t go through. Update your card so the paid plan carries on. Stripe tries again for you.</span
@@ -110,7 +106,7 @@ onUnmounted(() => clearInterval(timer));
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h3 id="h-plan" class="flex items-center gap-2 font-semibold"><Sparkles class="h-4 w-4 text-muted-foreground" />Your plan</h3>
-                        <p class="mt-1 text-2xl font-semibold tracking-tight" data-test="plan-name">
+                        <p class="app-title mt-2 text-[26px]!" data-test="plan-name">
                             <template v-if="active">Paid · {{ subscription?.interval === 'year' ? 'yearly' : 'monthly' }}</template>
                             <template v-else-if="plan?.subscribed">Paid</template>
                             <template v-else-if="plan?.onTrial">Free trial of the paid plan</template>
@@ -140,7 +136,7 @@ onUnmounted(() => clearInterval(timer));
                 </div>
 
                 <!-- Subscribed: switch, cancel, card -->
-                <div v-if="active" class="mt-6 flex flex-wrap gap-2 border-t border-border pt-5">
+                <div v-if="active" class="mt-6 flex flex-wrap gap-2">
                     <button type="button" class="btn-secondary" :disabled="busy" @click="openPortal">
                         <CreditCard class="ic" />Card and billing details
                     </button>
@@ -161,7 +157,7 @@ onUnmounted(() => clearInterval(timer));
                 </div>
 
                 <!-- Never tried it: the no-card trial first -->
-                <div v-if="!active && plan?.canStartTrial" class="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-5">
+                <div v-if="!active && plan?.canStartTrial" class="mt-6 flex flex-wrap items-center gap-3">
                     <button type="button" class="btn-primary" :disabled="startingTrial" data-test="start-trial" @click="startTrial">
                         Start {{ plan.trialDays }}-day free trial
                     </button>
@@ -169,7 +165,7 @@ onUnmounted(() => clearInterval(timer));
                 </div>
 
                 <!-- Not subscribed: choose and pay -->
-                <div v-if="!active && !plan?.subscribed" class="mt-6 border-t border-border pt-5">
+                <div v-if="!active && !plan?.subscribed" class="mt-6">
                     <p v-if="plan?.canStartTrial" class="mb-3 text-sm font-medium">
                         Or subscribe now. Your first payment is after the {{ plan.trialDays }} days.
                     </p>
@@ -177,10 +173,10 @@ onUnmounted(() => clearInterval(timer));
                         <label
                             v-for="p in ['monthly', 'yearly'] as const"
                             :key="p"
-                            class="flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors"
-                            :class="period === p ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted'"
+                            class="flex cursor-pointer items-center gap-3 rounded-2xl p-4 transition-colors"
+                            :class="period === p ? 'bg-primary-soft shadow-[inset_0_0_0_2px_var(--primary)]' : 'bg-(--pill) hover:bg-(--pill-hover)'"
                         >
-                            <input v-model="period" type="radio" name="period" :value="p" class="accent-(--primary)" :data-test="`period-${p}`" />
+                            <input v-model="period" type="radio" name="period" :value="p" class="check rounded-full" :data-test="`period-${p}`" />
                             <span>
                                 <span class="block font-medium"
                                     >{{ formatMoney(p === 'monthly' ? prices.monthly : prices.yearly, currency) }} /
@@ -223,7 +219,7 @@ onUnmounted(() => clearInterval(timer));
                         Receipts couldn’t be loaded from Stripe right now. Please try again in a minute.
                     </p>
                     <p v-else-if="!receipts?.length" class="text-sm text-muted-foreground">No receipts yet.</p>
-                    <div v-else class="-mx-2 overflow-x-auto">
+                    <div v-else class="relative -mx-2 overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead class="text-left text-xs text-muted-foreground">
                                 <tr>

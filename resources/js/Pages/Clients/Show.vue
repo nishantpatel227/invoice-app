@@ -54,7 +54,7 @@ function destroy() {
             <button
                 v-if="can.edit"
                 type="button"
-                class="btn-icon border border-border bg-card text-destructive"
+                class="btn-secondary w-10 px-0 text-destructive"
                 aria-label="Delete client"
                 @click="confirmOpen = true"
             >
@@ -108,19 +108,19 @@ function destroy() {
                     <div v-if="address('billing')" class="flex gap-3">
                         <MapPin class="ic mt-0.5 text-muted-foreground" /><span class="whitespace-pre-line">{{ address('billing') }}</span>
                     </div>
-                    <div v-if="client.tax_number" class="flex justify-between gap-3 border-t border-border pt-3">
+                    <div v-if="client.tax_number" class="flex justify-between gap-3 pt-1">
                         <dt class="text-muted-foreground">Tax number</dt>
                         <dd>{{ client.tax_number }}</dd>
                     </div>
-                    <div class="flex justify-between gap-3" :class="!client.tax_number && 'border-t border-border pt-3'">
+                    <div class="flex justify-between gap-3" :class="!client.tax_number && 'pt-1'">
                         <dt class="text-muted-foreground">Currency</dt>
                         <dd>{{ currency }}</dd>
                     </div>
-                    <div v-if="address('shipping') && address('shipping') !== address('billing')" class="border-t border-border pt-3">
+                    <div v-if="address('shipping') && address('shipping') !== address('billing')" class="pt-1">
                         <dt class="mb-1 text-muted-foreground">Ships to</dt>
                         <dd class="whitespace-pre-line">{{ address('shipping') }}</dd>
                     </div>
-                    <div v-if="client.notes" class="border-t border-border pt-3">
+                    <div v-if="client.notes" class="pt-1">
                         <dt class="mb-1 text-muted-foreground">Notes</dt>
                         <dd class="whitespace-pre-line">{{ client.notes }}</dd>
                     </div>
