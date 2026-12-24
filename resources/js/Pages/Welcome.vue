@@ -3,6 +3,7 @@
 // questions and what an account adds. Signed-in users go to their dashboard instead.
 import AppFooter from '@/Components/AppFooter.vue';
 import GuestInvoiceEditor from '@/Components/guest/GuestInvoiceEditor.vue';
+import HowItWorks from '@/Components/guest/HowItWorks.vue';
 import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
 import InvoLeafLogo from '@/Components/InvoLeafLogo.vue';
 import { login, pricing, register } from '@/routes';
@@ -21,12 +22,6 @@ function aimButton(event: PointerEvent) {
     button.style.setProperty('--x', `${event.clientX - box.left}px`);
     button.style.setProperty('--y', `${event.clientY - box.top}px`);
 }
-
-const steps = [
-    { title: 'Add your details', text: 'Your business name, address, tax number and logo.' },
-    { title: 'Add your client and what you charged', text: 'Line items with quantity and rate. Tax is worked out for you.' },
-    { title: 'Download the PDF', text: 'Save it and send it to your client.' },
-];
 
 const faqs = [
     {
@@ -85,16 +80,7 @@ const accountFeatures = [
         </main>
 
         <div class="mx-auto grid max-w-7xl gap-20 px-4 pb-20 sm:gap-28 sm:px-8 sm:pb-28">
-            <!-- How it works -->
-            <section aria-labelledby="h-steps">
-                <h2 id="h-steps" class="text-3xl font-semibold tracking-tight sm:text-4xl">How it works</h2>
-                <ol class="mt-8 grid gap-8 md:grid-cols-3">
-                    <li v-for="s in steps" :key="s.title" class="border-t-2 border-primary pt-5">
-                        <h3 class="text-lg font-semibold">{{ s.title }}</h3>
-                        <p class="mt-1.5 text-muted-foreground">{{ s.text }}</p>
-                    </li>
-                </ol>
-            </section>
+            <HowItWorks />
 
             <!-- What an account adds -->
             <section class="grid gap-10 rounded-3xl canopy px-6 py-10 sm:p-12 lg:grid-cols-2 lg:gap-16" aria-labelledby="h-account">
