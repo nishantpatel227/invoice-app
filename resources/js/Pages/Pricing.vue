@@ -10,7 +10,7 @@ import { startTrial, startingTrial, yearlySaving } from '@/lib/plan';
 import { dashboard, register } from '@/routes';
 import billingRoutes from '@/routes/billing';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Check, Minus } from 'lucide-vue-next';
+import { Check } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
@@ -33,14 +33,9 @@ const saving = computed(() => yearlySaving(props.prices.monthly, props.prices.ye
 const paidPrice = computed(() => formatMoney(period.value === 'monthly' ? props.prices.monthly : props.prices.yearly, props.currency));
 const perMonthOnYearly = computed(() => formatMoney(props.prices.yearly / 12, props.currency));
 
-const freeFeatures = [
-    'Unlimited invoices, saved to your account',
-    'PDF download with your logo',
-    'Taxes, discounts and shipping',
-    'Duplicate past invoices',
-    'Record payments by hand',
-    'Search, trash and history',
-];
+// Four short lines each; the section below the plans has the rest
+const freeFeatures = ['Unlimited invoices', 'PDF with your logo', 'Taxes and discounts', 'Just you'];
+const paidHighlights = computed(() => ['Everything in Free', 'Email and online payments', 'Reminders and recurring', `Up to ${props.seats} people`]);
 
 // What the paid button does, depending on who's looking
 const paidAction = computed<{ label: string; href?: string; upgrade?: boolean; trial?: boolean }>(() => {
@@ -96,14 +91,11 @@ const faqs = computed(() => [
     <PublicLayout>
         <PublicHeader />
 
-        <main class="relative mx-auto max-w-7xl px-3 pt-10 sm:px-8 sm:pt-20">
-            <div class="hero-ink flex flex-wrap items-end justify-between gap-8 px-2 sm:px-0">
+        <main class="relative mx-auto max-w-7xl px-3 pt-6 sm:px-8 sm:pt-5">
+            <div class="hero-ink flex flex-wrap items-end justify-between gap-6 px-2 sm:px-0">
                 <div class="max-w-2xl">
-                    <h1 class="home-title page-title">Simple pricing</h1>
-                    <p class="mt-5 text-lg text-pretty sm:text-xl">
-                        Invoicing is free. Everything else is {{ formatMoney(prices.monthly, currency) }} a month, and you can try it free for
-                        {{ trialDays }} days, no card needed.
-                    </p>
+                    <h1 class="home-title">Simple pricing</h1>
+                    <p class="mt-3 text-lg text-pretty">Invoicing is free. Try everything else free for {{ trialDays }} days.</p>
                 </div>
                 <div class="grid grid-cols-2 gap-1 rounded-full bg-(--card) p-1.5 max-sm:w-full" role="group" aria-label="Billing period">
                     <button
@@ -121,28 +113,28 @@ const faqs = computed(() => [
                 </div>
             </div>
 
-            <div class="mt-12 grid items-start gap-6 sm:mt-16 lg:grid-cols-[2fr_3fr]">
+            <div class="mt-7 grid gap-4 md:grid-cols-2 md:gap-6">
                 <!-- Free -->
-                <section class="sheet p-7! sm:p-10!" aria-labelledby="plan-free">
+                <section class="plan sheet" aria-labelledby="plan-free">
                     <div class="flex items-center justify-between gap-2">
                         <h2 id="plan-free" class="text-2xl font-semibold">Free</h2>
                         <span v-if="currentLabel === 'free'" class="rounded-full bg-muted px-3 py-1 text-sm font-medium">Your plan</span>
                     </div>
                     <p class="mt-1 text-muted-foreground">For sending invoices now and then.</p>
-                    <p class="mt-5"><span class="price">$0</span></p>
+                    <p class="mt-4"><span class="price">$0</span></p>
                     <p class="mt-1 text-muted-foreground">No subscription required</p>
-                    <ul class="mt-8 grid gap-3.5">
-                        <li v-for="f in freeFeatures" :key="f" class="flex gap-3"><Check class="mt-0.5 h-5 w-5 shrink-0 text-primary" />{{ f }}</li>
-                        <li class="flex gap-2 text-muted-foreground"><Minus class="mt-0.5 h-5 w-5 shrink-0" />Just you</li>
+                    <ul class="ticks">
+                        <li v-for="f in freeFeatures" :key="f"><Check class="h-5 w-5 shrink-0 text-primary" />{{ f }}</li>
                     </ul>
-                    <div class="pt-9">
+                    <div class="mt-auto pt-6">
                         <Link v-if="!user" :href="register().url" class="btn-duo quiet w-full">Create a free account</Link>
                         <Link v-else :href="dashboard().url" class="btn-duo quiet w-full">Go to your dashboard</Link>
+                        <p v-if="!user" class="mt-2 text-center text-sm text-muted-foreground">No card needed.</p>
                     </div>
                 </section>
 
                 <!-- Paid -->
-                <section class="paid canopy" aria-labelledby="plan-paid">
+                <section class="plan canopy" aria-labelledby="plan-paid">
                     <div class="flex items-center justify-between gap-2">
                         <h2 id="plan-paid" class="text-2xl font-semibold">Paid</h2>
                         <span v-if="currentLabel === 'paid'" class="rounded-full bg-primary px-3 py-1 text-sm font-medium text-primary-foreground"
@@ -155,7 +147,7 @@ const faqs = computed(() => [
                         >
                     </div>
                     <p class="mt-1 text-muted-foreground">For billing clients every month.</p>
-                    <p class="mt-5">
+                    <p class="mt-4">
                         <span class="price" data-test="paid-price">{{ paidPrice }}</span>
                         <span class="text-muted-foreground"> / {{ period === 'monthly' ? 'month' : 'year' }}</span>
                     </p>
@@ -163,17 +155,10 @@ const faqs = computed(() => [
                         <template v-if="period === 'yearly'">{{ perMonthOnYearly }} a month, billed yearly. </template>{{ currency }}, plus sales tax
                         where it applies
                     </p>
-                    <ul class="mt-8 grid gap-x-8 gap-y-4 sm:grid-cols-2">
-                        <li class="flex gap-3"><Check class="mt-0.5 h-5 w-5 shrink-0 text-primary" />Everything in Free</li>
-                        <li v-for="f in paidFeatures" :key="f.key" class="flex gap-3">
-                            <Check class="mt-0.5 h-5 w-5 shrink-0 text-primary" /><span
-                                ><span class="font-medium">{{ f.label }}</span
-                                ><span class="block text-[15px] text-muted-foreground">{{ f.description }}</span></span
-                            >
-                        </li>
-                        <li class="flex gap-3"><Check class="mt-0.5 h-5 w-5 shrink-0 text-primary" />Up to {{ seats }} people</li>
+                    <ul class="ticks">
+                        <li v-for="f in paidHighlights" :key="f"><Check class="h-5 w-5 shrink-0 text-primary" />{{ f }}</li>
                     </ul>
-                    <div class="pt-9">
+                    <div class="mt-auto pt-6">
                         <Link v-if="paidAction.href" :href="paidAction.href" class="btn-duo w-full">{{ paidAction.label }}</Link>
                         <button
                             v-else-if="paidAction.upgrade"
@@ -218,7 +203,20 @@ const faqs = computed(() => [
                 </section>
             </div>
 
-            <QuestionList class="mt-36 px-1 sm:mt-52 sm:px-0" :items="faqs" />
+            <section class="mt-28 px-1 sm:mt-40 sm:px-0" aria-labelledby="h-features">
+                <h2 id="h-features" class="home-title">What the paid plan adds</h2>
+                <ul class="mt-8 grid gap-x-12 gap-y-4 sm:mt-12 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-3">
+                    <li v-for="f in paidFeatures" :key="f.key" class="flex gap-3">
+                        <Check class="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                        <div>
+                            <h3 class="font-semibold">{{ f.label }}</h3>
+                            <p class="mt-1 text-[15px] text-pretty text-muted-foreground max-sm:hidden">{{ f.description }}</p>
+                        </div>
+                    </li>
+                </ul>
+            </section>
+
+            <QuestionList class="mt-28 px-1 sm:mt-40 sm:px-0" :items="faqs" />
         </main>
 
         <PublicFooter />
@@ -226,22 +224,39 @@ const faqs = computed(() => [
 </template>
 
 <style scoped>
-.paid {
-    padding: 44px 28px 48px;
-    border-radius: 72px 20px;
+/* Both plans: same size, same shape, so the price and button line up */
+.plan {
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+    border-radius: 28px;
 }
 .price {
     font-family: 'Mona Sans Variable', var(--font-sans);
-    font-size: 56px;
+    font-size: 52px;
     font-stretch: 118%;
     font-weight: 700;
     line-height: 1.1;
     letter-spacing: -0.03em;
 }
+.ticks {
+    display: grid;
+    gap: 10px 20px;
+    margin-top: 20px;
+}
+.ticks li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+@media (min-width: 48rem) {
+    .plan {
+        padding: 28px 36px;
+    }
+}
 @media (min-width: 64rem) {
-    .paid {
-        padding: 64px 72px;
-        border-radius: 160px 32px;
+    .ticks {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 </style>

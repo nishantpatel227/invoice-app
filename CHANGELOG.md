@@ -23,6 +23,7 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 - Night mode everywhere is dark slate instead of blue on blue; blue stays for the top bar, menu and main actions.
 - Phones: Reports no longer runs off the side, product, expense and schedule rows line up, and tapping a field no longer zooms the page on iPhones.
 - Every page outside the app now shares the home page's look: sign in, sign up, password and two-factor pages, pricing, privacy, terms, errors, and the pages clients see (invoice, estimate and their list). One header and footer for all of them.
+- Pricing shows both plans, their prices and buttons on one laptop screen, with the paid features in their own section below. Sign-in, sign-up and password pages fit a laptop screen without scrolling.
 - Questions open one at a time, with the open one highlighted.
 - More space between the home page sections, one soft leaf shape behind How it works, larger section titles, and a light blue account section at night.
 - iPhone: the first tap on the example opens the field, the bottom bar steps aside while the keyboard is open, and an empty due date shows a hint.

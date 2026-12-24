@@ -13,16 +13,16 @@ defineProps<{ title: string; subtitle?: string }>();
 <template>
     <Head :title="title" />
     <PublicLayout class="auth">
-        <div class="relative mx-auto grid min-h-dvh max-w-7xl gap-16 px-4 sm:px-8 lg:grid-cols-[5fr_6fr] lg:py-8">
+        <div class="relative mx-auto grid min-h-dvh max-w-7xl gap-16 px-4 sm:px-8 lg:grid-cols-[5fr_6fr] lg:py-4">
             <div class="flex flex-col pb-6 lg:pb-0">
-                <header class="hero-ink flex items-center justify-between px-1 py-4 sm:px-0">
+                <header class="hero-ink flex items-center justify-between px-1 py-4 sm:px-0 lg:py-1">
                     <Link href="/" class="inline-block" aria-label="InvoLeaf home"><InvoLeafLogo class="logo-draw h-7 w-auto" /></Link>
                     <ThemeSwitch />
                 </header>
-                <main class="roomy mx-auto my-auto w-full max-w-md py-8 sm:py-12">
-                    <h1 class="hero-ink home-title rise px-1 lg:text-[clamp(2.25rem,3.4vw,3rem)]!" style="--i: 1">{{ title }}</h1>
-                    <p v-if="subtitle" class="hero-ink rise mt-4 px-1 text-lg text-pretty" style="--i: 2">{{ subtitle }}</p>
-                    <div class="sheet rise mt-8" style="--i: 3"><slot /></div>
+                <main class="roomy mx-auto my-auto w-full max-w-md py-8 lg:py-3">
+                    <h1 class="hero-ink home-title rise px-1 lg:text-[2.25rem]!" style="--i: 1">{{ title }}</h1>
+                    <p v-if="subtitle" class="hero-ink rise mt-4 px-1 text-lg text-pretty lg:mt-1.5 lg:text-base" style="--i: 2">{{ subtitle }}</p>
+                    <div class="sheet rise mt-8 lg:mt-4" style="--i: 3"><slot /></div>
                 </main>
                 <AppFooter center />
             </div>
@@ -35,9 +35,11 @@ defineProps<{ title: string; subtitle?: string }>();
 </template>
 
 <style scoped>
+/* The backdrop never makes a short page scroll */
+.auth :deep(.hero-field) {
+    max-height: 100%;
+}
 .beside {
-    position: relative;
-    isolation: isolate;
     align-items: end;
     overflow: hidden;
     padding: 64px 56px;
@@ -46,28 +48,21 @@ defineProps<{ title: string; subtitle?: string }>();
 .beside h2 {
     font-size: clamp(3rem, 4.6vw, 4.25rem);
 }
-/* One quiet leaf, no pattern */
-.beside::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    top: 0;
-    right: 0;
-    width: 68%;
-    height: 56%;
-    border-radius: 0 0 0 220px;
-    background: rgb(90 140 255 / 0.16);
-}
-[data-theme='dark'] .beside::before {
-    background: rgb(255 255 255 / 0.28);
-}
 @media (min-width: 64rem) {
     /* The panel is the leaf here */
     .auth :deep(.hero-field)::before {
         display: none;
     }
+    /* Stays in view, one screen tall, when a form is longer than the screen */
     .beside {
+        position: sticky;
+        top: 16px;
         display: grid;
+        height: calc(100dvh - 32px);
+    }
+    /* The form fits a laptop screen without scrolling */
+    .roomy :deep(.field) {
+        height: 44px;
     }
 }
 </style>

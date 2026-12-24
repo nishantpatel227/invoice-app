@@ -88,13 +88,12 @@ const passkeyMessage = computed(() =>
             <button type="submit" class="btn-duo mt-2 w-full" :disabled="form.processing">Sign in</button>
         </form>
         <template v-if="isSupported">
-            <div class="my-4 text-center text-muted-foreground">or</div>
-            <button type="button" class="btn-duo quiet w-full" :disabled="passkeyLoading" @click="signInWithPasskey">
+            <button type="button" class="btn-duo quiet mt-3 w-full" :disabled="passkeyLoading" @click="signInWithPasskey">
                 <Fingerprint class="ic" />{{ passkeyLoading ? 'Waiting for your device…' : 'Sign in with a passkey' }}
             </button>
             <p v-if="passkeyMessage" class="err text-center">{{ passkeyMessage }}</p>
         </template>
-        <p class="mt-8 text-center text-muted-foreground">
+        <p class="mt-8 text-center text-muted-foreground lg:mt-5">
             New to InvoLeaf? <Link :href="register().url" class="font-medium text-primary hover:underline">Create an account</Link>
         </p>
     </GuestLayout>
