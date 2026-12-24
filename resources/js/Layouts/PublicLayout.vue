@@ -14,6 +14,6 @@ defineProps<{ home?: boolean }>();
         <div class="hero-field" :class="{ leaves: home }" aria-hidden="true"></div>
         <slot />
         <!-- Day and night, always within thumb's reach -->
-        <div v-if="home" class="theme-dock"><ThemeSwitch /></div>
+        <div v-if="home" class="theme-dock" role="region" aria-label="Day or night"><ThemeSwitch /></div>
     </div>
 </template>

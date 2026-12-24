@@ -105,7 +105,7 @@ onUnmounted(() => clearInterval(timer));
             <section class="panel rise" style="--i: 2" aria-labelledby="h-plan">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h3 id="h-plan" class="flex items-center gap-2 font-semibold"><Sparkles class="h-4 w-4 text-muted-foreground" />Your plan</h3>
+                        <h2 id="h-plan" class="flex items-center gap-2 font-semibold"><Sparkles class="h-4 w-4 text-muted-foreground" />Your plan</h2>
                         <p class="app-title mt-2 text-[26px]!" data-test="plan-name">
                             <template v-if="active">Paid · {{ subscription?.interval === 'year' ? 'yearly' : 'monthly' }}</template>
                             <template v-else-if="plan?.subscribed">Paid</template>
@@ -214,7 +214,7 @@ onUnmounted(() => clearInterval(timer));
 
             <!-- Receipts -->
             <section v-if="hasCustomer" class="panel rise" style="--i: 3" aria-labelledby="h-receipts">
-                <h3 id="h-receipts" class="mb-4 flex items-center gap-2 font-semibold"><Receipt class="h-4 w-4 text-muted-foreground" />Receipts</h3>
+                <h2 id="h-receipts" class="mb-4 flex items-center gap-2 font-semibold"><Receipt class="h-4 w-4 text-muted-foreground" />Receipts</h2>
                 <Deferred data="receipts">
                     <template #fallback>
                         <div class="grid gap-2">

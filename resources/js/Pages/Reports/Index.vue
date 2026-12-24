@@ -140,7 +140,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
             <!-- By month -->
             <section class="panel rise" style="--i: 2" aria-labelledby="h-month">
                 <div class="mb-4 flex items-center justify-between gap-3">
-                    <h3 id="h-month" class="font-semibold">Invoiced and collected by month</h3>
+                    <h2 id="h-month" class="font-semibold">Invoiced and collected by month</h2>
                     <div class="flex gap-3 text-xs text-muted-foreground">
                         <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-primary/35"></i>Invoiced</span
                         ><span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-primary"></i>Collected</span>
@@ -173,7 +173,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
             <section class="panel rise p-0" style="--i: 3" aria-labelledby="h-tax">
                 <div class="flex items-center justify-between gap-3 p-5 pb-3">
                     <div>
-                        <h3 id="h-tax" class="font-semibold">Sales tax collected</h3>
+                        <h2 id="h-tax" class="font-semibold">Sales tax collected</h2>
                         <p class="text-xs text-muted-foreground">
                             For your GST/HST return<template v-if="taxNumber"> · {{ taxNumber }}</template>
                         </p>
@@ -213,7 +213,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
             <section class="panel rise p-0" style="--i: 4" aria-labelledby="h-aging">
                 <div class="flex items-center justify-between gap-3 p-5 pb-3">
                     <div>
-                        <h3 id="h-aging" class="font-semibold">Who owes what</h3>
+                        <h2 id="h-aging" class="font-semibold">Who owes what</h2>
                         <p class="text-xs text-muted-foreground">Open invoices today, by how late they are</p>
                     </div>
                     <a :href="csv('aging')" class="btn-secondary btn-sm"><Download class="ic" />CSV</a>
@@ -249,9 +249,9 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
             <!-- Clients -->
             <section class="panel rise p-0" style="--i: 5" aria-labelledby="h-clients">
                 <div class="flex items-center justify-between gap-3 p-5 pb-3">
-                    <h3 id="h-clients" class="flex items-center gap-2 font-semibold">
+                    <h2 id="h-clients" class="flex items-center gap-2 font-semibold">
                         <Users class="h-4 w-4 text-muted-foreground" />Sales by client
-                    </h3>
+                    </h2>
                     <a :href="csv('clients')" class="btn-secondary btn-sm"><Download class="ic" />CSV</a>
                 </div>
                 <table class="w-full text-sm">

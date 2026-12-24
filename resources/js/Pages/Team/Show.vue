@@ -88,10 +88,10 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
                 <!-- People -->
                 <section class="panel rise p-0" style="--i: 2" aria-labelledby="h-people">
                     <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-                        <h3 id="h-people" class="flex items-center gap-2 text-lg font-semibold">
+                        <h2 id="h-people" class="flex items-center gap-2 text-lg font-semibold">
                             <UsersRound class="h-5 w-5 text-muted-foreground" />People
                             <span class="text-sm font-normal text-muted-foreground">{{ members.length }}</span>
-                        </h3>
+                        </h2>
                     </div>
                     <ul>
                         <li
@@ -136,9 +136,9 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
 
                 <!-- Invite -->
                 <section v-if="canManage" class="panel rise" style="--i: 3" aria-labelledby="h-invite">
-                    <h3 id="h-invite" class="flex items-center gap-2 text-lg font-semibold">
+                    <h2 id="h-invite" class="flex items-center gap-2 text-lg font-semibold">
                         <UserPlus class="h-5 w-5 text-muted-foreground" />Invite someone
-                    </h3>
+                    </h2>
                     <p class="mb-4 text-sm text-muted-foreground">They get an email with a link to join. It works for 7 days.</p>
                     <form class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px_auto] sm:items-start" @submit.prevent="sendInvite">
                         <Field :error="invite.errors.email"
@@ -161,7 +161,7 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
                     <p class="hint mt-2">{{ roleText(invite.role) }}</p>
 
                     <template v-if="invitations.length">
-                        <h4 class="mt-6 mb-2 text-sm font-medium">Waiting to join</h4>
+                        <h3 class="mt-6 mb-2 text-sm font-medium">Waiting to join</h3>
                         <ul class="well">
                             <li v-for="inv in invitations" :key="inv.id" class="flex flex-wrap items-center gap-3 px-4 py-3">
                                 <span class="grid h-9 w-9 place-items-center rounded-full bg-muted text-muted-foreground"><Mail class="ic" /></span>
@@ -188,9 +188,9 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
 
                 <!-- Name -->
                 <section class="panel rise" style="--i: 1" aria-labelledby="h-team">
-                    <h3 id="h-team" class="flex items-center gap-2 text-lg font-semibold">
+                    <h2 id="h-team" class="flex items-center gap-2 text-lg font-semibold">
                         <Building2 class="h-5 w-5 text-muted-foreground" />{{ canManage ? 'Team name' : team.name }}
-                    </h3>
+                    </h2>
                     <p class="mb-4 text-sm text-muted-foreground">
                         {{
                             !canManage
@@ -214,9 +214,9 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
 
                 <!-- Delete -->
                 <section v-if="canDelete" class="panel rise border-destructive/30" style="--i: 4" aria-labelledby="h-del-team">
-                    <h3 id="h-del-team" class="flex items-center gap-2 text-lg font-semibold text-destructive">
+                    <h2 id="h-del-team" class="flex items-center gap-2 text-lg font-semibold text-destructive">
                         <Trash2 class="h-5 w-5" />Delete team
-                    </h3>
+                    </h2>
                     <p class="mt-1 mb-4 text-sm text-muted-foreground">
                         Removes {{ team.name }} with all its invoices and clients, for everyone on it.
                     </p>
@@ -226,9 +226,9 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
 
             <!-- Roles -->
             <aside class="panel rise" style="--i: 2" aria-labelledby="h-roles">
-                <h3 id="h-roles" class="flex items-center gap-2 font-semibold">
+                <h2 id="h-roles" class="flex items-center gap-2 font-semibold">
                     <ShieldCheck class="h-5 w-5 text-muted-foreground" />What each role can do
-                </h3>
+                </h2>
                 <dl class="mt-3 grid gap-3 text-sm">
                     <div v-for="r in roles" :key="r.key">
                         <dt class="font-medium">{{ r.label }}</dt>

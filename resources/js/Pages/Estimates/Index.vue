@@ -65,7 +65,7 @@ const filtered = computed(() => filters.q || filters.status !== 'all');
                     :class="{ on: filters.status === t.value }"
                     @click="filters.status = t.value"
                 >
-                    {{ t.label }}<span class="num rounded-full px-1.5 text-xs opacity-75">{{ counts[t.value] }}</span>
+                    {{ t.label }}<span class="num rounded-full px-1.5 text-xs">{{ counts[t.value] }}</span>
                 </button>
             </div>
 

@@ -218,7 +218,7 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                 <!-- Payments -->
                 <section v-if="inv.status !== 'draft'" class="panel rise" style="--i: 3" aria-labelledby="h-pay">
                     <div class="mb-3 flex items-center justify-between">
-                        <h3 id="h-pay" class="flex items-center gap-2 font-semibold"><Wallet class="h-4 w-4 text-muted-foreground" />Payments</h3>
+                        <h2 id="h-pay" class="flex items-center gap-2 font-semibold"><Wallet class="h-4 w-4 text-muted-foreground" />Payments</h2>
                         <button v-if="can.edit && isOpen" type="button" class="btn-ghost btn-sm text-primary" @click="paying = true">
                             <Plus class="ic" />Add
                         </button>
@@ -308,9 +308,9 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
 
                 <!-- History -->
                 <section class="panel rise" style="--i: 5" aria-labelledby="h-history">
-                    <h3 id="h-history" class="mb-4 flex items-center gap-2 font-semibold">
+                    <h2 id="h-history" class="mb-4 flex items-center gap-2 font-semibold">
                         <History class="h-4 w-4 text-muted-foreground" />Timeline
-                    </h3>
+                    </h2>
                     <Deferred data="history">
                         <template #fallback>
                             <div class="grid gap-4">

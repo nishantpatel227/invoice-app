@@ -88,7 +88,7 @@ const remove = () =>
                             <div class="text-xs text-muted-foreground">
                                 {{ p.invoices_created }} made<template v-if="p.last_invoice">
                                     · last
-                                    <Link :href="invoicesRoutes.show(p.last_invoice.id).url" class="text-primary hover:underline">{{
+                                    <Link :href="invoicesRoutes.show(p.last_invoice.id).url" class="text-primary underline">{{
                                         p.last_invoice.invoice_number
                                     }}</Link></template
                                 >

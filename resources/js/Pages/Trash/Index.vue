@@ -90,7 +90,7 @@ const askAll = () => (forever.value = { ids: rows.value.map((r) => r.id), label:
                 :class="{ on: tab === t.key }"
                 @click="tab = t.key"
             >
-                {{ t.label }} <span class="text-xs opacity-75">{{ listFor(t.key).length }}</span>
+                {{ t.label }} <span class="text-xs">{{ listFor(t.key).length }}</span>
             </button>
         </div>
 

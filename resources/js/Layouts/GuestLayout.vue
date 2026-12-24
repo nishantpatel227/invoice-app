@@ -24,7 +24,7 @@ defineProps<{ title: string; subtitle?: string }>();
                     <p v-if="subtitle" class="hero-ink rise mt-4 px-1 text-lg text-pretty lg:mt-1.5 lg:text-base" style="--i: 2">{{ subtitle }}</p>
                     <div class="sheet rise mt-8 lg:mt-4" style="--i: 3"><slot /></div>
                 </main>
-                <AppFooter center />
+                <footer><AppFooter center /></footer>
             </div>
             <aside class="beside band canopy max-lg:hidden">
                 <h2 class="home-title">Invoices out the door in minutes. Paid on time.</h2>

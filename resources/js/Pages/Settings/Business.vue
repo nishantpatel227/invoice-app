@@ -159,9 +159,9 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
             <fieldset :disabled="!canManage" class="contents">
                 <!-- Business -->
                 <section v-show="tab === 'business'" data-tab="business" class="panel rise" aria-labelledby="h-biz">
-                    <h3 id="h-biz" class="flex items-center gap-2 text-lg font-semibold">
+                    <h2 id="h-biz" class="flex items-center gap-2 text-lg font-semibold">
                         <Building2 class="h-5 w-5 text-muted-foreground" />Your business
-                    </h3>
+                    </h2>
                     <p class="mb-5 text-sm text-muted-foreground">Shown at the top of every invoice, estimate and PDF.</p>
                     <div class="mb-5 flex flex-wrap items-center gap-4">
                         <div class="grid h-20 w-40 place-items-center overflow-hidden rounded-xl border border-dashed border-border bg-muted/40">
@@ -252,9 +252,9 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
 
                 <!-- Defaults -->
                 <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-def">
-                    <h3 id="h-def" class="flex items-center gap-2 text-lg font-semibold">
+                    <h2 id="h-def" class="flex items-center gap-2 text-lg font-semibold">
                         <Receipt class="h-5 w-5 text-muted-foreground" />New invoice defaults
-                    </h3>
+                    </h2>
                     <p class="mb-5 text-sm text-muted-foreground">Filled in for you on each new invoice. You can still change them per invoice.</p>
                     <div class="grid gap-4 sm:grid-cols-3">
                         <Field label="Currency" for="d-cur" :error="form.errors.default_currency"
@@ -310,7 +310,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
 
                 <!-- Numbering -->
                 <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-num">
-                    <h3 id="h-num" class="flex items-center gap-2 text-lg font-semibold"><Hash class="h-5 w-5 text-muted-foreground" />Numbering</h3>
+                    <h2 id="h-num" class="flex items-center gap-2 text-lg font-semibold"><Hash class="h-5 w-5 text-muted-foreground" />Numbering</h2>
                     <p class="mb-5 text-sm text-muted-foreground">
                         Add <code class="rounded bg-muted px-1">{YYYY}</code> to start each year’s numbers with the year.
                     </p>
@@ -333,9 +333,9 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
 
                 <!-- Email -->
                 <section v-show="tab === 'emails'" data-tab="emails" class="panel rise" aria-labelledby="h-mail">
-                    <h3 id="h-mail" class="flex items-center gap-2 text-lg font-semibold">
+                    <h2 id="h-mail" class="flex items-center gap-2 text-lg font-semibold">
                         <Mail class="h-5 w-5 text-muted-foreground" />Invoice email
-                    </h3>
+                    </h2>
                     <p class="mb-5 text-sm text-muted-foreground">
                         The starting text when you email an invoice or estimate. Leave empty for ours. These fill in for you:
                         <span v-for="p in placeholders" :key="p" class="mr-1 inline-block rounded bg-muted px-1 font-mono text-xs">{{ p }}</span>
@@ -358,9 +358,9 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
 
                 <!-- Reminders -->
                 <section v-show="tab === 'emails'" data-tab="emails" class="panel rise" aria-labelledby="h-rem">
-                    <h3 id="h-rem" class="flex items-center gap-2 text-lg font-semibold">
+                    <h2 id="h-rem" class="flex items-center gap-2 text-lg font-semibold">
                         <BellRing class="h-5 w-5 text-muted-foreground" />Overdue reminders
-                    </h3>
+                    </h2>
                     <p class="mb-4 text-sm text-muted-foreground">
                         We email the client a polite reminder when an invoice is this many days late. Each one goes once.
                     </p>
@@ -414,9 +414,9 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
         <section v-show="tab === 'payments'" class="panel rise max-w-4xl" aria-labelledby="h-stripe">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h3 id="h-stripe" class="flex items-center gap-2 text-lg font-semibold">
+                    <h2 id="h-stripe" class="flex items-center gap-2 text-lg font-semibold">
                         <CreditCard class="h-5 w-5 text-muted-foreground" />Online payments
-                    </h3>
+                    </h2>
                     <p class="text-sm text-muted-foreground">
                         Connect your own Stripe account and clients get a “Pay now” button on every invoice. Money goes straight to you.
                     </p>
