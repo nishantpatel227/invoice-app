@@ -9,6 +9,7 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 ## [Unreleased]
 
 - New Privacy Policy and Terms: Alberta law, outside services and what we can't guarantee, security incidents, backups, and what happens if InvoLeaf closes. They cover deposits, late fees and attached files.
+- Paid plan receipts say InvoLeaf and who operates it, without the old IF badge.
 - Sign-up links to the Terms and Privacy Policy before the button.
 
 New in the paid plan:

@@ -19,8 +19,6 @@
         .label { color: #94a3b8; font-size: 7.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
         .gap { margin-top: 10px; }
         .accent { position: fixed; top: 0; left: 0; right: 0; height: 6px; background: #2b59c3; }
-        .monogram { width: 42px; margin-bottom: 12px; }
-        .monogram td { width: 42px; height: 42px; border-radius: 10px; background: #2b59c3; color: #fff; font-size: 15px; font-weight: 700; text-align: center; vertical-align: middle; }
         .brand-name { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
         .doc-title { font-size: 30px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px; line-height: 1; margin: 0; }
         .doc-number { font-size: 11px; color: #64748b; margin-top: 6px; }
@@ -52,14 +50,16 @@
 @endphp
 <div class="accent"></div>
 <footer>
-    <table><tr><td>{{ $seller }} &middot; Paid plan</td><td class="r">{{ $credit ? 'Credit note' : 'Receipt' }} {{ $r['number'] }}</td></tr></table>
+    <table><tr><td>InvoLeaf{{ $seller === 'InvoLeaf' ? '' : ", operated by {$seller}" }} &middot; Paid plan</td><td class="r">{{ $credit ? 'Credit note' : 'Receipt' }} {{ $r['number'] }}</td></tr></table>
 </footer>
 
 <table>
     <tr>
         <td style="width: 58%;">
-            <table class="monogram"><tr><td>IF</td></tr></table>
-            <div class="brand-name">{{ $seller }}</div>
+            <div class="brand-name">InvoLeaf</div>
+            @if ($seller !== 'InvoLeaf')
+                <div class="muted">Operated by {{ $seller }}</div>
+            @endif
             <div class="muted">{{ config('app.url') }}</div>
         </td>
         <td class="r">
