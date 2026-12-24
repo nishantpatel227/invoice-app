@@ -395,6 +395,7 @@ const initials = computed(() =>
         .join(''),
 );
 // Until the visitor starts, an example types itself into the placeholders
+// (cleared on focus or click, not pointerdown: iPhone Safari drops a tap when the page changes under the finger)
 const { mode, text: demo, start: startDemo, takeOver } = useInvoiceDemo(pointAt);
 const cursor = ref({ x: 0, y: 0, shown: false });
 function pointAt(field: keyof DemoText) {
@@ -627,7 +628,7 @@ async function downloadPdf() {
             @submit.prevent="downloadIfComplete"
             @keydown.enter="nextField"
             @focusin="takeOver"
-            @pointerdown="takeOver"
+            @click="takeOver"
         >
             <div class="grid12 top">
                 <div class="brand flex min-w-0 flex-wrap items-center gap-x-4">
@@ -1078,7 +1079,7 @@ async function downloadPdf() {
 
         <dialog id="guest-preview-sheet" ref="previewSheet" class="preview-sheet" aria-label="Invoice preview" @click.self="previewSheet?.close()">
             <div class="flex h-full flex-col">
-                <div class="min-h-0 flex-1 overflow-y-auto py-4" @click.self="previewSheet?.close()">
+                <div class="min-h-0 flex-1 overflow-y-auto py-4 outline-none" tabindex="-1" autofocus @click.self="previewSheet?.close()">
                     <div class="page" :style="{ zoom: previewZoom }"><InvoicePaper v-bind="preview" class="sheet-paper" /></div>
                 </div>
                 <div class="bar">
@@ -1109,7 +1110,7 @@ async function downloadPdf() {
         class="panel fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md p-6 text-foreground backdrop:bg-slate-950/50 sm:p-8"
     >
         <CircleCheck class="mb-4 size-6 text-primary" aria-hidden="true" />
-        <h2 id="guest-signup-heading" class="text-xl font-semibold">
+        <h2 id="guest-signup-heading" class="text-xl font-semibold outline-none" tabindex="-1" autofocus>
             {{ promptFor === 'save' ? 'Save it now, send it later' : 'Your PDF is ready' }}
         </h2>
         <p id="guest-signup-description" class="mt-2 text-sm text-muted-foreground">
@@ -1123,7 +1124,7 @@ async function downloadPdf() {
             <Link :href="register().url" class="btn-duo">Create a free account</Link>
             <Link :href="login().url" class="btn-duo quiet">Sign in</Link>
             <form method="dialog">
-                <button type="submit" class="btn-ghost h-11 w-full rounded-full!" autofocus>
+                <button type="submit" class="btn-ghost h-11 w-full rounded-full!">
                     {{ promptFor === 'save' ? 'Keep editing' : 'Continue without an account' }}
                 </button>
             </form>
@@ -1249,6 +1250,14 @@ async function downloadPdf() {
 .paper input[type='date'].blank:not(:focus) {
     color: #64748b;
     letter-spacing: -0.04em; /* the hint is wider than a date */
+}
+/* iPhones show nothing at all in an empty date box */
+@supports (-webkit-touch-callout: none) {
+    .blank::before {
+        content: 'Optional';
+        position: absolute; /* or the box grows a line */
+        letter-spacing: normal;
+    }
 }
 /* The smallest phones have no room for the icon beside the date; tapping the field opens the calendar anyway */
 @media (max-width: 24rem) {
@@ -1655,6 +1664,12 @@ async function downloadPdf() {
     background: color-mix(in srgb, var(--card) 94%, transparent);
     backdrop-filter: blur(12px);
     box-shadow: 0 -10px 30px -14px rgb(15 23 42 / 0.25);
+}
+/* While the phone's keyboard is open the bar would float over the fields */
+@media (pointer: coarse) and (max-width: 63.99rem) {
+    .guest-editor:has(.paper :is(input:not([type='date'], [type='file']), textarea):focus) .dock {
+        visibility: hidden;
+    }
 }
 .preview-sheet {
     width: 100%;

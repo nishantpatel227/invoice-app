@@ -17,6 +17,7 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 - The header logo on public pages draws itself once, like the loading logo. The browser tab icon has no background and turns white in dark browsers.
 - The free invoice page says up front that we never keep a copy of the invoice. The link preview picture shows the new page.
 - The free invoice form sits on one grid: every box is the same height and lines up, labels are bold, and the due date and PO number are always there. The preview and PDF match it and show the currency code.
+- iPhone: the first tap on the example opens the field, the bottom bar steps aside while the keyboard is open, and an empty due date shows a hint.
 - Free invoices start in Canadian dollars for everyone, and the currency is picked from a list.
 - Floating two-colour buttons on the free invoice page: they lift, the second blue spreads from the pointer, and a press pushes them down.
 - The free invoice page has a day/night switch at the bottom of the screen.
