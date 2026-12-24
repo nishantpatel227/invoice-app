@@ -125,7 +125,7 @@ function sendAnswer() {
                         ><StatusBadge :status="status" />
                     </div>
                     <div class="mt-7 text-muted-foreground">
-                        {{ isEstimate || status === 'paid' ? 'Total' : deposit ? 'Deposit due now' : 'Amount due' }}
+                        {{ isEstimate ? 'Total' : status === 'paid' ? 'Paid in full' : deposit ? 'Deposit due now' : 'Amount due' }}
                     </div>
                     <div class="num mt-1 text-[clamp(2rem,9.5vw,2.625rem)] leading-tight font-bold tracking-tight">
                         {{ formatMoney(isEstimate || status === 'paid' ? doc.total : deposit || doc.balance, doc.currency) }}

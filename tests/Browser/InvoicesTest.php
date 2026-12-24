@@ -422,3 +422,17 @@ it('shows the New button on other phone pages (#104)', function () {
 
     visit('/invoices')->on()->mobile()->assertPresent('nav[aria-label="Main"] .fab')->assertNoJavaScriptErrors();
 });
+
+it('shows "Paid in full" on a paid invoice, with no zero balance (#111)', function () {
+    $invoice = sentInvoice($this->teamId);
+    $invoice->payments()->create(['team_id' => $this->teamId, 'amount' => 226, 'paid_at' => today(), 'method' => 'cash']);
+    $invoice->update(['status' => 'paid']);
+
+    foreach ([route('invoices.show', $invoice), $invoice->fresh()->publicUrl()] as $url) {
+        visit($url)
+            ->assertSeeIn('[data-paper]', 'Paid in full')
+            ->assertDontSeeIn('[data-paper]', 'Amount due')
+            ->assertDontSeeIn('[data-paper]', 'Balance due')
+            ->assertNoJavaScriptErrors();
+    }
+});

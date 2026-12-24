@@ -33,6 +33,8 @@ const props = withDefaults(
 );
 
 const isEstimate = computed(() => props.kind === 'estimate');
+// Same rule as the PDF: a paid invoice's box reads "Paid in full" with the total, and no "Balance due $0.00" row (#111)
+const paidInFull = computed(() => !isEstimate.value && (props.status ?? props.invoice.status) === 'paid');
 const paid = computed(() => props.payments.reduce((s, p) => s + num(p.amount), 0));
 const balance = computed(() => Math.max(0, Math.round((props.totals.total - paid.value) * 100) / 100));
 // A saved invoice brings the server's figure; the editor works it out as you type
@@ -66,6 +68,7 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
 
 <template>
     <div
+        data-paper
         class="@container relative overflow-hidden rounded-xl border border-slate-200 bg-white p-(--pad) text-[12px] leading-relaxed text-slate-700 [--pad:1rem] sm:[--pad:1.5rem]"
         style="box-shadow: var(--shadow-md); color-scheme: light"
     >
@@ -119,14 +122,15 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
             </div>
             <div class="rounded-lg bg-(--navy) px-3 py-2.5 text-white @max-lg:col-span-2">
                 <div class="flex justify-between gap-2 font-semibold">
-                    <span>{{ isEstimate ? 'Estimate total' : deposit ? 'Deposit due now' : 'Amount due' }}</span><span class="font-semibold">{{
-                        currency
-                    }}</span>
+                    <span>{{ isEstimate ? 'Estimate total' : paidInFull ? 'Paid in full' : deposit ? 'Deposit due now' : 'Amount due' }}</span><span
+                        class="font-semibold"
+                        >{{ currency }}</span
+                    >
                 </div>
                 <div class="num text-lg leading-tight font-bold break-all">
-                    {{ formatMoney(isEstimate ? totals.total : deposit || balance, currency) }}
+                    {{ formatMoney(isEstimate || paidInFull ? totals.total : deposit || balance, currency) }}
                 </div>
-                <div v-if="deposit" class="text-[12px] text-(--on-navy-text)">
+                <div v-if="deposit && !paidInFull" class="text-[12px] text-(--on-navy-text)">
                     Balance {{ formatMoney(balance - deposit, currency) }} due {{ invoice.due_date ? formatDate(invoice.due_date) : 'later' }}
                 </div>
                 <div v-else-if="!isEstimate && invoice.due_date && (balance > 0 || !paid)" class="text-[12px] text-(--on-navy-text)">
@@ -199,13 +203,13 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                     >
                 </div>
                 <div
-                    v-if="!deposit"
+                    v-if="!deposit && !paidInFull"
                     class="mt-1.5 -mr-3 flex justify-between rounded-lg bg-(--paper-total) px-3 py-2 text-sm font-bold text-slate-900"
                 >
                     <span>Balance due</span><span>{{ formatMoney(balance, currency) }}</span>
                 </div>
             </template>
-            <div v-if="deposit" class="mt-1.5 -mr-3 rounded-lg bg-(--paper-total) px-3 py-2 text-slate-900">
+            <div v-if="deposit && !paidInFull" class="mt-1.5 -mr-3 rounded-lg bg-(--paper-total) px-3 py-2 text-slate-900">
                 <div class="flex justify-between text-sm font-bold">
                     <span>Deposit due now</span><span>{{ formatMoney(deposit, currency) }}</span>
                 </div>
