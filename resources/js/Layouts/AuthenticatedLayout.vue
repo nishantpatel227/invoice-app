@@ -38,7 +38,7 @@ import InvoLeafMark from '@/Components/InvoLeafMark.vue';
 import Avatar from '@/Components/ui/Avatar.vue';
 import Toaster from '@/Components/ui/Toaster.vue';
 import CommandPalette from '@/Components/ui/CommandPalette.vue';
-import ThemeMenu from '@/Components/ui/ThemeMenu.vue';
+import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
 import ConfirmPasswordModal from '@/Components/ui/ConfirmPasswordModal.vue';
 import TeamSwitcher from '@/Components/team/TeamSwitcher.vue';
 import IdleTimeout from '@/Components/ui/IdleTimeout.vue';
@@ -189,7 +189,7 @@ function resend() {
     <div class="grid h-dvh grid-cols-1 md:grid-cols-[auto_minmax(0,1fr)]">
         <!-- Sidebar (tablet and desktop) -->
         <aside
-            class="hidden h-dvh flex-col border-r border-border bg-card transition-[width] duration-250 ease-[cubic-bezier(.22,1,.36,1)] md:flex"
+            class="hidden h-dvh flex-col canopy transition-[width] duration-250 ease-[cubic-bezier(.22,1,.36,1)] md:flex"
             :class="rail ? 'w-[72px]' : 'w-[248px]'"
             aria-label="Main"
         >
@@ -267,6 +267,10 @@ function resend() {
                                     ><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span
                                     ><ProBadge v-if="isPro(item)" /></Link
                             ></DropdownMenuItem>
+                            <DropdownMenuItem class="menu-i" @select="theme.set('system')"
+                                ><Monitor class="ic text-muted-foreground" /><span class="flex-1">Match device day/night</span
+                                ><Check v-if="theme.pref.value === 'system'" class="ic text-primary"
+                            /></DropdownMenuItem>
                             <DropdownMenuSeparator class="my-1 h-px bg-border" />
                             <DropdownMenuItem as-child
                                 ><Link :href="logout().url" method="post" as="button" class="menu-i"
@@ -280,8 +284,10 @@ function resend() {
         </aside>
 
         <!-- Main column -->
-        <div class="flex h-dvh min-w-0 flex-col overflow-hidden">
-            <header class="brand-bar relative z-10 flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 md:h-16 md:flex-nowrap md:py-0 lg:px-6">
+        <div class="app-bg flex h-dvh min-w-0 flex-col overflow-hidden">
+            <header
+                class="relative z-10 flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 max-md:rounded-b-3xl max-md:canopy md:h-16 md:flex-nowrap md:py-0 lg:px-6"
+            >
                 <Link :href="dashboard().url" class="relative h-7 w-7 md:hidden" aria-label="InvoLeaf home"
                     ><InvoLeafMark class="h-full w-full"
                 /></Link>
@@ -318,8 +324,8 @@ function resend() {
                 <button type="button" class="btn-icon relative ml-auto md:hidden" aria-label="Search" @click="palette = true">
                     <Search class="h-5 w-5" />
                 </button>
-                <ThemeMenu />
-                <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary relative hidden md:inline-flex"
+                <ThemeSwitch />
+                <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary cta relative hidden md:inline-flex"
                     ><Plus class="ic" />New invoice</Link
                 >
             </header>

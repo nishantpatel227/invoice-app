@@ -8,6 +8,12 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 ## [Unreleased]
 
+- New blue look in day and night mode, light blue into dark blue, replacing leaf green, across the app, app icon, PDFs, receipts, payment emails and Stripe checkout.
+- A day/night switch at the top of every signed-in page. "Match device" is in the account menu.
+- Dashboard cards have icons.
+- Invoice PDFs: two-tax labels, like GST 5% + QST 9.975%, no longer print over the rate.
+- Deploys try the connection to the server 4 times.
+
 ## [1.0.0] - 2026-12-23
 
 The launch version: the free invoice generator, free accounts and the paid plan.
