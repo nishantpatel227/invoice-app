@@ -808,7 +808,7 @@ async function downloadPdf() {
                         locales="en-CA"
                         :format="{ style: 'currency', currency: currencyCode(form.currency) }"
                     />
-                    <span v-if="mode === 'yours' && form.due_date" class="block pt-1 text-sm text-[#dfe8fb]"
+                    <span v-if="mode === 'yours' && form.due_date" class="block pt-1 text-sm text-[#dfe8fb] max-lg:hidden"
                         >Due {{ formatDate(form.due_date) }}</span
                     >
                 </div>
@@ -1144,7 +1144,7 @@ async function downloadPdf() {
     position: relative;
     max-width: 1000px;
     margin-inline: auto;
-    padding: 26px var(--pad) 24px;
+    padding: 20px var(--pad) 18px;
     overflow: clip;
     border-radius: 14px;
     background: #ffffff;
@@ -1664,6 +1664,23 @@ async function downloadPdf() {
     background: color-mix(in srgb, var(--card) 94%, transparent);
     backdrop-filter: blur(12px);
     box-shadow: 0 -10px 30px -14px rgb(15 23 42 / 0.25);
+}
+/* Phones: the 44px links already leave air below them, so sections sit closer */
+@media (max-width: 63.99rem) {
+    .adds {
+        margin-bottom: -10px;
+    }
+    .facts {
+        padding-block: 12px;
+    }
+    .line.head {
+        margin-top: 14px;
+    }
+    .footer:not(:has(.field)) {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+    }
 }
 /* While the phone's keyboard is open the bar would float over the fields */
 @media (pointer: coarse) and (max-width: 63.99rem) {
