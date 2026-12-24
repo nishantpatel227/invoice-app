@@ -218,7 +218,7 @@ function dismissWelcome() {
                     :class="{ on: (showCustom ? 'custom' : period) === p.value }"
                     @click="setPeriod(p.value)"
                 >
-                    {{ p.label }}
+                    <span v-if="p.value === 'q'"><span class="max-sm:sr-only">Last </span>3 months</span><template v-else>{{ p.label }}</template>
                 </button>
             </div>
             <div v-if="showCustom" class="flex flex-wrap items-center gap-2 text-sm">

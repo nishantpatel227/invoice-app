@@ -826,7 +826,7 @@
         background: var(--pill);
     }
     .seg > button {
-        @apply min-h-9 rounded-full px-4 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground;
+        @apply min-h-9 rounded-full px-4 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground max-sm:flex-1 max-sm:px-2;
     }
     .seg > button.on {
         @apply font-medium;

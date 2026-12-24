@@ -350,7 +350,9 @@ const extraIds: Record<Extra, string> = { notes: 'e-notes', terms: 'e-tt', disco
 async function openExtra(k: Extra) {
     opened.value.add(k);
     await nextTick();
-    document.getElementById(extraIds[k])?.focus();
+    const box = document.getElementById(extraIds[k]);
+    box?.focus();
+    if (box instanceof HTMLInputElement) box.select(); // typing replaces the 0
 }
 
 /** What's wrong with a line's numbers or tax, under the line */
@@ -818,8 +820,12 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 </section>
 
                 <!-- Notes and totals -->
-                <section class="panel rise grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)]" style="--i: 4" aria-label="Notes and totals">
-                    <div class="grid content-start gap-4">
+                <section
+                    class="panel rise grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)]"
+                    style="--i: 4"
+                    aria-label="Notes and totals"
+                >
+                    <div class="grid grid-cols-1 content-start gap-4">
                         <div class="fld" :class="!shows('notes') && 'max-md:hidden'">
                             <label for="e-notes" class="lbl">Notes <span class="font-normal text-muted-foreground">(shown to client)</span></label
                             ><textarea id="e-notes" v-model="form.notes" rows="3" class="field"></textarea>

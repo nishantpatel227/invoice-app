@@ -137,7 +137,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 : 'Only the team owner can change these.'
         "
     >
-        <div class="seg mb-5 w-max" role="tablist" aria-label="Settings">
+        <div class="seg mb-5 sm:w-max" role="tablist" aria-label="Settings">
             <button
                 v-for="(label, key) in tabs"
                 :key="key"

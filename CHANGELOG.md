@@ -29,6 +29,15 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 - Buttons, menus and windows move the same way in the app and on the public pages.
 - Forms: every mistake shows beside its box in plain words, including all client address boxes and invoice lines, and the page moves to the first one.
 - Business settings no longer freezes when a very large number is typed in Digits.
+- Saving a free invoice to a new account no longer fails when its discount or shipping box was left empty.
+- The side menu has two groups, Sales and Business. Settings, profile and history are in the account menu, and the phone's Me sheet has the same groups.
+- New invoice on phones: notes, terms, discount and shipping stay folded until tapped.
+- Business settings are in four sections (Business, Invoices, Emails, Payments), with Save always in view.
+- Form errors use plain wording, like "Enter the name."
+- Dashboard: several drafts are one row under Needs attention, and charts start at the first month with money.
+- Billing has one main button. Subscribing before the trial is folded under it.
+- Tap a product or expense to edit it; delete is in its menu. Expense filters sit side by side on phones.
+- Reports have one Download menu. Profile shows three signed-in devices, then Show all.
 - iPhone: the first tap on the example opens the field, the bottom bar steps aside while the keyboard is open, and an empty due date shows a hint.
 - Free invoices start in Canadian dollars for everyone, and the currency is picked from a list.
 - Floating two-colour buttons on the free invoice page: they lift, the second blue spreads from the pointer, and a press pushes them down.

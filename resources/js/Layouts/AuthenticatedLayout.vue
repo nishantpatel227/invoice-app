@@ -135,15 +135,10 @@ const account = computed<{ label: string; items: NavItem[] }[]>(() => [
         ],
     },
     {
-        label: 'You',
+        label: 'Account',
         items: [
             { label: 'Profile', href: profileRoutes.edit().url, icon: User },
             { label: 'Security & sessions', href: profileRoutes.edit().url + '#security', icon: Shield },
-        ],
-    },
-    {
-        label: 'History',
-        items: [
             { label: 'Activity', href: activityRoutes.index().url, icon: History },
             { label: 'Trash', href: trashRoutes.index().url, icon: Trash2 },
         ],
