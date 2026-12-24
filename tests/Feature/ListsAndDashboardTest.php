@@ -136,8 +136,20 @@ class ListsAndDashboardTest extends TestCase
                 ->where('kpis.overdue.count', 1)
                 ->where('kpis.issued.value', 3)
                 ->where('attention.0.tone', 'overdue')
+                ->where('attention.1.tone', 'draft')
+                ->where('drafts', 1)
                 ->missing('chart')
                 ->loadDeferredProps('insights', fn ($reload) => $reload->has('chart')->has('topClients', 1)));
+    }
+
+    public function test_dashboard_groups_several_drafts_into_one_row(): void
+    {
+        $user = User::factory()->create();
+        $this->invoice($user, ['status' => 'draft', 'invoice_number' => 'D-1']);
+        $this->invoice($user, ['status' => 'draft', 'invoice_number' => 'D-2']);
+
+        $this->actingAs($user)->get(route('dashboard'))
+            ->assertInertia(fn ($page) => $page->where('drafts', 2)->has('attention', 0));
     }
 
     public function test_new_client_from_the_invoice_editor_goes_back_to_it(): void

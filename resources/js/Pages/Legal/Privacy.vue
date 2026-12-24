@@ -39,9 +39,9 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
         </ul>
         <h3>About your clients</h3>
         <p>
-            You add your clients’ names, contact details and invoices. We hold and process that information on your behalf, only to provide the
-            service to you. You are responsible for having your clients’ permission to use their information this way. When a client opens an invoice
-            link, we note that it was viewed, so you can see it on the invoice.
+            You add your clients’ names, contact details and invoices, and any files you attach to an invoice. We hold and process that information on
+            your behalf, only to provide the service to you. You are responsible for having your clients’ permission to use their information this
+            way. When a client opens an invoice link, we note that it was viewed, so you can see it on the invoice.
         </p>
         <h3>Cookies and local storage</h3>
         <p>
@@ -83,7 +83,7 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
         <h2>How long we keep it</h2>
         <ul>
             <li>Your account, business details, clients and invoices: until you delete them or your account.</li>
-            <li>Deleted invoices, estimates and clients: 30 days in the trash, then removed for good.</li>
+            <li>Deleted invoices, estimates and clients: 30 days in the trash, then removed for good, with any files on them.</li>
             <li>Sign-in history: 180 days. Devices: 90 days after they were last used. Team activity history: 1 year.</li>
             <li>Backups: overwritten within 30 days, so deleted information leaves them by then.</li>
         </ul>

@@ -14,8 +14,10 @@ const props = withDefaults(
         defaults: EmailDefaults;
         reminder?: boolean;
         label?: string;
+        /** Files on the invoice that go out with it (not with a reminder) */
+        files?: number;
     }>(),
-    { reminder: false, label: 'invoice' },
+    { reminder: false, label: 'invoice', files: 0 },
 );
 
 const form = useForm({ to: '', cc: '', subject: '', message: '', attach_pdf: true, reminder: false });
@@ -67,6 +69,9 @@ const send = () => form.post(props.url, { preserveScroll: true, onSuccess: () =>
             <label class="flex items-center gap-2 text-sm"
                 ><input v-model="form.attach_pdf" type="checkbox" class="check" /><Paperclip class="ic text-muted-foreground" />Attach the PDF</label
             >
+            <p v-if="files && !reminder" class="text-sm text-muted-foreground">
+                {{ files === 1 ? 'The file on this invoice goes' : `The ${files} files on this invoice go` }} with it.
+            </p>
             <div class="flex justify-end gap-3">
                 <button type="button" class="btn-secondary" @click="open = false">Cancel</button>
                 <button type="submit" class="btn-primary" :disabled="form.processing">

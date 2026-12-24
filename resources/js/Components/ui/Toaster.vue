@@ -19,17 +19,17 @@ const tones = {
         <TransitionGroup
             enter-from-class="opacity-0 translate-y-3"
             leave-to-class="opacity-0 translate-y-3"
-            enter-active-class="transition duration-300 ease-[cubic-bezier(.22,1,.36,1)]"
-            leave-active-class="transition duration-200"
+            enter-active-class="transition duration-(--dur-slow) ease-out"
+            leave-active-class="transition duration-(--dur-base)"
         >
             <div
                 v-for="t in toasts"
                 :key="t.id"
-                class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border border-border bg-card p-4 text-sm"
+                class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl bg-(--menu) p-4 text-sm"
                 style="box-shadow: var(--shadow-lg)"
             >
                 <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full" :class="tones[t.type]"
-                    ><component :is="icons[t.type]" class="ic"
+                    ><component :is="icons[t.type]" class="ic" :class="t.type === 'success' && 'draw'"
                 /></span>
                 <div class="min-w-0 flex-1 pt-0.5">
                     <p class="font-medium">{{ t.message }}</p>

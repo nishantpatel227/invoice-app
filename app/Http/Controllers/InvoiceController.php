@@ -9,7 +9,9 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\RecurringProfile;
 use App\Services\InvoiceWriter;
+use App\Services\LateFees;
 use App\Support\ActivityPresenter;
+use App\Support\BusinessDay;
 use App\Support\InvoicePdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -86,8 +88,14 @@ class InvoiceController extends Controller
             return back();
         }
 
-        DB::transaction(fn () => $invoices->each(fn (Invoice $i) => $this->changeStatus($request, $i, $data['action'])));
-        $this->toast($count.' '.str('invoice')->plural($count).' marked '.$data['action'].'.');
+        $changed = DB::transaction(fn () => $invoices->filter(fn (Invoice $i) => $this->changeStatus($request, $i, $data['action']))->count());
+        $skipped = $count - $changed;
+        $why = $data['action'] === 'paid' ? 'already paid' : 'has payments';
+        $this->toast(
+            ($changed ? $changed.' '.str('invoice')->plural($changed).' marked '.$data['action'].'.' : 'Nothing changed.')
+                .($skipped ? " {$skipped} skipped ({$why})." : ''),
+            $changed ? 'success' : 'info',
+        );
 
         return back();
     }
@@ -107,7 +115,7 @@ class InvoiceController extends Controller
     public function store(InvoiceRequest $request)
     {
         $invoice = $this->writer->create(Invoice::class, $request->user(), $request->validated());
-        $this->toast($invoice->status === 'sent' ? "{$invoice->invoice_number} saved and marked sent." : "{$invoice->invoice_number} saved.");
+        $this->toast("{$invoice->invoice_number} saved".($invoice->status === 'sent' ? ' and marked sent.' : '.').$this->renumbered($request, $invoice));
 
         return $this->afterSave($request, $invoice);
     }
@@ -130,6 +138,8 @@ class InvoiceController extends Controller
             'invoice' => $invoice->load(['items', 'client', 'estimate:id,invoice_number']),
             'business' => $team->businessProfile(),
             'payments' => $invoice->payments()->with('user:id,name')->get(),
+            'attachments' => $invoice->attachments()->get()->map(fn ($a) => [...$a->only('id', 'name', 'size'), 'url' => route('attachments.show', [$invoice, $a])]),
+            'lateFeeSuggested' => LateFees::suggested($invoice),
             'paymentMethods' => Payment::METHODS,
             'portalUrl' => $invoice->status !== 'draft' && $team->canUse(Feature::Portal) ? $invoice->publicUrl() : null,
             'payUrl' => $invoice->canBePaidOnline() ? $invoice->payUrl() : null,
@@ -179,14 +189,13 @@ class InvoiceController extends Controller
         Gate::authorize('update', $invoice);
         $data = $request->validate(['status' => 'required|in:draft,sent,paid']);
 
-        if ($data['status'] === 'draft' && $invoice->payments()->exists()) {
-            $this->toast("{$invoice->invoice_number} has payments. Remove them before moving it back to draft.", 'error');
-
-            return back();
+        if ($this->changeStatus($request, $invoice, $data['status'])) {
+            $this->toast("{$invoice->invoice_number} marked {$data['status']}.");
+        } elseif ($data['status'] === 'paid') {
+            $this->toast("{$invoice->invoice_number} is already paid.", 'info');
+        } else {
+            $this->toast("{$invoice->invoice_number} has payments. Remove them before marking it {$data['status']}.", 'error');
         }
-
-        $this->changeStatus($request, $invoice, $data['status']);
-        $this->toast("{$invoice->invoice_number} marked {$data['status']}.");
 
         return back();
     }
@@ -208,27 +217,32 @@ class InvoiceController extends Controller
         return InvoicePdf::stream($invoice);
     }
 
-    /** "Mark paid" records a payment for what's left; the payment marks it paid. */
-    private function changeStatus(Request $request, Invoice $invoice, string $status): void
+    /** "Mark paid" records a payment for what's left; the payment marks it paid. False when nothing changed. */
+    private function changeStatus(Request $request, Invoice $invoice, string $status): bool
     {
+        if ($status === 'paid' && $invoice->status === 'paid') {
+            return false;
+        }
         if ($status === 'paid') {
             if ($invoice->balance > 0) {
                 $invoice->payments()->create([
                     'team_id' => $invoice->team_id, 'user_id' => $request->user()->id, 'amount' => $invoice->balance,
-                    'paid_at' => today(), 'method' => 'other', 'notes' => 'Marked as paid',
+                    'paid_at' => BusinessDay::today(), 'method' => 'other', 'notes' => 'Marked as paid',
                 ]);
             } else {
                 $invoice->update(['status' => 'paid', 'paid_at' => $invoice->paid_at ?? now()]);
             }
 
-            return;
+            return true;
         }
 
         // Payments decide paid; they're removed from the Payments panel, not by changing the status
         if (in_array($status, ['draft', 'sent'], true) && $invoice->payments()->exists()) {
-            return;
+            return false;
         }
 
         $invoice->update(['status' => $status, 'sent_at' => $status === 'sent' ? ($invoice->sent_at ?? now()) : $invoice->sent_at]);
+
+        return true;
     }
 }

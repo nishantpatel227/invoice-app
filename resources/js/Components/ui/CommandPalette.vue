@@ -146,9 +146,9 @@ function scroll() {
 <template>
     <DialogRoot v-model:open="open">
         <DialogPortal>
-            <DialogOverlay class="fixed inset-0 z-50 bg-black/45 data-[state=open]:animate-[fade-in_.15s]" />
+            <DialogOverlay class="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-[fade-in_var(--dur-base)]" />
             <DialogContent
-                class="pop fixed top-[10vh] left-1/2 z-50 w-[calc(100%-32px)] max-w-lg -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-card text-foreground focus:outline-none"
+                class="pop fixed top-[10vh] left-1/2 z-50 w-[calc(100%-32px)] max-w-lg -translate-x-1/2 overflow-hidden rounded-3xl bg-card text-foreground focus:outline-none"
                 style="box-shadow: var(--shadow-lg)"
                 @open-auto-focus.prevent
             >
@@ -197,7 +197,7 @@ function scroll() {
                         {{ loading ? 'Searching…' : `No results for “${query}”` }}
                     </li>
                 </ul>
-                <div class="flex items-center gap-4 border-t border-border px-4 py-2 text-xs text-muted-foreground">
+                <div class="flex items-center gap-4 bg-(--pill) px-4 py-2 text-xs text-muted-foreground">
                     <span>↑↓ to move</span><span class="flex items-center gap-1"><CornerDownLeft class="ic" />to open</span>
                 </div>
             </DialogContent>

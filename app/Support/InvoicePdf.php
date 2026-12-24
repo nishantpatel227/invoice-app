@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\Feature;
 use App\Models\Invoice;
+use App\Models\Team;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 
@@ -15,19 +16,23 @@ class InvoicePdf
         $doc->loadMissing(['items', 'client', 'team', 'payments']);
         $team = $doc->team;
 
-        // The logo is embedded so DomPDF never fetches anything over the network
-        $logo = null;
-        if ($team?->logo_path && Storage::disk('public')->exists($team->logo_path)) {
-            $mime = Storage::disk('public')->mimeType($team->logo_path) ?: 'image/png';
-            $logo = 'data:'.$mime.';base64,'.base64_encode(Storage::disk('public')->get($team->logo_path));
-        }
-
         return self::render(
             $doc,
             $team?->businessProfile() ?? ['name' => $doc->from_name, 'address' => []],
-            $logo,
+            self::logo($team),
             self::onlineLink($doc),
         );
+    }
+
+    /** Embedded, so DomPDF never fetches anything over the network. */
+    public static function logo(?Team $team): ?string
+    {
+        if (! $team?->logo_path || ! Storage::disk('public')->exists($team->logo_path)) {
+            return null;
+        }
+        $mime = Storage::disk('public')->mimeType($team->logo_path) ?: 'image/png';
+
+        return 'data:'.$mime.';base64,'.base64_encode(Storage::disk('public')->get($team->logo_path));
     }
 
     /**

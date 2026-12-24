@@ -79,6 +79,16 @@ it('saves the browser invoices to the account as drafts', function () {
     expect($first->id)->toBeLessThan($second->id); // oldest first, like the browser's list
 });
 
+it('saves an invoice whose discount and shipping boxes were left empty', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user);
+    importGuest([guestEntry(['discount' => '', 'shipping' => ''])])->assertRedirect(route('invoices.index'));
+
+    $invoice = Invoice::where('team_id', $user->current_team_id)->sole();
+    expect((float) $invoice->discount)->toBe(0.0)->and((float) $invoice->shipping)->toBe(0.0)->and((float) $invoice->total)->toBe(282.5);
+});
+
 it('renumbers an invoice whose number the account already uses', function () {
     $user = User::factory()->create();
     Invoice::factory()->create(['team_id' => $user->current_team_id, 'user_id' => $user->id, 'invoice_number' => 'INV-001']);
@@ -108,7 +118,7 @@ it('saves nothing when one invoice is not valid', function () {
     $this->actingAs(User::factory()->create());
 
     importGuest([guestEntry(), guestEntry(['invoice_number' => 'BAD-1', 'currency' => 'dollars'])])
-        ->assertSessionHasErrors(['invoices' => 'BAD-1: The currency field format is invalid. Nothing was saved.']);
+        ->assertSessionHasErrors(['invoices' => 'BAD-1: Currency doesn’t look right. Nothing was saved.']);
     importGuest([guestEntry()], ['invoices' => 'not json'])->assertSessionHasErrors('invoices');
     importGuest(array_fill(0, 51, guestEntry()))->assertSessionHasErrors('invoices');
 

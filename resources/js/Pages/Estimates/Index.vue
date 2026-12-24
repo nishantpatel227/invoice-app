@@ -54,28 +54,23 @@ const filtered = computed(() => filters.q || filters.status !== 'all');
         </EmptyState>
 
         <template v-else>
-            <div
-                class="rise mb-4 flex max-w-full gap-1 overflow-x-auto rounded-xl bg-muted p-1 text-sm md:w-max"
-                role="tablist"
-                aria-label="Status"
-                style="--i: 1"
-            >
+            <div class="rise seg mb-4 md:w-max" role="tablist" aria-label="Status" style="--i: 1">
                 <button
                     v-for="t in tabs"
                     :key="t.value"
                     type="button"
                     role="tab"
                     :aria-selected="filters.status === t.value"
-                    class="flex items-center gap-1.5 rounded-lg px-3 py-1.5 whitespace-nowrap transition-colors"
-                    :class="filters.status === t.value ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+                    class="flex items-center gap-1.5"
+                    :class="{ on: filters.status === t.value }"
                     @click="filters.status = t.value"
                 >
-                    {{ t.label }}<span class="num rounded-full px-1.5 text-xs text-muted-foreground">{{ counts[t.value] }}</span>
+                    {{ t.label }}<span class="num rounded-full px-1.5 text-xs">{{ counts[t.value] }}</span>
                 </button>
             </div>
 
             <section class="panel rise p-0" style="--i: 2">
-                <div class="flex flex-wrap items-center gap-3 border-b border-border p-4">
+                <div class="flex flex-wrap items-center gap-3 p-4">
                     <div class="relative min-w-48 flex-1">
                         <Search class="ic absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
                         <input
@@ -89,7 +84,7 @@ const filtered = computed(() => filters.q || filters.status !== 'all');
                 </div>
 
                 <div :class="loading && 'opacity-60 transition-opacity'">
-                    <div class="hidden overflow-x-auto md:block">
+                    <div class="relative hidden overflow-x-auto md:block">
                         <table class="w-full text-sm">
                             <thead class="bg-muted/60 text-left text-xs text-muted-foreground">
                                 <tr>
@@ -122,7 +117,7 @@ const filtered = computed(() => filters.q || filters.status !== 'all');
                             </tbody>
                         </table>
                     </div>
-                    <ul class="divide-y divide-border md:hidden">
+                    <ul class="md:hidden">
                         <li v-for="e in rows" :key="e.id">
                             <Link
                                 :href="estimatesRoutes.show(e.id).url"

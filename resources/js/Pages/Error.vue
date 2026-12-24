@@ -3,8 +3,9 @@
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ArrowLeft, RotateCw } from 'lucide-vue-next';
-import AppFooter from '@/Components/AppFooter.vue';
-import InvoLeafLogo from '@/Components/InvoLeafLogo.vue';
+import PublicFooter from '@/Components/PublicFooter.vue';
+import PublicHeader from '@/Components/PublicHeader.vue';
+import PublicLayout from '@/Layouts/PublicLayout.vue';
 
 const props = defineProps<{ status: number }>();
 
@@ -25,22 +26,20 @@ const back = () => (window.history.length > 1 ? window.history.back() : window.l
 
 <template>
     <Head :title="message.title" />
-    <div class="flex min-h-dvh flex-col bg-background px-6 py-8">
-        <Link href="/" class="w-max text-foreground" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
-        <main class="mx-auto my-auto w-full max-w-md py-16 text-center">
-            <p class="text-sm font-semibold text-primary">Error {{ status }}</p>
-            <h1 class="mt-3 text-3xl font-semibold tracking-tight">{{ message.title }}</h1>
-            <p class="mt-3 text-muted-foreground">{{ message.text }}</p>
-            <div class="mt-8 flex flex-wrap justify-center gap-3">
-                <button v-if="status === 419 || status >= 500" type="button" class="btn-primary" @click="reload">
-                    <RotateCw class="ic" />Try again
-                </button>
-                <button v-if="canGoBack" type="button" :class="status === 419 || status >= 500 ? 'btn-secondary' : 'btn-primary'" @click="back">
+    <PublicLayout>
+        <PublicHeader />
+        <main class="hero-ink relative mx-auto flex min-h-[62dvh] max-w-7xl flex-col justify-center px-5 pt-16 sm:px-8">
+            <p class="text-lg font-semibold">Error {{ status }}</p>
+            <h1 class="home-title page-title mt-3">{{ message.title }}</h1>
+            <p class="mt-5 max-w-lg text-lg text-pretty sm:text-xl">{{ message.text }}</p>
+            <div class="mt-9 flex flex-wrap gap-3">
+                <button v-if="status === 419 || status >= 500" type="button" class="btn-duo" @click="reload"><RotateCw class="ic" />Try again</button>
+                <button v-if="canGoBack" type="button" class="btn-duo" :class="(status === 419 || status >= 500) && 'quiet'" @click="back">
                     <ArrowLeft class="ic" />Go back
                 </button>
-                <Link v-if="canGoBack" href="/" class="btn-secondary">Home</Link>
+                <Link v-if="canGoBack" href="/" class="btn-duo quiet">Home</Link>
             </div>
         </main>
-        <AppFooter center />
-    </div>
+        <PublicFooter />
+    </PublicLayout>
 </template>

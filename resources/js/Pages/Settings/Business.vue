@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
-import { BellRing, Building2, CreditCard, Hash, ImageUp, Mail, Plus, Receipt, Trash2, X } from 'lucide-vue-next';
+import { BellRing, Building2, CircleDollarSign, CreditCard, Hash, ImageUp, Mail, Plus, Receipt, Trash2, X } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Field from '@/Components/ui/Field.vue';
 import SelectField from '@/Components/ui/SelectField.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import CopyLink from '@/Components/documents/CopyLink.vue';
+import { usePlanFeature } from '@/lib/can';
 import type { TaxCodes } from '@/types';
 import businessRoutes from '@/routes/business';
 
@@ -23,6 +24,7 @@ interface BusinessSettings {
     country: string | null;
     tax_number: string | null;
     default_currency: string | null;
+    timezone: string | null;
     default_terms_days: number | null;
     default_tax_code: string | null;
     custom_tax_name: string | null;
@@ -34,6 +36,11 @@ interface BusinessSettings {
     number_padding: number | null;
     reminders_enabled: boolean | null;
     reminder_days: number[] | null;
+    reminder_before_days: number | null;
+    late_fee: number | null;
+    late_fee_type: 'percent' | 'amount';
+    late_fee_days: number;
+    late_fee_auto: boolean;
     email_subject: string | null;
     email_message: string | null;
     logo_url: string | null;
@@ -48,6 +55,7 @@ const props = defineProps<{
     webhookUrl: string;
     provinces: Record<string, string>;
     taxCodes: TaxCodes;
+    timezones: string[];
     canManage?: boolean;
 }>();
 
@@ -65,6 +73,7 @@ const form = useForm({
     country: b.country ?? 'Canada',
     tax_number: b.tax_number ?? '',
     default_currency: b.default_currency ?? 'CAD',
+    timezone: b.timezone,
     default_terms_days: b.default_terms_days ?? 14,
     default_tax_code: (b.default_tax_code ?? null) as string | null,
     custom_tax_name: b.custom_tax_name ?? '',
@@ -75,16 +84,38 @@ const form = useForm({
     estimate_prefix: b.estimate_prefix ?? 'EST-',
     number_padding: b.number_padding ?? 5,
     reminders_enabled: !!b.reminders_enabled,
+    reminder_before_days: b.reminder_before_days,
+    late_fee: (b.late_fee ?? '') as number | string,
+    late_fee_type: b.late_fee_type,
+    late_fee_days: b.late_fee_days,
+    late_fee_auto: b.late_fee_auto,
     reminder_days: [...(b.reminder_days ?? [3, 10, 30])],
     email_subject: b.email_subject ?? '',
     email_message: b.email_message ?? '',
 });
-const save = () => form.put(businessRoutes.update().url, { preserveScroll: true });
+// One short section at a time; an error opens the section it's in
+const tabs = { business: 'Business', invoices: 'Invoices', emails: 'Emails', payments: 'Payments' };
+const tab = ref<keyof typeof tabs>('business');
+const formEl = ref<HTMLFormElement | null>(null);
+const save = () =>
+    form.put(businessRoutes.update().url, {
+        preserveScroll: true,
+        onError: () =>
+            nextTick(() => {
+                const section = formEl.value?.querySelector('.err')?.closest<HTMLElement>('[data-tab]');
+                if (section) tab.value = section.dataset.tab as keyof typeof tabs;
+            }),
+    });
 
 // Number preview as you type
-const preview = (prefix: string) => prefix.replace('{YYYY}', String(new Date().getFullYear())) + '1'.padStart(Number(form.number_padding) || 1, '0');
+const preview = (prefix: string) =>
+    prefix.replace('{YYYY}', String(new Date().getFullYear())) + '1'.padStart(Math.min(8, Number(form.number_padding) || 1), '0');
+
+const canLateFee = usePlanFeature('late_fees');
+const canRemind = usePlanFeature('reminders');
 
 // Reminder steps
+const beforeDays = [1, 2, 3, 5, 7, 14];
 const newDay = ref('');
 function addDay() {
     const d = parseInt(newDay.value, 10);
@@ -124,17 +155,28 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 : 'Only the team owner can change these.'
         "
     >
-        <template v-if="canManage" #actions
-            ><button type="button" class="btn-primary" :disabled="form.processing || !form.isDirty" @click="save">Save changes</button></template
-        >
+        <div class="seg mb-5 sm:w-max" role="tablist" aria-label="Settings">
+            <button
+                v-for="(label, key) in tabs"
+                :key="key"
+                type="button"
+                role="tab"
+                :aria-selected="tab === key"
+                :class="{ on: tab === key }"
+                :data-test="`tab-${key}`"
+                @click="tab = key"
+            >
+                {{ label }}
+            </button>
+        </div>
 
-        <form class="grid max-w-4xl gap-5" @submit.prevent="save">
+        <form ref="formEl" class="grid max-w-4xl gap-5" novalidate @submit.prevent="save">
             <fieldset :disabled="!canManage" class="contents">
                 <!-- Business -->
-                <section class="panel rise" style="--i: 1" aria-labelledby="h-biz">
-                    <h3 id="h-biz" class="flex items-center gap-2 text-lg font-semibold">
+                <section v-show="tab === 'business'" data-tab="business" class="panel rise" aria-labelledby="h-biz">
+                    <h2 id="h-biz" class="flex items-center gap-2 text-lg font-semibold">
                         <Building2 class="h-5 w-5 text-muted-foreground" />Your business
-                    </h3>
+                    </h2>
                     <p class="mb-5 text-sm text-muted-foreground">Shown at the top of every invoice, estimate and PDF.</p>
                     <div class="mb-5 flex flex-wrap items-center gap-4">
                         <div class="grid h-20 w-40 place-items-center overflow-hidden rounded-xl border border-dashed border-border bg-muted/40">
@@ -201,6 +243,17 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                             ><input id="b-country" v-model="form.country" class="field" autocomplete="country-name"
                         /></Field>
                         <Field
+                            label="Time zone"
+                            for="b-zone"
+                            :error="form.errors.timezone"
+                            hint="Decides when an invoice becomes overdue and the date on new ones."
+                        >
+                            <SelectField id="b-zone" v-model="form.timezone"
+                                ><option :value="null">From my province</option>
+                                <option v-for="z in timezones" :key="z" :value="z">{{ z.replaceAll('_', ' ') }}</option></SelectField
+                            >
+                        </Field>
+                        <Field
                             label="GST/HST number"
                             for="b-tax"
                             optional
@@ -213,10 +266,10 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 </section>
 
                 <!-- Defaults -->
-                <section class="panel rise" style="--i: 2" aria-labelledby="h-def">
-                    <h3 id="h-def" class="flex items-center gap-2 text-lg font-semibold">
+                <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-def">
+                    <h2 id="h-def" class="flex items-center gap-2 text-lg font-semibold">
                         <Receipt class="h-5 w-5 text-muted-foreground" />New invoice defaults
-                    </h3>
+                    </h2>
                     <p class="mb-5 text-sm text-muted-foreground">Filled in for you on each new invoice. You can still change them per invoice.</p>
                     <div class="grid gap-4 sm:grid-cols-3">
                         <Field label="Currency" for="d-cur" :error="form.errors.default_currency"
@@ -271,8 +324,8 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 </section>
 
                 <!-- Numbering -->
-                <section class="panel rise" style="--i: 3" aria-labelledby="h-num">
-                    <h3 id="h-num" class="flex items-center gap-2 text-lg font-semibold"><Hash class="h-5 w-5 text-muted-foreground" />Numbering</h3>
+                <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-num">
+                    <h2 id="h-num" class="flex items-center gap-2 text-lg font-semibold"><Hash class="h-5 w-5 text-muted-foreground" />Numbering</h2>
                     <p class="mb-5 text-sm text-muted-foreground">
                         Add <code class="rounded bg-muted px-1">{YYYY}</code> to start each year’s numbers with the year.
                     </p>
@@ -293,11 +346,48 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                     </div>
                 </section>
 
+                <!-- Late fees -->
+                <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-late">
+                    <h2 id="h-late" class="flex items-center gap-2 text-lg font-semibold">
+                        <CircleDollarSign class="h-5 w-5 text-muted-foreground" />Late fees
+                    </h2>
+                    <p class="mb-5 text-sm text-muted-foreground">
+                        A one-time fee when an invoice is paid late. Put it in your terms first, so your client has agreed to it.
+                        <template v-if="!canLateFee">Part of the paid plan.</template>
+                    </p>
+                    <div class="grid gap-4 sm:grid-cols-3">
+                        <Field label="Fee" for="lf-fee" :error="form.errors.late_fee">
+                            <div class="flex gap-2">
+                                <input id="lf-fee" v-model="form.late_fee" inputmode="decimal" class="field num min-w-0" placeholder="0" />
+                                <SelectField v-model="form.late_fee_type" class="w-44 shrink-0" aria-label="Fee type"
+                                    ><option value="percent">% of balance</option>
+                                    <option value="amount">Fixed amount</option></SelectField
+                                >
+                            </div>
+                        </Field>
+                        <Field label="Charge it after" for="lf-days" :error="form.errors.late_fee_days">
+                            <div class="relative">
+                                <input id="lf-days" v-model="form.late_fee_days" type="number" min="1" max="365" class="field num pr-24" /><span
+                                    class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground"
+                                    >days late</span
+                                >
+                            </div>
+                        </Field>
+                    </div>
+                    <label class="mt-4 flex items-start gap-2 text-sm font-medium"
+                        ><input v-model="form.late_fee_auto" type="checkbox" class="check mt-0.5" /><span
+                            >Add late fees automatically<span class="block font-normal text-muted-foreground"
+                                >Off means you add them yourself. Invoices already that late are left alone.</span
+                            ></span
+                        ></label
+                    >
+                </section>
+
                 <!-- Email -->
-                <section class="panel rise" style="--i: 4" aria-labelledby="h-mail">
-                    <h3 id="h-mail" class="flex items-center gap-2 text-lg font-semibold">
+                <section v-show="tab === 'emails'" data-tab="emails" class="panel rise" aria-labelledby="h-mail">
+                    <h2 id="h-mail" class="flex items-center gap-2 text-lg font-semibold">
                         <Mail class="h-5 w-5 text-muted-foreground" />Invoice email
-                    </h3>
+                    </h2>
                     <p class="mb-5 text-sm text-muted-foreground">
                         The starting text when you email an invoice or estimate. Leave empty for ours. These fill in for you:
                         <span v-for="p in placeholders" :key="p" class="mr-1 inline-block rounded bg-muted px-1 font-mono text-xs">{{ p }}</span>
@@ -319,21 +409,29 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 </section>
 
                 <!-- Reminders -->
-                <section class="panel rise" style="--i: 5" aria-labelledby="h-rem">
-                    <h3 id="h-rem" class="flex items-center gap-2 text-lg font-semibold">
-                        <BellRing class="h-5 w-5 text-muted-foreground" />Overdue reminders
-                    </h3>
+                <section v-show="tab === 'emails'" data-tab="emails" class="panel rise" aria-labelledby="h-rem">
+                    <h2 id="h-rem" class="flex items-center gap-2 text-lg font-semibold">
+                        <BellRing class="h-5 w-5 text-muted-foreground" />Payment reminders
+                    </h2>
                     <p class="mb-4 text-sm text-muted-foreground">
-                        We email the client a polite reminder when an invoice is this many days late. Each one goes once.
+                        We email the client a polite reminder, each one once per invoice.
+                        <template v-if="!canRemind">Part of the paid plan.</template>
                     </p>
                     <label class="mb-4 flex items-center gap-2 text-sm font-medium"
                         ><input v-model="form.reminders_enabled" type="checkbox" class="check" />Send reminders automatically</label
                     >
+                    <Field label="Before it’s due" for="r-before" :error="form.errors.reminder_before_days" class="mb-4 max-w-56">
+                        <SelectField id="r-before" v-model="form.reminder_before_days" :disabled="!form.reminders_enabled"
+                            ><option :value="null">Don’t send</option>
+                            <option v-for="d in beforeDays" :key="d" :value="d">{{ d }} {{ d === 1 ? 'day' : 'days' }} before</option></SelectField
+                        >
+                    </Field>
+                    <div class="lbl mb-1.5">When it’s late</div>
                     <div class="flex flex-wrap items-center gap-2" :class="!form.reminders_enabled && 'opacity-50'">
                         <span
                             v-for="d in form.reminder_days"
                             :key="d"
-                            class="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 py-1 pr-1 pl-3 text-sm"
+                            class="inline-flex items-center gap-1 rounded-full bg-(--pill) py-1 pr-1 pl-3 text-sm"
                         >
                             {{ d }} {{ d === 1 ? 'day' : 'days' }} late
                             <button
@@ -364,18 +462,21 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 </section>
             </fieldset>
 
-            <div v-if="canManage" class="flex justify-end">
+            <div v-if="canManage" v-show="tab !== 'payments' || form.isDirty" class="floatbar sticky bottom-24 z-10 md:bottom-4">
+                <span class="flex-1 text-sm text-muted-foreground" role="status">{{
+                    form.isDirty ? 'Changes not saved yet' : 'Everything is saved'
+                }}</span>
                 <button type="submit" class="btn-primary" :disabled="form.processing || !form.isDirty">Save changes</button>
             </div>
         </form>
 
         <!-- Online payments: separate form, keys are never shown again -->
-        <section class="panel rise mt-5 max-w-4xl" style="--i: 6" aria-labelledby="h-stripe">
+        <section v-show="tab === 'payments'" class="panel rise max-w-4xl" aria-labelledby="h-stripe">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h3 id="h-stripe" class="flex items-center gap-2 text-lg font-semibold">
+                    <h2 id="h-stripe" class="flex items-center gap-2 text-lg font-semibold">
                         <CreditCard class="h-5 w-5 text-muted-foreground" />Online payments
-                    </h3>
+                    </h2>
                     <p class="text-sm text-muted-foreground">
                         Connect your own Stripe account and clients get a “Pay now” button on every invoice. Money goes straight to you.
                     </p>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import { Plus } from 'lucide-vue-next';
 import Field from '@/Components/ui/Field.vue';
 import SelectField from '@/Components/ui/SelectField.vue';
 
@@ -21,14 +22,19 @@ watch(
     { immediate: true },
 );
 
+// The optional boxes stay behind a button on phones until they're wanted, filled in or wrong
+const OPTIONAL = ['company_name', 'contact_person', 'phone_business', 'phone_personal', 'phone_extension', 'tax_number'];
+const more = ref(OPTIONAL.some((k) => props.form[k]));
+const folded = computed(() => !more.value && !OPTIONAL.some((k) => props.form.errors[k]));
+
 const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
 </script>
 
 <template>
     <form class="grid gap-5" novalidate @submit.prevent="emit('submit')">
         <section class="panel rise" style="--i: 1">
-            <h3 class="mb-4 text-lg font-semibold">Client</h3>
-            <div class="mb-4 grid w-max grid-cols-2 gap-1 rounded-xl bg-muted p-1 text-sm" role="radiogroup" aria-label="Client type">
+            <h2 class="mb-4 text-lg font-semibold">Client</h2>
+            <div class="seg mb-4 w-max" role="radiogroup" aria-label="Client type">
                 <button
                     v-for="t in [
                         ['individual', 'Person'],
@@ -38,8 +44,7 @@ const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
                     type="button"
                     role="radio"
                     :aria-checked="form.type === t[0]"
-                    class="rounded-lg px-4 py-1.5"
-                    :class="form.type === t[0] ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground'"
+                    :class="{ on: form.type === t[0] }"
                     @click="form.type = t[0]"
                 >
                     {{ t[1] }}
@@ -49,16 +54,34 @@ const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
                 <Field label="Name" for="c-name" :error="form.errors.name"
                     ><input id="c-name" v-model="form.name" class="field" :class="form.errors.name && 'field-err'" required autofocus
                 /></Field>
-                <Field v-if="form.type === 'business'" label="Company name" for="c-company" optional :error="form.errors.company_name"
+                <Field
+                    v-if="form.type === 'business'"
+                    label="Company name"
+                    for="c-company"
+                    optional
+                    :class="folded && 'max-sm:hidden'"
+                    :error="form.errors.company_name"
                     ><input id="c-company" v-model="form.company_name" class="field"
                 /></Field>
-                <Field v-if="form.type === 'business'" label="Contact person" for="c-contact" optional :error="form.errors.contact_person"
+                <Field
+                    v-if="form.type === 'business'"
+                    label="Contact person"
+                    for="c-contact"
+                    optional
+                    :class="folded && 'max-sm:hidden'"
+                    :error="form.errors.contact_person"
                     ><input id="c-contact" v-model="form.contact_person" class="field"
                 /></Field>
                 <Field label="Email" for="c-email" hint="Invoices are sent here." :error="form.errors.email"
                     ><input id="c-email" v-model="form.email" type="email" class="field" :class="form.errors.email && 'field-err'"
                 /></Field>
-                <Field label="Phone" for="c-phone" optional :error="form.errors.phone_business || form.errors.phone_personal">
+                <Field
+                    label="Phone"
+                    for="c-phone"
+                    optional
+                    :class="folded && 'max-sm:hidden'"
+                    :error="form.errors.phone_business || form.errors.phone_personal || form.errors.phone_extension"
+                >
                     <div class="flex gap-2">
                         <input v-if="form.type === 'business'" id="c-phone" v-model="form.phone_business" type="tel" class="field" />
                         <input v-else id="c-phone" v-model="form.phone_personal" type="tel" class="field" />
@@ -77,44 +100,65 @@ const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
                         <option v-for="c in currencies" :key="c" :value="c">{{ c }}</option></SelectField
                     >
                 </Field>
-                <Field label="Tax number" for="c-tax" optional :error="form.errors.tax_number"
+                <Field label="Tax number" for="c-tax" optional :class="folded && 'max-sm:hidden'" :error="form.errors.tax_number"
                     ><input id="c-tax" v-model="form.tax_number" class="field" placeholder="e.g. GST/HST number"
                 /></Field>
+                <button v-if="folded" type="button" class="btn-ghost w-max px-2 text-primary sm:hidden" data-test="client-more" @click="more = true">
+                    <Plus class="ic" />Phone, tax number{{ form.type === 'business' ? ', company' : '' }}
+                </button>
             </div>
         </section>
 
         <section class="panel rise" style="--i: 2">
-            <h3 class="mb-4 text-lg font-semibold">Billing address</h3>
+            <h2 class="mb-4 text-lg font-semibold">Billing address</h2>
             <div class="grid gap-4 sm:grid-cols-2">
-                <Field label="Address" for="b-1" class="sm:col-span-2"
+                <Field label="Address" for="b-1" :error="form.errors.billing_address_line1" class="sm:col-span-2"
                     ><input id="b-1" v-model="form.billing_address_line1" class="field" autocomplete="address-line1"
                 /></Field>
-                <Field label="Address line 2" for="b-2" optional class="sm:col-span-2"
+                <Field label="Address line 2" for="b-2" :error="form.errors.billing_address_line2" optional class="sm:col-span-2"
                     ><input id="b-2" v-model="form.billing_address_line2" class="field" autocomplete="address-line2"
                 /></Field>
-                <Field label="City" for="b-city"><input id="b-city" v-model="form.billing_city" class="field" /></Field>
-                <Field label="Province or state" for="b-state"><input id="b-state" v-model="form.billing_state" class="field" /></Field>
-                <Field label="Postal code" for="b-zip"><input id="b-zip" v-model="form.billing_postal_code" class="field" /></Field>
-                <Field label="Country" for="b-country"><input id="b-country" v-model="form.billing_country" class="field" /></Field>
+                <Field label="City" for="b-city" :error="form.errors.billing_city"
+                    ><input id="b-city" v-model="form.billing_city" class="field"
+                /></Field>
+                <Field label="Province or state" for="b-state" :error="form.errors.billing_state"
+                    ><input id="b-state" v-model="form.billing_state" class="field"
+                /></Field>
+                <Field label="Postal code" for="b-zip" :error="form.errors.billing_postal_code"
+                    ><input id="b-zip" v-model="form.billing_postal_code" class="field"
+                /></Field>
+                <Field label="Country" for="b-country" :error="form.errors.billing_country"
+                    ><input id="b-country" v-model="form.billing_country" class="field"
+                /></Field>
             </div>
             <label class="mt-5 flex items-center gap-3 text-sm"
-                ><input v-model="sameAsBilling" type="checkbox" class="h-4 w-4 rounded accent-(--primary)" />Shipping address is the same</label
+                ><input v-model="sameAsBilling" type="checkbox" class="check" />Shipping address is the same</label
             >
-            <div v-if="!sameAsBilling" class="mt-4 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-                <h4 class="font-medium sm:col-span-2">Shipping address</h4>
-                <Field label="Address" for="s-1" class="sm:col-span-2"><input id="s-1" v-model="form.shipping_address_line1" class="field" /></Field>
-                <Field label="Address line 2" for="s-2" optional class="sm:col-span-2"
+            <div v-if="!sameAsBilling" class="mt-4 grid gap-4 sm:grid-cols-2">
+                <h3 class="font-medium sm:col-span-2">Shipping address</h3>
+                <Field label="Address" for="s-1" :error="form.errors.shipping_address_line1" class="sm:col-span-2"
+                    ><input id="s-1" v-model="form.shipping_address_line1" class="field"
+                /></Field>
+                <Field label="Address line 2" for="s-2" :error="form.errors.shipping_address_line2" optional class="sm:col-span-2"
                     ><input id="s-2" v-model="form.shipping_address_line2" class="field"
                 /></Field>
-                <Field label="City" for="s-city"><input id="s-city" v-model="form.shipping_city" class="field" /></Field>
-                <Field label="Province or state" for="s-state"><input id="s-state" v-model="form.shipping_state" class="field" /></Field>
-                <Field label="Postal code" for="s-zip"><input id="s-zip" v-model="form.shipping_postal_code" class="field" /></Field>
-                <Field label="Country" for="s-country"><input id="s-country" v-model="form.shipping_country" class="field" /></Field>
+                <Field label="City" for="s-city" :error="form.errors.shipping_city"
+                    ><input id="s-city" v-model="form.shipping_city" class="field"
+                /></Field>
+                <Field label="Province or state" for="s-state" :error="form.errors.shipping_state"
+                    ><input id="s-state" v-model="form.shipping_state" class="field"
+                /></Field>
+                <Field label="Postal code" for="s-zip" :error="form.errors.shipping_postal_code"
+                    ><input id="s-zip" v-model="form.shipping_postal_code" class="field"
+                /></Field>
+                <Field label="Country" for="s-country" :error="form.errors.shipping_country"
+                    ><input id="s-country" v-model="form.shipping_country" class="field"
+                /></Field>
             </div>
         </section>
 
         <section class="panel rise" style="--i: 3">
-            <h3 class="mb-4 text-lg font-semibold">More</h3>
+            <h2 class="mb-4 text-lg font-semibold">More</h2>
             <Field label="Private notes" for="c-notes" hint="Only you see these." :error="form.errors.notes">
                 <textarea id="c-notes" v-model="form.notes" rows="3" class="field"></textarea>
             </Field>

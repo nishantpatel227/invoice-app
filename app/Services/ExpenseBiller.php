@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\User;
+use App\Support\BusinessDay;
 use App\Support\Taxes;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -34,8 +35,8 @@ class ExpenseBiller
                 'client_id' => $client->id,
                 'from_name' => $team->name,
                 'invoice_number' => Invoice::nextNumberFor($team->id),
-                'date' => today()->toDateString(),
-                'due_date' => today()->addDays((int) ($team->default_terms_days ?? 14))->toDateString(),
+                'date' => BusinessDay::today()->toDateString(),
+                'due_date' => BusinessDay::today()->addDays((int) ($team->default_terms_days ?? 14))->toDateString(),
                 'notes' => $team->default_notes ?? 'Thank you for your business!',
                 'terms' => $team->default_terms ?? '',
                 'status' => 'draft',
@@ -156,7 +157,7 @@ class ExpenseBiller
     }
 
     /**
-     * Point each expense at its new line. The unique column is the backstop if another request got there first.
+     * Check each expense now points at its new line (InvoiceWriter claims it), not one from a request that got there first.
      *
      * @param  Collection<int, Expense>  $expenses
      */
@@ -165,9 +166,7 @@ class ExpenseBiller
         $lines = $invoice->items()->whereIn('expense_id', $expenses->pluck('id'))->pluck('id', 'expense_id');
 
         foreach ($expenses as $expense) {
-            $claimed = Expense::whereKey($expense->id)->whereNull('invoice_item_id')
-                ->update(['invoice_item_id' => $lines[$expense->id] ?? null]);
-            if ($claimed !== 1 || ! isset($lines[$expense->id])) {
+            if (! isset($lines[$expense->id]) || $expense->fresh()?->invoice_item_id !== $lines[$expense->id]) {
                 throw ValidationException::withMessages(['ids' => 'Some of those expenses were just billed by someone else. Refresh the page to see where.']);
             }
         }

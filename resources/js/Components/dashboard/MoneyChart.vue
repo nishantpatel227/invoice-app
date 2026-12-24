@@ -4,7 +4,7 @@ import { formatShort, formatWhole } from '@/lib/money';
 import type { ChartBucket } from '@/types/dashboard';
 
 // Collected (primary) stacked under outstanding (accent), one bar per bucket.
-const props = defineProps<{ data: ChartBucket[] }>();
+const props = defineProps<{ data: ChartBucket[]; currency?: string }>();
 
 interface Bar extends ChartBucket {
     i: number;
@@ -79,20 +79,26 @@ function move(e: MouseEvent, bar: Bar) {
             role="img"
             aria-label="Collected and outstanding by period"
         >
+            <defs>
+                <linearGradient id="collected-bar" x1="0" y1="0" x2="0" y2="1">
+                    <stop stop-color="var(--primary)" />
+                    <stop offset="1" stop-color="var(--bar-end)" />
+                </linearGradient>
+            </defs>
             <g v-for="v in ticks" :key="v">
                 <line :x1="L" :x2="width - R" :y1="y(v)" :y2="y(v)" stroke="var(--border)" />
-                <text :x="L - 8" :y="y(v) + 4" text-anchor="end" font-size="11" fill="var(--muted-foreground)">{{ formatShort(v) }}</text>
+                <text :x="L - 8" :y="y(v) + 4" text-anchor="end" font-size="11" fill="var(--muted-foreground)">{{ formatShort(v, currency) }}</text>
             </g>
             <template v-for="b in bars" :key="b.label + b.i">
                 <g
                     :style="{
                         transformOrigin: `${b.x + b.bw / 2}px ${b.base}px`,
-                        animation: reduce ? 'none' : `grow .6s var(--ease-out) ${0.25 + b.i * 0.05}s both`,
+                        animation: reduce ? 'none' : `grow var(--dur-long) var(--ease-out) ${0.25 + b.i * 0.05}s both`,
                     }"
                     @mousemove="move($event, b)"
                 >
                     <rect :x="b.x - 4" :y="T" :width="b.bw + 8" :height="b.base - T" fill="transparent" />
-                    <rect v-if="b.collected" :x="b.x" :y="b.yc" :width="b.bw" :height="b.base - b.yc" rx="4" fill="var(--primary)" />
+                    <rect v-if="b.collected" :x="b.x" :y="b.yc" :width="b.bw" :height="b.base - b.yc" rx="4" fill="url(#collected-bar)" />
                     <rect
                         v-if="b.outstanding"
                         :x="b.x"
@@ -101,6 +107,7 @@ function move(e: MouseEvent, bar: Bar) {
                         :height="Math.max(0, b.yc - b.yo - (b.collected ? 2 : 0))"
                         rx="4"
                         fill="var(--accent)"
+                        stroke="var(--accent-edge)"
                     />
                 </g>
                 <text v-if="b.showLabel" :x="b.x + b.bw / 2" :y="height - 8" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">
@@ -110,15 +117,16 @@ function move(e: MouseEvent, bar: Bar) {
         </svg>
         <div
             v-if="hover"
-            class="pointer-events-none absolute z-10 w-44 rounded-lg border border-border bg-card px-3 py-2 text-xs"
+            class="pointer-events-none absolute z-10 w-44 rounded-xl bg-(--menu) px-3 py-2 text-xs"
             :style="{ left: tip.x + 'px', top: tip.y + 'px', boxShadow: 'var(--shadow-md)' }"
         >
             <div class="mb-1 font-semibold">{{ hover.label }}</div>
             <div class="flex justify-between gap-6">
-                <span class="text-muted-foreground">Collected</span><span class="num font-medium">{{ formatWhole(hover.collected) }}</span>
+                <span class="text-muted-foreground">Collected</span><span class="num font-medium">{{ formatWhole(hover.collected, currency) }}</span>
             </div>
             <div class="flex justify-between gap-6">
-                <span class="text-muted-foreground">Outstanding</span><span class="num font-medium">{{ formatWhole(hover.outstanding) }}</span>
+                <span class="text-muted-foreground">Outstanding</span
+                ><span class="num font-medium">{{ formatWhole(hover.outstanding, currency) }}</span>
             </div>
         </div>
         <!-- Screen readers get the numbers as a table -->
@@ -133,8 +141,8 @@ function move(e: MouseEvent, bar: Bar) {
             </tr>
             <tr v-for="d in data" :key="d.label">
                 <td>{{ d.label }}</td>
-                <td>{{ formatWhole(d.collected) }}</td>
-                <td>{{ formatWhole(d.outstanding) }}</td>
+                <td>{{ formatWhole(d.collected, currency) }}</td>
+                <td>{{ formatWhole(d.outstanding, currency) }}</td>
             </tr>
         </table>
     </div>

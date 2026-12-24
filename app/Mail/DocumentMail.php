@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Invoice;
+use App\Models\InvoiceAttachment;
 use App\Support\InvoicePdf;
 use App\Support\Money;
 use Illuminate\Bus\Queueable;
@@ -13,6 +14,7 @@ use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Storage;
 
 /** An invoice or estimate (or an overdue reminder) emailed to the client: a message, a secure link, and the PDF. */
 class DocumentMail extends Mailable implements ShouldQueue
@@ -53,18 +55,28 @@ class DocumentMail extends Mailable implements ShouldQueue
             'viewUrl' => $payable ? $doc->publicUrl() : null,
             'label' => $doc->label(),
             'number' => $doc->invoice_number,
-            'amountLabel' => $isEstimate ? 'Total' : 'Amount due',
-            'amount' => Money::format($isEstimate ? $doc->total : $doc->balance, $doc->currency),
+            'amountLabel' => $isEstimate ? 'Total' : ($doc->deposit_due > 0 ? 'Deposit due now' : 'Amount due'),
+            'amount' => Money::format($isEstimate ? $doc->total : $doc->amountDueNow(), $doc->currency),
+            'later' => ! $isEstimate && $doc->deposit_due > 0 ? Money::format($doc->balance - $doc->deposit_due, $doc->currency) : null,
+            'attached' => $this->attachPdf,
             'dateLabel' => $isEstimate ? 'Valid until' : 'Due',
             'date' => ($isEstimate ? $doc->valid_until : $doc->due_date)?->format('M j, Y'),
-            'button' => $isEstimate ? 'View and accept' : ($payable ? 'Pay '.Money::format($doc->balance, $doc->currency).' online' : 'View invoice'),
+            'button' => $isEstimate ? 'View and accept' : ($payable ? 'Pay '.Money::format($doc->amountDueNow(), $doc->currency).' online' : 'View invoice'),
         ]);
     }
 
     public function attachments(): array
     {
-        return $this->attachPdf
+        $files = $this->attachPdf
             ? [Attachment::fromData(fn () => InvoicePdf::output($this->doc->fresh() ?? $this->doc), InvoicePdf::filename($this->doc))->withMime('application/pdf')]
             : [];
+        if ($this->reminder) {
+            return $files; // the invoice's own files went with the invoice
+        }
+
+        // One removed since it was queued is left out
+        return [...$files, ...$this->doc->attachments()->get()
+            ->filter(fn (InvoiceAttachment $a) => Storage::disk('local')->exists($a->path))
+            ->map(fn (InvoiceAttachment $a) => Attachment::fromStorageDisk('local', $a->path)->as($a->name))->all()];
     }
 }

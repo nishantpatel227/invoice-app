@@ -10,7 +10,7 @@ import { plural } from '@/lib/utils';
 import { pricing } from '@/routes';
 import billingRoutes from '@/routes/billing';
 import { Deferred, Link, router, usePage } from '@inertiajs/vue3';
-import { CircleAlert, CreditCard, Download, Receipt, Sparkles } from 'lucide-vue-next';
+import { ChevronDown, CircleAlert, CreditCard, Download, Receipt, Sparkles } from 'lucide-vue-next';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 interface Subscription {
@@ -93,11 +93,7 @@ onUnmounted(() => clearInterval(timer));
                 <span v-else>Thank you! Your payment went through. Your plan updates in a moment.</span>
             </div>
 
-            <div
-                v-if="pastDue"
-                class="flex items-center gap-3 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm"
-                role="alert"
-            >
+            <div v-if="pastDue" class="flex items-center gap-3 rounded-2xl bg-(--overdue-bg) px-4 py-3 text-sm" role="alert">
                 <CircleAlert class="ic shrink-0 text-destructive" />
                 <span class="flex-1"
                     >Your last payment didn’t go through. Update your card so the paid plan carries on. Stripe tries again for you.</span
@@ -109,8 +105,8 @@ onUnmounted(() => clearInterval(timer));
             <section class="panel rise" style="--i: 2" aria-labelledby="h-plan">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h3 id="h-plan" class="flex items-center gap-2 font-semibold"><Sparkles class="h-4 w-4 text-muted-foreground" />Your plan</h3>
-                        <p class="mt-1 text-2xl font-semibold tracking-tight" data-test="plan-name">
+                        <h2 id="h-plan" class="flex items-center gap-2 font-semibold"><Sparkles class="h-4 w-4 text-muted-foreground" />Your plan</h2>
+                        <p class="app-title mt-2 text-[26px]!" data-test="plan-name">
                             <template v-if="active">Paid · {{ subscription?.interval === 'year' ? 'yearly' : 'monthly' }}</template>
                             <template v-else-if="plan?.subscribed">Paid</template>
                             <template v-else-if="plan?.onTrial">Free trial of the paid plan</template>
@@ -136,11 +132,11 @@ onUnmounted(() => clearInterval(timer));
                             <template v-else>Unlimited invoices and PDFs. Upgrade for clients, estimates, emailing, reminders and more.</template>
                         </p>
                     </div>
-                    <Link :href="pricing().url" class="btn-secondary btn-sm">Compare plans</Link>
+                    <Link :href="pricing().url" class="text-sm font-medium text-primary hover:underline">Compare plans</Link>
                 </div>
 
                 <!-- Subscribed: switch, cancel, card -->
-                <div v-if="active" class="mt-6 flex flex-wrap gap-2 border-t border-border pt-5">
+                <div v-if="active" class="mt-6 flex flex-wrap gap-2">
                     <button type="button" class="btn-secondary" :disabled="busy" @click="openPortal">
                         <CreditCard class="ic" />Card and billing details
                     </button>
@@ -161,58 +157,64 @@ onUnmounted(() => clearInterval(timer));
                 </div>
 
                 <!-- Never tried it: the no-card trial first -->
-                <div v-if="!active && plan?.canStartTrial" class="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-5">
+                <div v-if="!active && plan?.canStartTrial" class="mt-6 flex flex-wrap items-center gap-3">
                     <button type="button" class="btn-primary" :disabled="startingTrial" data-test="start-trial" @click="startTrial">
                         Start {{ plan.trialDays }}-day free trial
                     </button>
                     <p class="text-xs text-muted-foreground">No card needed. Afterwards you’re back on the free plan unless you upgrade.</p>
                 </div>
 
-                <!-- Not subscribed: choose and pay -->
-                <div v-if="!active && !plan?.subscribed" class="mt-6 border-t border-border pt-5">
-                    <p v-if="plan?.canStartTrial" class="mb-3 text-sm font-medium">
-                        Or subscribe now. Your first payment is after the {{ plan.trialDays }} days.
-                    </p>
-                    <div class="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Billing period">
-                        <label
-                            v-for="p in ['monthly', 'yearly'] as const"
-                            :key="p"
-                            class="flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors"
-                            :class="period === p ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted'"
+                <!-- Not subscribed: choose and pay. One main button, so with a trial on offer this stays folded. -->
+                <template v-if="!active && !plan?.subscribed">
+                    <component :is="plan?.canStartTrial ? 'details' : 'div'" v-if="enabled" class="group mt-6">
+                        <summary
+                            v-if="plan?.canStartTrial"
+                            class="mb-3 flex w-max max-w-full cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
                         >
-                            <input v-model="period" type="radio" name="period" :value="p" class="accent-(--primary)" :data-test="`period-${p}`" />
-                            <span>
-                                <span class="block font-medium"
-                                    >{{ formatMoney(p === 'monthly' ? prices.monthly : prices.yearly, currency) }} /
-                                    {{ p === 'monthly' ? 'month' : 'year' }}</span
-                                >
-                                <span class="block text-xs text-muted-foreground">{{
-                                    p === 'monthly' ? 'Cancel any time' : `Save ${saving}% against monthly`
-                                }}</span>
-                            </span>
-                        </label>
-                    </div>
-                    <div class="mt-4 flex flex-wrap items-center gap-3">
-                        <button
-                            type="button"
-                            :class="plan?.canStartTrial ? 'btn-secondary' : 'btn-primary'"
-                            :disabled="!enabled || busy"
-                            data-test="subscribe"
-                            @click="subscribe"
-                        >
-                            {{ enabled ? 'Continue to payment' : 'Upgrading opens soon' }}
-                        </button>
-                        <p class="text-xs text-muted-foreground">
-                            <template v-if="enabled">Secure payment with Stripe. Prices in {{ currency }}.</template>
-                            <template v-else>Online checkout isn’t switched on yet.</template>
-                        </p>
-                    </div>
-                </div>
+                            <ChevronDown class="ic transition-transform group-open:rotate-180" />Or subscribe now and pay after the
+                            {{ plan.trialDays }} days
+                        </summary>
+                        <div class="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Billing period">
+                            <label
+                                v-for="p in ['monthly', 'yearly'] as const"
+                                :key="p"
+                                class="flex cursor-pointer items-center gap-3 rounded-2xl p-4 transition-colors"
+                                :class="
+                                    period === p ? 'bg-primary-soft shadow-[inset_0_0_0_2px_var(--primary)]' : 'bg-(--pill) hover:bg-(--pill-hover)'
+                                "
+                            >
+                                <input v-model="period" type="radio" name="period" :value="p" class="check rounded-full" :data-test="`period-${p}`" />
+                                <span>
+                                    <span class="block font-medium"
+                                        >{{ formatMoney(p === 'monthly' ? prices.monthly : prices.yearly, currency) }} /
+                                        {{ p === 'monthly' ? 'month' : 'year' }}</span
+                                    >
+                                    <span class="block text-xs text-muted-foreground">{{
+                                        p === 'monthly' ? 'Cancel any time' : `Save ${saving}% against monthly`
+                                    }}</span>
+                                </span>
+                            </label>
+                        </div>
+                        <div class="mt-4 flex flex-wrap items-center gap-3">
+                            <button
+                                type="button"
+                                :class="plan?.canStartTrial ? 'btn-secondary' : 'btn-primary'"
+                                :disabled="busy"
+                                data-test="subscribe"
+                                @click="subscribe"
+                            >
+                                Continue to payment
+                            </button>
+                            <p class="text-xs text-muted-foreground">Secure payment with Stripe. Prices in {{ currency }}.</p>
+                        </div>
+                    </component>
+                    <p v-else-if="!plan?.canStartTrial" class="mt-6 text-sm text-muted-foreground">Upgrading opens soon.</p>
+                </template>
             </section>
 
             <!-- Receipts -->
             <section v-if="hasCustomer" class="panel rise" style="--i: 3" aria-labelledby="h-receipts">
-                <h3 id="h-receipts" class="mb-4 flex items-center gap-2 font-semibold"><Receipt class="h-4 w-4 text-muted-foreground" />Receipts</h3>
+                <h2 id="h-receipts" class="mb-4 flex items-center gap-2 font-semibold"><Receipt class="h-4 w-4 text-muted-foreground" />Receipts</h2>
                 <Deferred data="receipts">
                     <template #fallback>
                         <div class="grid gap-2">
@@ -223,7 +225,7 @@ onUnmounted(() => clearInterval(timer));
                         Receipts couldn’t be loaded from Stripe right now. Please try again in a minute.
                     </p>
                     <p v-else-if="!receipts?.length" class="text-sm text-muted-foreground">No receipts yet.</p>
-                    <div v-else class="-mx-2 overflow-x-auto">
+                    <div v-else class="relative -mx-2 overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead class="text-left text-xs text-muted-foreground">
                                 <tr>

@@ -13,6 +13,7 @@ const props = defineProps<{
     provinces: Record<string, string>;
 }>();
 
+const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
 const form = useForm({
     name: props.business.name,
     province: props.business.province ?? '',
@@ -22,6 +23,7 @@ const form = useForm({
     tax_name: '',
     tax_rate: '',
     logo: null as File | null,
+    timezone: browserZone,
 });
 
 const logoInput = ref<HTMLInputElement | null>(null);
@@ -42,7 +44,7 @@ const taxHint = computed(() =>
 );
 
 const submit = () => form.post(setupRoutes.store().url); // sent as multipart only when a logo is attached
-const skip = () => router.post(setupRoutes.skip().url);
+const skip = () => router.post(setupRoutes.skip().url, { timezone: browserZone });
 </script>
 
 <template>
@@ -65,7 +67,7 @@ const skip = () => router.post(setupRoutes.skip().url);
                 </label>
             </div>
 
-            <div v-if="form.outside_canada" class="grid gap-4 rounded-xl border border-border p-4">
+            <div v-if="form.outside_canada" class="well grid gap-4 p-4">
                 <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_7rem]">
                     <Field label="Country" for="s-country" :error="form.errors.country">
                         <input id="s-country" v-model="form.country" class="field" autocomplete="country-name" />

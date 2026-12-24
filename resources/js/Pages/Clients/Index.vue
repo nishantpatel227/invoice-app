@@ -73,13 +73,13 @@ function destroySelected() {
         <section v-else class="panel rise p-0" style="--i: 1">
             <div
                 v-if="sel.count.value"
-                class="flex flex-wrap items-center gap-2 border-b border-border bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
+                class="flex flex-wrap items-center gap-2 rounded-t-[20px] bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
             >
                 <b class="mr-2 font-medium">{{ sel.count.value }} selected</b>
                 <button type="button" class="btn-secondary btn-sm text-destructive" @click="confirmOpen = true"><Trash2 class="ic" />Delete</button>
                 <button type="button" class="btn-icon ml-auto h-8 w-8" aria-label="Clear selection" @click="sel.clear()"><X class="ic" /></button>
             </div>
-            <div v-else class="border-b border-border p-4">
+            <div v-else class="p-4">
                 <div class="relative max-w-md">
                     <Search class="ic absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
                     <input
@@ -93,14 +93,14 @@ function destroySelected() {
             </div>
 
             <div :class="loading && 'opacity-60 transition-opacity'">
-                <div class="hidden overflow-x-auto md:block">
+                <div class="relative hidden overflow-x-auto md:block">
                     <table class="w-full text-sm">
                         <thead class="bg-muted/60 text-left text-xs text-muted-foreground">
                             <tr>
                                 <th v-if="can.edit" class="w-10 py-2.5 pl-4">
                                     <input
                                         type="checkbox"
-                                        class="h-4 w-4 rounded accent-(--primary)"
+                                        class="check"
                                         :checked="sel.all.value"
                                         :indeterminate="sel.some.value"
                                         aria-label="Select all on this page"
@@ -144,7 +144,7 @@ function destroySelected() {
                                 <td v-if="can.edit" class="py-3 pl-4" @click.stop>
                                     <input
                                         type="checkbox"
-                                        class="h-4 w-4 rounded accent-(--primary)"
+                                        class="check"
                                         :checked="sel.selected.value.has(c.id)"
                                         :aria-label="`Select ${c.name}`"
                                         @change="sel.toggle(c.id)"
@@ -181,7 +181,7 @@ function destroySelected() {
                         </tbody>
                     </table>
                 </div>
-                <ul class="divide-y divide-border md:hidden">
+                <ul class="md:hidden">
                     <li v-for="c in rows" :key="c.id">
                         <Link :href="clientsRoutes.show(c.id).url" class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/60">
                             <Avatar :name="c.name" />

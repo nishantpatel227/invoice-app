@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Support\BusinessDay;
+use App\Support\TeamCurrencies;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
@@ -22,25 +24,31 @@ class DashboardController extends Controller
         if (in_array($request->query('period'), self::PERIODS, true)) {
             $user->rememberPreference('dashboard', array_filter($request->only('period', 'from', 'to'), 'is_string'));
         }
+        if (is_string($request->query('currency'))) {
+            $user->rememberPreference("dashboard_currency.{$user->current_team_id}", $request->query('currency'));
+        }
+        [$currency, $currencies] = TeamCurrencies::pick($user->currentTeam, $user->preference("dashboard_currency.{$user->current_team_id}"));
         $saved = (array) $user->preference('dashboard', []);
         $period = in_array($saved['period'] ?? null, self::PERIODS, true) ? $saved['period'] : 'q';
         [$start, $end] = $this->range($period, $saved['from'] ?? null, $saved['to'] ?? null);
         [$prevStart, $prevEnd] = $this->previousRange($start, $end);
 
-        $inRange = fn (CarbonImmutable $from, CarbonImmutable $to) => $user->invoices()
+        $inRange = fn (CarbonImmutable $from, CarbonImmutable $to) => $user->invoices()->where('currency', $currency)
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()]);
 
         $current = $inRange($start, $end)->get(['id', 'client_id', 'status', 'total', 'amount_paid', 'date', 'due_date', 'viewed_at']);
         $previous = $inRange($prevStart, $prevEnd)->get(['id', 'status', 'total', 'amount_paid', 'due_date', 'viewed_at']);
         // Collected = money received in the range, whenever the invoice was issued (partial payments count)
         $paidIn = fn (CarbonImmutable $from, CarbonImmutable $to) => Payment::where('team_id', $user->current_team_id)
-            ->whereHas('invoice', fn ($q) => $q->whereNull('deleted_at'))
+            ->whereHas('invoice', fn ($q) => $q->whereNull('deleted_at')->where('currency', $currency))
             ->whereBetween('paid_at', [$from->toDateString(), $to->toDateString()]);
         $payments = $paidIn($start, $end)->with('invoice:id,client_id')->get(['id', 'invoice_id', 'amount', 'paid_at']);
-        $overdue = $user->invoices()->overdue()->get(['id', 'total', 'amount_paid']);
+        $overdue = $user->invoices()->overdue()->where('currency', $currency)->get(['id', 'total', 'amount_paid']);
 
         return Inertia::render('Dashboard', [
             'period' => $period,
+            'currency' => $currency,
+            'currencies' => $currencies,
             'range' => [
                 'from' => $start->toDateString(),
                 'to' => $end->toDateString(),
@@ -64,7 +72,8 @@ class DashboardController extends Controller
                     'previous' => $previous->where('status', '!=', 'draft')->count(),
                 ],
             ],
-            'attention' => $this->attention($user),
+            'attention' => $this->attention($user, $drafts = $user->invoices()->where('status', 'draft')->count()),
+            'drafts' => $drafts,
             'recent' => $user->invoices()->with('client:id,name')->latest()->latest('id')->take(6)
                 ->get(['id', 'client_id', 'to_name', 'invoice_number', 'status', 'total', 'amount_paid', 'currency', 'date', 'due_date', 'viewed_at']),
             // Loaded after the first paint; the page shows skeletons meanwhile
@@ -76,7 +85,7 @@ class DashboardController extends Controller
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
     private function range(string $period, ?string $from, ?string $to): array
     {
-        $today = CarbonImmutable::today();
+        $today = BusinessDay::today();
 
         if ($period === 'custom' && $from && $to) {
             try {
@@ -161,9 +170,10 @@ class DashboardController extends Controller
     }
 
     /** Overdue first, then due within a week, then drafts. */
-    private function attention($user): array
+    /** Overdue, then due soon. A single draft gets its own row; more are one row on the page. */
+    private function attention($user, int $drafts): array
     {
-        $today = CarbonImmutable::today();
+        $today = BusinessDay::today();
         $columns = ['id', 'client_id', 'to_name', 'invoice_number', 'status', 'total', 'amount_paid', 'currency', 'date', 'due_date', 'viewed_at', 'created_at'];
 
         $overdue = $user->invoices()->overdue()->with('client:id,name')->orderBy('due_date')->take(6)->get($columns)
@@ -182,10 +192,10 @@ class DashboardController extends Controller
                 return $this->attentionRow($i, 'sent', $days === 0 ? 'Due today' : 'Due in '.$days.' '.str('day')->plural($days), 'view');
             });
 
-        $drafts = $user->invoices()->where('status', 'draft')->with('client:id,name')->latest()->latest('id')->take(6)->get($columns)
+        $draft = $drafts !== 1 ? collect() : $user->invoices()->where('status', 'draft')->with('client:id,name')->get($columns)
             ->map(fn (Invoice $i) => $this->attentionRow($i, 'draft', 'Draft · not sent', 'send'));
 
-        return $overdue->concat($soon)->concat($drafts)->take(6)->values()->all();
+        return $overdue->concat($soon)->take(6)->concat($draft)->values()->all();
     }
 
     private function attentionRow(Invoice $invoice, string $tone, string $label, string $action): array

@@ -63,7 +63,7 @@ class StripeBilling
             'branding_settings' => [
                 'display_name' => config('app.name'),
                 'icon' => ['type' => 'url', 'url' => asset('apple-touch-icon.png')],
-                'button_color' => '#1D7F53',
+                'button_color' => '#2B59C3',
             ],
         ];
 

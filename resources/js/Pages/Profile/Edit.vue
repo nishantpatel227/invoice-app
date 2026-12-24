@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import { Download, KeyRound, Link2, Shield, Trash2 } from 'lucide-vue-next';
 import TwoFactorCard from '@/Components/profile/TwoFactorCard.vue';
@@ -31,13 +31,25 @@ const profile = useForm({ name: user.name, email: user.email });
 const password = useForm({ current_password: '', password: '', password_confirmation: '' });
 const del = useForm({ password: '' });
 const deleting = ref(false);
+const changing = ref(false);
+
+async function openPassword() {
+    changing.value = true;
+    await nextTick();
+    document.getElementById('pw-cur')?.focus();
+}
+function closePassword() {
+    password.reset();
+    password.clearErrors();
+    changing.value = false;
+}
 
 function savePassword() {
     password.put(userPasswordRoutes.update().url, {
         errorBag: 'updatePassword',
         preserveScroll: true,
         onSuccess: () => {
-            password.reset();
+            closePassword();
             toast('Password changed.');
         },
         onError: () => password.reset('password', 'password_confirmation'),
@@ -52,7 +64,7 @@ function deleteAccount() {
     <AuthenticatedLayout title="Profile" :crumbs="[{ label: 'Account' }]" subtitle="Your name, email, password and security.">
         <div class="grid max-w-3xl gap-5">
             <section class="panel rise" style="--i: 1" aria-labelledby="h-prof">
-                <h3 id="h-prof" class="text-lg font-semibold">Profile</h3>
+                <h2 id="h-prof" class="text-lg font-semibold">Profile</h2>
                 <p class="mb-4 text-sm text-muted-foreground">Your name appears as “From” on new invoices.</p>
                 <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="profile.patch(profileRoutes.update().url, { preserveScroll: true })">
                     <Field label="Name or business name" for="p-name" :error="profile.errors.name"
@@ -76,9 +88,10 @@ function deleteAccount() {
             </section>
 
             <section class="panel rise" style="--i: 2" aria-labelledby="h-pw">
-                <h3 id="h-pw" class="flex items-center gap-2 text-lg font-semibold"><KeyRound class="h-5 w-5 text-muted-foreground" />Password</h3>
+                <h2 id="h-pw" class="flex items-center gap-2 text-lg font-semibold"><KeyRound class="h-5 w-5 text-muted-foreground" />Password</h2>
                 <p class="mb-4 text-sm text-muted-foreground">Use a long password you don't use anywhere else.</p>
-                <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="savePassword">
+                <button v-if="!changing" type="button" class="btn-secondary" @click="openPassword">Change password</button>
+                <form v-else class="grid gap-4 sm:grid-cols-2" @submit.prevent="savePassword">
                     <Field label="Current password" for="pw-cur" :error="password.errors.current_password" class="sm:col-span-2"
                         ><input
                             id="pw-cur"
@@ -93,23 +106,24 @@ function deleteAccount() {
                     <Field label="Confirm new password" for="pw-conf" :error="password.errors.password_confirmation"
                         ><input id="pw-conf" v-model="password.password_confirmation" type="password" class="field" autocomplete="new-password"
                     /></Field>
-                    <div class="sm:col-span-2">
-                        <button type="submit" class="btn-primary" :disabled="password.processing">Change password</button>
+                    <div class="flex gap-3 sm:col-span-2">
+                        <button type="submit" class="btn-primary" :disabled="password.processing">Save password</button>
+                        <button type="button" class="btn-secondary" @click="closePassword">Cancel</button>
                     </div>
                 </form>
             </section>
 
             <section id="security" class="panel rise scroll-mt-6" style="--i: 3" aria-labelledby="h-sec">
-                <h3 id="h-sec" class="flex items-center gap-2 text-lg font-semibold">
+                <h2 id="h-sec" class="flex items-center gap-2 text-lg font-semibold">
                     <Shield class="h-5 w-5 text-muted-foreground" />Security &amp; sessions
-                </h3>
+                </h2>
                 <p class="mt-1 mb-4 text-sm text-muted-foreground">Extra protection for your account and your clients' details.</p>
                 <div class="grid gap-3">
                     <TwoFactorCard :enabled="twoFactor.enabled" :pending="twoFactor.pending" />
                     <PasskeysCard :passkeys="passkeys" />
-                    <div v-if="socialProviders.length || socialAccounts.length" class="rounded-xl border border-border p-4">
+                    <div v-if="socialProviders.length || socialAccounts.length" class="well p-4">
                         <div class="flex items-start gap-4">
-                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"
+                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-card text-muted-foreground"
                                 ><Link2 class="h-5 w-5"
                             /></span>
                             <div class="min-w-0 flex-1">
@@ -117,7 +131,7 @@ function deleteAccount() {
                                 <p class="text-sm text-muted-foreground">Sign in with Google or Microsoft.</p>
                             </div>
                         </div>
-                        <ul class="mt-4 divide-y divide-border rounded-lg border border-border text-sm">
+                        <ul class="mt-4 rounded-xl bg-card text-sm">
                             <li v-for="p in socialProviders" :key="p.key" class="flex items-center justify-between gap-3 px-4 py-3">
                                 <span
                                     ><b class="font-medium">{{ p.label }}</b>
@@ -147,7 +161,7 @@ function deleteAccount() {
             </section>
 
             <section class="panel rise" style="--i: 4" aria-labelledby="h-data">
-                <h3 id="h-data" class="flex items-center gap-2 text-lg font-semibold"><Download class="h-5 w-5 text-muted-foreground" />Your data</h3>
+                <h2 id="h-data" class="flex items-center gap-2 text-lg font-semibold"><Download class="h-5 w-5 text-muted-foreground" />Your data</h2>
                 <p class="mt-1 mb-4 text-sm text-muted-foreground">
                     The JSON export covers your account, sign-in history and records from teams you own, including clients, invoices, expenses and
                     payments. Save PDFs and uploaded receipts separately. The export excludes passwords and secret keys.
@@ -156,7 +170,7 @@ function deleteAccount() {
             </section>
 
             <section class="panel rise border-destructive/30" style="--i: 5" aria-labelledby="h-del">
-                <h3 id="h-del" class="flex items-center gap-2 text-lg font-semibold text-destructive"><Trash2 class="h-5 w-5" />Delete account</h3>
+                <h2 id="h-del" class="flex items-center gap-2 text-lg font-semibold text-destructive"><Trash2 class="h-5 w-5" />Delete account</h2>
                 <p class="mt-1 mb-4 text-sm text-muted-foreground">
                     Removes your account and the teams you own, with their clients and invoices. Teams you were invited to keep their invoices. Export
                     records, save attachments and confirm subscription cancellation in Billing before deleting.

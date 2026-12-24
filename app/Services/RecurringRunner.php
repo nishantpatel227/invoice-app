@@ -70,7 +70,11 @@ class RecurringRunner
             ]);
             $invoice->forceFill(['recurring_profile_id' => $profile->id])->saveQuietly();
 
-            $next = $profile->nextDateAfter($on);
+            // From the schedule, not from $on: making one early doesn't move the later ones
+            $next = CarbonImmutable::parse($profile->next_run_on);
+            do {
+                $next = $profile->nextDateAfter($next);
+            } while ($next->lte($on));
             $profile->forceFill([
                 'next_run_on' => $next,
                 'last_invoice_id' => $invoice->id,

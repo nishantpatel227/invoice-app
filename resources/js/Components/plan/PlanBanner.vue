@@ -42,12 +42,7 @@ function hideEnded() {
 </script>
 
 <template>
-    <div
-        v-if="plan?.pastDue"
-        class="flex items-center gap-3 border-b border-destructive/30 bg-destructive/10 px-4 py-2.5 text-sm lg:px-6"
-        role="alert"
-        data-test="payment-failed"
-    >
+    <div v-if="plan?.pastDue" class="flex items-center gap-3 bg-destructive/10 px-4 py-2.5 text-sm lg:px-6" role="alert" data-test="payment-failed">
         <CircleAlert class="ic shrink-0 text-destructive" />
         <span class="flex-1">
             Your last payment for the paid plan didn’t go through.
@@ -57,7 +52,7 @@ function hideEnded() {
     </div>
     <div
         v-else-if="showCountdown && plan"
-        class="flex items-center gap-3 border-b border-border bg-primary-soft px-4 py-2.5 text-sm text-primary-soft-foreground lg:px-6"
+        class="flex items-center gap-3 bg-primary-soft px-4 py-2.5 text-sm text-primary-soft-foreground lg:px-6"
         data-test="trial-banner"
     >
         <Clock class="ic shrink-0" />
@@ -73,12 +68,7 @@ function hideEnded() {
             <X class="ic" />
         </button>
     </div>
-    <div
-        v-else-if="showEnded && plan"
-        class="flex items-center gap-3 border-b border-border bg-muted px-4 py-2.5 text-sm lg:px-6"
-        role="status"
-        data-test="trial-ended"
-    >
+    <div v-else-if="showEnded && plan" class="flex items-center gap-3 bg-muted px-4 py-2.5 text-sm lg:px-6" role="status" data-test="trial-ended">
         <Info class="ic shrink-0 text-muted-foreground" />
         <span class="flex-1">
             Your trial ended on {{ formatDate(plan.trialEndedAt) }}. You’re on the free plan: unlimited invoices and PDFs, and everything you made is

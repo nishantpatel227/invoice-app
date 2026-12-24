@@ -3,75 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>{{ $invoice->label() }} {{ $invoice->invoice_number }}</title>
-    <style>
-        /* Work Sans, the app's font, embedded from resources/fonts (DomPDF can't load web fonts) */
-        @font-face { font-family: 'Work Sans'; font-weight: 400; font-style: normal; src: url('{{ resource_path('fonts/WorkSans-Regular.ttf') }}') format('truetype'); }
-        @font-face { font-family: 'Work Sans'; font-weight: 500; font-style: normal; src: url('{{ resource_path('fonts/WorkSans-Medium.ttf') }}') format('truetype'); }
-        @font-face { font-family: 'Work Sans'; font-weight: 600; font-style: normal; src: url('{{ resource_path('fonts/WorkSans-SemiBold.ttf') }}') format('truetype'); }
-        @font-face { font-family: 'Work Sans'; font-weight: 700; font-style: normal; src: url('{{ resource_path('fonts/WorkSans-Bold.ttf') }}') format('truetype'); }
-
-        @page { margin: 0; }
-        * { box-sizing: border-box; }
-        body { font-family: 'Work Sans', DejaVu Sans, sans-serif; color: #334155; font-size: 10px; line-height: 1.5; margin: 0; padding: 52px 52px 72px; }
-        table { width: 100%; border-collapse: collapse; }
-        td, th { vertical-align: top; padding: 0; }
-        .r { text-align: right; }
-        .muted { color: #64748b; }
-        .dark { color: #0f172a; }
-        .label { color: #94a3b8; font-size: 7.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
-
-        .accent { position: fixed; top: 0; left: 0; right: 0; height: 6px; background: #1d7f53; }
-
-        /* Header */
-        .brand-name { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
-        .monogram { width: 42px; margin-bottom: 12px; }
-        .monogram td { width: 42px; height: 42px; border-radius: 10px; background: #1d7f53; color: #fff; font-size: 15px; font-weight: 700; text-align: center; vertical-align: middle; }
-        .doc-title { font-size: 30px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px; line-height: 1; margin: 0; }
-        .doc-number { font-size: 11px; color: #64748b; margin-top: 6px; }
-        .pill { display: inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 10px; font-size: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; background: #f1f5f9; color: #475569; }
-        .pill.paid, .pill.accepted { background: #dcfce7; color: #166534; }
-        .pill.overdue, .pill.declined { background: #fee2e2; color: #991b1b; }
-        .pill.sent, .pill.viewed { background: #e3eee7; color: #14613a; }
-        .pill.partial { background: #fef3c7; color: #92400e; }
-
-        /* Summary strip */
-        .summary { margin-top: 32px; background: #f8fafc; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; }
-        .summary td.cell { padding: 16px 18px; }
-        .summary td.cell.first { padding-left: 16px; }
-        .summary .bill-name { font-size: 11.5px; font-weight: 600; color: #0f172a; }
-        .summary .gap { margin-top: 10px; }
-        .due-card { background: #1d7f53; color: #fff; border-radius: 8px; padding: 14px 16px; margin: 10px 0; }
-        .due-card .label { color: #e9f5ee; }
-        .due-card .amount { font-size: 19px; font-weight: 700; line-height: 1.2; }
-        .due-card .sub { color: #e3eee7; font-size: 8.5px; margin-top: 2px; }
-
-        /* Line items */
-        .items { margin-top: 28px; table-layout: fixed; }
-        .items thead tr { background: #f1f5f9; }
-        .items th { border: 1px solid #f1f5f9; color: #475569; font-size: 7.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; padding: 9px 12px; text-align: left; }
-        .items th.r { text-align: right; }
-        .items td { padding: 11px 12px; border-bottom: 1px solid #eef2f7; }
-        .items td.r { white-space: nowrap; }
-        .item-title { font-weight: 600; color: #0f172a; }
-        .item-more { color: #64748b; font-size: 9px; margin-top: 2px; }
-        .tax-tag { color: #64748b; }
-
-        /* Totals */
-        .totals-wrap { margin-top: 18px; }
-        .totals { width: 100%; }
-        .totals td { padding: 4px 12px; }
-        .totals .total td { border-top: 1px solid #e2e8f0; padding-top: 10px; font-size: 12px; font-weight: 700; color: #0f172a; }
-        .balance { margin-top: 10px; background: #f3f7f0; border-radius: 8px; }
-        .balance td { padding: 10px 12px; font-weight: 700; color: #1a744c; font-size: 12px; }
-
-        .pay { margin-top: 24px; border: 1px solid #e3eee7; border-left: 3px solid #1d7f53; border-radius: 6px; padding: 10px 14px; background: #fbfdfa; }
-        .pay a { color: #1d7f53; text-decoration: none; word-wrap: break-word; }
-
-        .notes { margin-top: 32px; }
-        .notes td { padding-right: 20px; }
-
-        footer { position: fixed; bottom: 28px; left: 52px; right: 52px; border-top: 1px solid #e2e8f0; padding-top: 10px; color: #94a3b8; font-size: 8px; }
-    </style>
+    @include('partials.print-styles')
 </head>
 <body>
 @php
@@ -86,12 +18,12 @@
     $name = $business['name'] ?: $invoice->from_name;
     $initials = collect(preg_split('/\s+/', trim((string) $name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
     $contact = collect([$business['email'] ?? null, $business['phone'] ?? null, $business['website'] ?? null])->filter();
+    $deposit = $isEstimate ? 0 : $invoice->deposit_due;
     $paidSoFar = $invoice->payments->sum('amount');
     // Fixed column widths: DomPDF's automatic widths push right-aligned headings off their values
     $cols = $showTax ? ['item' => 44, 'qty' => 9, 'rate' => 16, 'tax' => 13, 'amount' => 18] : ['item' => 52, 'qty' => 10, 'rate' => 18, 'amount' => 20];
 @endphp
 
-<div class="accent"></div>
 <footer>
     <table>
         <tr>
@@ -104,7 +36,7 @@
 {{-- Header: who it's from, what it is --}}
 <table>
     <tr>
-        <td style="width: 58%;">
+        <td style="width: 483px;">
             @if ($logo)
                 <img src="{{ $logo }}" style="max-height: 52px; max-width: 200px; margin-bottom: 12px;" alt="">
             @else
@@ -126,37 +58,42 @@
 {{-- Who it's for, the dates, and the number that matters --}}
 <table class="summary">
     <tr>
-        <td class="cell first" style="width: 36%;">
+        <td class="cell first" style="width: 35.9%;">
             <div class="label">Bill to</div>
-            <div class="bill-name">{{ $billTo['name'] ?: '—' }}</div>
-            @foreach ($billTo['lines'] as $line)<div class="muted">{{ $line }}</div>@endforeach
-            @if ($billTo['email'])<div class="muted">{{ $billTo['email'] }}</div>@endif
+            <div>{{ $billTo['name'] ?: '—' }}</div>
+            @foreach ($billTo['lines'] as $line)<div>{{ $line }}</div>@endforeach
+            @if ($billTo['email'])<div>{{ $billTo['email'] }}</div>@endif
             @if ($invoice->ship_to)
                 <div class="label gap">Ship to</div>
-                @foreach (preg_split('/\R/', $invoice->ship_to, -1, PREG_SPLIT_NO_EMPTY) as $line)<div class="muted">{{ $line }}</div>@endforeach
+                @foreach (preg_split('/\R/', $invoice->ship_to, -1, PREG_SPLIT_NO_EMPTY) as $line)<div>{{ $line }}</div>@endforeach
             @endif
         </td>
-        <td class="cell" style="width: 20%;">
+        <td class="cell" style="width: 14.8%;">
             <div class="label">Issued</div>
-            <div class="dark">{{ $invoice->date?->format('M j, Y') ?? '—' }}</div>
+            <div>{{ $invoice->date?->format('M j, Y') ?? '—' }}</div>
             <div class="label gap">{{ $isEstimate ? 'Valid until' : 'Due' }}</div>
-            <div class="dark">{{ ($isEstimate ? $invoice->valid_until : $invoice->due_date)?->format('M j, Y') ?? '—' }}</div>
+            <div>{{ ($isEstimate ? $invoice->valid_until : $invoice->due_date)?->format('M j, Y') ?? '—' }}</div>
         </td>
-        <td class="cell" style="width: 18%;">
+        <td class="cell" style="width: 14.8%;">
             @unless ($isEstimate)
                 <div class="label">Terms</div>
-                <div class="dark">{{ $invoice->payment_terms ?: '—' }}</div>
+                <div>{{ $invoice->payment_terms ?: '—' }}</div>
             @endunless
             @if ($invoice->po_number)
                 <div class="label {{ $isEstimate ? '' : 'gap' }}">PO number</div>
-                <div class="dark">{{ $invoice->po_number }}</div>
+                <div>{{ $invoice->po_number }}</div>
             @endif
         </td>
-        <td style="width: 26%;">
+        <td style="width: 34.5%; padding-right: 52px;">
             <div class="due-card">
-                <div class="label">{{ $isEstimate ? 'Estimate total' : ($status === 'paid' ? 'Paid in full' : 'Amount due') }}</div>
-                <div class="amount">{{ $money($isEstimate || $status === 'paid' ? $invoice->total : $invoice->balance) }}</div>
-                @if (! $isEstimate && $status !== 'paid' && $invoice->due_date)
+                <table class="label"><tr>
+                    <td>{{ $isEstimate ? 'Estimate total' : ($status === 'paid' ? 'Paid in full' : ($deposit > 0 ? 'Deposit due now' : 'Amount due')) }}</td>
+                    <td class="r" style="font-weight: 600;">{{ strtoupper($invoice->currency ?: 'CAD') }}</td>
+                </tr></table>
+                <div class="amount">{{ $money($isEstimate || $status === 'paid' ? $invoice->total : $invoice->amountDueNow()) }}</div>
+                @if ($deposit > 0)
+                    <div class="sub">Balance {{ $money($invoice->balance - $deposit) }}{{ $invoice->due_date ? ' due '.$invoice->due_date->format('M j, Y') : ' due later' }}</div>
+                @elseif (! $isEstimate && $status !== 'paid' && $invoice->due_date)
                     <div class="sub">{{ $status === 'overdue' ? 'Was due' : 'Due' }} {{ $invoice->due_date->format('M j, Y') }}</div>
                 @elseif ($status === 'paid')
                     <div class="sub">Thank you!</div>
@@ -170,7 +107,7 @@
 <table class="items">
     <thead>
         <tr>
-            <th style="width: {{ $cols['item'] }}%;">Description</th>
+            <th style="width: {{ $cols['item'] }}%;"><div class="bar"></div><span>Description</span></th>
             <th class="r" style="width: {{ $cols['qty'] }}%;">{{ \App\Models\Invoice::QUANTITY_LABELS[$invoice->quantity_label ?? 'qty'] ?? 'Qty' }}</th>
             <th class="r" style="width: {{ $cols['rate'] }}%;">Rate</th>
             @if ($showTax)<th class="r" style="width: {{ $cols['tax'] }}%;">Tax</th>@endif
@@ -185,7 +122,7 @@
             @endphp
             <tr>
                 <td>
-                    <div class="item-title">{{ $title !== '' ? $title : '—' }}</div>
+                    <div>{{ $title !== '' ? $title : '—' }}</div>
                     @if (count($lines))<div class="item-more">{!! nl2br(e(implode("\n", $lines))) !!}</div>@endif
                 </td>
                 <td class="r">{{ $qty($item->quantity) }}</td>
@@ -193,7 +130,7 @@
                 @if ($showTax)
                     <td class="r tax-tag">{{ $item->tax_code && $item->tax_code !== 'none' ? \Illuminate\Support\Str::before($taxLabels[$item->tax_code] ?? '', ' (') : '—' }}</td>
                 @endif
-                <td class="r dark">{{ $money($item->amount) }}</td>
+                <td class="r">{{ $money($item->amount) }}</td>
             </tr>
         @endforeach
     </tbody>
@@ -202,29 +139,38 @@
 {{-- Totals, under the money columns --}}
 <table class="totals-wrap">
     <tr>
-        <td style="width: 55%;"></td>
+        <td style="width: 362px;"></td>
         <td>
             <table class="totals">
-                <tr><td class="muted">Subtotal</td><td class="r dark">{{ $money($invoice->subtotal) }}</td></tr>
+                <tr><td class="name">Subtotal</td><td class="r">{{ $money($invoice->subtotal) }}</td></tr>
                 @if ($invoice->discount_amount > 0)
-                    <tr><td class="muted">Discount{{ $invoice->discount_type === 'amount' ? '' : ' ('.$qty($invoice->discount).'%)' }}</td><td class="r dark">-{{ $money($invoice->discount_amount) }}</td></tr>
+                    <tr><td class="name">Discount{{ $invoice->discount_type === 'amount' ? '' : ' ('.$qty($invoice->discount).'%)' }}</td><td class="r">-{{ $money($invoice->discount_amount) }}</td></tr>
                 @endif
                 @foreach ($invoice->tax_breakdown ?? [] as $tax)
-                    <tr><td class="muted">{{ $tax['label'] }}</td><td class="r dark">{{ $money($tax['amount']) }}</td></tr>
+                    <tr><td class="name">{{ $tax['label'] }}</td><td class="r">{{ $money($tax['amount']) }}</td></tr>
                 @endforeach
                 @if ($invoice->shipping > 0)
-                    <tr><td class="muted">Shipping</td><td class="r dark">{{ $money($invoice->shipping) }}</td></tr>
+                    <tr><td class="name">Shipping</td><td class="r">{{ $money($invoice->shipping) }}</td></tr>
                 @endif
-                <tr class="total"><td>Total</td><td class="r">{{ $money($invoice->total) }}</td></tr>
+                @if ($invoice->late_fee > 0)
+                    <tr><td class="name">Late fee</td><td class="r">{{ $money($invoice->late_fee) }}</td></tr>
+                @endif
+                <tr class="total"><td class="name">Total</td><td class="r">{{ $money($invoice->total) }}</td></tr>
                 @if (! $isEstimate)
                     @foreach ($invoice->payments as $payment)
-                        <tr><td class="muted">{{ $payment->paid_at ? 'Paid '.$payment->paid_at->format('M j, Y') : 'Amount paid' }}</td><td class="r dark">-{{ $money($payment->amount) }}</td></tr>
+                        <tr><td class="name">{{ $payment->paid_at ? 'Paid '.$payment->paid_at->format('M j, Y') : 'Amount paid' }}</td><td class="r">-{{ $money($payment->amount) }}</td></tr>
                     @endforeach
                 @endif
             </table>
-            @if (! $isEstimate && $paidSoFar > 0 && $status !== 'paid')
+            @if (! $isEstimate && $paidSoFar > 0 && $status !== 'paid' && $deposit <= 0)
                 <table class="balance">
                     <tr><td>Balance due</td><td class="r">{{ $money($invoice->balance) }}</td></tr>
+                </table>
+            @endif
+            @if ($deposit > 0)
+                <table class="balance">
+                    <tr><td>Deposit due now</td><td class="r">{{ $money($deposit) }}</td></tr>
+                    <tr><td class="later">Balance due later</td><td class="r later">{{ $money($invoice->balance - $deposit) }}</td></tr>
                 </table>
             @endif
         </td>
@@ -235,7 +181,7 @@
     <div class="pay">
         @if ($link['pay'])
             <span class="dark" style="font-weight: 600;">Pay online</span>
-            <span class="muted">&nbsp;·&nbsp;Pay {{ $money($invoice->balance) }} by card at</span>
+            <span class="muted">&nbsp;·&nbsp;Pay {{ $money($invoice->amountDueNow()) }} by card at</span>
         @else
             <span class="dark" style="font-weight: 600;">View online</span>
             <span class="muted">&nbsp;·&nbsp;See this invoice and its payments at</span>

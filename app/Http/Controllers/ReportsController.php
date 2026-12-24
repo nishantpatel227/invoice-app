@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Support\BusinessDay;
+use App\Support\TeamCurrencies;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
@@ -25,23 +27,25 @@ class ReportsController extends Controller
         $team = $request->user()->currentTeam;
         [$from, $to, $preset] = $this->range($request);
 
-        $invoices = $this->invoices($team->id, $from, $to)->get();
-        $payments = $this->payments($team->id, $from, $to)->get();
+        [$currency, $currencies] = TeamCurrencies::pick($team, $request->query('currency'));
+        $invoices = $this->invoices($team->id, $from, $to)->where('currency', $currency)->get();
+        $payments = $this->payments($team->id, $from, $to, $currency)->get();
 
         return Inertia::render('Reports/Index', [
             'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'preset' => $preset],
-            'currency' => $team->default_currency ?: 'CAD',
+            'currency' => $currency,
+            'currencies' => $currencies,
             'summary' => [
                 'invoiced' => round($invoices->sum('total'), 2),
                 'invoiced_count' => $invoices->count(),
                 'collected' => round($payments->sum('amount'), 2),
                 'payments_count' => $payments->count(),
                 'tax' => round($invoices->sum('tax_total'), 2),
-                'outstanding' => round($this->openInvoices($team->id)->get()->sum('balance'), 2),
+                'outstanding' => round($this->openInvoices($team->id, $currency)->get()->sum('balance'), 2),
             ],
             'tax' => $this->taxSummary($invoices),
-            'aging' => $this->aging($team->id),
-            'clients' => $this->byClient($invoices, $payments)->take(10)->values(),
+            'aging' => $this->aging($team->id, $currency),
+            'clients' => $this->byClient($invoices, $payments, $currency)->take(10)->values(),
             'monthly' => $this->monthly($invoices, $payments, $from, $to),
             'taxNumber' => $team->tax_number,
         ]);
@@ -52,14 +56,19 @@ class ReportsController extends Controller
         abort_unless(in_array($report, self::REPORTS, true), 404);
         $team = $request->user()->currentTeam;
         [$from, $to] = $this->range($request);
-        $suffix = $report === 'aging' ? today()->toDateString() : $from->toDateString().'_to_'.$to->toDateString();
+        // Invoices and payments list every currency in a column of their own; the summaries are for one
+        [$currency, $currencies] = TeamCurrencies::pick($team, $request->query('currency'));
+        $suffix = $report === 'aging' ? BusinessDay::today()->toDateString() : $from->toDateString().'_to_'.$to->toDateString();
+        if (count($currencies) > 1 && ! in_array($report, ['invoices', 'payments'], true)) {
+            $suffix = $currency.'_'.$suffix;
+        }
 
         [$header, $rows] = match ($report) {
             'invoices' => [
-                ['Number', 'Client', 'Issued', 'Due', 'Status', 'Currency', 'Subtotal', 'Discount %', 'Shipping', 'Tax', 'Total', 'Paid', 'Balance'],
+                ['Number', 'Client', 'Issued', 'Due', 'Status', 'Currency', 'Subtotal', 'Discount', 'Shipping', 'Tax', 'Late fee', 'Total', 'Paid', 'Balance'],
                 $this->invoices($team->id, $from, $to)->with('client:id,name')->orderBy('date')->get()->map(fn (Invoice $i) => [
                     $i->invoice_number, $i->billToName(), $i->date?->toDateString(), $i->due_date?->toDateString(), $i->display_status,
-                    $i->currency, $i->subtotal, $i->discount, $i->shipping, $i->tax_total, $i->total, $i->amount_paid, $i->balance,
+                    $i->currency, $i->subtotal, $i->discount_amount, $i->shipping, $i->tax_total, $i->late_fee, $i->total, $i->amount_paid, $i->balance,
                 ]),
             ],
             'payments' => [
@@ -71,15 +80,15 @@ class ReportsController extends Controller
             ],
             'tax' => [
                 ['Tax', 'Rate %', 'Taxable sales', 'Tax collected'],
-                collect($this->taxSummary($this->invoices($team->id, $from, $to)->get()))->map(fn ($t) => [$t['name'], $t['rate'], $t['taxable'], $t['amount']]),
+                collect($this->taxSummary($this->invoices($team->id, $from, $to)->where('currency', $currency)->get()))->map(fn ($t) => [$t['name'], $t['rate'], $t['taxable'], $t['amount']]),
             ],
             'aging' => [
                 ['Client', 'Current', '1–30 days', '31–60 days', '61–90 days', 'Over 90 days', 'Total'],
-                collect($this->aging($team->id)['clients'])->map(fn ($c) => [$c['name'], ...array_values($c['buckets']), $c['total']]),
+                collect($this->aging($team->id, $currency)['clients'])->map(fn ($c) => [$c['name'], ...array_values($c['buckets']), $c['total']]),
             ],
             'clients' => [
                 ['Client', 'Invoices', 'Invoiced', 'Collected', 'Owed now'],
-                $this->byClient($this->invoices($team->id, $from, $to)->get(), $this->payments($team->id, $from, $to)->get())
+                $this->byClient($this->invoices($team->id, $from, $to)->where('currency', $currency)->get(), $this->payments($team->id, $from, $to, $currency)->get(), $currency)
                     ->map(fn ($c) => [$c['name'], $c['count'], $c['invoiced'], $c['collected'], $c['outstanding']]),
             ],
         };
@@ -98,7 +107,7 @@ class ReportsController extends Controller
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable, 2: string} */
     private function range(Request $request): array
     {
-        $today = CarbonImmutable::today();
+        $today = BusinessDay::today();
         $preset = (string) $request->query('preset', 'year');
 
         if ($preset === 'custom') {
@@ -131,15 +140,15 @@ class ReportsController extends Controller
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()]);
     }
 
-    private function payments(int $teamId, CarbonImmutable $from, CarbonImmutable $to)
+    private function payments(int $teamId, CarbonImmutable $from, CarbonImmutable $to, ?string $currency = null)
     {
-        return Payment::where('team_id', $teamId)->whereHas('invoice', fn ($q) => $q->whereNull('deleted_at'))
+        return Payment::where('team_id', $teamId)->whereHas('invoice', fn ($q) => $q->whereNull('deleted_at')->when($currency, fn ($q) => $q->where('currency', $currency)))
             ->whereBetween('paid_at', [$from->toDateString(), $to->toDateString()]);
     }
 
-    private function openInvoices(int $teamId)
+    private function openInvoices(int $teamId, string $currency)
     {
-        return Invoice::where('team_id', $teamId)->where('status', 'sent');
+        return Invoice::where('team_id', $teamId)->where('status', 'sent')->where('currency', $currency);
     }
 
     /** Tax collected per tax (GST, HST 13%, PST BC…), with the sales it was charged on. */
@@ -160,21 +169,20 @@ class ReportsController extends Controller
     }
 
     /** What's owed today, by how late it is. */
-    private function aging(int $teamId): array
+    private function aging(int $teamId, string $currency): array
     {
         $buckets = ['current' => 0.0, 'd30' => 0.0, 'd60' => 0.0, 'd90' => 0.0, 'over' => 0.0];
         $clients = [];
-        $today = CarbonImmutable::today();
+        $today = BusinessDay::today();
 
-        foreach ($this->openInvoices($teamId)->with('client:id,name')->get() as $invoice) {
+        foreach ($this->openInvoices($teamId, $currency)->with('client:id,name')->get() as $invoice) {
             $late = $invoice->due_date && $invoice->due_date->lt($today) ? (int) $invoice->due_date->diffInDays($today) : 0;
             $bucket = match (true) {
                 $late === 0 => 'current', $late <= 30 => 'd30', $late <= 60 => 'd60', $late <= 90 => 'd90', default => 'over'
             };
             $buckets[$bucket] += $invoice->balance;
 
-            // Invoices without a saved client are grouped by the name typed on them
-            $id = $invoice->client_id ?? 'name:'.mb_strtolower(trim((string) $invoice->to_name));
+            $id = $this->clientKey($invoice);
             $clients[$id] ??= ['id' => $invoice->client_id, 'name' => $invoice->billToName() ?: 'No client', 'buckets' => array_fill_keys(array_keys($buckets), 0.0), 'total' => 0.0];
             $clients[$id]['buckets'][$bucket] += $invoice->balance;
             $clients[$id]['total'] += $invoice->balance;
@@ -191,21 +199,28 @@ class ReportsController extends Controller
      * @param  EloquentCollection<int, Invoice>  $invoices
      * @param  EloquentCollection<int, Payment>  $payments
      */
-    private function byClient(EloquentCollection $invoices, EloquentCollection $payments): Collection
+    private function byClient(EloquentCollection $invoices, EloquentCollection $payments, string $currency): Collection
     {
-        $payments->loadMissing('invoice:id,client_id');
-        $open = Invoice::whereIn('client_id', $invoices->pluck('client_id')->filter()->unique())->where('status', 'sent')->get()->groupBy('client_id');
-        $names = Client::withTrashed()->whereIn('id', $invoices->pluck('client_id')->filter()->unique())->pluck('name', 'id');
-        $collected = $payments->groupBy(fn ($p) => $p->invoice?->client_id);
+        $payments->loadMissing('invoice');
+        $invoices->loadMissing('client:id,name');
+        $teamId = (int) $invoices->first()?->team_id;
+        $open = $this->openInvoices($teamId, $currency)->get()->groupBy($this->clientKey(...));
+        $collected = $payments->groupBy(fn (Payment $p) => $p->invoice ? $this->clientKey($p->invoice) : '');
 
-        return $invoices->whereNotNull('client_id')->groupBy('client_id')->map(fn ($group, $id) => [
-            'id' => $id,
-            'name' => $names[$id] ?? 'Client',
+        return $invoices->groupBy($this->clientKey(...))->map(fn ($group, $key) => [
+            'id' => $key,
+            'name' => $group->first()->billToName() ?: 'No client',
             'count' => $group->count(),
             'invoiced' => round($group->sum('total'), 2),
-            'collected' => round(($collected[$id] ?? collect())->sum('amount'), 2),
-            'outstanding' => round(($open[$id] ?? collect())->sum('balance'), 2),
+            'collected' => round(($collected[$key] ?? collect())->sum('amount'), 2),
+            'outstanding' => round(($open[$key] ?? collect())->sum('balance'), 2),
         ])->sortByDesc('invoiced')->values();
+    }
+
+    /** Invoices without a saved client are grouped by the name typed on them. */
+    private function clientKey(Invoice $invoice): string
+    {
+        return (string) ($invoice->client_id ?? 'name:'.mb_strtolower(trim((string) $invoice->to_name)));
     }
 
     private function monthly(Collection $invoices, Collection $payments, CarbonImmutable $from, CarbonImmutable $to): array

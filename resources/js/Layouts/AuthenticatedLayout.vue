@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '@fontsource-variable/mona-sans/wdth.css';
 import AppFooter from '@/Components/AppFooter.vue';
 import { computed, onMounted, onUnmounted, ref, watch, type Component } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
@@ -15,6 +16,7 @@ import {
     FileSignature,
     FileText,
     History,
+    Keyboard,
     Repeat,
     Trash2,
     LayoutDashboard,
@@ -36,9 +38,10 @@ import {
 import InvoLeafLogo from '@/Components/InvoLeafLogo.vue';
 import InvoLeafMark from '@/Components/InvoLeafMark.vue';
 import Avatar from '@/Components/ui/Avatar.vue';
+import Modal from '@/Components/ui/Modal.vue';
 import Toaster from '@/Components/ui/Toaster.vue';
 import CommandPalette from '@/Components/ui/CommandPalette.vue';
-import ThemeMenu from '@/Components/ui/ThemeMenu.vue';
+import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
 import ConfirmPasswordModal from '@/Components/ui/ConfirmPasswordModal.vue';
 import TeamSwitcher from '@/Components/team/TeamSwitcher.vue';
 import IdleTimeout from '@/Components/ui/IdleTimeout.vue';
@@ -46,6 +49,7 @@ import GuestImportPrompt from '@/Components/guest/GuestImportPrompt.vue';
 import ProBadge from '@/Components/plan/ProBadge.vue';
 import PlanBanner from '@/Components/plan/PlanBanner.vue';
 import UpgradeDialog from '@/Components/plan/UpgradeDialog.vue';
+import { isShortcut, keyLabel } from '@/lib/keys';
 import { openUpgrade } from '@/lib/plan';
 import type { Feature } from '@/types';
 import { roleLabels, useCan } from '@/lib/can';
@@ -92,32 +96,61 @@ const switchTeam = (t: { id: number }) => t.id !== team.value?.id && router.put(
 
 // `feature`: a paid feature, marked Pro on the free plan. `locked`: the page itself needs it, so on the free
 // plan the item opens the upgrade dialog instead (the others still open, to see what was made before).
-type NavItem = { label: string; short?: string; href: string; icon: Component; badge?: boolean; feature?: Feature; locked?: boolean };
-// Kept to what's used every day. Everything else is one click away in the account menu (phone: the Me sheet).
-const nav: NavItem[] = [
-    { label: 'Dashboard', short: 'Home', href: dashboard().url, icon: LayoutDashboard },
-    { label: 'Invoices', short: 'Invoices', href: invoicesRoutes.index().url, icon: FileText, badge: true },
-    { label: 'Expenses', short: 'Expenses', href: expensesRoutes.index().url, icon: Receipt, feature: 'expenses' },
-    { label: 'Clients', short: 'Clients', href: clientsRoutes.index().url, icon: Users, feature: 'clients' },
+type NavItem = { label: string; short?: string; href: string; icon: Component; badge?: boolean; feature?: Feature; locked?: boolean; note?: string };
+const home: NavItem = { label: 'Dashboard', short: 'Home', href: dashboard().url, icon: LayoutDashboard };
+const invoices: NavItem = { label: 'Invoices', short: 'Invoices', href: invoicesRoutes.index().url, icon: FileText, badge: true };
+const expenses: NavItem = { label: 'Expenses', short: 'Expenses', href: expensesRoutes.index().url, icon: Receipt, feature: 'expenses' };
+// The work, in the side menu (phone: the Me sheet, less what the tab bar has). Settings live in the account menu.
+const work: { label?: string; items: NavItem[] }[] = [
+    { items: [home] },
+    {
+        label: 'Sales',
+        items: [
+            invoices,
+            { label: 'Estimates', href: estimatesRoutes.index().url, icon: FileSignature, feature: 'estimates' },
+            { label: 'Recurring', href: recurringRoutes.index().url, icon: Repeat, feature: 'recurring' },
+            { label: 'Clients', href: clientsRoutes.index().url, icon: Users, feature: 'clients' },
+        ],
+    },
+    {
+        label: 'Business',
+        items: [
+            expenses,
+            { label: 'Products & services', href: productsRoutes.index().url, icon: BookOpen, feature: 'products' },
+            { label: 'Reports', href: reportsRoutes.index().url, icon: BarChart3, feature: 'reports', locked: true },
+        ],
+    },
 ];
-const tools: NavItem[] = [
-    { label: 'Estimates', href: estimatesRoutes.index().url, icon: FileSignature, feature: 'estimates' },
-    { label: 'Recurring', href: recurringRoutes.index().url, icon: Repeat, feature: 'recurring' },
-    { label: 'Reports', href: reportsRoutes.index().url, icon: BarChart3, feature: 'reports', locked: true },
-    { label: 'Products & services', href: productsRoutes.index().url, icon: BookOpen, feature: 'products' },
-];
-const settings: NavItem[] = [
-    { label: 'Business settings', href: businessRoutes.edit().url, icon: Building2 },
-    { label: 'Team', href: teamRoutes.show().url, icon: UsersRound, feature: 'teams' },
-    { label: 'Activity', href: activityRoutes.index().url, icon: History },
-    { label: 'Trash', href: trashRoutes.index().url, icon: Trash2 },
-];
+const tabs = [home, invoices, expenses];
 const plan = computed(() => page.props.auth.plan);
 // Owners manage the plan on Billing; everyone else can compare plans
 const planLink = computed(() =>
     can.value.manageTeam ? { label: 'Plan & billing', href: planBillingRoutes.show().url } : { label: 'Plan & pricing', href: pricing().url },
 );
 const planLabel = computed(() => (!plan.value ? '' : plan.value.onTrial ? 'Trial' : plan.value.name === 'paid' ? 'Paid' : 'Free'));
+const account = computed<{ label: string; items: NavItem[] }[]>(() => [
+    {
+        label: 'Settings',
+        items: [
+            { label: 'Business settings', href: businessRoutes.edit().url, icon: Building2 },
+            { label: 'Team', href: teamRoutes.show().url, icon: UsersRound, feature: 'teams' },
+            { ...planLink.value, icon: Sparkles, note: planLabel.value },
+        ],
+    },
+    {
+        label: 'Account',
+        items: [
+            { label: 'Profile', href: profileRoutes.edit().url, icon: User },
+            { label: 'Security & sessions', href: profileRoutes.edit().url + '#security', icon: Shield },
+            { label: 'Activity', href: activityRoutes.index().url, icon: History },
+            { label: 'Trash', href: trashRoutes.index().url, icon: Trash2 },
+        ],
+    },
+]);
+const sheetGroups = computed(() => [
+    ...work.map((g) => ({ ...g, items: g.items.filter((i) => !tabs.includes(i)) })).filter((g) => g.items.length),
+    ...account.value,
+]);
 const isPro = (item: NavItem) => !!item.feature && plan.value?.features[item.feature] === false;
 function onNav(e: MouseEvent, item: NavItem) {
     if (item.locked && isPro(item)) {
@@ -149,8 +182,22 @@ const offDevice = theme.onDeviceChange((dark) =>
     toast(`Switched to ${dark ? 'night' : 'day'} mode`, { type: 'info', description: 'Following your device setting.' }),
 );
 
+const shortcutsOpen = ref(false);
+const shortcuts = [
+    [keyLabel('K'), 'Search and jump to any page'],
+    [keyLabel('S'), 'Save the invoice or estimate you’re editing'],
+    [keyLabel('/'), 'Show these shortcuts'],
+    ['[', 'Shrink or widen the side menu'],
+    ['Esc', 'Close a window or menu'],
+];
+
 function onKey(e: KeyboardEvent) {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    if (isShortcut(e, '/')) {
+        e.preventDefault();
+        shortcutsOpen.value = !shortcutsOpen.value;
+        return;
+    }
+    if (isShortcut(e, 'k')) {
         e.preventDefault();
         palette.value = !palette.value;
         return;
@@ -162,6 +209,16 @@ function onKey(e: KeyboardEvent) {
 }
 const offNav = router.on('navigate', () => (sheet.value = false));
 onMounted(() => document.addEventListener('keydown', onKey));
+
+// Filter tabs that don't fit on a phone: keep the chosen one in view
+const main = ref<HTMLElement | null>(null);
+function showTab(tab: Element | null | undefined, behavior: ScrollBehavior = 'auto') {
+    const row = tab?.parentElement;
+    if (!tab || !row || row.scrollWidth <= row.clientWidth) return;
+    const [t, r] = [tab.getBoundingClientRect(), row.getBoundingClientRect()];
+    row.scrollBy({ left: t.left + t.width / 2 - (r.left + r.width / 2), behavior });
+}
+onMounted(() => main.value?.querySelectorAll('.seg > .on').forEach((tab) => showTab(tab)));
 onUnmounted(() => {
     document.removeEventListener('keydown', onKey);
     offNav();
@@ -186,10 +243,12 @@ function resend() {
 <template>
     <Head :title="title" />
 
-    <div class="grid h-dvh grid-cols-1 md:grid-cols-[auto_minmax(0,1fr)]">
+    <a href="#main" class="skip-link" @click.prevent="($refs.main as HTMLElement).focus()">Skip to content</a>
+
+    <div class="app-bg grid h-dvh grid-cols-1 md:grid-cols-[auto_minmax(0,1fr)]">
         <!-- Sidebar (tablet and desktop) -->
         <aside
-            class="hidden h-dvh flex-col border-r border-border bg-card transition-[width] duration-250 ease-[cubic-bezier(.22,1,.36,1)] md:flex"
+            class="hidden h-dvh flex-col rounded-br-4xl canopy transition-[width] duration-(--dur-base) ease-out [view-transition-name:sidebar] md:flex"
             :class="rail ? 'w-[72px]' : 'w-[248px]'"
             aria-label="Main"
         >
@@ -200,33 +259,37 @@ function resend() {
                 </Link>
             </div>
             <div class="px-3 pt-1"><TeamSwitcher :rail="rail" /></div>
-            <nav class="grid gap-1 px-3 py-3">
-                <Link
-                    v-for="(item, i) in nav"
-                    :key="item.href"
-                    :href="item.href"
-                    class="nav-i rise"
-                    :class="[{ on: isOn(item) }, rail && 'justify-center px-0']"
-                    :style="{ '--i': i + 1 }"
-                    :title="rail ? item.label : undefined"
-                    :aria-current="isOn(item) ? 'page' : undefined"
-                    @click="onNav($event, item)"
-                >
-                    <component :is="item.icon" class="ic" />
-                    <template v-if="!rail">
-                        <span>{{ item.label }}</span>
-                        <ProBadge v-if="isPro(item)" class="ml-auto" />
-                        <span v-if="item.badge && overdue" class="ml-auto rounded-full bg-(--overdue-bg) px-2 text-xs font-medium text-(--overdue-fg)"
-                            >{{ overdue }} overdue</span
-                        >
-                    </template>
-                </Link>
+            <nav class="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+                <div v-for="(g, i) in work" :key="i" class="grid gap-0.5" :class="rail && i > 0 && 'pt-4'" role="group" :aria-label="g.label">
+                    <div v-if="g.label && !rail" class="nav-group" aria-hidden="true">{{ g.label }}</div>
+                    <Link
+                        v-for="item in g.items"
+                        :key="item.href"
+                        :href="item.href"
+                        class="nav-i"
+                        :class="[{ on: isOn(item) }, rail && 'justify-center px-0']"
+                        :title="rail ? item.label : undefined"
+                        :aria-current="isOn(item) ? 'page' : undefined"
+                        @click="onNav($event, item)"
+                    >
+                        <component :is="item.icon" class="ic" />
+                        <template v-if="!rail">
+                            <span>{{ item.label }}</span>
+                            <ProBadge v-if="isPro(item)" class="ml-auto" />
+                            <span
+                                v-if="item.badge && overdue"
+                                class="ml-auto rounded-full bg-(--overdue-bg) px-2 text-xs font-medium text-(--overdue-fg)"
+                                >{{ overdue }} overdue</span
+                            >
+                        </template>
+                    </Link>
+                </div>
             </nav>
-            <div class="mt-auto border-t border-border p-3">
+            <div class="p-3 pb-4">
                 <DropdownMenuRoot>
                     <DropdownMenuTrigger
                         data-test="account-menu"
-                        class="flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-muted"
+                        class="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-muted"
                         :class="rail && 'justify-center'"
                     >
                         <Avatar :name="user.name" />
@@ -240,33 +303,25 @@ function resend() {
                     </DropdownMenuTrigger>
                     <DropdownMenuPortal>
                         <DropdownMenuContent side="top" align="start" :side-offset="8" class="menu pop w-64">
-                            <DropdownMenuItem v-for="item in tools" :key="item.href" as-child
-                                ><Link :href="item.href" class="menu-i" @click="onNav($event, item)"
-                                    ><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span
-                                    ><ProBadge v-if="isPro(item)" /></Link
-                            ></DropdownMenuItem>
-                            <DropdownMenuSeparator class="my-1 h-px bg-border" />
-                            <DropdownMenuItem as-child
-                                ><Link :href="profileRoutes.edit().url" class="menu-i"
-                                    ><User class="ic text-muted-foreground" />Profile</Link
-                                ></DropdownMenuItem
+                            <template v-for="g in account" :key="g.label">
+                                <DropdownMenuItem v-for="item in g.items" :key="item.href" as-child
+                                    ><Link :href="item.href" class="menu-i" @click="onNav($event, item)"
+                                        ><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span
+                                        ><ProBadge v-if="isPro(item)" /><span v-if="item.note" class="text-xs text-muted-foreground">{{
+                                            item.note
+                                        }}</span></Link
+                                    ></DropdownMenuItem
+                                >
+                                <DropdownMenuSeparator class="my-1 h-px bg-border" />
+                            </template>
+                            <DropdownMenuItem class="menu-i" @select="theme.set('system')"
+                                ><Monitor class="ic text-muted-foreground" /><span class="flex-1">Match device day/night</span
+                                ><Check v-if="theme.pref.value === 'system'" class="ic text-primary"
+                            /></DropdownMenuItem>
+                            <DropdownMenuItem class="menu-i" @select="shortcutsOpen = true"
+                                ><Keyboard class="ic text-muted-foreground" /><span class="flex-1">Keyboard shortcuts</span
+                                ><kbd class="text-xs text-muted-foreground">{{ keyLabel('/') }}</kbd></DropdownMenuItem
                             >
-                            <DropdownMenuItem as-child
-                                ><Link :href="profileRoutes.edit().url + '#security'" class="menu-i"
-                                    ><Shield class="ic text-muted-foreground" />Security &amp; sessions</Link
-                                ></DropdownMenuItem
-                            >
-                            <DropdownMenuItem as-child
-                                ><Link :href="planLink.href" class="menu-i"
-                                    ><Sparkles class="ic text-muted-foreground" />{{ planLink.label
-                                    }}<span class="ml-auto text-xs text-muted-foreground">{{ planLabel }}</span></Link
-                                ></DropdownMenuItem
-                            >
-                            <DropdownMenuItem v-for="item in settings" :key="item.href" as-child
-                                ><Link :href="item.href" class="menu-i" @click="onNav($event, item)"
-                                    ><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span
-                                    ><ProBadge v-if="isPro(item)" /></Link
-                            ></DropdownMenuItem>
                             <DropdownMenuSeparator class="my-1 h-px bg-border" />
                             <DropdownMenuItem as-child
                                 ><Link :href="logout().url" method="post" as="button" class="menu-i"
@@ -280,8 +335,10 @@ function resend() {
         </aside>
 
         <!-- Main column -->
-        <div class="flex h-dvh min-w-0 flex-col overflow-hidden">
-            <header class="brand-bar relative z-10 flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 md:h-16 md:flex-nowrap md:py-0 lg:px-6">
+        <div class="app-sky flex h-dvh min-w-0 flex-col overflow-hidden">
+            <header
+                class="relative z-10 flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 [view-transition-name:topbar] max-md:rounded-br-4xl max-md:canopy md:h-16 md:flex-nowrap md:py-0 lg:px-6"
+            >
                 <Link :href="dashboard().url" class="relative h-7 w-7 md:hidden" aria-label="InvoLeaf home"
                     ><InvoLeafMark class="h-full w-full"
                 /></Link>
@@ -304,21 +361,24 @@ function resend() {
                     </template>
                     <li class="truncate font-medium text-foreground" aria-current="page">{{ title }}</li>
                 </ol>
-                <h1 class="relative order-3 mt-1.5 basis-full truncate text-[28px] leading-tight font-semibold tracking-tight md:hidden">
+                <h1 class="app-title relative order-3 mt-1.5 basis-full truncate md:hidden">
                     {{ title }}
                 </h1>
                 <button
                     type="button"
-                    class="hdr-search relative ml-auto hidden h-9 w-full max-w-xs items-center gap-2 rounded-lg px-3 text-sm md:flex"
-                    aria-label="Search (Command K)"
+                    class="hdr-search relative ml-auto hidden h-10 w-full max-w-xs items-center gap-2 rounded-full px-4 text-sm md:flex"
+                    :aria-label="`Search (${keyLabel('K')})`"
+                    data-test="search"
                     @click="palette = true"
                 >
-                    <Search class="ic" />Search invoices, clients…<kbd class="ml-auto rounded border border-border px-1.5 text-[11px]">⌘K</kbd>
+                    <Search class="ic" />Search invoices, clients…<kbd class="ml-auto rounded border border-border px-1.5 text-[11px]">{{
+                        keyLabel('K')
+                    }}</kbd>
                 </button>
                 <button type="button" class="btn-icon relative ml-auto md:hidden" aria-label="Search" @click="palette = true">
                     <Search class="h-5 w-5" />
                 </button>
-                <ThemeMenu />
+                <ThemeSwitch />
                 <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary relative hidden md:inline-flex"
                     ><Plus class="ic" />New invoice</Link
                 >
@@ -326,7 +386,7 @@ function resend() {
 
             <div
                 v-if="user && !user.email_verified_at && !bannerHidden"
-                class="flex items-center gap-3 border-b border-border bg-primary-soft px-4 py-2.5 text-sm text-primary-soft-foreground lg:px-6"
+                class="flex items-center gap-3 bg-primary-soft px-4 py-2.5 text-sm text-primary-soft-foreground lg:px-6"
             >
                 <CircleAlert class="ic" />
                 <span class="flex-1"
@@ -342,10 +402,7 @@ function resend() {
 
             <PlanBanner />
 
-            <div
-                v-if="team && !can.edit"
-                class="flex items-center gap-3 border-b border-border bg-muted px-4 py-2.5 text-sm text-muted-foreground lg:px-6"
-            >
+            <div v-if="team && !can.edit" class="flex items-center gap-3 bg-muted px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
                 <Eye class="ic shrink-0" />
                 <span
                     >You’re viewing <strong class="font-medium text-foreground">{{ team.name }}</strong> as a viewer. Ask the owner if you need to
@@ -353,11 +410,18 @@ function resend() {
                 >
             </div>
 
-            <main class="min-h-0 flex-1 overflow-y-auto" id="main" scroll-region tabindex="-1">
+            <main
+                id="main"
+                ref="main"
+                class="min-h-0 flex-1 overflow-y-auto"
+                scroll-region
+                tabindex="-1"
+                @click="showTab(($event.target as Element).closest('.seg > button'), 'smooth')"
+            >
                 <div class="mx-auto p-4 pb-28 md:p-6 md:pb-8 lg:p-8" :class="wide ? 'max-w-7xl' : 'max-w-6xl'">
-                    <div v-if="!bare" class="rise mb-6 flex flex-wrap items-end justify-between gap-4" style="--i: 0">
-                        <div class="min-w-0">
-                            <h2 class="hidden text-2xl font-semibold tracking-tight md:block">{{ title }}</h2>
+                    <div v-if="!bare" class="rise mb-6 flex flex-wrap items-end justify-between gap-4 max-md:items-center" style="--i: 0">
+                        <div class="min-w-0 max-md:flex-1 max-md:basis-32">
+                            <h1 class="app-title hidden md:block">{{ title }}</h1>
                             <p v-if="subtitle || $slots.subtitle" class="mt-1 text-sm text-muted-foreground">
                                 <slot name="subtitle">{{ subtitle }}</slot>
                             </p>
@@ -372,12 +436,12 @@ function resend() {
 
         <!-- Bottom tab bar (phone) -->
         <nav
-            class="tabbar fixed inset-x-0 bottom-0 z-30 grid items-end border-t border-border px-2 md:hidden"
+            class="tabbar fixed inset-x-0 bottom-0 z-30 grid items-end px-2 [view-transition-name:tabbar] md:hidden"
             :class="can.edit ? 'grid-cols-5' : 'grid-cols-4'"
             aria-label="Main"
         >
             <Link
-                v-for="item in nav.slice(0, 2)"
+                v-for="item in tabs.slice(0, 2)"
                 :key="item.href"
                 :href="item.href"
                 class="tab relative"
@@ -387,7 +451,7 @@ function resend() {
                 <span class="pill"><component :is="item.icon" class="h-5 w-5" /></span>{{ item.short }}
                 <span
                     v-if="item.badge && overdue"
-                    class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white dark:text-[#1f2a25]"
+                    class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white dark:text-(--navy)"
                     >{{ overdue }}</span
                 >
             </Link>
@@ -395,8 +459,8 @@ function resend() {
                 <Link :href="invoicesRoutes.create().url" class="fab" aria-label="New invoice"><Plus class="h-6 w-6" /></Link>
                 <span class="pt-1 pb-1 text-[11px] font-medium text-muted-foreground">New</span>
             </div>
-            <Link :href="nav[2].href" class="tab" :class="{ on: isOn(nav[2]) && !sheet }" :aria-current="isOn(nav[2]) ? 'page' : undefined"
-                ><span class="pill"><component :is="nav[2].icon" class="h-5 w-5" /></span>{{ nav[2].short }}</Link
+            <Link :href="tabs[2].href" class="tab" :class="{ on: isOn(tabs[2]) && !sheet }" :aria-current="isOn(tabs[2]) ? 'page' : undefined"
+                ><span class="pill"><component :is="tabs[2].icon" class="h-5 w-5" /></span>{{ tabs[2].short }}</Link
             >
             <button type="button" class="tab" :class="{ on: sheet }" aria-haspopup="dialog" :aria-expanded="sheet" @click="sheet = !sheet">
                 <span class="pill"><Avatar :name="user.name" size="h-6 w-6 text-[11px]" /></span>Me
@@ -407,16 +471,16 @@ function resend() {
         <Transition
             enter-from-class="opacity-0"
             leave-to-class="opacity-0"
-            enter-active-class="transition-opacity duration-250"
-            leave-active-class="transition-opacity duration-250"
+            enter-active-class="transition-opacity duration-(--dur-base)"
+            leave-active-class="transition-opacity duration-(--dur-base)"
         >
             <div v-if="sheet" class="fixed inset-0 z-40 bg-black/45 md:hidden" @click="sheet = false"></div>
         </Transition>
         <Transition
             enter-from-class="translate-y-full"
             leave-to-class="translate-y-full"
-            enter-active-class="transition-transform duration-450 ease-[cubic-bezier(.22,1,.36,1)]"
-            leave-active-class="transition-transform duration-250"
+            enter-active-class="transition-transform duration-(--dur-slow) ease-out"
+            leave-active-class="transition-transform duration-(--dur-base)"
         >
             <section
                 v-if="sheet"
@@ -436,13 +500,12 @@ function resend() {
                 </div>
                 <template v-if="teams.length">
                     <div class="mb-2 text-xs font-medium text-muted-foreground">Team</div>
-                    <div class="mb-4 overflow-hidden rounded-xl border border-border">
+                    <div class="well mb-4 overflow-hidden">
                         <button
-                            v-for="(t, i) in teams"
+                            v-for="t in teams"
                             :key="t.id"
                             type="button"
-                            class="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-muted"
-                            :class="i > 0 && 'border-t border-border'"
+                            class="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-(--pill-hover)"
                             @click="switchTeam(t)"
                         >
                             <span
@@ -458,53 +521,29 @@ function resend() {
                         </button>
                     </div>
                 </template>
-                <div class="mb-4 overflow-hidden rounded-xl border border-border">
-                    <Link
-                        v-for="(item, i) in [nav[3], ...tools]"
-                        :key="item.href"
-                        :href="item.href"
-                        class="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-muted"
-                        :class="i > 0 && 'border-t border-border'"
-                        @click="onNav($event, item)"
-                        ><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span
-                        ><ProBadge v-if="isPro(item)" /><ChevronRight class="ic text-muted-foreground"
-                    /></Link>
-                </div>
-                <div class="overflow-hidden rounded-xl border border-border">
-                    <Link :href="profileRoutes.edit().url" class="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-muted"
-                        ><User class="ic text-muted-foreground" /><span class="flex-1">Profile</span><ChevronRight class="ic text-muted-foreground"
-                    /></Link>
-                    <Link
-                        :href="profileRoutes.edit().url + '#security'"
-                        class="flex items-center gap-3 border-t border-border px-4 py-3 text-sm transition-colors hover:bg-muted"
-                        ><Shield class="ic text-muted-foreground" /><span class="flex-1">Security &amp; sessions</span
-                        ><ChevronRight class="ic text-muted-foreground"
-                    /></Link>
-                    <Link
-                        :href="planLink.href"
-                        class="flex items-center gap-3 border-t border-border px-4 py-3 text-sm transition-colors hover:bg-muted"
-                        ><Sparkles class="ic text-muted-foreground" /><span class="flex-1">{{ planLink.label }}</span
-                        ><span class="text-xs text-muted-foreground">{{ planLabel }}</span
-                        ><ChevronRight class="ic text-muted-foreground"
-                    /></Link>
-                    <Link
-                        v-for="item in settings"
-                        :key="item.href"
-                        :href="item.href"
-                        class="flex items-center gap-3 border-t border-border px-4 py-3 text-sm transition-colors hover:bg-muted"
-                        @click="onNav($event, item)"
-                        ><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span
-                        ><ProBadge v-if="isPro(item)" /><ChevronRight class="ic text-muted-foreground"
-                    /></Link>
-                </div>
+                <template v-for="g in sheetGroups" :key="g.label">
+                    <div class="mb-2 text-xs font-medium text-muted-foreground">{{ g.label }}</div>
+                    <div class="well mb-4 overflow-hidden">
+                        <Link
+                            v-for="item in g.items"
+                            :key="item.href"
+                            :href="item.href"
+                            class="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-(--pill-hover)"
+                            @click="onNav($event, item)"
+                            ><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span
+                            ><ProBadge v-if="isPro(item)" /><span v-if="item.note" class="text-xs text-muted-foreground">{{ item.note }}</span
+                            ><ChevronRight class="ic text-muted-foreground"
+                        /></Link>
+                    </div>
+                </template>
                 <div class="mt-4 mb-2 text-xs font-medium text-muted-foreground">Appearance</div>
-                <div class="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1 text-sm">
+                <div class="grid grid-cols-3 gap-1 rounded-full bg-(--pill) p-1 text-sm">
                     <button
                         v-for="o in themeOptions"
                         :key="o.value"
                         type="button"
-                        class="flex items-center justify-center gap-1.5 rounded-lg py-2"
-                        :class="theme.pref.value === o.value ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground'"
+                        class="flex items-center justify-center gap-1.5 rounded-full py-2"
+                        :class="theme.pref.value === o.value ? 'bg-(--button) font-medium text-(--button-foreground)' : 'text-muted-foreground'"
                         :aria-pressed="theme.pref.value === o.value"
                         @click="theme.set(o.value)"
                     >
@@ -522,6 +561,16 @@ function resend() {
             </section>
         </Transition>
 
+        <Modal v-model:open="shortcutsOpen" title="Keyboard shortcuts">
+            <dl class="grid gap-3 text-sm">
+                <div v-for="[keys, does] in shortcuts" :key="keys" class="flex items-center justify-between gap-4">
+                    <dt>{{ does }}</dt>
+                    <dd>
+                        <kbd class="rounded border border-border px-2 py-0.5 text-xs">{{ keys }}</kbd>
+                    </dd>
+                </div>
+            </dl>
+        </Modal>
         <CommandPalette v-model:open="palette" />
         <ConfirmPasswordModal />
         <IdleTimeout />

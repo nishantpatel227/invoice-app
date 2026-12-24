@@ -1,33 +1,20 @@
 <script setup lang="ts">
-// Header for public reading pages (pricing, privacy, terms)
+// The same header on every public page
 import InvoLeafLogo from '@/Components/InvoLeafLogo.vue';
-import { dashboard, login, pricing, privacy, terms } from '@/routes';
+import { dashboard, login, pricing } from '@/routes';
 import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
-withDefaults(defineProps<{ width?: string }>(), { width: 'max-w-3xl' });
-const user = usePage().props.auth?.user;
-const links = [
-    { label: 'Pricing', href: pricing().url },
-    { label: 'Privacy', href: privacy().url },
-    { label: 'Terms', href: terms().url },
-];
+const user = computed(() => usePage().props.auth?.user);
 </script>
 
 <template>
-    <header class="border-b border-border">
-        <div class="mx-auto flex items-center justify-between gap-2 px-6 py-5" :class="width">
-            <Link href="/" class="shrink-0 text-foreground" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
-            <nav class="flex items-center gap-1 text-sm">
-                <Link
-                    v-for="l in links"
-                    :key="l.href"
-                    :href="l.href"
-                    class="hidden rounded-lg px-3 py-1.5 text-muted-foreground first:inline-block hover:bg-muted hover:text-foreground sm:inline-block"
-                    >{{ l.label }}</Link
-                >
-                <Link v-if="user" :href="dashboard().url" class="btn-secondary btn-sm ml-2">Dashboard</Link>
-                <Link v-else :href="login().url" class="btn-secondary btn-sm ml-2">Sign in</Link>
-            </nav>
-        </div>
+    <header class="hero-ink relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-3 sm:px-8 sm:py-5">
+        <Link href="/" class="shrink-0" aria-label="InvoLeaf home"><InvoLeafLogo class="logo-draw h-7 w-auto" /></Link>
+        <nav class="flex items-center gap-1 text-[15px] font-medium sm:gap-3" aria-label="Account">
+            <Link :href="pricing().url" class="inline-flex min-h-11 items-center px-3 underline-offset-4 hover:underline">Pricing</Link>
+            <Link v-if="user" :href="dashboard().url" class="btn-duo h-10! text-[15px]!">Dashboard</Link>
+            <Link v-else :href="login().url" class="btn-duo h-10! text-[15px]!">Sign in</Link>
+        </nav>
     </header>
 </template>

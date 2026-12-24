@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { Deferred, Link, router, usePage } from '@inertiajs/vue3';
-import { ArrowRight, Check, Settings, Users, X } from 'lucide-vue-next';
+import { ArrowRight, Check, CircleAlert, Clock, FileText, Settings, Users, Wallet, X } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatusBadge from '@/Components/ui/StatusBadge.vue';
 import CountUp from '@/Components/ui/CountUp.vue';
 import MoneyChart from '@/Components/dashboard/MoneyChart.vue';
 import { formatMoney, formatWhole } from '@/lib/money';
 import { formatDate } from '@/lib/dates';
-import { plural } from '@/lib/utils';
+import { plural, skipEmptyStart } from '@/lib/utils';
 import { useCan } from '@/lib/can';
 import { dashboard, setup } from '@/routes';
 import clientsRoutes from '@/routes/clients';
@@ -20,6 +20,9 @@ import type { AttentionRow, ChartBucket, Kpi, TopClient } from '@/types/dashboar
 const can = useCan();
 const props = defineProps<{
     period: string;
+    /** The currency the totals are in, and every one the business has invoiced in */
+    currency: string;
+    currencies: string[];
     range: { from: string; to: string; label: string };
     hasInvoices: boolean;
     hasClients: boolean;
@@ -31,6 +34,7 @@ const props = defineProps<{
         issued: Kpi;
     };
     attention: AttentionRow[];
+    drafts: number;
     recent: Invoice[];
     chart?: ChartBucket[];
     topClients?: TopClient[];
@@ -62,6 +66,8 @@ function applyCustom() {
     router.get(dashboard().url, { period: 'custom', from: custom.value.from, to: custom.value.to }, { preserveState: true, preserveScroll: true });
 }
 
+const setCurrency = (currency: string) => router.get(dashboard().url, { currency }, { preserveState: true, preserveScroll: true });
+
 function delta(k: Kpi) {
     if (k.previous === undefined) return null;
     if (!k.previous) return k.value ? { text: 'New', up: true } : null;
@@ -72,6 +78,8 @@ function delta(k: Kpi) {
 const cards = computed(() => [
     {
         key: 'collected',
+        icon: Wallet,
+        chip: 'bg-muted text-foreground',
         label: 'Collected',
         value: props.kpis.collected.value,
         money: true,
@@ -82,6 +90,8 @@ const cards = computed(() => [
     },
     {
         key: 'outstanding',
+        icon: Clock,
+        chip: 'bg-(--accent-soft) text-(--accent-soft-foreground)',
         label: 'Outstanding',
         value: props.kpis.outstanding.value,
         money: true,
@@ -92,6 +102,8 @@ const cards = computed(() => [
     },
     {
         key: 'overdue',
+        icon: CircleAlert,
+        chip: props.kpis.overdue.count ? 'bg-(--overdue-bg) text-(--overdue-fg)' : 'bg-muted text-muted-foreground',
         label: 'Overdue',
         value: props.kpis.overdue.value,
         money: true,
@@ -102,7 +114,9 @@ const cards = computed(() => [
     },
     {
         key: 'issued',
-        label: 'Invoices issued',
+        icon: FileText,
+        chip: 'bg-muted text-muted-foreground',
+        label: 'Issued',
         value: props.kpis.issued.value,
         money: false,
         delta: delta(props.kpis.issued),
@@ -111,7 +125,8 @@ const cards = computed(() => [
         href: invoicesRoutes.index().url,
     },
 ]);
-const tone = (c: { delta: { up: boolean } | null; good?: string | null }) => {
+const tone = (c: { key: string; delta: { up: boolean } | null; good?: string | null }) => {
+    if (c.key === 'collected') return ''; // white on its blue card
     if (!c.delta || c.good === null) return 'text-muted-foreground';
     return c.delta.up ? 'text-(--paid-fg)' : 'text-(--overdue-fg)';
 };
@@ -198,20 +213,17 @@ function dismissWelcome() {
 
         <!-- Period -->
         <div class="rise mb-5 flex flex-wrap items-center justify-between gap-3" style="--i: 1">
-            <div class="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-muted p-1 text-sm" role="tablist" aria-label="Period">
+            <div class="seg" role="tablist" aria-label="Period">
                 <button
                     v-for="p in periods"
                     :key="p.value"
                     type="button"
                     role="tab"
                     :aria-selected="(showCustom ? 'custom' : period) === p.value"
-                    class="rounded-lg px-3 py-1.5 whitespace-nowrap transition-colors"
-                    :class="
-                        (showCustom ? 'custom' : period) === p.value ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                    "
+                    :class="{ on: (showCustom ? 'custom' : period) === p.value }"
                     @click="setPeriod(p.value)"
                 >
-                    {{ p.label }}
+                    <span v-if="p.value === 'q'"><span class="max-sm:sr-only">Last </span>3 months</span><template v-else>{{ p.label }}</template>
                 </button>
             </div>
             <div v-if="showCustom" class="flex flex-wrap items-center gap-2 text-sm">
@@ -222,14 +234,43 @@ function dismissWelcome() {
             <span v-else class="text-sm text-muted-foreground">{{ range.label }}</span>
         </div>
 
+        <!-- One currency at a time: they're never added together -->
+        <div v-if="currencies.length > 1" class="seg rise mb-5 w-fit" role="group" aria-label="Currency" data-test="currency">
+            <button
+                v-for="c in currencies"
+                :key="c"
+                type="button"
+                :aria-pressed="currency === c"
+                :class="{ on: currency === c }"
+                @click="setCurrency(c)"
+            >
+                {{ c }}
+            </button>
+        </div>
+
         <!-- KPIs -->
         <div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-            <Link v-for="(c, i) in cards" :key="c.key" :href="c.href" class="panel lift rise block" :style="{ '--i': i + 2 }">
-                <div class="flex items-center justify-between text-sm text-muted-foreground">
-                    {{ c.label }}<span v-if="c.danger" class="h-2 w-2 rounded-full bg-(--overdue-fg)"></span>
+            <Link
+                v-for="(c, i) in cards"
+                :key="c.key"
+                :href="c.href"
+                class="panel lift rise block"
+                :class="i === 0 && 'canopy'"
+                :style="{ '--i': i + 2 }"
+            >
+                <div class="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                    {{ c.label
+                    }}<span class="grid h-7 w-7 shrink-0 place-items-center rounded-full" :class="c.chip"
+                        ><component :is="c.icon" class="ic" aria-hidden="true"
+                    /></span>
                 </div>
-                <div class="num mt-1 truncate text-xl font-semibold tracking-tight md:text-2xl" :class="c.danger && 'text-(--overdue-fg)'">
-                    <CountUp :value="c.value" :format="c.money ? formatWhole : undefined" :delay="i * 60" />
+                <div class="num mt-1 truncate text-xl font-bold tracking-tight md:text-[28px]" :class="c.danger && 'text-(--overdue-fg)'">
+                    <CountUp
+                        :key="currency"
+                        :value="c.value"
+                        :format="c.money ? (n: number) => formatWhole(n, currency) : undefined"
+                        :delay="i * 60"
+                    />
                 </div>
                 <div class="mt-1 truncate text-xs">
                     <span v-if="c.delta" class="mr-1 font-medium" :class="tone(c)">{{ c.delta.up ? '▲' : '▼' }} {{ c.delta.text }}</span>
@@ -243,34 +284,47 @@ function dismissWelcome() {
             <section class="panel rise" style="--i: 6" aria-labelledby="h-chart">
                 <div class="mb-1 flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h3 id="h-chart" class="text-lg font-semibold">Money in</h3>
+                        <h2 id="h-chart" class="text-lg font-semibold">Money in</h2>
                         <p class="text-sm text-muted-foreground">
-                            <Deferred data="chart"><template #fallback>Loading…</template>{{ formatWhole(chartTotal) }} collected</Deferred>
+                            <Deferred data="chart"
+                                ><template #fallback><span class="skel inline-block h-4 w-32 align-middle"></span></template
+                                >{{ formatWhole(chartTotal, currency) }} collected</Deferred
+                            >
                         </p>
                     </div>
                     <div class="flex gap-4 text-xs text-muted-foreground">
                         <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-primary"></i>Collected</span>
-                        <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-accent"></i>Outstanding</span>
+                        <span class="flex items-center gap-1.5"
+                            ><i class="h-2.5 w-2.5 rounded-sm border border-(--accent-edge) bg-accent"></i>Outstanding</span
+                        >
                     </div>
                 </div>
                 <Deferred data="chart">
-                    <template #fallback><div class="skel mt-3 h-64"></div></template>
-                    <MoneyChart :data="chart ?? []" class="mt-3" />
+                    <template #fallback
+                        ><div class="mt-3 flex h-64 items-end justify-around gap-4 pb-7 pl-12">
+                            <div v-for="h in [35, 80, 55]" :key="h" class="skel w-10" :style="{ height: h + '%' }"></div></div
+                    ></template>
+                    <MoneyChart :currency="currency" :data="skipEmptyStart(chart ?? [], (d) => d.collected + d.outstanding)" class="mt-3" />
                 </Deferred>
             </section>
 
             <!-- Needs attention -->
-            <section class="panel rise flex flex-col" style="--i: 7" aria-labelledby="h-att">
+            <section
+                class="panel rise flex flex-col"
+                :class="attention.length || drafts > 1 ? 'max-xl:order-first' : ''"
+                style="--i: 7"
+                aria-labelledby="h-att"
+            >
                 <div class="mb-3 flex items-center justify-between gap-3">
-                    <h3 id="h-att" class="text-lg font-semibold">Needs attention</h3>
+                    <h2 id="h-att" class="text-lg font-semibold">Needs attention</h2>
                     <span v-if="overdueCount" class="rounded-full bg-(--overdue-bg) px-2 py-0.5 text-xs font-medium text-(--overdue-fg)"
                         >{{ overdueCount }} overdue</span
                     >
                 </div>
-                <ul v-if="attention.length" class="-mx-2 grid gap-1">
+                <ul v-if="attention.length || drafts > 1" class="-mx-2 grid gap-1">
                     <li v-for="(a, i) in attention" :key="a.id" class="rise" :style="{ '--i': 8 + i }">
                         <div class="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted">
-                            <span class="h-9 w-1 shrink-0 rounded-full" :style="{ background: `var(--${a.tone}-fg)` }"></span>
+                            <span class="h-2.5 w-2.5 shrink-0 rounded-full" :style="{ background: `var(--${a.tone}-fg)` }"></span>
                             <Link :href="invoicesRoutes.show(a.id).url" class="min-w-0 flex-1">
                                 <b class="block truncate text-sm font-medium">{{ a.client }}</b>
                                 <div class="truncate text-xs">
@@ -295,6 +349,19 @@ function dismissWelcome() {
                             </div>
                         </div>
                     </li>
+                    <li v-if="drafts > 1" class="rise" :style="{ '--i': 8 + attention.length }">
+                        <Link
+                            :href="invoicesRoutes.index({ query: { status: 'draft' } }).url"
+                            class="flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm transition-colors hover:bg-muted"
+                            data-test="drafts-row"
+                        >
+                            <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-(--draft-fg)"></span>
+                            <span class="flex-1"
+                                ><b class="font-medium">{{ drafts }} drafts</b> <span class="text-muted-foreground">not sent yet</span></span
+                            >
+                            <ArrowRight class="ic text-muted-foreground" />
+                        </Link>
+                    </li>
                 </ul>
                 <div v-else class="soft-brand grid flex-1 place-items-center rounded-lg p-6 text-center text-sm text-muted-foreground">
                     All caught up. Nothing is overdue or waiting to be sent.
@@ -306,10 +373,10 @@ function dismissWelcome() {
             <!-- Recent invoices -->
             <section class="panel rise p-0" style="--i: 8" aria-labelledby="h-rec">
                 <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-                    <h3 id="h-rec" class="text-lg font-semibold">Recent invoices</h3>
+                    <h2 id="h-rec" class="text-lg font-semibold">Recent invoices</h2>
                     <Link :href="invoicesRoutes.index().url" class="text-sm font-medium text-primary hover:underline">View all</Link>
                 </div>
-                <div class="hidden overflow-x-auto md:block">
+                <div class="relative hidden overflow-x-auto md:block">
                     <table class="w-full text-sm">
                         <thead class="bg-muted/60 text-left text-xs text-muted-foreground">
                             <tr>
@@ -340,7 +407,7 @@ function dismissWelcome() {
                         </tbody>
                     </table>
                 </div>
-                <ul class="divide-y divide-border md:hidden">
+                <ul class="md:hidden">
                     <li v-for="r in recent" :key="r.id">
                         <Link
                             :href="invoicesRoutes.show(r.id).url"
@@ -365,7 +432,7 @@ function dismissWelcome() {
             <!-- Top clients -->
             <section class="panel rise" style="--i: 9" aria-labelledby="h-top">
                 <div class="mb-4 flex items-center justify-between gap-3">
-                    <h3 id="h-top" class="text-lg font-semibold">Top clients</h3>
+                    <h2 id="h-top" class="text-lg font-semibold">Top clients</h2>
                     <span class="text-xs text-muted-foreground">Collected this period</span>
                 </div>
                 <Deferred data="topClients">
@@ -377,7 +444,7 @@ function dismissWelcome() {
                             <div class="mb-1.5 flex justify-between gap-3 text-sm">
                                 <Link :href="clientsRoutes.show(c.id).url" class="truncate hover:underline">{{ c.name }}</Link><span
                                     class="num shrink-0 font-medium"
-                                    >{{ formatWhole(c.total) }}</span
+                                    >{{ formatWhole(c.total, currency) }}</span
                                 >
                             </div>
                             <div class="h-2 overflow-hidden rounded-full bg-muted">
@@ -386,7 +453,7 @@ function dismissWelcome() {
                                     :style="{
                                         width: (c.total / topMax) * 100 + '%',
                                         background: 'var(--button)',
-                                        animation: `growx .7s var(--ease-out) ${0.4 + i * 0.07}s both`,
+                                        animation: `growx var(--dur-long) var(--ease-out) ${0.4 + i * 0.07}s both`,
                                     }"
                                 ></div>
                             </div>

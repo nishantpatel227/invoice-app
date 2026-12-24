@@ -6,6 +6,7 @@ import {
     BellRing,
     CircleCheck,
     Download,
+    CircleDollarSign,
     Ellipsis,
     FileText,
     History,
@@ -28,22 +29,40 @@ import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import CopyLink from '@/Components/documents/CopyLink.vue';
 import SendDocumentModal from '@/Components/documents/SendDocumentModal.vue';
 import RecordPaymentModal from '@/Components/documents/RecordPaymentModal.vue';
+import AttachmentsPanel from '@/Components/documents/AttachmentsPanel.vue';
+import LateFeeModal from '@/Components/documents/LateFeeModal.vue';
 import RecurringModal from '@/Components/documents/RecurringModal.vue';
 import { formatMoney } from '@/lib/money';
 import { daysFromToday, formatDate } from '@/lib/dates';
-import { useCan } from '@/lib/can';
+import { useCan, usePlanFeature } from '@/lib/can';
+import { openUpgrade } from '@/lib/plan';
+import lateFeeRoutes from '@/routes/late-fee';
 import clientsRoutes from '@/routes/clients';
 import estimatesRoutes from '@/routes/estimates';
 import invoicesRoutes from '@/routes/invoices';
 import paymentsRoutes from '@/routes/payments';
 import recurringRoutes from '@/routes/recurring';
-import type { Business, EmailDefaults, HistoryEntry, Invoice, InvoiceStatus, Payment, RecurringSchedule, TaxCodes, TaxLine, Totals } from '@/types';
+import type {
+    Business,
+    EmailDefaults,
+    HistoryEntry,
+    Invoice,
+    InvoiceFile,
+    InvoiceStatus,
+    Payment,
+    RecurringSchedule,
+    TaxCodes,
+    TaxLine,
+    Totals,
+} from '@/types';
 
 const can = useCan();
 const props = defineProps<{
     invoice: Invoice;
     business: Business | null;
     payments: Payment[];
+    attachments: InvoiceFile[];
+    lateFeeSuggested: number;
     paymentMethods: Record<string, string>;
     portalUrl: string | null;
     payUrl: string | null;
@@ -66,10 +85,11 @@ const totals = computed<Totals>(() => {
           : [];
     return {
         subtotal,
-        discount: Math.round(subtotal * (inv.value.discount || 0)) / 100,
+        discount: Number(inv.value.discount_amount) || 0,
         taxes,
         taxTotal: Number(inv.value.tax_total) || 0,
         shipping: Number(inv.value.shipping) || 0,
+        lateFee: Number(inv.value.late_fee) || 0,
         total: Number(inv.value.total),
     };
 });
@@ -95,6 +115,10 @@ const sending = ref(usePage().flash.composeInvoice === inv.value.id && inv.value
 const reminding = ref(false);
 const paying = ref(false);
 const scheduling = ref(false);
+const addingFee = ref(false);
+const canChargeFee = usePlanFeature('late_fees');
+const addFee = () => (canChargeFee.value ? (addingFee.value = true) : openUpgrade('late_fees'));
+const removeFee = () => router.delete(lateFeeRoutes.destroy(inv.value.id).url, { preserveScroll: true });
 const confirmDelete = ref(false);
 function destroy() {
     busy.value = true;
@@ -117,25 +141,23 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
     <AuthenticatedLayout :title="inv.invoice_number" :crumbs="[{ label: 'Invoices', href: invoicesRoutes.index().url }]" wide>
         <template #subtitle>{{ inv.client?.name ?? inv.to_name ?? 'No client' }} · {{ formatMoney(inv.total, inv.currency) }}</template>
         <template #actions>
-            <a :href="invoicesRoutes.download(inv.id).url" target="_blank" class="btn-secondary"
-                ><Download class="ic" /><span class="hidden sm:inline">PDF</span></a
+            <a :href="invoicesRoutes.download(inv.id).url" target="_blank" class="btn-secondary max-sm:px-3.5"
+                ><Download class="ic max-sm:hidden" />PDF</a
             >
-            <Link v-if="can.edit" :href="invoicesRoutes.edit(inv.id).url" class="btn-secondary"
-                ><Pencil class="ic" /><span class="hidden sm:inline">Edit</span></Link
+            <Link v-if="can.edit" :href="invoicesRoutes.edit(inv.id).url" class="btn-secondary max-sm:px-3.5"
+                ><Pencil class="ic max-sm:hidden" />Edit</Link
             >
-            <button v-if="can.edit && inv.status === 'draft'" type="button" class="btn-primary" @click="sending = true">
-                <Send class="ic" />Send
+            <button v-if="can.edit && inv.status === 'draft'" type="button" class="btn-primary max-sm:px-3.5" @click="sending = true">
+                <Send class="ic max-sm:hidden" />Send
             </button>
-            <button v-else-if="can.edit && status === 'overdue'" type="button" class="btn-primary" @click="reminding = true">
-                <BellRing class="ic" />Send reminder
+            <button v-else-if="can.edit && status === 'overdue'" type="button" class="btn-primary max-sm:px-3.5" @click="reminding = true">
+                <BellRing class="ic max-sm:hidden" />Send reminder
             </button>
-            <button v-else-if="can.edit && isOpen" type="button" class="btn-primary" @click="paying = true">
-                <Wallet class="ic" />Record payment
+            <button v-else-if="can.edit && isOpen" type="button" class="btn-primary max-sm:px-3.5" @click="paying = true">
+                <Wallet class="ic max-sm:hidden" />Record payment
             </button>
             <DropdownMenuRoot v-if="can.edit">
-                <DropdownMenuTrigger class="btn-icon border border-border bg-card" aria-label="More actions"
-                    ><Ellipsis class="ic"
-                /></DropdownMenuTrigger>
+                <DropdownMenuTrigger class="btn-secondary w-10 px-0" aria-label="More actions"><Ellipsis class="ic" /></DropdownMenuTrigger>
                 <DropdownMenuPortal>
                     <DropdownMenuContent align="end" :side-offset="8" class="menu pop w-60">
                         <DropdownMenuItem v-if="inv.status === 'draft'" class="menu-i" @select="setStatus('sent')"
@@ -152,6 +174,12 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                         >
                         <DropdownMenuItem v-if="isOpen" class="menu-i" @select="setStatus('paid')"
                             ><CircleCheck class="ic text-muted-foreground" />Mark paid in full</DropdownMenuItem
+                        >
+                        <DropdownMenuItem v-if="status === 'overdue' && !inv.late_fee" class="menu-i" @select="addFee"
+                            ><CircleDollarSign class="ic text-muted-foreground" />Add a late fee</DropdownMenuItem
+                        >
+                        <DropdownMenuItem v-if="isOpen && inv.late_fee" class="menu-i" @select="removeFee"
+                            ><Undo2 class="ic text-muted-foreground" />Remove the late fee</DropdownMenuItem
                         >
                         <DropdownMenuItem class="menu-i" @select="duplicate"><Copy class="ic text-muted-foreground" />Duplicate</DropdownMenuItem>
                         <DropdownMenuItem v-if="inv.client_id || recurring" class="menu-i" @select="scheduling = true"
@@ -182,9 +210,10 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                     :status="status"
                 />
             </div>
-            <aside class="grid content-start gap-4">
+            <!-- On phones the amount comes before the paper, the rest after it -->
+            <aside class="grid content-start gap-4 max-lg:contents">
                 <!-- Money -->
-                <section class="panel rise" style="--i: 2">
+                <section class="panel rise max-lg:order-first" style="--i: 2">
                     <div class="flex items-center justify-between">
                         <span class="text-sm text-muted-foreground">{{
                             isOpen && inv.amount_paid > 0 ? 'Still owed' : status === 'paid' ? 'Total' : 'Amount due'
@@ -194,6 +223,12 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                         {{ formatMoney(status === 'paid' ? inv.total : inv.balance, inv.currency) }}
                     </div>
                     <p class="mt-1 text-sm" :class="status === 'overdue' ? 'text-(--overdue-fg)' : 'text-muted-foreground'">{{ dueText }}</p>
+                    <p v-if="inv.deposit_due" class="mt-1 text-sm font-medium">
+                        {{ formatMoney(inv.deposit_due, inv.currency) }} deposit {{ inv.status === 'draft' ? 'comes first' : 'due now' }}
+                    </p>
+                    <p v-if="inv.late_fee" class="mt-1 text-sm text-muted-foreground">
+                        Includes a {{ formatMoney(inv.late_fee, inv.currency) }} late fee
+                    </p>
                     <div v-if="inv.amount_paid > 0 && status !== 'paid'" class="mt-4">
                         <div
                             class="h-2 overflow-hidden rounded-full bg-muted"
@@ -209,7 +244,7 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                             {{ formatMoney(inv.amount_paid, inv.currency) }} of {{ formatMoney(inv.total, inv.currency) }} paid
                         </p>
                     </div>
-                    <div v-if="portalUrl" class="mt-4 grid gap-3 border-t border-border pt-4">
+                    <div v-if="portalUrl" class="mt-4 grid gap-3">
                         <CopyLink :url="portalUrl" :label="payUrl ? 'Link for your client to view the invoice' : 'Link for your client to view it'" />
                         <!-- Straight to card payment for what's owed; also on the PDF and in the email -->
                         <CopyLink v-if="payUrl" :url="payUrl" label="Pay link (card payment by Stripe)" />
@@ -219,12 +254,12 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                 <!-- Payments -->
                 <section v-if="inv.status !== 'draft'" class="panel rise" style="--i: 3" aria-labelledby="h-pay">
                     <div class="mb-3 flex items-center justify-between">
-                        <h3 id="h-pay" class="flex items-center gap-2 font-semibold"><Wallet class="h-4 w-4 text-muted-foreground" />Payments</h3>
+                        <h2 id="h-pay" class="flex items-center gap-2 font-semibold"><Wallet class="h-4 w-4 text-muted-foreground" />Payments</h2>
                         <button v-if="can.edit && isOpen" type="button" class="btn-ghost btn-sm text-primary" @click="paying = true">
                             <Plus class="ic" />Add
                         </button>
                     </div>
-                    <ul v-if="payments.length" class="divide-y divide-border text-sm">
+                    <ul v-if="payments.length" class="text-sm">
                         <li v-for="p in payments" :key="p.id" class="flex items-center gap-3 py-2.5">
                             <div class="min-w-0 flex-1">
                                 <div class="num font-medium">{{ formatMoney(p.amount, inv.currency) }}</div>
@@ -246,6 +281,8 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                     </ul>
                     <p v-else class="text-sm text-muted-foreground">No payments yet. Record part or all of it when the money comes in.</p>
                 </section>
+
+                <AttachmentsPanel :invoice-id="inv.id" :files="attachments" style="--i: 4" />
 
                 <!-- Details -->
                 <section class="panel rise text-sm" style="--i: 4">
@@ -309,9 +346,9 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
 
                 <!-- History -->
                 <section class="panel rise" style="--i: 5" aria-labelledby="h-history">
-                    <h3 id="h-history" class="mb-4 flex items-center gap-2 font-semibold">
+                    <h2 id="h-history" class="mb-4 flex items-center gap-2 font-semibold">
                         <History class="h-4 w-4 text-muted-foreground" />Timeline
-                    </h3>
+                    </h2>
                     <Deferred data="history">
                         <template #fallback>
                             <div class="grid gap-4">
@@ -330,9 +367,10 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
             </aside>
         </div>
 
-        <SendDocumentModal v-model:open="sending" :url="invoicesRoutes.send(inv.id).url" :defaults="emailDefaults" />
+        <SendDocumentModal v-model:open="sending" :url="invoicesRoutes.send(inv.id).url" :defaults="emailDefaults" :files="attachments.length" />
         <SendDocumentModal v-model:open="reminding" :url="invoicesRoutes.send(inv.id).url" :defaults="emailDefaults" reminder />
         <RecordPaymentModal v-model:open="paying" :invoice="inv" :methods="paymentMethods" />
+        <LateFeeModal v-model:open="addingFee" :invoice="inv" :suggested="lateFeeSuggested" />
         <RecurringModal v-model:open="scheduling" :invoice="inv" :profile="recurring" :frequencies="frequencies" />
         <ConfirmDialog
             v-model:open="removingOpen"

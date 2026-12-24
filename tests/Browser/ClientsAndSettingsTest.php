@@ -154,7 +154,8 @@ it('deletes a client from its page, sends it to the trash and can undo', functio
     $invoiceCount = Invoice::where('client_id', $client->id)->count();
 
     visit("/clients/{$client->id}")
-        ->click('[aria-label="Delete client"]')
+        ->click('[aria-label="More actions"]')
+        ->click('Delete client')
         ->assertSee('Delete Blue Fern Yoga?')
         ->click('Move to trash')
         ->assertPathIs('/clients')
@@ -172,7 +173,8 @@ it('restores a deleted client with the Undo button on the toast', function () {
     $client = Client::where('name', 'Blue Fern Yoga')->firstOrFail();
 
     visit("/clients/{$client->id}")
-        ->click('[aria-label="Delete client"]')
+        ->click('[aria-label="More actions"]')
+        ->click('Delete client')
         ->click('Move to trash')
         ->assertSee('moved to the trash')
         ->assertSee('Undo')
@@ -293,7 +295,8 @@ it('deletes a product after confirming', function () {
     $product = Product::where('name', 'Consulting call')->firstOrFail();
 
     visit('/products')
-        ->click('[aria-label="Delete Consulting call"]')
+        ->click('[aria-label="Actions for Consulting call"]')
+        ->click('[role=menuitem]:has-text("Delete")')
         ->assertSee('Delete Consulting call?')
         ->assertSee('Invoices that already use it keep their lines.')
         ->click('Delete')
@@ -309,7 +312,8 @@ it('keeps the product when the delete confirmation is cancelled', function () {
     $product = Product::where('name', 'Consulting call')->firstOrFail();
 
     visit('/products')
-        ->click('[aria-label="Delete Consulting call"]')
+        ->click('[aria-label="Actions for Consulting call"]')
+        ->click('[role=menuitem]:has-text("Delete")')
         ->assertSee('Delete Consulting call?')
         ->click('Cancel')
         ->assertDontSee('Delete Consulting call?')
@@ -369,9 +373,8 @@ it('saves business name, address and GST number and shows them in the invoice pr
         ->assertValue('#b-name', 'Martin & Daughters Studio')
         ->assertValue('#b-tax', '555666777 RT0001');
 
-    // the invoice editor's live preview uses the new business details
+    // the invoice editor shows the new business details
     visit('/invoices/create')
-        ->assertSee('Live preview')
         ->assertSee('Martin & Daughters Studio')
         ->assertSee('77 Granville Street')
         ->assertSee('555666777 RT0001')
@@ -399,8 +402,10 @@ it('only enables Save changes once something is edited', function () {
 
 it('changes invoice numbering and reminder days', function () {
     visit('/settings/business')
+        ->click('@tab-invoices')
         ->type('#n-inv', 'BILL-')
         ->type('#n-pad', '4')
+        ->click('@tab-emails')
         ->type('[aria-label="Days late"]', '45')
         ->click('Add')
         ->assertSee('45 days late')
@@ -421,7 +426,7 @@ it('opens the command palette from the header, finds a client and goes to it', f
     $client = Client::where('name', 'Cedar & Stone Architects')->firstOrFail();
 
     visit('/dashboard')
-        ->click('[aria-label="Search (Command K)"]')
+        ->click('[data-test="search"]')
         ->assertSee('Go to')
         ->type('[aria-label="Search"][role="combobox"]', 'Cedar')
         ->wait(1)
@@ -451,10 +456,10 @@ it('uses the command palette to jump to a page and to an invoice', function () {
     $invoice = Invoice::where('team_id', $this->team->id)->whereNotNull('client_id')->firstOrFail();
 
     visit('/dashboard')
-        ->click('[aria-label="Search (Command K)"]')
+        ->click('[data-test="search"]')
         ->click('Reports & exports')
         ->assertPathIs('/reports')
-        ->click('[aria-label="Search (Command K)"]')
+        ->click('[data-test="search"]')
         ->type('[role="combobox"]', $invoice->invoice_number)
         ->wait(1)
         ->keys('[role="combobox"]', 'Enter')
@@ -465,7 +470,7 @@ it('uses the command palette to jump to a page and to an invoice', function () {
 
 it('shows an empty state in the command palette when nothing matches', function () {
     visit('/dashboard')
-        ->click('[aria-label="Search (Command K)"]')
+        ->click('[data-test="search"]')
         ->type('[role="combobox"]', 'qqqqzzzz')
         ->wait(1)
         ->assertSee('No results for')

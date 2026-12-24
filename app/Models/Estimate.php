@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\BusinessDay;
 use Database\Factories\EstimateFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -27,7 +28,7 @@ class Estimate extends Invoice
             if ($this->converted_invoice_id) {
                 return 'converted';
             }
-            if ($this->status === 'sent' && $this->valid_until && $this->valid_until->lt(today())) {
+            if ($this->status === 'sent' && $this->valid_until && $this->valid_until->lt(BusinessDay::today())) {
                 return 'expired';
             }
 

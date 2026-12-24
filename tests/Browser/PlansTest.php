@@ -30,8 +30,7 @@ it('marks paid features Pro on the free plan and opens the upgrade prompt from R
 
     visit('/dashboard')
         ->assertSee('Pro')
-        ->click('@account-menu')
-        ->click('[role=menuitem]:has-text("Reports")')
+        ->click('aside nav a:has-text("Reports")')
         ->assertSee('Reports: part of the paid plan')
         ->assertSee('Also included')
         ->assertPathIs('/dashboard')
@@ -45,8 +44,7 @@ it('starts the free trial from the upgrade prompt, without a card', function () 
     $this->team->forceFill(['plan' => 'free', 'trial_ends_at' => null, 'stripe_subscription_id' => null, 'personal_team' => true])->save();
 
     $page = visit('/dashboard')
-        ->click('@account-menu')
-        ->click('[role=menuitem]:has-text("Reports")')
+        ->click('aside nav a:has-text("Reports")')
         ->assertSee('Reports: part of the paid plan')
         ->assertSee('no card needed')
         ->click('@start-trial')

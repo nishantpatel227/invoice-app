@@ -12,6 +12,7 @@ import devicesRoutes from '@/routes/devices';
 defineProps<{ devices: UserDevice[] }>();
 
 const icons: Record<string, Component> = { desktop: Monitor, phone: Smartphone, tablet: Tablet };
+const all = ref(false);
 const busy = ref<number | null>(null);
 function signOut(d: UserDevice) {
     busy.value = d.id;
@@ -33,23 +34,28 @@ function signOutOthers() {
 </script>
 
 <template>
-    <div class="rounded-xl border border-border p-4">
+    <div class="well p-4">
         <div class="flex flex-wrap items-start gap-4">
-            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-card text-muted-foreground"
                 ><MonitorSmartphone class="h-5 w-5"
             /></span>
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 flex-1 max-sm:basis-[60%]">
                 <div class="font-medium">Signed-in devices</div>
                 <p class="text-sm text-muted-foreground">Browsers used in the last 30 days. Sign out any you don’t recognise.</p>
             </div>
-            <button v-if="devices.length > 1" type="button" class="btn-secondary btn-sm" @click="asking = true">
+            <button v-if="devices.length > 1" type="button" class="btn-secondary btn-sm max-sm:ml-14" @click="asking = true">
                 <LogOut class="ic" />Sign out others
             </button>
         </div>
-        <ul class="mt-4 divide-y divide-border rounded-lg border border-border text-sm">
-            <li v-for="d in devices" :key="d.id" class="flex flex-wrap items-center gap-3 px-4 py-3" :class="busy === d.id && 'opacity-60'">
+        <ul class="mt-4 rounded-xl bg-card text-sm">
+            <li
+                v-for="d in all ? devices : devices.slice(0, 3)"
+                :key="d.id"
+                class="flex flex-wrap items-center gap-3 px-4 py-3"
+                :class="busy === d.id && 'opacity-60'"
+            >
                 <component :is="icons[d.device.type] ?? Monitor" class="h-5 w-5 shrink-0 text-muted-foreground" />
-                <div class="min-w-40 flex-1">
+                <div class="min-w-0 flex-1">
                     <div class="font-medium">{{ d.device.label }} <span v-if="d.current" class="badge b-paid ml-1">This device</span></div>
                     <div class="text-xs text-muted-foreground">
                         {{ d.ip }} · <template v-if="d.current">active now</template
@@ -61,6 +67,9 @@ function signOutOthers() {
                 <button v-if="!d.current" type="button" class="btn-secondary btn-sm" :disabled="busy === d.id" @click="signOut(d)">Sign out</button>
             </li>
         </ul>
+        <button v-if="devices.length > 3 && !all" type="button" class="btn-ghost btn-sm mt-2" @click="all = true">
+            Show all {{ devices.length }}
+        </button>
     </div>
 
     <Modal

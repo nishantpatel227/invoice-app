@@ -5,6 +5,10 @@ import type { Method, RequestPayload } from '@inertiajs/core';
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, h, type DefineComponent } from 'vue';
+import { aimButtons } from './lib/aim';
+import { showBusy } from './lib/busy';
+import { setTimeZone } from './lib/dates';
+import { showFirstError } from './lib/firstError';
 import { openUpgrade } from './lib/plan';
 import { toast } from './lib/toast';
 
@@ -26,16 +30,29 @@ router.on('flash', (event) => {
     toast(t.message, { type: t.type ?? 'success', action, duration: action ? 8000 : undefined });
 });
 
+// Before the new page draws, so its dates use the business's day
+router.on('beforeUpdate', (event) => setTimeZone(event.detail.page.props.timezone));
+
+showBusy();
+aimButtons();
+showFirstError();
+
 createInertiaApp({
+    // Another page fades in; filters and tabs on the same page change at once
+    defaults: {
+        visitOptions: (href, options) => ({
+            viewTransition: (options.method ?? 'get') === 'get' && new URL(href, location.href).pathname !== location.pathname,
+        }),
+    },
     title: (title) => (title ? `${title} · ${appName}` : appName),
     resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob<DefineComponent>('./Pages/**/*.vue')),
     setup({ el, App, props, plugin }) {
+        setTimeZone(props.initialPage.props.timezone);
         return createApp({ render: () => h(App, props) })
             .use(plugin)
             .mount(el);
     },
     progress: {
-        color: '#1d7f53',
         delay: 150,
     },
 });

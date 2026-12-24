@@ -31,9 +31,9 @@ function confirm() {
 <template>
     <AlertDialogRoot v-model:open="open">
         <AlertDialogPortal>
-            <AlertDialogOverlay class="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-[fade-in_.2s]" />
+            <AlertDialogOverlay class="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-[fade-in_var(--dur-base)]" />
             <AlertDialogContent
-                class="pop fixed top-1/2 left-1/2 z-50 w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-card p-6 text-foreground focus:outline-none"
+                class="pop fixed top-1/2 left-1/2 z-50 w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-card p-6 text-foreground focus:outline-none"
                 style="box-shadow: var(--shadow-lg)"
             >
                 <AlertDialogTitle class="text-lg font-semibold">{{ title }}</AlertDialogTitle>

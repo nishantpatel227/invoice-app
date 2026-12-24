@@ -21,7 +21,7 @@ return [
 
     // Who runs the service and how to reach them, shown on the Privacy and Terms pages
     'legal_name' => env('LEGAL_NAME', 'InvoLeaf'),
-    'contact_email' => env('CONTACT_EMAIL') ?: env('MAIL_FROM_ADDRESS', 'hello@example.com'),
+    'contact_email' => env('CONTACT_EMAIL') ?: 'support@involeaf.com',
     'legal_updated' => '2026-12-23',
 
     /*

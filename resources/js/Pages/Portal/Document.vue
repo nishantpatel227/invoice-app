@@ -1,26 +1,31 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
-import { CircleCheck, CircleX, CreditCard, Download, LayoutList, PartyPopper } from 'lucide-vue-next';
+import { CircleCheck, CircleX, CreditCard, Download, LayoutList, Paperclip, PartyPopper } from 'lucide-vue-next';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
 import StatusBadge from '@/Components/ui/StatusBadge.vue';
 import Modal from '@/Components/ui/Modal.vue';
-import type { Business, Client, DisplayStatus, TaxCodes, TaxLine } from '@/types';
+import type { Business, Client, DisplayStatus, InvoiceFile, TaxCodes, TaxLine } from '@/types';
 import type { PaperInvoice } from '@/types/documents';
 import { formatMoney } from '@/lib/money';
+import { fileSize } from '@/lib/utils';
 import { daysFromToday, formatDate } from '@/lib/dates';
 
 interface PortalDocument extends PaperInvoice {
     payment_terms?: string | null;
     subtotal: number;
     discount: number;
+    discount_type: string | null;
+    discount_amount: number;
     shipping: number;
     tax_total: number;
     tax_breakdown: TaxLine[] | null;
     total: number;
     balance: number;
     amount_paid: number;
+    deposit_due: number;
+    late_fee: number;
     currency: string;
     display_status: DisplayStatus;
 }
@@ -31,6 +36,7 @@ const props = defineProps<{
     document: PortalDocument;
     client?: Client | null;
     payments: { amount: number; paid_at: string; method: string }[];
+    attachments: InvoiceFile[];
     canPay?: boolean;
     canRespond?: boolean;
     justPaid?: boolean;
@@ -41,16 +47,18 @@ const props = defineProps<{
 
 const doc = computed(() => props.document);
 const isEstimate = computed(() => props.type === 'estimate');
+const deposit = computed(() => (isEstimate.value ? 0 : doc.value.deposit_due));
 const label = computed(() => (isEstimate.value ? 'Estimate' : 'Invoice'));
 const status = computed(() => doc.value.display_status);
 const totals = computed(() => {
     const subtotal = Number(doc.value.subtotal);
     return {
         subtotal,
-        discount: Math.round(subtotal * (doc.value.discount || 0)) / 100,
+        discount: Number(doc.value.discount_amount) || 0,
         taxes: doc.value.tax_breakdown ?? [],
         taxTotal: Number(doc.value.tax_total) || 0,
         shipping: Number(doc.value.shipping) || 0,
+        lateFee: Number(doc.value.late_fee) || 0,
         total: Number(doc.value.total),
     };
 });
@@ -65,6 +73,10 @@ const when = computed(() => {
     }
     if (status.value === 'paid') return 'Paid in full. Thank you!';
     const d = daysFromToday(doc.value.due_date);
+    if (deposit.value) {
+        const rest = formatMoney(doc.value.balance - deposit.value, doc.value.currency);
+        return `Balance ${rest} due ${d === null ? 'later' : formatDate(doc.value.due_date)}`;
+    }
     if (d === null) return '';
     return d < 0 ? `Was due ${formatDate(doc.value.due_date)}` : d === 0 ? 'Due today' : `Due ${formatDate(doc.value.due_date)}`;
 });
@@ -85,13 +97,13 @@ function sendAnswer() {
     <PortalLayout :title="`${label} ${doc.invoice_number} from ${business.name}`" :business="business">
         <div
             v-if="justPaid && status !== 'paid'"
-            class="rise mb-5 flex items-start gap-3 rounded-xl border border-border bg-(--paid-bg) p-4 text-sm text-(--paid-fg)"
+            class="rise mb-5 flex items-start gap-3 rounded-2xl bg-(--pill) p-5 text-(--pill-foreground)"
             role="status"
         >
             <PartyPopper class="mt-0.5 h-5 w-5 shrink-0" /><span>Thank you, your payment went through. It can take a minute to show here.</span>
         </div>
 
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
             <div class="rise order-2 lg:order-1" style="--i: 2">
                 <InvoicePaper
                     :invoice="doc"
@@ -107,55 +119,59 @@ function sendAnswer() {
             </div>
 
             <aside class="order-1 grid grid-cols-[minmax(0,1fr)] content-start gap-4 lg:order-2">
-                <section class="panel rise" style="--i: 1">
+                <section class="band rise canopy" style="--i: 1">
                     <div class="flex items-center justify-between gap-3">
-                        <span class="text-sm text-muted-foreground">{{ label }} {{ doc.invoice_number }}</span
+                        <span>{{ label }} {{ doc.invoice_number }}</span
                         ><StatusBadge :status="status" />
                     </div>
-                    <div class="mt-3 text-sm text-muted-foreground">{{ isEstimate ? 'Total' : status === 'paid' ? 'Total' : 'Amount due' }}</div>
-                    <div class="num text-3xl font-semibold tracking-tight">
-                        {{ formatMoney(isEstimate || status === 'paid' ? doc.total : doc.balance, doc.currency) }}
+                    <div class="mt-7 text-muted-foreground">
+                        {{ isEstimate || status === 'paid' ? 'Total' : deposit ? 'Deposit due now' : 'Amount due' }}
                     </div>
-                    <p class="mt-1 text-sm" :class="status === 'overdue' ? 'text-(--overdue-fg)' : 'text-muted-foreground'">{{ when }}</p>
+                    <div class="num mt-1 text-[clamp(2rem,9.5vw,2.625rem)] leading-tight font-bold tracking-tight">
+                        {{ formatMoney(isEstimate || status === 'paid' ? doc.total : deposit || doc.balance, doc.currency) }}
+                    </div>
+                    <p class="mt-1" :class="status === 'overdue' ? 'font-semibold' : 'text-muted-foreground'">{{ when }}</p>
 
-                    <div class="mt-5 grid gap-2">
-                        <button
-                            v-if="canPay"
-                            type="button"
-                            class="btn-primary w-full justify-center py-2.5 text-base"
-                            :disabled="paying"
-                            @click="pay"
-                        >
-                            <CreditCard class="ic" />Pay {{ formatMoney(doc.balance, doc.currency) }} now
+                    <div class="mt-7 grid gap-3">
+                        <button v-if="canPay" type="button" class="btn-duo w-full" :disabled="paying" @click="pay">
+                            <CreditCard class="ic" />Pay {{ formatMoney(deposit || doc.balance, doc.currency) }} {{ deposit ? 'deposit' : 'now' }}
                         </button>
                         <template v-if="canRespond">
-                            <button type="button" class="btn-primary w-full justify-center py-2.5" @click="answer = 'accepted'">
+                            <button type="button" class="btn-duo w-full" @click="answer = 'accepted'">
                                 <CircleCheck class="ic" />Accept estimate
                             </button>
-                            <button type="button" class="btn-secondary w-full justify-center" @click="answer = 'declined'">
-                                <CircleX class="ic" />Decline
-                            </button>
+                            <button type="button" class="btn-duo quiet w-full" @click="answer = 'declined'"><CircleX class="ic" />Decline</button>
                         </template>
-                        <a :href="urls.pdf" target="_blank" class="btn-secondary w-full justify-center"><Download class="ic" />Download PDF</a>
+                        <a :href="urls.pdf" target="_blank" class="btn-duo w-full" :class="(canPay || canRespond) && 'quiet'"
+                            ><Download class="ic" />Download PDF</a
+                        >
                     </div>
-                    <p v-if="canPay" class="mt-3 text-center text-xs text-muted-foreground">Secure card payment by Stripe</p>
+                    <p v-if="canPay" class="mt-4 text-center text-sm text-muted-foreground">Secure card payment by Stripe</p>
                     <p
                         v-else-if="!isEstimate && status !== 'paid' && doc.terms"
-                        class="mt-4 rounded-lg bg-muted/60 p-3 text-xs wrap-anywhere whitespace-pre-line text-muted-foreground"
+                        class="mt-6 text-[15px] wrap-anywhere whitespace-pre-line text-muted-foreground"
                     >
                         {{ doc.terms }}
                     </p>
-                    <p
-                        v-if="isEstimate && ['accepted', 'converted'].includes(status)"
-                        class="mt-4 rounded-lg bg-(--paid-bg) p-3 text-sm text-(--paid-fg)"
-                    >
+                    <p v-if="isEstimate && ['accepted', 'converted'].includes(status)" class="mt-6 text-[15px]">
                         You accepted this estimate. {{ business.name }} will be in touch.
                     </p>
                 </section>
 
-                <section v-if="payments.length" class="panel rise text-sm" style="--i: 2">
+                <section v-if="attachments.length" class="sheet rise" style="--i: 2">
+                    <h3 class="mb-2 font-semibold">Files</h3>
+                    <ul>
+                        <li v-for="f in attachments" :key="f.url" class="flex items-center gap-3 py-2">
+                            <Paperclip class="ic shrink-0 text-muted-foreground" />
+                            <a :href="f.url" class="min-w-0 flex-1 truncate font-medium text-primary hover:underline">{{ f.name }}</a>
+                            <span class="shrink-0 text-sm text-muted-foreground">{{ fileSize(f.size) }}</span>
+                        </li>
+                    </ul>
+                </section>
+
+                <section v-if="payments.length" class="sheet rise" style="--i: 2">
                     <h3 class="mb-2 font-semibold">Payments received</h3>
-                    <ul class="divide-y divide-border">
+                    <ul>
                         <li v-for="(p, i) in payments" :key="i" class="flex justify-between py-2">
                             <span class="text-muted-foreground">{{ formatDate(p.paid_at) }}</span><span class="num font-medium">{{
                                 formatMoney(p.amount, doc.currency)
@@ -164,8 +180,8 @@ function sendAnswer() {
                     </ul>
                 </section>
 
-                <Link v-if="portalUrl" :href="portalUrl" class="btn-ghost rise justify-center text-sm" style="--i: 3"
-                    ><LayoutList class="ic" />All your invoices from {{ business.name }}</Link
+                <Link v-if="portalUrl" :href="portalUrl" class="btn-duo quiet rise" style="--i: 3"
+                    ><LayoutList class="ic" />See all your invoices</Link
                 >
             </aside>
         </div>

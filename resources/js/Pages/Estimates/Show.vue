@@ -49,7 +49,7 @@ const totals = computed<Totals>(() => {
     const subtotal = Number(est.value.subtotal);
     return {
         subtotal,
-        discount: Math.round(subtotal * (est.value.discount || 0)) / 100,
+        discount: Number(est.value.discount_amount) || 0,
         taxes: est.value.tax_breakdown ?? [],
         taxTotal: Number(est.value.tax_total) || 0,
         shipping: Number(est.value.shipping) || 0,
@@ -83,25 +83,23 @@ function destroy() {
     <AuthenticatedLayout :title="est.invoice_number" :crumbs="[{ label: 'Estimates', href: estimatesRoutes.index().url }]" wide>
         <template #subtitle>{{ est.client?.name ?? est.to_name ?? 'No client' }} · {{ formatMoney(est.total, est.currency) }}</template>
         <template #actions>
-            <a :href="estimatesRoutes.download(est.id).url" target="_blank" class="btn-secondary"
-                ><Download class="ic" /><span class="hidden sm:inline">PDF</span></a
+            <a :href="estimatesRoutes.download(est.id).url" target="_blank" class="btn-secondary max-sm:px-3.5"
+                ><Download class="ic max-sm:hidden" />PDF</a
             >
-            <Link v-if="can.edit && !converted" :href="estimatesRoutes.edit(est.id).url" class="btn-secondary"
-                ><Pencil class="ic" /><span class="hidden sm:inline">Edit</span></Link
+            <Link v-if="can.edit && !converted" :href="estimatesRoutes.edit(est.id).url" class="btn-secondary max-sm:px-3.5"
+                ><Pencil class="ic max-sm:hidden" />Edit</Link
             >
-            <Link v-if="est.converted_invoice" :href="invoicesRoutes.show(est.converted_invoice.id).url" class="btn-primary"
-                ><FileText class="ic" />Open {{ est.converted_invoice.invoice_number }}</Link
+            <Link v-if="est.converted_invoice" :href="invoicesRoutes.show(est.converted_invoice.id).url" class="btn-primary max-sm:px-3.5"
+                ><FileText class="ic max-sm:hidden" />Open {{ est.converted_invoice.invoice_number }}</Link
             >
-            <button v-else-if="can.edit && est.status === 'draft'" type="button" class="btn-primary" @click="sending = true">
-                <Send class="ic" />Send
+            <button v-else-if="can.edit && est.status === 'draft'" type="button" class="btn-primary max-sm:px-3.5" @click="sending = true">
+                <Send class="ic max-sm:hidden" />Send
             </button>
-            <button v-else-if="can.edit" type="button" class="btn-primary" :disabled="busy" @click="convert">
-                <ArrowRightLeft class="ic" />Turn into invoice
+            <button v-else-if="can.edit" type="button" class="btn-primary max-sm:px-3.5" :disabled="busy" @click="convert">
+                <ArrowRightLeft class="ic max-sm:hidden" />Turn into invoice
             </button>
             <DropdownMenuRoot v-if="can.edit && !converted">
-                <DropdownMenuTrigger class="btn-icon border border-border bg-card" aria-label="More actions"
-                    ><Ellipsis class="ic"
-                /></DropdownMenuTrigger>
+                <DropdownMenuTrigger class="btn-secondary w-10 px-0" aria-label="More actions"><Ellipsis class="ic" /></DropdownMenuTrigger>
                 <DropdownMenuPortal>
                     <DropdownMenuContent align="end" :side-offset="8" class="menu pop w-60">
                         <DropdownMenuItem v-if="est.status === 'draft'" class="menu-i" @select="setStatus('sent')"
@@ -147,8 +145,9 @@ function destroy() {
                     :status="status"
                 />
             </div>
-            <aside class="grid content-start gap-4">
-                <section class="panel rise" style="--i: 2">
+            <!-- On phones the amount comes before the paper, the rest after it -->
+            <aside class="grid content-start gap-4 max-lg:contents">
+                <section class="panel rise max-lg:order-first" style="--i: 2">
                     <div class="flex items-center justify-between">
                         <span class="text-sm text-muted-foreground">Estimate total</span><StatusBadge :status="status" />
                     </div>
@@ -157,7 +156,7 @@ function destroy() {
                     <p v-if="est.status === 'sent' && !converted" class="mt-3 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
                         Your client can accept or decline it from the link. You’ll see their answer in the timeline.
                     </p>
-                    <div v-if="portalUrl" class="mt-4 border-t border-border pt-4">
+                    <div v-if="portalUrl" class="mt-4">
                         <CopyLink :url="portalUrl" label="Link for your client to view and accept" />
                     </div>
                 </section>
@@ -192,9 +191,9 @@ function destroy() {
                     </dl>
                 </section>
                 <section class="panel rise" style="--i: 4" aria-labelledby="h-history">
-                    <h3 id="h-history" class="mb-4 flex items-center gap-2 font-semibold">
+                    <h2 id="h-history" class="mb-4 flex items-center gap-2 font-semibold">
                         <History class="h-4 w-4 text-muted-foreground" />Timeline
-                    </h3>
+                    </h2>
                     <Deferred data="history">
                         <template #fallback
                             ><div class="grid gap-4">

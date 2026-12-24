@@ -17,7 +17,7 @@ class RecurringProfile extends Model
 
     public const FREQUENCIES = ['week' => 'Every week', 'month' => 'Every month', 'quarter' => 'Every 3 months', 'year' => 'Every year'];
 
-    protected $fillable = ['team_id', 'client_id', 'user_id', 'name', 'template', 'frequency', 'next_run_on', 'ends_on', 'auto_send', 'is_active'];
+    protected $fillable = ['team_id', 'client_id', 'user_id', 'name', 'template', 'frequency', 'next_run_on', 'anchor_day', 'ends_on', 'auto_send', 'is_active'];
 
     protected $casts = [
         'template' => 'array',
@@ -57,14 +57,19 @@ class RecurringProfile extends Model
         return $this->belongsTo(Invoice::class, 'last_invoice_id');
     }
 
-    /** The run after $from. Month-ends stay sensible (Jan 31 → Feb 28). */
+    /** The run after $from. Month-ends stay sensible (Jan 31 → Feb 28 → Mar 31). */
     public function nextDateAfter(CarbonImmutable $from): CarbonImmutable
     {
-        return match ($this->frequency) {
-            'week' => $from->addWeek(),
+        if ($this->frequency === 'week') {
+            return $from->addWeek();
+        }
+
+        $next = match ($this->frequency) {
             'quarter' => $from->addMonthsNoOverflow(3),
             'year' => $from->addYearNoOverflow(),
             default => $from->addMonthNoOverflow(),
         };
+
+        return $next->setDay(min($this->anchor_day ?? $from->day, $next->daysInMonth));
     }
 }

@@ -37,9 +37,9 @@ class Team extends Model
 
     protected $fillable = [
         'name', 'personal_team', 'plan', 'trial_ends_at', 'trial_reminder_sent_at', 'trial_ended_sent_at', 'logo_path', 'business_email', 'phone', 'website', 'address_line1', 'address_line2',
-        'city', 'province', 'postal_code', 'country', 'tax_number', 'default_currency', 'default_terms_days',
+        'city', 'province', 'postal_code', 'country', 'tax_number', 'default_currency', 'timezone', 'default_terms_days',
         'default_tax_code', 'custom_tax_name', 'custom_tax_rate', 'setup_completed_at', 'default_notes', 'default_terms', 'invoice_prefix', 'estimate_prefix', 'number_padding',
-        'reminders_enabled', 'reminder_days', 'email_subject', 'email_message', 'stripe_secret', 'stripe_webhook_secret',
+        'reminders_enabled', 'reminder_days', 'reminder_before_days', 'late_fee', 'late_fee_type', 'late_fee_days', 'late_fee_auto', 'late_fee_since', 'email_subject', 'email_message', 'stripe_secret', 'stripe_webhook_secret',
     ];
 
     protected $hidden = ['stripe_secret', 'stripe_webhook_secret'];
@@ -50,6 +50,11 @@ class Team extends Model
             'personal_team' => 'boolean',
             'reminders_enabled' => 'boolean',
             'reminder_days' => 'array',
+            'reminder_before_days' => 'integer',
+            'late_fee' => 'float',
+            'late_fee_days' => 'integer',
+            'late_fee_auto' => 'boolean',
+            'late_fee_since' => 'date:Y-m-d',
             'default_terms_days' => 'integer',
             'number_padding' => 'integer',
             'custom_tax_rate' => 'float',
@@ -188,6 +193,12 @@ class Team extends Model
         return $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null;
     }
 
+    /** The chosen time zone, else the province's biggest city's, else UTC. Not timeZone(): Eloquent would take that for the column. */
+    public function localTimeZone(): string
+    {
+        return $this->timezone ?: config('taxes.timezones')[strtoupper((string) $this->province)] ?? config('app.timezone');
+    }
+
     /** Overdue reminders: days after the due date. */
     public function reminderSchedule(): array
     {
@@ -309,5 +320,6 @@ class Team extends Model
         });
 
         Storage::disk('local')->deleteDirectory("receipts/{$this->id}");
+        Storage::disk('local')->deleteDirectory("attachments/{$this->id}");
     }
 }

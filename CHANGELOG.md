@@ -8,6 +8,87 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 ## [Unreleased]
 
+New in the paid plan:
+
+- Deposits (#85): ask for a percentage or an amount upfront. The invoice, PDF, client page, email and Pay now button ask for the deposit first, then the balance.
+- Late fees (#86): add a one-time fee to an overdue invoice by hand, or automatically after a number of days you choose. Off until you turn it on.
+- Automatic reminders can also go out once before the due date (#87). A reminder sent by hand before the due date no longer says the invoice is overdue.
+- Client statements (#88): one PDF with everything a client owes, to download or email. Clients can download it from their own page.
+- Files on invoices (#89): add up to 5 (10 MB together), such as a photo, contract or timesheet. They're emailed with the invoice, and clients can download them.
+
+Also:
+
+- The invoices report has a Late fee column.
+- The "Your plan" label on Pricing is readable at night, and a wide invoice table can be scrolled with the keyboard.
+- New invoice and New estimate look like the free invoice page and the PDF: you type straight onto the invoice, on phones
+  and computers, with Preview and Save always in reach. The preview beside the form is now behind the Preview button.
+- Invoices and estimates can have a "Ship to" address, and the due date can be typed directly. The "From" box is gone: it
+  never showed, because invoices always use the business name.
+- Easier with a keyboard or screen reader: Command or Control S saves the invoice or estimate you're editing, Command or
+  Control / lists the shortcuts (also in the account menu), and the first Tab offers "Skip to content". Every page has one
+  main heading with sections under it, a client's contact details are labelled, and pale numbers and links are easier to see.
+- New blue look in day and night mode, light blue into dark blue, replacing leaf green, across the app, app icon, PDFs, receipts, payment emails and Stripe checkout.
+- A day/night switch at the top of every signed-in page. "Match device" is in the account menu.
+- Dashboard cards have icons. Collected is a blue card and the chart bars have a gradient.
+- The free invoice page is now the invoice itself: type straight onto it, on phones and computers, with Preview, Save for later and Download PDF always at the bottom. Save for later leads to a free account or sign-in.
+- Invoice PDFs use the same quiet labels as the invoice on screen, instead of small capitals.
+- The top of the free invoice page is two soft blues, with the logo's leaf as one large shape and a large headline. Night swaps the logo's light and dark blue.
+- The header logo on public pages draws itself once, like the loading logo. The browser tab icon has no background and turns white in dark browsers.
+- The free invoice page says up front that we never keep a copy of the invoice. The link preview picture shows the new page.
+- The free invoice form sits on one grid: every box is the same height and lines up, labels are bold, and the due date and PO number are always there. The preview and PDF match it and show the currency code.
+- How it works is three short steps in a row. Home page sections sit closer together, and the footer is one line on computers and two on phones.
+- The account section plays the app's dashboard live (a reminder goes out, the invoice is paid, the totals move) and says what the paid plan adds.
+- The signed-in app has the home page's look too: dark blue menu, big headings, raised buttons, and panels without outlines.
+- Night mode everywhere is dark slate instead of blue on blue; blue stays for the top bar, menu and main actions.
+- Phones: Reports no longer runs off the side, product, expense and schedule rows line up, and tapping a field no longer zooms the page on iPhones.
+- Every page outside the app now shares the home page's look: sign in, sign up, password and two-factor pages, pricing, privacy, terms, errors, and the pages clients see (invoice, estimate and their list). One header and footer for all of them.
+- Pricing shows both plans, their prices and buttons on one laptop screen, with the paid features in their own section below. Sign-in, sign-up and password pages fit a laptop screen without scrolling.
+- Questions open one at a time, with the open one highlighted.
+- Larger section titles on the home page, and a light blue account section at night. Sections have even corners; the leaf shape stays at the top only.
+- Buttons, menus and windows move the same way in the app and on the public pages.
+- Forms: every mistake shows beside its box in plain words, including all client address boxes and invoice lines, and the page moves to the first one.
+- Business settings no longer freezes when a very large number is typed in Digits.
+- Saving a free invoice to a new account no longer fails when its discount or shipping box was left empty.
+- The side menu has two groups, Sales and Business. Settings, profile and history are in the account menu, and the phone's Me sheet has the same groups.
+- New invoice on phones: notes, terms, discount and shipping stay folded until tapped.
+- Business settings are in four sections (Business, Invoices, Emails, Payments), with Save always in view.
+- Form errors use plain wording, like "Enter the name."
+- Dashboard: several drafts are one row under Needs attention, and charts start at the first month with money.
+- Billing has one main button. Subscribing before the trial is folded under it.
+- Tap a product or expense to edit it; delete is in its menu. Expense filters sit side by side on phones.
+- Reports have one Download menu. Profile shows three signed-in devices, then Show all.
+- The Privacy, Terms and Pricing pages show support@involeaf.com when `CONTACT_EMAIL` is blank, never the address that sends the mail.
+- Dashboard on phones: Needs attention comes before the chart.
+- Lists on phones: the Add button sits beside a short line, product and expense rows are shorter, the chosen filter tab stays in view and the edge fades when there are more.
+- New invoice and estimate on phones: number and dates are one line until tapped.
+- Invoice and estimate pages on phones: amount and status come before the paper, and PDF and Edit are named.
+- Client page: delete is in the ⋯ menu, and phone numbers can be tapped to call. New client on phones folds the optional boxes.
+- Profile: the password boxes open when you press Change password. Team: people and invites come before the team name.
+- iPhone: the first tap on the example opens the field, the bottom bar steps aside while the keyboard is open, and an empty due date shows a hint.
+- Free invoices start in Canadian dollars for everyone, and the currency is picked from a list.
+- Floating two-colour buttons on the free invoice page: they lift, the second blue spreads from the pointer, and a press pushes them down.
+- The free invoice page has a day/night switch at the bottom of the screen.
+- The free invoice form is much shorter: optional fields such as address, due date, discount and notes open from small “+” buttons.
+- The free invoice page types an example by itself until the visitor starts their own. The example is never saved.
+- The invoice preview looks like the PDF: logo tile and dark blue Amount due card. Both lose the blue strip across the top.
+- Loading: the logo draws itself while the app opens, its leaf sways while a page loads, buttons show a spinner while saving, and pages fade into each other. All of it is off when a device asks for less motion.
+- The sign-in pages' side panel is blue.
+- Invoice PDFs: two-tax labels, like GST 5% + QST 9.975%, no longer print over the rate.
+- Deploys try the connection to the server 4 times.
+- A fixed discount (like $50 off) shows and adds up the same everywhere: the invoice page and the client's page showed it as a percentage, and copies and converted estimates charged it as one.
+- Turning an estimate into an invoice keeps the name, email and address typed on it.
+- A sent invoice keeps its currency when the client's currency changes later, and an imported or copied invoice keeps its own.
+- Monthly schedules on the 29th to 31st return to that day after a short month, and Make now no longer moves the later dates.
+- Undoing a removed line puts it back in its place. Invoices whose client was deleted can still be edited.
+- Marking several invoices at once says how many changed and how many were skipped. An expired estimate can't be accepted. Estimates and invoices with the same prefix no longer suggest a used number.
+- The invoices download lists the discount in money.
+- Dashboard and reports show one currency at a time, with a switch when a business invoices in more than one. They used to add them together.
+- The owner gets an email when a client accepts or declines an estimate, with the client's comment.
+- Dates follow the business's time zone, taken from its province or chosen in Business settings, so an invoice isn't overdue until the day ends there. Schedules and reminders run in the morning, Canadian time.
+- Sales by client includes invoices with a typed name.
+- A billed expense stays billed when its line is removed and brought back with Undo.
+- When two people save the same suggested number at once, the second invoice or estimate gets the next number.
+
 ## [1.0.0] - 2026-12-23
 
 The launch version: the free invoice generator, free accounts and the paid plan.

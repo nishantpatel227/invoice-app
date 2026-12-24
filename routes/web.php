@@ -13,7 +13,9 @@ use App\Http\Controllers\EstimateController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\GuestImportController;
 use App\Http\Controllers\GuestInvoiceController;
+use App\Http\Controllers\InvoiceAttachmentController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\LateFeeController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PricingController;
@@ -78,11 +80,13 @@ Route::get('/auth/{provider}/callback', [SocialLoginController::class, 'callback
 Route::middleware('throttle:60,1')->group(function () {
     Route::get('/i/{token}', [PortalController::class, 'document'])->name('portal.document');
     Route::get('/i/{token}/pdf', [PortalController::class, 'pdf'])->name('portal.pdf');
+    Route::get('/i/{token}/files/{attachment}', [PortalController::class, 'attachment'])->whereNumber('attachment')->name('portal.attachment');
     Route::post('/i/{token}/pay', [PortalController::class, 'pay'])->middleware('throttle:10,1')->name('portal.pay');
     // The stable pay link on PDFs and emails (opens Stripe Checkout)
     Route::get('/i/{token}/pay', [PortalController::class, 'payLink'])->middleware('throttle:10,1')->name('portal.pay-link');
     Route::post('/i/{token}/respond', [PortalController::class, 'respond'])->middleware('throttle:10,1')->name('portal.respond');
     Route::get('/portal/{token}', [PortalController::class, 'client'])->name('portal.client');
+    Route::get('/portal/{token}/statement', [PortalController::class, 'statement'])->middleware('throttle:20,1')->name('portal.statement');
 });
 
 // InvoLeaf's own Stripe account: the paid plan subscription changed (no CSRF, checked by signature)
@@ -146,6 +150,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/invoices/{invoice}/send', [SendDocumentController::class, 'invoice'])->middleware(['feature:emailing', 'throttle:20,1'])->name('invoices.send');
     Route::post('/invoices/{invoice}/payments', [PaymentController::class, 'store'])->name('payments.store');
     Route::delete('/invoices/{invoice}/payments/{payment}', [PaymentController::class, 'destroy'])->name('payments.destroy');
+    // Late fees and files: adding needs the paid plan; ones already there can still be seen and removed
+    Route::post('/invoices/{invoice}/late-fee', [LateFeeController::class, 'store'])->middleware('feature:late_fees')->name('late-fee.store');
+    Route::delete('/invoices/{invoice}/late-fee', [LateFeeController::class, 'destroy'])->name('late-fee.destroy');
+    Route::scopeBindings()->group(function () {
+        Route::post('/invoices/{invoice}/files', [InvoiceAttachmentController::class, 'store'])->middleware(['feature:attachments', 'throttle:30,1'])->name('attachments.store');
+        Route::get('/invoices/{invoice}/files/{attachment}', [InvoiceAttachmentController::class, 'show'])->name('attachments.show');
+        Route::delete('/invoices/{invoice}/files/{attachment}', [InvoiceAttachmentController::class, 'destroy'])->name('attachments.destroy');
+    });
     Route::post('/invoices/{invoice}/recurring', [RecurringController::class, 'store'])->middleware('feature:recurring')->name('recurring.store');
 
     // Estimates (quotes) that turn into invoices
@@ -212,6 +224,10 @@ Route::middleware('auth')->group(function () {
     // On the free plan, saved clients can still be opened and deleted, but not added or changed
     Route::resource('clients', ClientController::class)->only(['create', 'store', 'edit', 'update'])->middleware('feature:clients');
     Route::resource('clients', ClientController::class)->only(['index', 'show', 'destroy']);
+
+    // Everything a client owes, as a PDF or by email
+    Route::get('/clients/{client}/statement', [ClientController::class, 'statement'])->middleware('feature:statements')->name('clients.statement');
+    Route::post('/clients/{client}/statement', [SendDocumentController::class, 'statement'])->middleware(['feature:statements', 'feature:emailing', 'throttle:20,1'])->name('clients.statement.send');
 
     Route::get('/activity', [ActivityController::class, 'index'])->name('activity.index');
 

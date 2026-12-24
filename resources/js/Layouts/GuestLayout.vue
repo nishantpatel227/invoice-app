@@ -1,51 +1,66 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+// Sign in, sign up and password pages: the form on a sheet, a plain blue panel beside it on computers
 import AppFooter from '@/Components/AppFooter.vue';
-import { CircleCheck } from 'lucide-vue-next';
 import InvoLeafLogo from '@/Components/InvoLeafLogo.vue';
+import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
 import Toaster from '@/Components/ui/Toaster.vue';
+import PublicLayout from '@/Layouts/PublicLayout.vue';
+import { Head, Link } from '@inertiajs/vue3';
 
-defineProps({ title: { type: String, required: true }, subtitle: String });
+defineProps<{ title: string; subtitle?: string }>();
 </script>
 
 <template>
     <Head :title="title" />
-    <div class="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <!-- Brand panel -->
-        <aside class="brand-bar relative hidden overflow-hidden p-12 lg:flex lg:flex-col">
-            <Link href="/" class="relative w-max" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
-            <div class="relative mt-auto max-w-md">
-                <h2 class="rise text-4xl leading-tight font-semibold tracking-tight" style="--i: 1">
-                    Invoices out the door in minutes. Paid on time.
-                </h2>
-                <ul class="mt-8 grid gap-4 text-muted-foreground">
-                    <li
-                        v-for="(t, i) in [
-                            'A live preview while you type, saved as you go',
-                            'See what’s overdue the moment you sign in',
-                            'Canadian taxes and every currency your clients use',
-                        ]"
-                        :key="t"
-                        class="rise flex items-start gap-3"
-                        :style="{ '--i': i + 2 }"
-                    >
-                        <CircleCheck class="mt-0.5 h-5 w-5 shrink-0 text-primary" />{{ t }}
-                    </li>
-                </ul>
+    <PublicLayout class="auth">
+        <div class="relative mx-auto grid min-h-dvh max-w-7xl gap-16 px-4 sm:px-8 lg:grid-cols-[5fr_6fr] lg:py-4">
+            <div class="flex flex-col pb-6 lg:pb-0">
+                <header class="hero-ink flex items-center justify-between px-1 py-4 sm:px-0 lg:py-1">
+                    <Link href="/" class="inline-block" aria-label="InvoLeaf home"><InvoLeafLogo class="logo-draw h-7 w-auto" /></Link>
+                    <ThemeSwitch />
+                </header>
+                <main class="roomy mx-auto my-auto w-full max-w-md py-8 lg:py-3">
+                    <h1 class="hero-ink home-title rise px-1 lg:text-[2.25rem]!" style="--i: 1">{{ title }}</h1>
+                    <p v-if="subtitle" class="hero-ink rise mt-4 px-1 text-lg text-pretty lg:mt-1.5 lg:text-base" style="--i: 2">{{ subtitle }}</p>
+                    <div class="sheet rise mt-8 lg:mt-4" style="--i: 3"><slot /></div>
+                </main>
+                <footer><AppFooter center /></footer>
             </div>
-            <p class="relative mt-12 text-sm text-muted-foreground">Built for freelancers and solo businesses.</p>
-        </aside>
-
-        <!-- Form -->
-        <main class="flex flex-col px-6 py-10 sm:px-12">
-            <Link href="/" class="mb-10 w-max text-foreground lg:hidden" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
-            <div class="my-auto w-full max-w-sm self-center">
-                <h1 class="rise text-2xl font-semibold tracking-tight" style="--i: 1">{{ title }}</h1>
-                <p v-if="subtitle" class="rise mt-1.5 text-sm text-muted-foreground" style="--i: 2">{{ subtitle }}</p>
-                <div class="rise mt-8" style="--i: 3"><slot /></div>
-            </div>
-            <AppFooter class="mt-10" center />
-        </main>
-    </div>
+            <aside class="beside band canopy max-lg:hidden">
+                <h2 class="home-title">Invoices out the door in minutes. Paid on time.</h2>
+            </aside>
+        </div>
+    </PublicLayout>
     <Toaster />
 </template>
+
+<style scoped>
+/* The backdrop never makes a short page scroll */
+.auth :deep(.hero-field) {
+    max-height: 100%;
+}
+.beside {
+    align-items: end;
+    overflow: hidden;
+}
+.beside h2 {
+    font-size: clamp(3rem, 4.6vw, 4.25rem);
+}
+@media (min-width: 64rem) {
+    /* The panel is the leaf here */
+    .auth :deep(.hero-field)::before {
+        display: none;
+    }
+    /* Stays in view, one screen tall, when a form is longer than the screen */
+    .beside {
+        position: sticky;
+        top: 16px;
+        display: grid;
+        height: calc(100dvh - 32px);
+    }
+    /* The form fits a laptop screen without scrolling */
+    .roomy :deep(.field) {
+        height: 44px;
+    }
+}
+</style>

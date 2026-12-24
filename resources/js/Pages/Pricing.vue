@@ -1,14 +1,16 @@
 <script setup lang="ts">
 // Public pricing: free vs paid, monthly or yearly, the 30-day trial and questions. Owners upgrade straight to
 // Stripe Checkout with the period picked here (BillingController::checkout).
-import AppFooter from '@/Components/AppFooter.vue';
+import PublicFooter from '@/Components/PublicFooter.vue';
 import PublicHeader from '@/Components/PublicHeader.vue';
+import QuestionList from '@/Components/QuestionList.vue';
+import PublicLayout from '@/Layouts/PublicLayout.vue';
 import { formatMoney } from '@/lib/money';
 import { startTrial, startingTrial, yearlySaving } from '@/lib/plan';
 import { dashboard, register } from '@/routes';
 import billingRoutes from '@/routes/billing';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Check, Minus } from 'lucide-vue-next';
+import { Check } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
@@ -31,14 +33,9 @@ const saving = computed(() => yearlySaving(props.prices.monthly, props.prices.ye
 const paidPrice = computed(() => formatMoney(period.value === 'monthly' ? props.prices.monthly : props.prices.yearly, props.currency));
 const perMonthOnYearly = computed(() => formatMoney(props.prices.yearly / 12, props.currency));
 
-const freeFeatures = [
-    'Unlimited invoices, saved to your account',
-    'PDF download with your logo',
-    'Taxes, discounts and shipping',
-    'Duplicate past invoices',
-    'Record payments by hand',
-    'Search, trash and history',
-];
+// Four short lines each; the section below the plans has the rest
+const freeFeatures = ['Unlimited invoices', 'PDF with your logo', 'Taxes and discounts', 'Just you'];
+const paidHighlights = computed(() => ['Everything in Free', 'Email and online payments', 'Reminders and recurring', `Up to ${props.seats} people`]);
 
 // What the paid button does, depending on who's looking
 const paidAction = computed<{ label: string; href?: string; upgrade?: boolean; trial?: boolean }>(() => {
@@ -91,100 +88,79 @@ const faqs = computed(() => [
 
 <template>
     <Head title="Pricing" />
-    <div class="min-h-dvh bg-background">
-        <PublicHeader width="max-w-5xl" />
+    <PublicLayout>
+        <PublicHeader />
 
-        <main class="mx-auto max-w-5xl px-6 py-12 sm:py-16">
-            <div class="mx-auto max-w-2xl text-center">
-                <h1 class="text-4xl font-semibold tracking-tight">Simple pricing</h1>
-                <p class="mt-3 text-lg text-muted-foreground">
-                    Invoicing is free. Everything else is {{ formatMoney(prices.monthly, currency) }} a month, and you can try it free for
-                    {{ trialDays }} days, no card needed.
-                </p>
-            </div>
-
-            <div class="mt-8 flex justify-center">
-                <div class="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 text-sm" role="group" aria-label="Billing period">
+        <main class="relative mx-auto max-w-7xl px-3 pt-6 sm:px-8 sm:pt-5">
+            <div class="hero-ink flex flex-wrap items-end justify-between gap-6 px-2 sm:px-0">
+                <div class="max-w-2xl">
+                    <h1 class="home-title">Simple pricing</h1>
+                    <p class="mt-3 text-lg text-pretty">Invoicing is free. Try everything else free for {{ trialDays }} days.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-1 rounded-full bg-(--card) p-1.5 max-sm:w-full" role="group" aria-label="Billing period">
                     <button
+                        v-for="p in ['monthly', 'yearly'] as const"
+                        :key="p"
                         type="button"
-                        class="rounded-lg px-4 py-2"
-                        :class="period === 'monthly' ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground'"
-                        :aria-pressed="period === 'monthly'"
-                        @click="period = 'monthly'"
+                        class="min-h-11 rounded-full px-5 font-medium whitespace-nowrap transition-colors"
+                        :class="period === p ? 'bg-(--cta) text-(--cta-foreground)' : 'text-foreground'"
+                        :aria-pressed="period === p"
+                        :data-test="`period-${p}`"
+                        @click="period = p"
                     >
-                        Monthly
-                    </button>
-                    <button
-                        type="button"
-                        class="rounded-lg px-4 py-2"
-                        :class="period === 'yearly' ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground'"
-                        :aria-pressed="period === 'yearly'"
-                        data-test="period-yearly"
-                        @click="period = 'yearly'"
-                    >
-                        Yearly <span class="text-primary">save {{ saving }}%</span>
+                        {{ p === 'monthly' ? 'Monthly' : `Yearly, save ${saving}%` }}
                     </button>
                 </div>
             </div>
 
-            <div class="mt-8 grid gap-6 md:grid-cols-2">
+            <div class="mt-7 grid gap-4 md:grid-cols-2 md:gap-6">
                 <!-- Free -->
-                <section class="panel flex flex-col" aria-labelledby="plan-free">
+                <section class="plan sheet" aria-labelledby="plan-free">
                     <div class="flex items-center justify-between gap-2">
-                        <h2 id="plan-free" class="text-xl font-semibold">Free</h2>
-                        <span v-if="currentLabel === 'free'" class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">Your plan</span>
+                        <h2 id="plan-free" class="text-2xl font-semibold">Free</h2>
+                        <span v-if="currentLabel === 'free'" class="rounded-full bg-muted px-3 py-1 text-sm font-medium">Your plan</span>
                     </div>
-                    <p class="mt-1 text-sm text-muted-foreground">For sending invoices now and then.</p>
-                    <p class="mt-5"><span class="text-4xl font-semibold tracking-tight">$0</span></p>
-                    <p class="text-sm text-muted-foreground">No subscription required</p>
-                    <ul class="mt-6 grid gap-2.5 text-sm">
-                        <li v-for="f in freeFeatures" :key="f" class="flex gap-2"><Check class="mt-0.5 h-4 w-4 shrink-0 text-primary" />{{ f }}</li>
-                        <li class="flex gap-2 text-muted-foreground"><Minus class="mt-0.5 h-4 w-4 shrink-0" />Just you</li>
+                    <p class="mt-1 text-muted-foreground">For sending invoices now and then.</p>
+                    <p class="mt-4"><span class="price">$0</span></p>
+                    <p class="mt-1 text-muted-foreground">No subscription required</p>
+                    <ul class="ticks">
+                        <li v-for="f in freeFeatures" :key="f"><Check class="h-5 w-5 shrink-0 text-primary" />{{ f }}</li>
                     </ul>
-                    <div class="mt-auto pt-8">
-                        <Link v-if="!user" :href="register().url" class="btn-secondary w-full">Create a free account</Link>
-                        <Link v-else :href="dashboard().url" class="btn-secondary w-full">Go to your dashboard</Link>
+                    <div class="mt-auto pt-6">
+                        <Link v-if="!user" :href="register().url" class="btn-duo quiet w-full">Create a free account</Link>
+                        <Link v-else :href="dashboard().url" class="btn-duo quiet w-full">Go to your dashboard</Link>
+                        <p v-if="!user" class="mt-2 text-center text-sm text-muted-foreground">No card needed.</p>
                     </div>
                 </section>
 
                 <!-- Paid -->
-                <section class="panel flex flex-col ring-2 ring-primary" aria-labelledby="plan-paid">
+                <section class="plan canopy" aria-labelledby="plan-paid">
                     <div class="flex items-center justify-between gap-2">
-                        <h2 id="plan-paid" class="text-xl font-semibold">Paid</h2>
-                        <span v-if="currentLabel === 'paid'" class="rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground"
-                            >Your plan</span
-                        >
+                        <h2 id="plan-paid" class="text-2xl font-semibold">Paid</h2>
                         <span
-                            v-else-if="currentLabel === 'paid-trial'"
-                            class="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary-soft-foreground"
-                            >On trial</span
+                            v-if="currentLabel === 'paid' || currentLabel === 'paid-trial'"
+                            class="rounded-full bg-primary-soft px-3 py-1 text-sm font-medium text-primary-soft-foreground"
+                            >{{ currentLabel === 'paid' ? 'Your plan' : 'On trial' }}</span
                         >
                     </div>
-                    <p class="mt-1 text-sm text-muted-foreground">For billing clients every month.</p>
-                    <p class="mt-5">
-                        <span class="text-4xl font-semibold tracking-tight" data-test="paid-price">{{ paidPrice }}</span>
+                    <p class="mt-1 text-muted-foreground">For billing clients every month.</p>
+                    <p class="mt-4">
+                        <span class="price" data-test="paid-price">{{ paidPrice }}</span>
                         <span class="text-muted-foreground"> / {{ period === 'monthly' ? 'month' : 'year' }}</span>
                     </p>
-                    <p class="text-sm text-muted-foreground">
+                    <p class="mt-1 text-muted-foreground">
                         <template v-if="period === 'yearly'">{{ perMonthOnYearly }} a month, billed yearly. </template>{{ currency }}, plus sales tax
                         where it applies
                     </p>
-                    <ul class="mt-6 grid gap-2.5 text-sm">
-                        <li class="flex gap-2"><Check class="mt-0.5 h-4 w-4 shrink-0 text-primary" />Everything in Free</li>
-                        <li v-for="f in paidFeatures" :key="f.key" class="flex gap-2">
-                            <Check class="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span
-                                ><span class="font-medium">{{ f.label }}</span
-                                ><span class="block text-muted-foreground">{{ f.description }}</span></span
-                            >
-                        </li>
-                        <li class="flex gap-2"><Check class="mt-0.5 h-4 w-4 shrink-0 text-primary" />Up to {{ seats }} people</li>
+                    <ul class="ticks">
+                        <li v-for="f in paidHighlights" :key="f"><Check class="h-5 w-5 shrink-0 text-primary" />{{ f }}</li>
                     </ul>
-                    <div class="mt-auto pt-8">
-                        <Link v-if="paidAction.href" :href="paidAction.href" class="btn-primary w-full">{{ paidAction.label }}</Link>
+                    <div class="mt-auto pt-6">
+                        <Link v-if="paidAction.href" :href="paidAction.href" class="btn-duo w-full">{{ paidAction.label }}</Link>
                         <button
                             v-else-if="paidAction.upgrade"
                             type="button"
-                            class="btn-primary w-full"
+                            class="btn-duo w-full"
                             :disabled="busy"
                             data-test="upgrade"
                             @click="upgrade"
@@ -194,15 +170,15 @@ const faqs = computed(() => [
                         <button
                             v-else-if="paidAction.trial"
                             type="button"
-                            class="btn-primary w-full"
+                            class="btn-duo w-full"
                             :disabled="startingTrial"
                             data-test="start-trial"
                             @click="startTrial"
                         >
                             {{ paidAction.label }}
                         </button>
-                        <button v-else type="button" class="btn-primary w-full" disabled>{{ paidAction.label }}</button>
-                        <p v-if="paidAction.trial" class="mt-2 text-center text-xs text-muted-foreground">
+                        <button v-else type="button" class="btn-duo w-full" disabled>{{ paidAction.label }}</button>
+                        <p v-if="paidAction.trial" class="mt-2 text-center text-sm text-muted-foreground">
                             No card needed.<template v-if="checkoutEnabled">
                                 Or
                                 <button type="button" class="underline underline-offset-2" :disabled="busy" data-test="upgrade" @click="upgrade">
@@ -210,33 +186,74 @@ const faqs = computed(() => [
                                 >; your first payment is after the {{ trialDays }} days.</template
                             >
                         </p>
-                        <p v-else-if="paidAction.upgrade && plan?.onTrial" class="mt-2 text-center text-xs text-muted-foreground">
+                        <p v-else-if="paidAction.upgrade && plan?.onTrial" class="mt-2 text-center text-sm text-muted-foreground">
                             You won’t be charged until your trial ends.
                         </p>
-                        <p v-else-if="user && !plan?.subscribed && !checkoutEnabled" class="mt-2 text-center text-xs text-muted-foreground">
+                        <p v-else-if="user && !plan?.subscribed && !checkoutEnabled" class="mt-2 text-center text-sm text-muted-foreground">
                             Online checkout is on its way.<template v-if="plan?.onTrial"> Your trial keeps every paid feature until then.</template>
                             <template v-if="contactEmail">
                                 Questions? <a :href="`mailto:${contactEmail}`" class="underline underline-offset-2">{{ contactEmail }}</a></template
                             >
                         </p>
-                        <p v-else-if="!user" class="mt-2 text-center text-xs text-muted-foreground">No card needed for the trial.</p>
+                        <p v-else-if="!user" class="mt-2 text-center text-sm text-muted-foreground">No card needed for the trial.</p>
                     </div>
                 </section>
             </div>
 
-            <section class="mx-auto mt-16 max-w-3xl" aria-labelledby="h-faq">
-                <h2 id="h-faq" class="text-2xl font-semibold tracking-tight">Questions</h2>
-                <div class="mt-6 divide-y divide-border rounded-2xl border border-border bg-card">
-                    <details v-for="f in faqs" :key="f.q" class="group px-5 py-4">
-                        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
-                            {{ f.q }}<span class="text-muted-foreground transition-transform group-open:rotate-45" aria-hidden="true">+</span>
-                        </summary>
-                        <p class="mt-2 text-sm text-muted-foreground">{{ f.a }}</p>
-                    </details>
-                </div>
+            <section class="mt-16 px-1 sm:mt-24 sm:px-0" aria-labelledby="h-features">
+                <h2 id="h-features" class="home-title">What the paid plan adds</h2>
+                <ul class="mt-8 grid gap-x-12 gap-y-4 sm:mt-12 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-3">
+                    <li v-for="f in paidFeatures" :key="f.key" class="flex gap-3">
+                        <Check class="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                        <div>
+                            <h3 class="font-semibold">{{ f.label }}</h3>
+                            <p class="mt-1 text-[15px] text-pretty text-muted-foreground max-sm:hidden">{{ f.description }}</p>
+                        </div>
+                    </li>
+                </ul>
             </section>
+
+            <QuestionList class="mt-16 px-1 sm:mt-24 sm:px-0" :items="faqs" />
         </main>
 
-        <AppFooter class="mx-auto max-w-5xl border-t border-border px-6 py-8" />
-    </div>
+        <PublicFooter />
+    </PublicLayout>
 </template>
+
+<style scoped>
+/* Both plans: same size, same shape, so the price and button line up */
+.plan {
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+    border-radius: 28px;
+}
+.price {
+    font-family: var(--font-display);
+    font-size: 52px;
+    font-stretch: 118%;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+}
+.ticks {
+    display: grid;
+    gap: 10px 20px;
+    margin-top: 20px;
+}
+.ticks li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+@media (min-width: 48rem) {
+    .plan {
+        padding: 28px 36px;
+    }
+}
+@media (min-width: 64rem) {
+    .ticks {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+</style>

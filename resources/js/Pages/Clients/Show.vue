@@ -1,24 +1,36 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
-import { Mail, MapPin, Pencil, Phone, Plus, Trash2 } from 'lucide-vue-next';
+import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
+import { Ellipsis, FileText, Mail, MapPin, Pencil, Phone, Plus, Trash2 } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatusBadge from '@/Components/ui/StatusBadge.vue';
+import SendDocumentModal from '@/Components/documents/SendDocumentModal.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
-import Avatar from '@/Components/ui/Avatar.vue';
 import { formatMoney } from '@/lib/money';
 import { formatDate } from '@/lib/dates';
-import { useCan } from '@/lib/can';
+import { useCan, usePlanFeature } from '@/lib/can';
+import { openUpgrade } from '@/lib/plan';
 import clientsRoutes from '@/routes/clients';
 import invoicesRoutes from '@/routes/invoices';
-import type { Client, Invoice } from '@/types';
+import type { Client, EmailDefaults, Invoice } from '@/types';
 
 const can = useCan();
 const props = defineProps<{
     client: Client;
     stats: { outstanding: number; collected: number; overdue: number; count: number };
     invoices: Invoice[];
+    emailDefaults: EmailDefaults;
 }>();
+
+// Everything they owe, as a PDF or by email
+const canStatement = usePlanFeature('statements');
+const emailing = ref(false);
+function statement(how: 'pdf' | 'email') {
+    if (!canStatement.value) return openUpgrade('statements');
+    if (how === 'email') emailing.value = true;
+    else window.open(clientsRoutes.statement(props.client.id).url, '_blank');
+}
 
 const currency = computed(() => props.client.currency || 'CAD');
 const address = (p: 'billing' | 'shipping') =>
@@ -36,6 +48,13 @@ const phone = computed(() =>
         .join(' '),
 );
 
+// Under the name: the company when it's called something else, and who to talk to
+const about = computed(
+    () =>
+        [props.client.company_name !== props.client.name && props.client.company_name, props.client.contact_person].filter(Boolean).join(' · ') ||
+        (props.client.type === 'business' ? 'Business' : 'Person'),
+);
+
 const confirmOpen = ref(false);
 const busy = ref(false);
 function destroy() {
@@ -45,25 +64,30 @@ function destroy() {
 </script>
 
 <template>
-    <AuthenticatedLayout
-        :title="client.name"
-        :crumbs="[{ label: 'Clients', href: clientsRoutes.index().url }]"
-        :subtitle="client.company_name || (client.type === 'business' ? 'Business' : 'Person')"
-    >
+    <AuthenticatedLayout :title="client.name" :crumbs="[{ label: 'Clients', href: clientsRoutes.index().url }]" :subtitle="about">
         <template #actions>
-            <button
-                v-if="can.edit"
-                type="button"
-                class="btn-icon border border-border bg-card text-destructive"
-                aria-label="Delete client"
-                @click="confirmOpen = true"
-            >
-                <Trash2 class="ic" />
-            </button>
             <Link v-if="can.edit" :href="clientsRoutes.edit(client.id).url" class="btn-secondary"><Pencil class="ic" />Edit</Link>
             <Link v-if="can.edit" :href="invoicesRoutes.create({ query: { client: client.id } }).url" class="btn-primary"
                 ><Plus class="ic" />New invoice</Link
             >
+            <DropdownMenuRoot v-if="can.edit || stats.outstanding > 0">
+                <DropdownMenuTrigger class="btn-secondary w-10 px-0" aria-label="More actions"><Ellipsis class="ic" /></DropdownMenuTrigger>
+                <DropdownMenuPortal>
+                    <DropdownMenuContent align="end" :side-offset="8" class="menu pop">
+                        <template v-if="stats.outstanding > 0">
+                            <DropdownMenuItem class="menu-i" @select="statement('pdf')"
+                                ><FileText class="ic text-muted-foreground" />Statement (PDF)</DropdownMenuItem
+                            >
+                            <DropdownMenuItem v-if="can.edit" class="menu-i" @select="statement('email')"
+                                ><Mail class="ic text-muted-foreground" />Email statement</DropdownMenuItem
+                            >
+                        </template>
+                        <DropdownMenuItem v-if="can.edit" class="menu-i text-destructive" @select="confirmOpen = true"
+                            ><Trash2 class="ic" />Delete client</DropdownMenuItem
+                        >
+                    </DropdownMenuContent>
+                </DropdownMenuPortal>
+            </DropdownMenuRoot>
         </template>
 
         <div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
@@ -87,40 +111,38 @@ function destroy() {
 
         <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
             <section class="panel rise text-sm" style="--i: 5">
-                <div class="mb-4 flex items-center gap-3">
-                    <Avatar :name="client.name" size="h-12 w-12 text-lg" />
-                    <div class="min-w-0">
-                        <div class="truncate font-semibold">{{ client.name }}</div>
-                        <div class="truncate text-muted-foreground">{{ client.contact_person || currency }}</div>
-                    </div>
-                </div>
                 <dl class="grid gap-3">
                     <div v-if="client.email" class="flex gap-3">
-                        <Mail class="ic mt-0.5 text-muted-foreground" /><a
-                            :href="`mailto:${client.email}`"
-                            class="truncate text-primary hover:underline"
-                            >{{ client.email }}</a
-                        >
+                        <dt><Mail class="ic mt-0.5 text-muted-foreground" /><span class="sr-only">Email</span></dt>
+                        <dd class="min-w-0 truncate">
+                            <a :href="`mailto:${client.email}`" class="truncate text-primary hover:underline">{{ client.email }}</a>
+                        </dd>
                     </div>
                     <div v-if="phone" class="flex gap-3">
-                        <Phone class="ic mt-0.5 text-muted-foreground" /><span>{{ phone }}</span>
+                        <dt><Phone class="ic mt-0.5 text-muted-foreground" /><span class="sr-only">Phone</span></dt>
+                        <dd class="min-w-0 truncate">
+                            <a :href="`tel:${client.phone_business || client.phone_personal}`" class="text-primary hover:underline">{{ phone }}</a>
+                        </dd>
                     </div>
                     <div v-if="address('billing')" class="flex gap-3">
-                        <MapPin class="ic mt-0.5 text-muted-foreground" /><span class="whitespace-pre-line">{{ address('billing') }}</span>
+                        <dt><MapPin class="ic mt-0.5 text-muted-foreground" /><span class="sr-only">Address</span></dt>
+                        <dd class="min-w-0">
+                            <span class="whitespace-pre-line">{{ address('billing') }}</span>
+                        </dd>
                     </div>
-                    <div v-if="client.tax_number" class="flex justify-between gap-3 border-t border-border pt-3">
+                    <div v-if="client.tax_number" class="flex justify-between gap-3 pt-1">
                         <dt class="text-muted-foreground">Tax number</dt>
                         <dd>{{ client.tax_number }}</dd>
                     </div>
-                    <div class="flex justify-between gap-3" :class="!client.tax_number && 'border-t border-border pt-3'">
+                    <div class="flex justify-between gap-3" :class="!client.tax_number && 'pt-1'">
                         <dt class="text-muted-foreground">Currency</dt>
                         <dd>{{ currency }}</dd>
                     </div>
-                    <div v-if="address('shipping') && address('shipping') !== address('billing')" class="border-t border-border pt-3">
+                    <div v-if="address('shipping') && address('shipping') !== address('billing')" class="pt-1">
                         <dt class="mb-1 text-muted-foreground">Ships to</dt>
                         <dd class="whitespace-pre-line">{{ address('shipping') }}</dd>
                     </div>
-                    <div v-if="client.notes" class="border-t border-border pt-3">
+                    <div v-if="client.notes" class="pt-1">
                         <dt class="mb-1 text-muted-foreground">Notes</dt>
                         <dd class="whitespace-pre-line">{{ client.notes }}</dd>
                     </div>
@@ -129,7 +151,7 @@ function destroy() {
 
             <section class="panel rise p-0" style="--i: 6">
                 <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-                    <h3 class="text-lg font-semibold">Invoices</h3>
+                    <h2 class="text-lg font-semibold">Invoices</h2>
                     <Link
                         v-if="stats.count > invoices.length"
                         :href="invoicesRoutes.index({ query: { client: client.id } }).url"
@@ -169,6 +191,7 @@ function destroy() {
             </section>
         </div>
 
+        <SendDocumentModal v-model:open="emailing" :url="clientsRoutes.statement.send(client.id).url" :defaults="emailDefaults" label="statement" />
         <ConfirmDialog
             v-model:open="confirmOpen"
             :title="`Delete ${client.name}?`"

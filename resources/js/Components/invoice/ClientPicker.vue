@@ -67,7 +67,7 @@ function onKey(e: KeyboardEvent) {
             <PopoverContent
                 align="start"
                 :side-offset="8"
-                class="pop z-50 w-(--reka-popover-trigger-width) rounded-xl border border-border bg-card p-2 text-foreground"
+                class="pop menu z-50 w-(--reka-popover-trigger-width) p-2 text-foreground"
                 style="box-shadow: var(--shadow-lg)"
             >
                 <div class="relative mb-2">
@@ -105,9 +105,7 @@ function onKey(e: KeyboardEvent) {
                     </li>
                     <li v-if="!shown.length" class="px-3 py-4 text-center text-sm text-muted-foreground">No clients match “{{ q }}”</li>
                 </ul>
-                <Link
-                    :href="clientsRoutes.create({ query: { return: 'invoice' } }).url"
-                    class="nav-i mt-1 w-full border-t border-border pt-2 text-primary"
+                <Link :href="clientsRoutes.create({ query: { return: 'invoice' } }).url" class="nav-i mt-1 w-full text-primary"
                     ><Plus class="ic" />New client</Link
                 >
             </PopoverContent>

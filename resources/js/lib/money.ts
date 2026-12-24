@@ -21,18 +21,19 @@ export function formatMoney(amount: number | string | null | undefined, currency
     return formatters.get(code)!.format(Number(amount) || 0);
 }
 
-const whole = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
-
-/** Rounded dollars for dashboards: "$18,420". */
-export function formatWhole(amount: number | string | null | undefined): string {
-    return whole.format(Number(amount) || 0);
+/** Rounded amounts for dashboards: "$18,420". */
+export function formatWhole(amount: number | string | null | undefined, currency: string | null | undefined = 'CAD'): string {
+    return new Intl.NumberFormat('en-CA', { style: 'currency', currency: currencyCode(currency), maximumFractionDigits: 0 }).format(
+        Number(amount) || 0,
+    );
 }
 
 /** Axis labels: "$2.5k". */
-export function formatShort(amount: number | string | null | undefined): string {
+export function formatShort(amount: number | string | null | undefined, currency: string | null | undefined = 'CAD'): string {
     const n = Number(amount) || 0;
-    if (n >= 1000) return '$' + (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'k';
-    return '$' + n;
+    const symbol = currencySymbol(currency);
+    if (n >= 1000) return symbol + (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'k';
+    return symbol + n;
 }
 
 /** The symbol for a currency code, e.g. "$" for CAD, "€" for EUR. Falls back to "$". */
@@ -49,38 +50,36 @@ export function currencySymbol(currency: string | null | undefined): string {
     }
 }
 
-const EURO = ['AT', 'BE', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK'];
-const BY_REGION: Record<string, string> = {
-    CA: 'CAD',
-    US: 'USD',
-    GB: 'GBP',
-    AU: 'AUD',
-    NZ: 'NZD',
-    IN: 'INR',
-    SG: 'SGD',
-    ZA: 'ZAR',
-    CH: 'CHF',
-    SE: 'SEK',
-    NO: 'NOK',
-    DK: 'DKK',
-    PL: 'PLN',
-    CZ: 'CZK',
-    JP: 'JPY',
-    MX: 'MXN',
-    BR: 'BRL',
-    AE: 'AED',
-    HK: 'HKD',
-    PH: 'PHP',
-    ...Object.fromEntries(EURO.map((r) => [r, 'EUR'])),
-};
-
-/** A new invoice's currency from the visitor's locale ("en-CA" -> CAD, "fr-FR" -> EUR); USD when the region is unknown. */
-export function currencyForLocale(locale: string | null | undefined): string {
-    const region = String(locale ?? '')
-        .match(/[-_]([A-Za-z]{2})\b/)?.[1]
-        ?.toUpperCase();
-    return (region && BY_REGION[region]) || 'USD';
-}
+/** The currencies an invoice can be made in, Canadian dollars first. */
+export const currencies = [
+    'CAD',
+    'USD',
+    'EUR',
+    'GBP',
+    'AUD',
+    'NZD',
+    'INR',
+    'SGD',
+    'ZAR',
+    'CHF',
+    'SEK',
+    'NOK',
+    'DKK',
+    'PLN',
+    'CZK',
+    'JPY',
+    'MXN',
+    'BRL',
+    'AED',
+    'HKD',
+    'PHP',
+];
 
 /** Canadian sales taxes (GST, HST, PST, QST) only make sense on invoices in Canadian dollars. */
 export const usesCanadianTax = (currency: string | null | undefined): boolean => String(currency ?? '').toUpperCase() === 'CAD';
+
+/** A code Intl accepts: while someone is still typing one ("US"), CAD, as in formatMoney. */
+export function currencyCode(currency: string | null | undefined): string {
+    const code = String(currency ?? '').toUpperCase();
+    return /^[A-Z]{3}$/.test(code) ? code : 'CAD';
+}

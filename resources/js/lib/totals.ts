@@ -70,3 +70,18 @@ export function calculateTotals(
         lines,
     };
 }
+
+/**
+ * What's left of the deposit, for the preview while typing. Same rule as Invoice::depositDue on the server: 0 when it
+ * would be everything owed anyway, or once the due date has passed. The total is without a late fee.
+ */
+export function depositDue(
+    { deposit, deposit_type, due_date }: { deposit?: number | string | null; deposit_type?: string | null; due_date?: string | null },
+    total: number,
+    today: string,
+): number {
+    const asked = Math.max(0, num(deposit));
+    if (!asked || (due_date && due_date < today)) return 0;
+    const due = round(deposit_type === 'amount' ? asked : (total * Math.min(100, asked)) / 100);
+    return due < total ? due : 0;
+}

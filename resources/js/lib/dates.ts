@@ -20,14 +20,26 @@ export function formatDate(value: DateInput, opts: Intl.DateTimeFormatOptions = 
 }
 
 export function addDays(value: DateInput, days: number | string): Date {
-    const d = parseDate(value) ?? new Date();
+    const d = parseDate(value) ?? (parseDate(today()) as Date);
     const out = new Date(d);
     out.setDate(out.getDate() + Number(days));
     return out;
 }
 
+let zone: string | undefined;
+/** The business's time zone (shared by the server on signed-in and client pages); none means this device's. */
+export function setTimeZone(value: unknown) {
+    zone = typeof value === 'string' && value ? value : undefined;
+}
+
 export function today(): string {
-    return toISODate(new Date());
+    if (!zone) return toISODate(new Date());
+    try {
+        // en-CA writes dates as YYYY-MM-DD
+        return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    } catch {
+        return toISODate(new Date()); // a zone this browser doesn't know
+    }
 }
 
 /** Whole days from today to the date: negative when it has passed. */

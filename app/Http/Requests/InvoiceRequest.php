@@ -41,7 +41,9 @@ class InvoiceRequest extends FormRequest
             'from_name' => 'nullable|string|max:255',
             // A saved client, or a typed name (and optional email and address) for one-off jobs
             'client_id' => [
-                'nullable', 'required_without:to_name', Rule::exists('clients', 'id')->where('team_id', $teamId)->whereNull('deleted_at'),
+                'nullable', 'required_without:to_name', // One in the trash only stays on the document it's already on
+                Rule::exists('clients', 'id')->where('team_id', $teamId)
+                    ->where(fn ($q) => $q->whereNull('deleted_at')->orWhere('id', $this->document()?->client_id ?? 0)),
                 // Free plan: "Bill to" is typed; a document keeps the saved client it already had
                 function ($attribute, $value, $fail) {
                     if ($value && ! $this->user()->currentTeam->canUse(Feature::Clients) && (int) $value !== $this->document()?->client_id) {
@@ -54,8 +56,10 @@ class InvoiceRequest extends FormRequest
             'to_address' => 'nullable|string|max:1000',
             'invoice_number' => [
                 'required', 'string', 'max:255',
-                Rule::unique('invoices')->where('team_id', $teamId)->ignore($this->document()?->id),
+                // A new document still on the suggested number gets the next free one instead (InvoiceWriter::create)
+                ...($this->document() === null && $this->boolean('auto_number') ? [] : [Rule::unique('invoices')->where('team_id', $teamId)->ignore($this->document()?->id)]),
             ],
+            'auto_number' => 'boolean',
             'date' => 'nullable|date',
             'due_date' => 'nullable|date|after_or_equal:date',
             'valid_until' => 'nullable|date|after_or_equal:date',
@@ -67,6 +71,17 @@ class InvoiceRequest extends FormRequest
             'discount_type' => 'nullable|in:percent,amount',
             'discount' => ['nullable', 'numeric', 'min:0', $this->input('discount_type') === 'amount' ? 'max:99999999' : 'max:100'],
             'shipping' => 'nullable|numeric|min:0',
+            'deposit_type' => 'nullable|in:percent,amount',
+            'deposit' => [
+                'nullable', 'numeric', 'min:0', $this->input('deposit_type') === 'amount' ? 'max:99999999' : 'max:100',
+                // Free plan: an invoice keeps the deposit it already had
+                function ($attribute, $value, $fail) {
+                    $same = (float) $value === (float) $this->document()?->deposit && $this->input('deposit_type') === $this->document()?->deposit_type;
+                    if ((float) $value > 0 && ! $same && ! $this->user()->currentTeam->canUse(Feature::Deposits)) {
+                        $fail(Feature::Deposits->upgradeMessage());
+                    }
+                },
+            ],
             'quantity_label' => ['nullable', Rule::in(array_keys(Invoice::QUANTITY_LABELS))],
             'notes' => 'nullable|string|max:5000',
             'terms' => 'nullable|string|max:5000',
@@ -77,6 +92,7 @@ class InvoiceRequest extends FormRequest
             'items.*.quantity' => 'required|numeric|min:0|max:999999.99',
             'items.*.rate' => 'required|numeric|min:0|max:99999999.99',
             'items.*.tax_code' => ['nullable', 'string', Rule::in(array_keys(config('taxes.codes')))],
+            'items.*.expense_id' => 'nullable|integer', // InvoiceWriter decides whether the line may bill it
             'items.*.product_id' => ['nullable', 'integer', Rule::exists('products', 'id')->where('team_id', $teamId)],
         ];
     }
@@ -97,7 +113,19 @@ class InvoiceRequest extends FormRequest
         return [
             'invoice_number.unique' => 'Another invoice or estimate already uses this number (check the trash too).',
             'client_id.exists' => 'Choose one of your clients.',
+            'items.*.description.required' => 'Add a description.',
+            'discount.max' => $this->input('discount_type') === 'amount' ? 'That discount is too large.' : 'A discount can be at most 100%.',
+            'deposit.max' => $this->input('deposit_type') === 'amount' ? 'That deposit is too large.' : 'A deposit can be at most 100%.',
             'client_id.required_without' => 'Choose a client, or type who you’re billing.',
+        ];
+    }
+
+    /** Error messages name the box as it's labelled */
+    public function attributes(): array
+    {
+        return [
+            'date' => 'issue date', 'from_name' => 'from', 'to_name' => 'name', 'to_email' => 'email', 'to_address' => 'address', 'po_number' => 'PO number',
+            'items.*.description' => 'description', 'items.*.quantity' => 'quantity', 'items.*.rate' => 'rate', 'items.*.tax_code' => 'tax',
         ];
     }
 }

@@ -7,7 +7,7 @@ defineProps({ page: { type: Object, required: true }, noun: { type: String, defa
 </script>
 
 <template>
-    <div v-if="page.total > 0" class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-sm">
+    <div v-if="page.total > 0" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
         <span class="text-muted-foreground">{{ page.from }}–{{ page.to }} of {{ page.total }} {{ noun }}</span>
         <nav v-if="page.last_page > 1" class="flex items-center gap-1" aria-label="Pagination">
             <template v-for="(link, i) in page.links" :key="i">
