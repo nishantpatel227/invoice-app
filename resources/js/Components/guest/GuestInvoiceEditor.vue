@@ -4,7 +4,6 @@
 // Used on the home page.
 import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
-import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
 import {
     dataUrlToFile,
     fileToDataUrl,
@@ -22,13 +21,13 @@ import { type DemoText, useInvoiceDemo } from '@/lib/invoiceDemo';
 import { currencyCode, currencyForLocale, currencySymbol, formatMoney, usesCanadianTax } from '@/lib/money';
 import { quantityLabels } from '@/lib/status';
 import { calculateTotals } from '@/lib/totals';
-import { login, register } from '@/routes';
+import { dashboard, login, register } from '@/routes';
 import { download } from '@/routes/guest-invoice';
 import type { LineItem, TaxCodes } from '@/types';
 import NumberFlow from '@number-flow/vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { CircleCheck, Copy, Download, Eye, FilePlus, History, ImagePlus, Trash2, X } from 'lucide-vue-next';
+import { Bookmark, CircleCheck, Copy, Download, Eye, FilePlus, History, ImagePlus, Trash2, X } from 'lucide-vue-next';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
 const props = defineProps<{ taxCodes: TaxCodes }>();
@@ -81,6 +80,8 @@ const logoUrl = ref('');
 const logoInput = ref<HTMLInputElement | null>(null);
 const busy = ref(false);
 const signupPrompt = ref<HTMLDialogElement | null>(null);
+/** Why the account prompt is open: the PDF was downloaded, or Save for later was pressed. */
+const promptFor = ref<'download' | 'save'>('download');
 const page = usePage();
 const error = ref('');
 const invoiceTax = ref('none');
@@ -481,6 +482,17 @@ function removeLogo() {
     if (logoInput.value) logoInput.value.value = '';
 }
 
+function askToSignUp(reason: 'download' | 'save') {
+    promptFor.value = reason;
+    signupPrompt.value?.showModal();
+}
+/** An account picks up the invoices in this browser, so make sure this one is among them. */
+function saveForLater() {
+    saveCurrent();
+    if (page.props.auth.user) router.visit(dashboard().url);
+    else askToSignUp('save');
+}
+
 async function downloadPdf() {
     if (overpaid.value) {
         error.value = 'The amount paid can’t be more than the invoice total.';
@@ -517,7 +529,7 @@ async function downloadPdf() {
         link.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-        if (!page.props.auth.user) signupPrompt.value?.showModal();
+        if (!page.props.auth.user) askToSignUp('download');
     } catch (failure) {
         error.value = 'The PDF could not be downloaded. Please try again.';
         if (axios.isAxiosError(failure) && failure.response?.status === 429) {
@@ -1073,7 +1085,7 @@ async function downloadPdf() {
             <span>{{ mode === 'invite' ? 'Your turn' : 'Example' }}</span>
         </div>
 
-        <!-- Always in reach while you type: what it comes to, day or night, and the PDF -->
+        <!-- Always in reach while you type: what it comes to, the preview, saving it, and the PDF -->
         <div v-show="showDock" class="dock" :class="{ shown: showDock }">
             <p v-if="error" role="alert" class="pb-2 text-sm font-medium text-destructive">{{ error }}</p>
             <div class="flex items-center gap-2">
@@ -1081,9 +1093,11 @@ async function downloadPdf() {
                     <span class="block text-xs text-muted-foreground">Amount due</span>
                     <strong class="num block truncate text-[19px] leading-tight font-semibold">{{ money(balance) }}</strong>
                 </div>
-                <ThemeSwitch />
                 <button type="button" class="get see" data-test="open-preview" @click="openPreview">
-                    <Eye class="ic max-sm:hidden" aria-hidden="true" />Preview
+                    <Eye class="ic" aria-hidden="true" />Preview
+                </button>
+                <button type="button" class="get see" aria-label="Save for later" data-test="save-for-later" @click="saveForLater">
+                    <Bookmark class="ic" aria-hidden="true" />Save<span class="-ml-1 max-sm:hidden">for later</span>
                 </button>
                 <button
                     class="btn-primary cta get max-sm:flex-1"
@@ -1129,15 +1143,23 @@ async function downloadPdf() {
         class="panel fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md p-6 text-foreground backdrop:bg-slate-950/50 sm:p-8"
     >
         <CircleCheck class="mb-4 size-6 text-primary" aria-hidden="true" />
-        <h2 id="guest-signup-heading" class="text-xl font-semibold">Your PDF is ready</h2>
+        <h2 id="guest-signup-heading" class="text-xl font-semibold">
+            {{ promptFor === 'save' ? 'Save it now, send it later' : 'Your PDF is ready' }}
+        </h2>
         <p id="guest-signup-description" class="mt-2 text-sm text-muted-foreground">
-            Save this invoice and find it later: create a free account, and the invoices in this browser come with you.
+            <template v-if="promptFor === 'save'"
+                >Create a free account or sign in, and this invoice comes with you. You can email it to your client from there with the free 30-day
+                trial, no card needed.</template
+            >
+            <template v-else>Save this invoice and find it later: create a free account, and the invoices in this browser come with you.</template>
         </p>
         <div class="mt-6 grid gap-2 sm:flex sm:flex-wrap">
             <Link :href="register().url" class="btn-primary h-11 w-full sm:w-auto">Create a free account</Link>
             <Link :href="login().url" class="btn-secondary h-11 w-full sm:w-auto">Sign in</Link>
             <form method="dialog">
-                <button type="submit" class="btn-secondary h-11 w-full sm:w-auto" autofocus>Continue without an account</button>
+                <button type="submit" class="btn-secondary h-11 w-full sm:w-auto" autofocus>
+                    {{ promptFor === 'save' ? 'Keep editing' : 'Continue without an account' }}
+                </button>
             </form>
         </div>
     </dialog>
@@ -1557,7 +1579,7 @@ async function downloadPdf() {
     /* A floating bar instead of one stuck to the edges */
     .dock {
         inset: auto 0 20px;
-        width: 600px;
+        width: min(700px, 100% - 32px);
         margin-inline: auto;
         padding: 10px 10px 10px 22px;
         border: 1px solid var(--border);
@@ -1575,6 +1597,20 @@ async function downloadPdf() {
     .facts > .due {
         grid-column: auto;
         align-self: start;
+    }
+}
+@media (max-width: 39.999rem) {
+    /* Phones: small labels under the icons leave Download the room it needs */
+    .dock .see {
+        flex-direction: column;
+        gap: 3px;
+        width: 68px;
+        padding-inline: 0;
+        font-size: 12.5px;
+    }
+    .dock .see .ic {
+        width: 19px;
+        height: 19px;
     }
 }
 @media (max-width: 63.999rem) {

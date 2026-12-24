@@ -253,6 +253,17 @@
         background: var(--ink-blue);
         transition: transform var(--dur-fast) var(--ease-out);
     }
+    .hero-button.small {
+        @apply h-11 px-5 text-[15px];
+    }
+    .hero-button.quiet {
+        color: var(--ink-blue);
+        background: transparent;
+        box-shadow: inset 0 0 0 2px var(--ink-blue);
+    }
+    .hero-button:hover {
+        transform: translateY(-1px);
+    }
     .hero-button:active {
         transform: scale(0.97);
     }
@@ -266,9 +277,11 @@
         bottom: max(16px, env(safe-area-inset-bottom));
         z-index: 19;
     }
-    /* The Download bar has its own switch */
-    .home:has(.dock.shown) .theme-dock {
-        display: none;
+    /* Phones have no room for it beside the Download bar */
+    @media (max-width: 63.999rem) {
+        .home:has(.dock.shown) .theme-dock {
+            display: none;
+        }
     }
     .panel {
         @apply rounded-xl border border-border bg-card p-5;

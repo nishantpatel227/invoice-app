@@ -61,9 +61,9 @@ const accountFeatures = [
         <div class="hero-field absolute inset-x-0 top-0 h-[600px] lg:h-[620px]" aria-hidden="true"></div>
         <header class="hero-ink relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-3 sm:px-8 sm:py-5">
             <Link href="/" class="shrink-0" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
-            <nav class="-mr-3 flex items-center text-[15px] font-medium sm:mr-0 sm:gap-2" aria-label="Account">
+            <nav class="flex items-center gap-1 text-[15px] font-medium sm:gap-3" aria-label="Account">
                 <Link :href="pricing().url" class="inline-flex min-h-11 items-center px-3 underline-offset-4 hover:underline">Pricing</Link>
-                <Link :href="login().url" class="inline-flex min-h-11 items-center px-3 underline-offset-4 hover:underline">Sign in</Link>
+                <Link :href="login().url" class="hero-button small">Sign in</Link>
             </nav>
         </header>
 
@@ -71,11 +71,11 @@ const accountFeatures = [
             <GuestInvoiceEditor :tax-codes="taxCodes">
                 <div class="hero-ink px-2 pt-6 pb-8 sm:px-0 sm:pt-12 lg:pb-14">
                     <h1 class="hero-title rise" style="--i: 1">Free invoice generator</h1>
-                    <div class="rise mt-5 gap-10 sm:mt-7 lg:flex lg:items-end lg:justify-between" style="--i: 2">
+                    <div class="rise mt-5 gap-12 sm:mt-7 lg:flex lg:items-center" style="--i: 2">
                         <p class="max-w-[34rem] text-lg leading-snug text-pretty sm:text-[22px]">
                             Type right on the invoice, then download the PDF. No sign-up, no watermark.
                         </p>
-                        <button type="button" class="hero-button mt-6 lg:mt-0" @click="start">Start your invoice</button>
+                        <button type="button" class="hero-button quiet mt-6 lg:mt-0" data-test="start" @click="start">Start your invoice</button>
                     </div>
                 </div>
             </GuestInvoiceEditor>

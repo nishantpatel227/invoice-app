@@ -11,7 +11,7 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 - New blue look in day and night mode, light blue into dark blue, replacing leaf green, across the app, app icon, PDFs, receipts, payment emails and Stripe checkout.
 - A day/night switch at the top of every signed-in page. "Match device" is in the account menu.
 - Dashboard cards have icons. Collected is a blue card and the chart bars have a gradient.
-- The free invoice page is now the invoice itself: type straight onto it, on phones and computers, with Preview and Download PDF always at the bottom.
+- The free invoice page is now the invoice itself: type straight onto it, on phones and computers, with Preview, Save for later and Download PDF always at the bottom. Save for later leads to a free account or sign-in.
 - Invoice PDFs use the same quiet labels as the invoice on screen, instead of small capitals.
 - The top of the free invoice page is one flat colour with a large headline. Night swaps the logo's light and dark blue.
 - The free invoice page has a day/night switch at the bottom of the screen.

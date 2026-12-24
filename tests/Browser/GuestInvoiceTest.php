@@ -114,6 +114,17 @@ it('stops the download at the first missing field', function (string $device) {
         ->assertNoJavaScriptErrors();
 })->with(['desktop', 'mobile']);
 
+it('offers an account when saving for later, with the invoice already kept', function (string $device) {
+    $page = ($device === 'mobile' ? visit('/')->on()->mobile() : visit('/'))->assertSee('Create your invoice');
+
+    $page->type('#guest-from-name', 'Guest Studio')
+        ->click('@save-for-later')
+        ->assertSee('Save it now, send it later')
+        ->assertNoJavaScriptErrors();
+    expect($page->script("localStorage.getItem('involeaf.guest-history.v1')"))->toContain('Guest Studio');
+    $page->click('Keep editing')->assertValue('#guest-from-name', 'Guest Studio');
+})->with(['desktop', 'mobile']);
+
 it('types an example until the visitor takes over, and never saves it', function () {
     $page = visit('/')->wait(3)->assertAttribute('#guest-from-name', 'placeholder', 'Marlow Studio');
     $page->type('#guest-from-name', 'Guest Studio')
