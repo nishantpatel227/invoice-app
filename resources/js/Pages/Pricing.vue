@@ -137,13 +137,10 @@ const faqs = computed(() => [
                 <section class="plan canopy" aria-labelledby="plan-paid">
                     <div class="flex items-center justify-between gap-2">
                         <h2 id="plan-paid" class="text-2xl font-semibold">Paid</h2>
-                        <span v-if="currentLabel === 'paid'" class="rounded-full bg-primary px-3 py-1 text-sm font-medium text-primary-foreground"
-                            >Your plan</span
-                        >
                         <span
-                            v-else-if="currentLabel === 'paid-trial'"
+                            v-if="currentLabel === 'paid' || currentLabel === 'paid-trial'"
                             class="rounded-full bg-primary-soft px-3 py-1 text-sm font-medium text-primary-soft-foreground"
-                            >On trial</span
+                            >{{ currentLabel === 'paid' ? 'Your plan' : 'On trial' }}</span
                         >
                     </div>
                     <p class="mt-1 text-muted-foreground">For billing clients every month.</p>

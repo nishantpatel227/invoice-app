@@ -9,6 +9,7 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\RecurringProfile;
 use App\Services\InvoiceWriter;
+use App\Services\LateFees;
 use App\Support\ActivityPresenter;
 use App\Support\BusinessDay;
 use App\Support\InvoicePdf;
@@ -137,6 +138,8 @@ class InvoiceController extends Controller
             'invoice' => $invoice->load(['items', 'client', 'estimate:id,invoice_number']),
             'business' => $team->businessProfile(),
             'payments' => $invoice->payments()->with('user:id,name')->get(),
+            'attachments' => $invoice->attachments()->get()->map(fn ($a) => [...$a->only('id', 'name', 'size'), 'url' => route('attachments.show', [$invoice, $a])]),
+            'lateFeeSuggested' => LateFees::suggested($invoice),
             'paymentMethods' => Payment::METHODS,
             'portalUrl' => $invoice->status !== 'draft' && $team->canUse(Feature::Portal) ? $invoice->publicUrl() : null,
             'payUrl' => $invoice->canBePaidOnline() ? $invoice->payUrl() : null,

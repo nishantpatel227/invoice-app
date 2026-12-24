@@ -2,23 +2,35 @@
 import { computed, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
-import { Ellipsis, Mail, MapPin, Pencil, Phone, Plus, Trash2 } from 'lucide-vue-next';
+import { Ellipsis, FileText, Mail, MapPin, Pencil, Phone, Plus, Trash2 } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatusBadge from '@/Components/ui/StatusBadge.vue';
+import SendDocumentModal from '@/Components/documents/SendDocumentModal.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import { formatMoney } from '@/lib/money';
 import { formatDate } from '@/lib/dates';
-import { useCan } from '@/lib/can';
+import { useCan, usePlanFeature } from '@/lib/can';
+import { openUpgrade } from '@/lib/plan';
 import clientsRoutes from '@/routes/clients';
 import invoicesRoutes from '@/routes/invoices';
-import type { Client, Invoice } from '@/types';
+import type { Client, EmailDefaults, Invoice } from '@/types';
 
 const can = useCan();
 const props = defineProps<{
     client: Client;
     stats: { outstanding: number; collected: number; overdue: number; count: number };
     invoices: Invoice[];
+    emailDefaults: EmailDefaults;
 }>();
+
+// Everything they owe, as a PDF or by email
+const canStatement = usePlanFeature('statements');
+const emailing = ref(false);
+function statement(how: 'pdf' | 'email') {
+    if (!canStatement.value) return openUpgrade('statements');
+    if (how === 'email') emailing.value = true;
+    else window.open(clientsRoutes.statement(props.client.id).url, '_blank');
+}
 
 const currency = computed(() => props.client.currency || 'CAD');
 const address = (p: 'billing' | 'shipping') =>
@@ -58,11 +70,19 @@ function destroy() {
             <Link v-if="can.edit" :href="invoicesRoutes.create({ query: { client: client.id } }).url" class="btn-primary"
                 ><Plus class="ic" />New invoice</Link
             >
-            <DropdownMenuRoot v-if="can.edit">
+            <DropdownMenuRoot v-if="can.edit || stats.outstanding > 0">
                 <DropdownMenuTrigger class="btn-secondary w-10 px-0" aria-label="More actions"><Ellipsis class="ic" /></DropdownMenuTrigger>
                 <DropdownMenuPortal>
                     <DropdownMenuContent align="end" :side-offset="8" class="menu pop">
-                        <DropdownMenuItem class="menu-i text-destructive" @select="confirmOpen = true"
+                        <template v-if="stats.outstanding > 0">
+                            <DropdownMenuItem class="menu-i" @select="statement('pdf')"
+                                ><FileText class="ic text-muted-foreground" />Statement (PDF)</DropdownMenuItem
+                            >
+                            <DropdownMenuItem v-if="can.edit" class="menu-i" @select="statement('email')"
+                                ><Mail class="ic text-muted-foreground" />Email statement</DropdownMenuItem
+                            >
+                        </template>
+                        <DropdownMenuItem v-if="can.edit" class="menu-i text-destructive" @select="confirmOpen = true"
                             ><Trash2 class="ic" />Delete client</DropdownMenuItem
                         >
                     </DropdownMenuContent>
@@ -171,6 +191,7 @@ function destroy() {
             </section>
         </div>
 
+        <SendDocumentModal v-model:open="emailing" :url="clientsRoutes.statement.send(client.id).url" :defaults="emailDefaults" label="statement" />
         <ConfirmDialog
             v-model:open="confirmOpen"
             :title="`Delete ${client.name}?`"

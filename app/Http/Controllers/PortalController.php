@@ -9,6 +9,7 @@ use App\Models\Invoice;
 use App\Notifications\EstimateAnswered;
 use App\Services\StripeCheckout;
 use App\Support\BusinessDay;
+use App\Support\ClientStatement;
 use App\Support\InvoicePdf;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -40,8 +41,19 @@ class PortalController extends Controller
             'client' => ['name' => $client->name],
             'invoices' => $invoices->map($row),
             'estimates' => $estimates->map($row),
+            'statementUrl' => $team->canUse(Feature::Statements) ? route('portal.statement', $token) : null,
             'outstanding' => $invoices->where('status', 'sent')->groupBy('currency')->map(fn ($g) => round($g->sum('balance'), 2)),
         ]);
+    }
+
+    /** Everything the client owes, as a PDF. */
+    public function statement(string $token)
+    {
+        $client = Client::where('portal_token', $token)->firstOrFail();
+        abort_unless($client->team?->canUse(Feature::Portal) && $client->team->canUse(Feature::Statements), 404);
+        BusinessDay::use($client->team);
+
+        return ClientStatement::pdf($client)->stream(ClientStatement::filename($client));
     }
 
     public function document(Request $request, string $token)
@@ -55,7 +67,7 @@ class PortalController extends Controller
             'business' => $team->businessProfile(),
             'type' => $doc::TYPE,
             'document' => [
-                ...$doc->only(['invoice_number', 'from_name', 'to_name', 'to_address', 'po_number', 'payment_terms', 'notes', 'terms', 'subtotal', 'discount', 'discount_type', 'discount_amount', 'shipping', 'tax_total', 'tax_breakdown', 'total', 'balance', 'amount_paid', 'currency', 'quantity_label', 'display_status', 'status']),
+                ...$doc->only(['invoice_number', 'from_name', 'to_name', 'to_address', 'po_number', 'payment_terms', 'notes', 'terms', 'subtotal', 'discount', 'discount_type', 'discount_amount', 'shipping', 'tax_total', 'tax_breakdown', 'total', 'balance', 'amount_paid', 'deposit_due', 'late_fee', 'currency', 'quantity_label', 'display_status', 'status']),
                 'date' => $doc->date?->toDateString(),
                 'due_date' => $doc->due_date?->toDateString(),
                 'valid_until' => $doc->valid_until?->toDateString(),
@@ -63,6 +75,7 @@ class PortalController extends Controller
             ],
             'client' => $doc->client?->only('name', 'company_name', 'email', 'billing_address_line1', 'billing_address_line2', 'billing_city', 'billing_state', 'billing_postal_code', 'billing_country'),
             'payments' => $isEstimate ? [] : $doc->payments->map(fn ($p) => ['amount' => $p->amount, 'paid_at' => $p->paid_at->toDateString(), 'method' => $p->method]),
+            'attachments' => $isEstimate ? [] : $doc->attachments->map(fn ($a) => ['name' => $a->name, 'size' => $a->size, 'url' => route('portal.attachment', [$token, $a->id])]),
             'canPay' => $doc->canBePaidOnline(),
             'canRespond' => $isEstimate && $team->canUse(Feature::Estimates) && $doc->status === 'sent' && ! $doc->converted_invoice_id && ! ($doc->valid_until?->lt(BusinessDay::today())),
             'justPaid' => $request->boolean('paid'),
@@ -79,6 +92,11 @@ class PortalController extends Controller
     public function pdf(string $token)
     {
         return InvoicePdf::stream($this->find($token));
+    }
+
+    public function attachment(string $token, int $attachment)
+    {
+        return $this->find($token)->attachments()->findOrFail($attachment)->download();
     }
 
     /** The Pay button on the invoice page. */

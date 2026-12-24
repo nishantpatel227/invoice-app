@@ -21,14 +21,15 @@ class StripeCheckout
     private const API = 'https://api.stripe.com/v1';
 
     /**
-     * A Checkout page for what's left on the invoice; returns its URL. The invoice's open session is reused while
+     * A Checkout page for what's due now (the deposit first, then the balance); returns its URL. The invoice's open session is reused while
      * the amount is the same. One for an old amount is expired first, so two sessions can't both be paid. Returns
      * null when the previous session has just been paid and the webhook hasn't recorded it yet.
      */
     public function createSession(Invoice $invoice): ?string
     {
         $team = $invoice->team;
-        $cents = (int) round($invoice->balance * 100);
+        $cents = (int) round($invoice->amountDueNow() * 100);
+        $name = ($invoice->deposit_due > 0 ? 'Deposit for ' : '')."{$invoice->label()} {$invoice->invoice_number}";
         $api = fn () => Http::withToken($team->stripe_secret)->asForm()->timeout(15);
 
         if ($invoice->checkout_session_id) {
@@ -62,7 +63,7 @@ class StripeCheckout
                 'client_reference_id' => (string) $invoice->id,
                 'metadata' => ['invoice_id' => $invoice->id, 'team_id' => $team->id],
                 'payment_intent_data' => [
-                    'description' => "{$invoice->label()} {$invoice->invoice_number} · {$team->name}",
+                    'description' => "{$name} · {$team->name}",
                     'metadata' => ['invoice_id' => $invoice->id, 'team_id' => $team->id],
                 ],
                 'line_items' => [[
@@ -70,7 +71,7 @@ class StripeCheckout
                     'price_data' => [
                         'currency' => strtolower($invoice->currency ?: 'CAD'),
                         'unit_amount' => $cents,
-                        'product_data' => ['name' => "{$invoice->label()} {$invoice->invoice_number}", 'description' => $team->name],
+                        'product_data' => ['name' => $name, 'description' => $team->name],
                     ],
                 ]],
             ]);

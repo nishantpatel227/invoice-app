@@ -8,6 +8,18 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 ## [Unreleased]
 
+New in the paid plan:
+
+- Deposits (#85): ask for a percentage or an amount upfront. The invoice, PDF, client page, email and Pay now button ask for the deposit first, then the balance.
+- Late fees (#86): add a one-time fee to an overdue invoice by hand, or automatically after a number of days you choose. Off until you turn it on.
+- Automatic reminders can also go out once before the due date (#87). A reminder sent by hand before the due date no longer says the invoice is overdue.
+- Client statements (#88): one PDF with everything a client owes, to download or email. Clients can download it from their own page.
+- Files on invoices (#89): add up to 5 (10 MB together), such as a photo, contract or timesheet. They're emailed with the invoice, and clients can download them.
+
+Also:
+
+- The invoices report has a Late fee column.
+- The "Your plan" label on Pricing is readable at night, and a wide invoice table can be scrolled with the keyboard.
 - New invoice and New estimate look like the free invoice page and the PDF: you type straight onto the invoice, on phones
   and computers, with Preview and Save always in reach. The preview beside the form is now behind the Preview button.
 - Invoices and estimates can have a "Ship to" address, and the due date can be typed directly. The "From" box is gone: it

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ClientRequest;
 use App\Models\Client;
+use App\Support\ClientStatement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -90,9 +91,18 @@ class ClientController extends Controller
                 'overdue' => (clone $invoices)->overdue()->count(),
                 'count' => (clone $invoices)->count(),
             ],
+            'emailDefaults' => ClientStatement::emailDefaults($client),
             'invoices' => (clone $invoices)->latest('date')->latest('id')->take(20)
                 ->get(['id', 'client_id', 'invoice_number', 'status', 'total', 'currency', 'date', 'due_date']),
         ]);
+    }
+
+    /** Everything they owe, as a PDF. */
+    public function statement(Client $client)
+    {
+        Gate::authorize('view', $client);
+
+        return ClientStatement::pdf($client)->stream(ClientStatement::filename($client));
     }
 
     public function edit(Client $client)

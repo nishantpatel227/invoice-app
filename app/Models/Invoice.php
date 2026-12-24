@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -37,7 +38,7 @@ class Invoice extends Model
     protected $fillable = [
         'team_id', 'user_id', 'client_id', 'from_name', 'to_name', 'to_email', 'to_address', 'invoice_number', 'date', 'due_date',
         'payment_terms', 'po_number', 'ship_to', 'subtotal', 'tax_percent', 'tax_name', 'tax_total', 'tax_breakdown', 'discount', 'discount_type',
-        'shipping', 'amount_paid', 'total', 'currency', 'quantity_label', 'notes', 'terms', 'status', 'sent_at', 'viewed_at',
+        'shipping', 'amount_paid', 'deposit', 'deposit_type', 'total', 'currency', 'quantity_label', 'notes', 'terms', 'status', 'sent_at', 'viewed_at',
         'paid_at', 'valid_until', 'estimate_id', 'converted_invoice_id', 'recurring_profile_id',
     ];
 
@@ -52,17 +53,21 @@ class Invoice extends Model
         'discount' => 'float',
         'shipping' => 'float',
         'amount_paid' => 'float',
+        'deposit' => 'float',
+        'late_fee' => 'float',
         'total' => 'float',
         'sent_at' => 'datetime',
         'viewed_at' => 'datetime',
         'paid_at' => 'datetime',
         'checkout_expires_at' => 'datetime',
+        'late_fee_at' => 'datetime',
+        'due_soon_sent_at' => 'datetime',
     ];
 
     protected $hidden = ['public_token', 'checkout_session_id', 'checkout_url', 'checkout_amount', 'checkout_expires_at'];
 
     /** Sent to the browser with every invoice. */
-    protected $appends = ['display_status', 'balance', 'discount_amount'];
+    protected $appends = ['display_status', 'balance', 'discount_amount', 'deposit_due'];
 
     protected static function booted(): void
     {
@@ -80,6 +85,7 @@ class Invoice extends Model
                 Expense::whereIn('invoice_item_id', $doc->items()->select('id'))->update(['invoice_item_id' => null]);
             }
         });
+        static::forceDeleted(fn (Invoice $doc) => Storage::disk('local')->deleteDirectory($doc->attachmentFolder()));
         static::restored(function (Invoice $doc) {
             foreach ($doc->items()->whereNotNull('expense_id')->get(['id', 'expense_id']) as $line) {
                 Expense::whereKey($line->expense_id)->whereNull('invoice_item_id')->update(['invoice_item_id' => $line->id]);
@@ -126,6 +132,33 @@ class Invoice extends Model
     protected function balance(): Attribute
     {
         return Attribute::get(fn () => round(max(0, (float) $this->total - (float) $this->amount_paid), 2));
+    }
+
+    /**
+     * What's left of the deposit: a percentage of the total (without a late fee), or a fixed amount. 0 when there isn't
+     * one, it's been paid, it would be everything owed anyway, or the due date has passed and the lot is due.
+     * Same rule as depositDue() in resources/js/lib/totals.ts.
+     *
+     * @return Attribute<float, never>
+     */
+    protected function depositDue(): Attribute
+    {
+        return Attribute::get(function () {
+            $deposit = max(0, (float) $this->deposit);
+            if ($deposit <= 0 || $this->due_date?->lt(BusinessDay::today())) {
+                return 0.0;
+            }
+            $asked = $this->deposit_type === 'amount' ? $deposit : ((float) $this->total - (float) $this->late_fee) * min(100, $deposit) / 100;
+            $due = round(max(0, $asked - (float) $this->amount_paid), 2);
+
+            return $due < $this->balance ? $due : 0.0;
+        });
+    }
+
+    /** What to ask for today: the deposit while it's owed, otherwise the balance. */
+    public function amountDueNow(): float
+    {
+        return $this->deposit_due ?: $this->balance;
     }
 
     /**
@@ -263,6 +296,17 @@ class Invoice extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class, 'invoice_id')->orderBy('paid_at')->orderBy('id');
+    }
+
+    /** @return HasMany<InvoiceAttachment, $this> */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(InvoiceAttachment::class, 'invoice_id')->orderBy('id');
+    }
+
+    public function attachmentFolder(): string
+    {
+        return "attachments/{$this->team_id}/{$this->id}";
     }
 
     /** @return BelongsTo<Estimate, $this> */

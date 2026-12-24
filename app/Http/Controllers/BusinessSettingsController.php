@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Feature;
 use App\Models\Estimate;
 use App\Models\Invoice;
+use App\Support\BusinessDay;
 use App\Support\Taxes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -27,7 +28,7 @@ class BusinessSettingsController extends Controller
                     'postal_code', 'country', 'tax_number', 'default_currency', 'timezone', 'default_terms_days', 'default_tax_code',
                     'custom_tax_name', 'custom_tax_rate',
                     'default_notes', 'default_terms', 'invoice_prefix', 'estimate_prefix', 'number_padding',
-                    'reminders_enabled', 'email_subject', 'email_message',
+                    'reminders_enabled', 'reminder_before_days', 'late_fee', 'late_fee_type', 'late_fee_days', 'late_fee_auto', 'email_subject', 'email_message',
                 ]),
                 'reminder_days' => $team->reminderSchedule(),
                 'logo_url' => $team->logoUrl(),
@@ -78,16 +79,28 @@ class BusinessSettingsController extends Controller
             'reminders_enabled' => 'boolean',
             'reminder_days' => 'array|max:5',
             'reminder_days.*' => 'integer|min:1|max:365',
+            'reminder_before_days' => 'nullable|integer|min:1|max:30',
+            'late_fee' => ['nullable', 'numeric', 'min:0', $request->input('late_fee_type') === 'amount' ? 'max:99999999' : 'max:100', 'required_if_accepted:late_fee_auto'],
+            'late_fee_type' => 'in:percent,amount',
+            'late_fee_days' => 'integer|min:1|max:365',
+            'late_fee_auto' => 'boolean',
             'email_subject' => 'nullable|string|max:255',
             'email_message' => 'nullable|string|max:5000',
         ], [
             'estimate_prefix.different' => 'Use a different prefix from invoices, so numbers never clash.',
+            'late_fee.required_if_accepted' => 'Enter the fee to charge.',
+            'late_fee.max' => $request->input('late_fee_type') === 'amount' ? 'That fee is too large.' : 'A fee can be at most 100%.',
             'custom_tax_rate.required_if' => 'Enter the rate for your custom tax.',
         ]);
 
         $data['default_currency'] = strtoupper($data['default_currency']);
         $data['reminder_days'] = collect($data['reminder_days'] ?? [])->map(fn ($d) => (int) $d)->unique()->sort()->values()->all();
-        $team->update($data);
+        // Turning automatic fees on, or changing the day, never reaches back to invoices already that late
+        $team->fill($data);
+        if ($team->late_fee_auto && $team->isDirty(['late_fee_auto', 'late_fee_days'])) {
+            $team->late_fee_since = BusinessDay::today();
+        }
+        $team->save();
         $this->toast('Business settings saved.');
 
         return back();

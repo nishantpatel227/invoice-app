@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
-import { CircleCheck, CircleX, CreditCard, Download, LayoutList, PartyPopper } from 'lucide-vue-next';
+import { CircleCheck, CircleX, CreditCard, Download, LayoutList, Paperclip, PartyPopper } from 'lucide-vue-next';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
 import StatusBadge from '@/Components/ui/StatusBadge.vue';
 import Modal from '@/Components/ui/Modal.vue';
-import type { Business, Client, DisplayStatus, TaxCodes, TaxLine } from '@/types';
+import type { Business, Client, DisplayStatus, InvoiceFile, TaxCodes, TaxLine } from '@/types';
 import type { PaperInvoice } from '@/types/documents';
 import { formatMoney } from '@/lib/money';
+import { fileSize } from '@/lib/utils';
 import { daysFromToday, formatDate } from '@/lib/dates';
 
 interface PortalDocument extends PaperInvoice {
@@ -23,6 +24,8 @@ interface PortalDocument extends PaperInvoice {
     total: number;
     balance: number;
     amount_paid: number;
+    deposit_due: number;
+    late_fee: number;
     currency: string;
     display_status: DisplayStatus;
 }
@@ -33,6 +36,7 @@ const props = defineProps<{
     document: PortalDocument;
     client?: Client | null;
     payments: { amount: number; paid_at: string; method: string }[];
+    attachments: InvoiceFile[];
     canPay?: boolean;
     canRespond?: boolean;
     justPaid?: boolean;
@@ -43,6 +47,7 @@ const props = defineProps<{
 
 const doc = computed(() => props.document);
 const isEstimate = computed(() => props.type === 'estimate');
+const deposit = computed(() => (isEstimate.value ? 0 : doc.value.deposit_due));
 const label = computed(() => (isEstimate.value ? 'Estimate' : 'Invoice'));
 const status = computed(() => doc.value.display_status);
 const totals = computed(() => {
@@ -53,6 +58,7 @@ const totals = computed(() => {
         taxes: doc.value.tax_breakdown ?? [],
         taxTotal: Number(doc.value.tax_total) || 0,
         shipping: Number(doc.value.shipping) || 0,
+        lateFee: Number(doc.value.late_fee) || 0,
         total: Number(doc.value.total),
     };
 });
@@ -67,6 +73,10 @@ const when = computed(() => {
     }
     if (status.value === 'paid') return 'Paid in full. Thank you!';
     const d = daysFromToday(doc.value.due_date);
+    if (deposit.value) {
+        const rest = formatMoney(doc.value.balance - deposit.value, doc.value.currency);
+        return `Balance ${rest} due ${d === null ? 'later' : formatDate(doc.value.due_date)}`;
+    }
     if (d === null) return '';
     return d < 0 ? `Was due ${formatDate(doc.value.due_date)}` : d === 0 ? 'Due today' : `Due ${formatDate(doc.value.due_date)}`;
 });
@@ -114,15 +124,17 @@ function sendAnswer() {
                         <span>{{ label }} {{ doc.invoice_number }}</span
                         ><StatusBadge :status="status" />
                     </div>
-                    <div class="mt-7 text-muted-foreground">{{ isEstimate ? 'Total' : status === 'paid' ? 'Total' : 'Amount due' }}</div>
+                    <div class="mt-7 text-muted-foreground">
+                        {{ isEstimate || status === 'paid' ? 'Total' : deposit ? 'Deposit due now' : 'Amount due' }}
+                    </div>
                     <div class="num mt-1 text-[clamp(2rem,9.5vw,2.625rem)] leading-tight font-bold tracking-tight">
-                        {{ formatMoney(isEstimate || status === 'paid' ? doc.total : doc.balance, doc.currency) }}
+                        {{ formatMoney(isEstimate || status === 'paid' ? doc.total : deposit || doc.balance, doc.currency) }}
                     </div>
                     <p class="mt-1" :class="status === 'overdue' ? 'font-semibold' : 'text-muted-foreground'">{{ when }}</p>
 
                     <div class="mt-7 grid gap-3">
                         <button v-if="canPay" type="button" class="btn-duo w-full" :disabled="paying" @click="pay">
-                            <CreditCard class="ic" />Pay {{ formatMoney(doc.balance, doc.currency) }} now
+                            <CreditCard class="ic" />Pay {{ formatMoney(deposit || doc.balance, doc.currency) }} {{ deposit ? 'deposit' : 'now' }}
                         </button>
                         <template v-if="canRespond">
                             <button type="button" class="btn-duo w-full" @click="answer = 'accepted'">
@@ -144,6 +156,17 @@ function sendAnswer() {
                     <p v-if="isEstimate && ['accepted', 'converted'].includes(status)" class="mt-6 text-[15px]">
                         You accepted this estimate. {{ business.name }} will be in touch.
                     </p>
+                </section>
+
+                <section v-if="attachments.length" class="sheet rise" style="--i: 2">
+                    <h3 class="mb-2 font-semibold">Files</h3>
+                    <ul>
+                        <li v-for="f in attachments" :key="f.url" class="flex items-center gap-3 py-2">
+                            <Paperclip class="ic shrink-0 text-muted-foreground" />
+                            <a :href="f.url" class="min-w-0 flex-1 truncate font-medium text-primary hover:underline">{{ f.name }}</a>
+                            <span class="shrink-0 text-sm text-muted-foreground">{{ fileSize(f.size) }}</span>
+                        </li>
+                    </ul>
                 </section>
 
                 <section v-if="payments.length" class="sheet rise" style="--i: 2">

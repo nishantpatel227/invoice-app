@@ -7,7 +7,21 @@ export type DisplayStatus = 'draft' | 'sent' | 'viewed' | 'partial' | 'paid' | '
 
 /** Paid-plan features (App\\Enums\\Feature). Everything else is free. */
 export type Feature =
-    'clients' | 'products' | 'estimates' | 'emailing' | 'portal' | 'online_payments' | 'recurring' | 'reminders' | 'reports' | 'expenses' | 'teams';
+    | 'clients'
+    | 'products'
+    | 'estimates'
+    | 'emailing'
+    | 'portal'
+    | 'online_payments'
+    | 'recurring'
+    | 'reminders'
+    | 'deposits'
+    | 'late_fees'
+    | 'attachments'
+    | 'statements'
+    | 'reports'
+    | 'expenses'
+    | 'teams';
 
 /** The open team's plan: "paid" while subscribed or on the 30-day trial. */
 export interface Plan {
@@ -122,6 +136,12 @@ export interface Invoice {
     total: number;
     amount_paid: number;
     balance: number;
+    deposit?: number;
+    deposit_type?: 'percent' | 'amount' | null;
+    /** What's left of the deposit, worked out on the server */
+    deposit_due?: number;
+    /** Included in the total */
+    late_fee?: number;
     currency: string;
     quantity_label?: string | null;
     notes?: string | null;
@@ -131,6 +151,14 @@ export interface Invoice {
     items: LineItem[];
     estimate?: { id: number; invoice_number: string } | null;
     converted_invoice?: { id: number; invoice_number: string } | null;
+}
+
+/** A file that goes out with an invoice. Clients don't get the id. */
+export interface InvoiceFile {
+    id?: number;
+    name: string;
+    size: number;
+    url: string;
 }
 
 export interface Payment {
@@ -208,6 +236,8 @@ export interface Totals {
     taxes: TaxLine[];
     taxTotal: number;
     shipping: number;
+    /** Included in the total */
+    lateFee?: number;
     total: number;
     lines?: number[];
 }

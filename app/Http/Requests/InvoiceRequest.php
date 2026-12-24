@@ -71,6 +71,17 @@ class InvoiceRequest extends FormRequest
             'discount_type' => 'nullable|in:percent,amount',
             'discount' => ['nullable', 'numeric', 'min:0', $this->input('discount_type') === 'amount' ? 'max:99999999' : 'max:100'],
             'shipping' => 'nullable|numeric|min:0',
+            'deposit_type' => 'nullable|in:percent,amount',
+            'deposit' => [
+                'nullable', 'numeric', 'min:0', $this->input('deposit_type') === 'amount' ? 'max:99999999' : 'max:100',
+                // Free plan: an invoice keeps the deposit it already had
+                function ($attribute, $value, $fail) {
+                    $same = (float) $value === (float) $this->document()?->deposit && $this->input('deposit_type') === $this->document()?->deposit_type;
+                    if ((float) $value > 0 && ! $same && ! $this->user()->currentTeam->canUse(Feature::Deposits)) {
+                        $fail(Feature::Deposits->upgradeMessage());
+                    }
+                },
+            ],
             'quantity_label' => ['nullable', Rule::in(array_keys(Invoice::QUANTITY_LABELS))],
             'notes' => 'nullable|string|max:5000',
             'terms' => 'nullable|string|max:5000',
@@ -104,6 +115,7 @@ class InvoiceRequest extends FormRequest
             'client_id.exists' => 'Choose one of your clients.',
             'items.*.description.required' => 'Add a description.',
             'discount.max' => $this->input('discount_type') === 'amount' ? 'That discount is too large.' : 'A discount can be at most 100%.',
+            'deposit.max' => $this->input('deposit_type') === 'amount' ? 'That deposit is too large.' : 'A deposit can be at most 100%.',
             'client_id.required_without' => 'Choose a client, or type who you’re billing.',
         ];
     }

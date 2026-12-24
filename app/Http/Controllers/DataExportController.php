@@ -50,7 +50,7 @@ class DataExportController extends Controller
             'clients' => $team->clients()->get(),
             'products' => $team->products()->get(),
             'expenses' => $team->expenses()->get(),
-            'invoices' => $team->invoices()->with('items', 'payments')->get(),
+            'invoices' => $team->invoices()->with('items', 'payments', 'attachments')->get(),
             'estimates' => $team->estimates()->with('items')->get(),
             'payments' => $team->payments()->get(),
             'recurring_invoices' => $team->recurringProfiles()->get(),

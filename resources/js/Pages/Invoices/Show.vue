@@ -6,6 +6,7 @@ import {
     BellRing,
     CircleCheck,
     Download,
+    CircleDollarSign,
     Ellipsis,
     FileText,
     History,
@@ -28,22 +29,40 @@ import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import CopyLink from '@/Components/documents/CopyLink.vue';
 import SendDocumentModal from '@/Components/documents/SendDocumentModal.vue';
 import RecordPaymentModal from '@/Components/documents/RecordPaymentModal.vue';
+import AttachmentsPanel from '@/Components/documents/AttachmentsPanel.vue';
+import LateFeeModal from '@/Components/documents/LateFeeModal.vue';
 import RecurringModal from '@/Components/documents/RecurringModal.vue';
 import { formatMoney } from '@/lib/money';
 import { daysFromToday, formatDate } from '@/lib/dates';
-import { useCan } from '@/lib/can';
+import { useCan, usePlanFeature } from '@/lib/can';
+import { openUpgrade } from '@/lib/plan';
+import lateFeeRoutes from '@/routes/late-fee';
 import clientsRoutes from '@/routes/clients';
 import estimatesRoutes from '@/routes/estimates';
 import invoicesRoutes from '@/routes/invoices';
 import paymentsRoutes from '@/routes/payments';
 import recurringRoutes from '@/routes/recurring';
-import type { Business, EmailDefaults, HistoryEntry, Invoice, InvoiceStatus, Payment, RecurringSchedule, TaxCodes, TaxLine, Totals } from '@/types';
+import type {
+    Business,
+    EmailDefaults,
+    HistoryEntry,
+    Invoice,
+    InvoiceFile,
+    InvoiceStatus,
+    Payment,
+    RecurringSchedule,
+    TaxCodes,
+    TaxLine,
+    Totals,
+} from '@/types';
 
 const can = useCan();
 const props = defineProps<{
     invoice: Invoice;
     business: Business | null;
     payments: Payment[];
+    attachments: InvoiceFile[];
+    lateFeeSuggested: number;
     paymentMethods: Record<string, string>;
     portalUrl: string | null;
     payUrl: string | null;
@@ -70,6 +89,7 @@ const totals = computed<Totals>(() => {
         taxes,
         taxTotal: Number(inv.value.tax_total) || 0,
         shipping: Number(inv.value.shipping) || 0,
+        lateFee: Number(inv.value.late_fee) || 0,
         total: Number(inv.value.total),
     };
 });
@@ -95,6 +115,10 @@ const sending = ref(usePage().flash.composeInvoice === inv.value.id && inv.value
 const reminding = ref(false);
 const paying = ref(false);
 const scheduling = ref(false);
+const addingFee = ref(false);
+const canChargeFee = usePlanFeature('late_fees');
+const addFee = () => (canChargeFee.value ? (addingFee.value = true) : openUpgrade('late_fees'));
+const removeFee = () => router.delete(lateFeeRoutes.destroy(inv.value.id).url, { preserveScroll: true });
 const confirmDelete = ref(false);
 function destroy() {
     busy.value = true;
@@ -151,6 +175,12 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                         <DropdownMenuItem v-if="isOpen" class="menu-i" @select="setStatus('paid')"
                             ><CircleCheck class="ic text-muted-foreground" />Mark paid in full</DropdownMenuItem
                         >
+                        <DropdownMenuItem v-if="status === 'overdue' && !inv.late_fee" class="menu-i" @select="addFee"
+                            ><CircleDollarSign class="ic text-muted-foreground" />Add a late fee</DropdownMenuItem
+                        >
+                        <DropdownMenuItem v-if="isOpen && inv.late_fee" class="menu-i" @select="removeFee"
+                            ><Undo2 class="ic text-muted-foreground" />Remove the late fee</DropdownMenuItem
+                        >
                         <DropdownMenuItem class="menu-i" @select="duplicate"><Copy class="ic text-muted-foreground" />Duplicate</DropdownMenuItem>
                         <DropdownMenuItem v-if="inv.client_id || recurring" class="menu-i" @select="scheduling = true"
                             ><Repeat class="ic text-muted-foreground" />{{ recurring ? 'Recurring schedule' : 'Make recurring' }}</DropdownMenuItem
@@ -193,6 +223,12 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                         {{ formatMoney(status === 'paid' ? inv.total : inv.balance, inv.currency) }}
                     </div>
                     <p class="mt-1 text-sm" :class="status === 'overdue' ? 'text-(--overdue-fg)' : 'text-muted-foreground'">{{ dueText }}</p>
+                    <p v-if="inv.deposit_due" class="mt-1 text-sm font-medium">
+                        {{ formatMoney(inv.deposit_due, inv.currency) }} deposit {{ inv.status === 'draft' ? 'comes first' : 'due now' }}
+                    </p>
+                    <p v-if="inv.late_fee" class="mt-1 text-sm text-muted-foreground">
+                        Includes a {{ formatMoney(inv.late_fee, inv.currency) }} late fee
+                    </p>
                     <div v-if="inv.amount_paid > 0 && status !== 'paid'" class="mt-4">
                         <div
                             class="h-2 overflow-hidden rounded-full bg-muted"
@@ -245,6 +281,8 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                     </ul>
                     <p v-else class="text-sm text-muted-foreground">No payments yet. Record part or all of it when the money comes in.</p>
                 </section>
+
+                <AttachmentsPanel :invoice-id="inv.id" :files="attachments" style="--i: 4" />
 
                 <!-- Details -->
                 <section class="panel rise text-sm" style="--i: 4">
@@ -329,9 +367,10 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
             </aside>
         </div>
 
-        <SendDocumentModal v-model:open="sending" :url="invoicesRoutes.send(inv.id).url" :defaults="emailDefaults" />
+        <SendDocumentModal v-model:open="sending" :url="invoicesRoutes.send(inv.id).url" :defaults="emailDefaults" :files="attachments.length" />
         <SendDocumentModal v-model:open="reminding" :url="invoicesRoutes.send(inv.id).url" :defaults="emailDefaults" reminder />
         <RecordPaymentModal v-model:open="paying" :invoice="inv" :methods="paymentMethods" />
+        <LateFeeModal v-model:open="addingFee" :invoice="inv" :suggested="lateFeeSuggested" />
         <RecurringModal v-model:open="scheduling" :invoice="inv" :profile="recurring" :frequencies="frequencies" />
         <ConfirmDialog
             v-model:open="removingOpen"
