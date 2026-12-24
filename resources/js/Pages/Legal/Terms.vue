@@ -66,10 +66,6 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
             We work to keep InvoLeaf running and your data safe, and we keep backups. We may change, add or remove features. If we remove something
             important or shut down the service, we will give you reasonable notice so you can download your data.
         </p>
-        <p>
-            InvoLeaf is free while it is in early access. If we introduce paid plans, we will tell you the price in advance, and you choose whether to
-            subscribe.
-        </p>
 
         <h2>Ending your account</h2>
         <p>

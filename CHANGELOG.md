@@ -1,19 +1,16 @@
 # Changelog
 
-All notable changes to InvoLeaf (called InvoFlow until 0.10.0) are listed here. The format follows
+All notable changes to InvoLeaf (called InvoFlow before 1.0.0) are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
-Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch.**
+Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch version.**
 
 ## [Unreleased]
 
-### Planned for 1.0.0
-- Public launch with the guest invoice generator, free accounts and paid subscriptions.
+## [1.0.0] - 2026-12-23
 
-## [0.10.0-rc.1] - 2026-12-16 - Local release candidate
-
-This build includes changes awaiting UAT.
+The launch version: the free invoice generator, free accounts and the paid plan.
 
 ### Added
 - `php artisan billing:setup` creates the paid plan prices and webhook in a Stripe account.
@@ -34,6 +31,7 @@ This build includes changes awaiting UAT.
   preview, with a green and sage look in day and night mode. Emails, the invoice and
   receipt PDFs and file names match. Browser settings saved under the old name (theme,
   guest invoice history) start fresh.
+- Terms no longer say InvoLeaf is free during early access; the paid plan section covers prices.
 - Pricing removes the lifetime promise. Profile explains which files to save separately
   before deletion.
 
