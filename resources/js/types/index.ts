@@ -45,6 +45,8 @@ export interface Plan {
 export interface SharedProps {
     auth: {
         user: { id: number; name: string; email: string; email_verified_at: string | null } | null;
+        // Day / Night / Match device saved on the account; null when signed out
+        theme: 'light' | 'dark' | 'system' | null;
         team: { id: number; name: string; personal_team: boolean; role: Role } | null;
         teams: { id: number; name: string; role: Role }[];
         can: { edit: boolean; manageTeam: boolean };

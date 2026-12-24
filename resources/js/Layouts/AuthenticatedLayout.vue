@@ -552,7 +552,7 @@ function resend() {
                 </div>
                 <p class="mt-2 text-xs text-muted-foreground">
                     Your device is set to {{ theme.deviceDark.value ? 'dark' : 'light' }} mode{{
-                        theme.pref.value === 'system' ? ', so InvoLeaf follows it.' : '.'
+                        theme.pref.value === 'system' ? ', so InvoLeaf follows it.' : '. Your choice is saved to your account.'
                     }}
                 </p>
                 <Link :href="logout().url" method="post" as="button" class="btn-secondary mt-4 w-full text-destructive"

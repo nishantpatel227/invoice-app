@@ -24,12 +24,22 @@
         <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
-        {{-- Day / Night / Match device, applied before paint so night mode never flashes white --}}
+        {{-- Day / Night / Match device, applied before paint so night mode never flashes white.
+             Signed in: the choice saved on the account. Otherwise the device, or a tap during this visit (resources/js/lib/theme.ts). --}}
         <script>
             (function () {
-                var pref = localStorage.getItem('involeaf-theme') || 'system';
+                var saved = @json(auth()->user()?->themePreference());
+                var pref = saved;
+                try {
+                    localStorage.removeItem('involeaf-theme'); // the old per-browser choice
+                    if (!pref) pref = sessionStorage.getItem('involeaf-theme');
+                } catch (e) {}
+                if (pref !== 'light' && pref !== 'dark') pref = 'system';
                 var dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-                document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+                var root = document.documentElement;
+                root.dataset.theme = dark ? 'dark' : 'light';
+                root.dataset.themePref = pref;
+                root.dataset.themeStore = saved ? 'account' : 'visit';
             })();
         </script>
 
