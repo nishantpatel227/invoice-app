@@ -9,6 +9,7 @@ import ClientPicker from './ClientPicker.vue';
 import InvoicePaper from './InvoicePaper.vue';
 import Modal from '@/Components/ui/Modal.vue';
 import SelectField from '@/Components/ui/SelectField.vue';
+import { isShortcut } from '@/lib/keys';
 import { currencySymbol, formatMoney } from '@/lib/money';
 import { addDays, formatDate, toISODate, today } from '@/lib/dates';
 import { calculateTotals, num } from '@/lib/totals';
@@ -489,8 +490,19 @@ function beforeUnload(e: BeforeUnloadEvent) {
         e.returnValue = '';
     }
 }
-onMounted(() => window.addEventListener('beforeunload', beforeUnload));
+// Command or Control S saves; a draft stays a draft
+function saveKey(e: KeyboardEvent) {
+    if (!isShortcut(e, 's')) return;
+    e.preventDefault();
+    if (e.repeat || form.processing) return;
+    submit(isDraft.value ? 'draft' : undefined);
+}
+onMounted(() => {
+    window.addEventListener('beforeunload', beforeUnload);
+    window.addEventListener('keydown', saveKey);
+});
 onUnmounted(() => {
+    window.removeEventListener('keydown', saveKey);
     window.removeEventListener('beforeunload', beforeUnload);
     clearTimeout(autosaveTimer);
     ro?.disconnect();
@@ -548,7 +560,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 <!-- Bill to -->
                 <section class="panel rise" style="--i: 1" aria-labelledby="h-bill">
                     <div class="mb-4 flex items-center justify-between gap-3">
-                        <h3 id="h-bill" class="text-lg font-semibold">Bill to</h3>
+                        <h2 id="h-bill" class="text-lg font-semibold">Bill to</h2>
                         <Link
                             v-if="client && billMode === 'client'"
                             :href="clientsRoutes.edit(client.id).url"
@@ -638,7 +650,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
 
                 <!-- Details -->
                 <section class="panel rise" style="--i: 2" aria-labelledby="h-det">
-                    <h3 id="h-det" class="text-lg font-semibold sm:mb-4" :class="detailsFolded ? 'max-sm:sr-only' : 'max-sm:mb-4'">Details</h3>
+                    <h2 id="h-det" class="text-lg font-semibold sm:mb-4" :class="detailsFolded ? 'max-sm:sr-only' : 'max-sm:mb-4'">Details</h2>
                     <button
                         v-if="detailsFolded"
                         type="button"
@@ -735,7 +747,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 <!-- Line items -->
                 <section class="panel rise" style="--i: 3" aria-labelledby="h-items">
                     <div class="mb-3 flex items-center gap-3">
-                        <h3 id="h-items" class="text-lg font-semibold">Line items</h3>
+                        <h2 id="h-items" class="text-lg font-semibold">Line items</h2>
                         <span class="ml-auto hidden text-xs text-muted-foreground md:inline">Enter in Rate adds a line</span>
                         <label class="flex items-center gap-2 text-sm text-muted-foreground max-md:ml-auto"
                             >Charge by<SelectField v-model="form.quantity_label" data-test="quantity-label" class="w-28"

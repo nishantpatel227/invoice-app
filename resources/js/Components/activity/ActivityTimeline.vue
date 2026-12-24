@@ -83,7 +83,7 @@ function value(change: HistoryEntry['changes'][number], v: unknown) {
 <template>
     <div class="grid gap-6">
         <section v-for="g in groups" :key="g.label ?? 'all'">
-            <h3 v-if="g.label" class="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">{{ g.label }}</h3>
+            <h2 v-if="g.label" class="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">{{ g.label }}</h2>
             <ol class="relative grid gap-4 before:absolute before:top-2 before:bottom-2 before:left-[15px] before:w-px before:bg-border">
                 <li v-for="e in g.items" :key="e.id" class="relative flex gap-3">
                     <span class="relative z-1 grid h-8 w-8 shrink-0 place-items-center rounded-full ring-4 ring-card" :class="tones[e.kind]"

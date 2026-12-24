@@ -16,6 +16,7 @@ import {
     FileSignature,
     FileText,
     History,
+    Keyboard,
     Repeat,
     Trash2,
     LayoutDashboard,
@@ -37,6 +38,7 @@ import {
 import InvoLeafLogo from '@/Components/InvoLeafLogo.vue';
 import InvoLeafMark from '@/Components/InvoLeafMark.vue';
 import Avatar from '@/Components/ui/Avatar.vue';
+import Modal from '@/Components/ui/Modal.vue';
 import Toaster from '@/Components/ui/Toaster.vue';
 import CommandPalette from '@/Components/ui/CommandPalette.vue';
 import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
@@ -47,6 +49,7 @@ import GuestImportPrompt from '@/Components/guest/GuestImportPrompt.vue';
 import ProBadge from '@/Components/plan/ProBadge.vue';
 import PlanBanner from '@/Components/plan/PlanBanner.vue';
 import UpgradeDialog from '@/Components/plan/UpgradeDialog.vue';
+import { isShortcut, keyLabel } from '@/lib/keys';
 import { openUpgrade } from '@/lib/plan';
 import type { Feature } from '@/types';
 import { roleLabels, useCan } from '@/lib/can';
@@ -179,8 +182,22 @@ const offDevice = theme.onDeviceChange((dark) =>
     toast(`Switched to ${dark ? 'night' : 'day'} mode`, { type: 'info', description: 'Following your device setting.' }),
 );
 
+const shortcutsOpen = ref(false);
+const shortcuts = [
+    [keyLabel('K'), 'Search and jump to any page'],
+    [keyLabel('S'), 'Save the invoice or estimate you’re editing'],
+    [keyLabel('/'), 'Show these shortcuts'],
+    ['[', 'Shrink or widen the side menu'],
+    ['Esc', 'Close a window or menu'],
+];
+
 function onKey(e: KeyboardEvent) {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    if (isShortcut(e, '/')) {
+        e.preventDefault();
+        shortcutsOpen.value = !shortcutsOpen.value;
+        return;
+    }
+    if (isShortcut(e, 'k')) {
         e.preventDefault();
         palette.value = !palette.value;
         return;
@@ -225,6 +242,8 @@ function resend() {
 
 <template>
     <Head :title="title" />
+
+    <a href="#main" class="skip-link" @click.prevent="($refs.main as HTMLElement).focus()">Skip to content</a>
 
     <div class="app-bg grid h-dvh grid-cols-1 md:grid-cols-[auto_minmax(0,1fr)]">
         <!-- Sidebar (tablet and desktop) -->
@@ -299,6 +318,10 @@ function resend() {
                                 ><Monitor class="ic text-muted-foreground" /><span class="flex-1">Match device day/night</span
                                 ><Check v-if="theme.pref.value === 'system'" class="ic text-primary"
                             /></DropdownMenuItem>
+                            <DropdownMenuItem class="menu-i" @select="shortcutsOpen = true"
+                                ><Keyboard class="ic text-muted-foreground" /><span class="flex-1">Keyboard shortcuts</span
+                                ><kbd class="text-xs text-muted-foreground">{{ keyLabel('/') }}</kbd></DropdownMenuItem
+                            >
                             <DropdownMenuSeparator class="my-1 h-px bg-border" />
                             <DropdownMenuItem as-child
                                 ><Link :href="logout().url" method="post" as="button" class="menu-i"
@@ -344,10 +367,13 @@ function resend() {
                 <button
                     type="button"
                     class="hdr-search relative ml-auto hidden h-10 w-full max-w-xs items-center gap-2 rounded-full px-4 text-sm md:flex"
-                    aria-label="Search (Command K)"
+                    :aria-label="`Search (${keyLabel('K')})`"
+                    data-test="search"
                     @click="palette = true"
                 >
-                    <Search class="ic" />Search invoices, clients…<kbd class="ml-auto rounded border border-border px-1.5 text-[11px]">⌘K</kbd>
+                    <Search class="ic" />Search invoices, clients…<kbd class="ml-auto rounded border border-border px-1.5 text-[11px]">{{
+                        keyLabel('K')
+                    }}</kbd>
                 </button>
                 <button type="button" class="btn-icon relative ml-auto md:hidden" aria-label="Search" @click="palette = true">
                     <Search class="h-5 w-5" />
@@ -395,7 +421,7 @@ function resend() {
                 <div class="mx-auto p-4 pb-28 md:p-6 md:pb-8 lg:p-8" :class="wide ? 'max-w-7xl' : 'max-w-6xl'">
                     <div v-if="!bare" class="rise mb-6 flex flex-wrap items-end justify-between gap-4 max-md:items-center" style="--i: 0">
                         <div class="min-w-0 max-md:flex-1 max-md:basis-32">
-                            <h2 class="app-title hidden md:block">{{ title }}</h2>
+                            <h1 class="app-title hidden md:block">{{ title }}</h1>
                             <p v-if="subtitle || $slots.subtitle" class="mt-1 text-sm text-muted-foreground">
                                 <slot name="subtitle">{{ subtitle }}</slot>
                             </p>
@@ -535,6 +561,16 @@ function resend() {
             </section>
         </Transition>
 
+        <Modal v-model:open="shortcutsOpen" title="Keyboard shortcuts">
+            <dl class="grid gap-3 text-sm">
+                <div v-for="[keys, does] in shortcuts" :key="keys" class="flex items-center justify-between gap-4">
+                    <dt>{{ does }}</dt>
+                    <dd>
+                        <kbd class="rounded border border-border px-2 py-0.5 text-xs">{{ keys }}</kbd>
+                    </dd>
+                </div>
+            </dl>
+        </Modal>
         <CommandPalette v-model:open="palette" />
         <ConfirmPasswordModal />
         <IdleTimeout />

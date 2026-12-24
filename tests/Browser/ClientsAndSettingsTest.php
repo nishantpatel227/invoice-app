@@ -427,7 +427,7 @@ it('opens the command palette from the header, finds a client and goes to it', f
     $client = Client::where('name', 'Cedar & Stone Architects')->firstOrFail();
 
     visit('/dashboard')
-        ->click('[aria-label="Search (Command K)"]')
+        ->click('[data-test="search"]')
         ->assertSee('Go to')
         ->type('[aria-label="Search"][role="combobox"]', 'Cedar')
         ->wait(1)
@@ -457,10 +457,10 @@ it('uses the command palette to jump to a page and to an invoice', function () {
     $invoice = Invoice::where('team_id', $this->team->id)->whereNotNull('client_id')->firstOrFail();
 
     visit('/dashboard')
-        ->click('[aria-label="Search (Command K)"]')
+        ->click('[data-test="search"]')
         ->click('Reports & exports')
         ->assertPathIs('/reports')
-        ->click('[aria-label="Search (Command K)"]')
+        ->click('[data-test="search"]')
         ->type('[role="combobox"]', $invoice->invoice_number)
         ->wait(1)
         ->keys('[role="combobox"]', 'Enter')
@@ -471,7 +471,7 @@ it('uses the command palette to jump to a page and to an invoice', function () {
 
 it('shows an empty state in the command palette when nothing matches', function () {
     visit('/dashboard')
-        ->click('[aria-label="Search (Command K)"]')
+        ->click('[data-test="search"]')
         ->type('[role="combobox"]', 'qqqqzzzz')
         ->wait(1)
         ->assertSee('No results for')

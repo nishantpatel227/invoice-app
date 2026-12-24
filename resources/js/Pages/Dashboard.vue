@@ -284,7 +284,7 @@ function dismissWelcome() {
             <section class="panel rise" style="--i: 6" aria-labelledby="h-chart">
                 <div class="mb-1 flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h3 id="h-chart" class="text-lg font-semibold">Money in</h3>
+                        <h2 id="h-chart" class="text-lg font-semibold">Money in</h2>
                         <p class="text-sm text-muted-foreground">
                             <Deferred data="chart"
                                 ><template #fallback><span class="skel inline-block h-4 w-32 align-middle"></span></template
@@ -316,7 +316,7 @@ function dismissWelcome() {
                 aria-labelledby="h-att"
             >
                 <div class="mb-3 flex items-center justify-between gap-3">
-                    <h3 id="h-att" class="text-lg font-semibold">Needs attention</h3>
+                    <h2 id="h-att" class="text-lg font-semibold">Needs attention</h2>
                     <span v-if="overdueCount" class="rounded-full bg-(--overdue-bg) px-2 py-0.5 text-xs font-medium text-(--overdue-fg)"
                         >{{ overdueCount }} overdue</span
                     >
@@ -373,7 +373,7 @@ function dismissWelcome() {
             <!-- Recent invoices -->
             <section class="panel rise p-0" style="--i: 8" aria-labelledby="h-rec">
                 <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-                    <h3 id="h-rec" class="text-lg font-semibold">Recent invoices</h3>
+                    <h2 id="h-rec" class="text-lg font-semibold">Recent invoices</h2>
                     <Link :href="invoicesRoutes.index().url" class="text-sm font-medium text-primary hover:underline">View all</Link>
                 </div>
                 <div class="relative hidden overflow-x-auto md:block">
@@ -432,7 +432,7 @@ function dismissWelcome() {
             <!-- Top clients -->
             <section class="panel rise" style="--i: 9" aria-labelledby="h-top">
                 <div class="mb-4 flex items-center justify-between gap-3">
-                    <h3 id="h-top" class="text-lg font-semibold">Top clients</h3>
+                    <h2 id="h-top" class="text-lg font-semibold">Top clients</h2>
                     <span class="text-xs text-muted-foreground">Collected this period</span>
                 </div>
                 <Deferred data="topClients">

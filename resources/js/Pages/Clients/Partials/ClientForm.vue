@@ -33,7 +33,7 @@ const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
 <template>
     <form class="grid gap-5" novalidate @submit.prevent="emit('submit')">
         <section class="panel rise" style="--i: 1">
-            <h3 class="mb-4 text-lg font-semibold">Client</h3>
+            <h2 class="mb-4 text-lg font-semibold">Client</h2>
             <div class="seg mb-4 w-max" role="radiogroup" aria-label="Client type">
                 <button
                     v-for="t in [
@@ -110,7 +110,7 @@ const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
         </section>
 
         <section class="panel rise" style="--i: 2">
-            <h3 class="mb-4 text-lg font-semibold">Billing address</h3>
+            <h2 class="mb-4 text-lg font-semibold">Billing address</h2>
             <div class="grid gap-4 sm:grid-cols-2">
                 <Field label="Address" for="b-1" :error="form.errors.billing_address_line1" class="sm:col-span-2"
                     ><input id="b-1" v-model="form.billing_address_line1" class="field" autocomplete="address-line1"
@@ -135,7 +135,7 @@ const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
                 ><input v-model="sameAsBilling" type="checkbox" class="check" />Shipping address is the same</label
             >
             <div v-if="!sameAsBilling" class="mt-4 grid gap-4 sm:grid-cols-2">
-                <h4 class="font-medium sm:col-span-2">Shipping address</h4>
+                <h3 class="font-medium sm:col-span-2">Shipping address</h3>
                 <Field label="Address" for="s-1" :error="form.errors.shipping_address_line1" class="sm:col-span-2"
                     ><input id="s-1" v-model="form.shipping_address_line1" class="field"
                 /></Field>
@@ -158,7 +158,7 @@ const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
         </section>
 
         <section class="panel rise" style="--i: 3">
-            <h3 class="mb-4 text-lg font-semibold">More</h3>
+            <h2 class="mb-4 text-lg font-semibold">More</h2>
             <Field label="Private notes" for="c-notes" hint="Only you see these." :error="form.errors.notes">
                 <textarea id="c-notes" v-model="form.notes" rows="3" class="field"></textarea>
             </Field>

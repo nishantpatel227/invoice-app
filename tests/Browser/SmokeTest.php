@@ -25,6 +25,35 @@ it('opens every main page without errors', function () {
         ->assertNoSmoke();
 });
 
+it('has no accessibility problems on the main pages', function (string $path) {
+    $this->actingAs(User::where('email', 'demo@involeaf.test')->first());
+
+    // Once the page has finished fading in; 2 = moderate and worse
+    visit($path)->wait(1)->assertNoAccessibilityIssues(2);
+})->with(['/dashboard', '/invoices', '/invoices/create', '/clients/1', '/recurring', '/reports', '/settings/business', '/activity']);
+
+it('works from the keyboard: skips the menu, lists the shortcuts and saves an invoice', function () {
+    $this->actingAs(User::where('email', 'demo@involeaf.test')->first());
+    $count = Invoice::count();
+
+    visit('/invoices/create')
+        ->assertScript("document.querySelector('a').innerText", 'Skip to content')
+        ->keys('html > body', 'Control+/')
+        ->assertSee('Keyboard shortcuts')
+        ->keys('[role=dialog]', 'Escape')
+        ->click('Someone else')
+        ->type('#e-to-name', 'Keyboard Kay')
+        ->type('[aria-label="Line 1 description"]', 'Typing')
+        ->type('[aria-label="Line 1 rate"]', '10')
+        ->keys('[aria-label="Line 1 rate"]', 'Control+s')
+        ->assertSee('Timeline')
+        ->assertSee('Keyboard Kay')
+        ->assertNoJavaScriptErrors();
+
+    expect(Invoice::count())->toBe($count + 1)
+        ->and(Invoice::latest('id')->first()->status)->toBe('draft');
+});
+
 it('shows the client their invoice', function () {
     $invoice = Invoice::where('status', 'sent')->where('amount_paid', '>', 0)->firstOrFail();
 

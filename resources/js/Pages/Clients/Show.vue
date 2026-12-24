@@ -93,21 +93,22 @@ function destroy() {
             <section class="panel rise text-sm" style="--i: 5">
                 <dl class="grid gap-3">
                     <div v-if="client.email" class="flex gap-3">
-                        <Mail class="ic mt-0.5 text-muted-foreground" /><a
-                            :href="`mailto:${client.email}`"
-                            class="truncate text-primary hover:underline"
-                            >{{ client.email }}</a
-                        >
+                        <dt><Mail class="ic mt-0.5 text-muted-foreground" /><span class="sr-only">Email</span></dt>
+                        <dd class="min-w-0 truncate">
+                            <a :href="`mailto:${client.email}`" class="truncate text-primary hover:underline">{{ client.email }}</a>
+                        </dd>
                     </div>
                     <div v-if="phone" class="flex gap-3">
-                        <Phone class="ic mt-0.5 text-muted-foreground" /><a
-                            :href="`tel:${client.phone_business || client.phone_personal}`"
-                            class="text-primary hover:underline"
-                            >{{ phone }}</a
-                        >
+                        <dt><Phone class="ic mt-0.5 text-muted-foreground" /><span class="sr-only">Phone</span></dt>
+                        <dd class="min-w-0 truncate">
+                            <a :href="`tel:${client.phone_business || client.phone_personal}`" class="text-primary hover:underline">{{ phone }}</a>
+                        </dd>
                     </div>
                     <div v-if="address('billing')" class="flex gap-3">
-                        <MapPin class="ic mt-0.5 text-muted-foreground" /><span class="whitespace-pre-line">{{ address('billing') }}</span>
+                        <dt><MapPin class="ic mt-0.5 text-muted-foreground" /><span class="sr-only">Address</span></dt>
+                        <dd class="min-w-0">
+                            <span class="whitespace-pre-line">{{ address('billing') }}</span>
+                        </dd>
                     </div>
                     <div v-if="client.tax_number" class="flex justify-between gap-3 pt-1">
                         <dt class="text-muted-foreground">Tax number</dt>
@@ -130,7 +131,7 @@ function destroy() {
 
             <section class="panel rise p-0" style="--i: 6">
                 <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-                    <h3 class="text-lg font-semibold">Invoices</h3>
+                    <h2 class="text-lg font-semibold">Invoices</h2>
                     <Link
                         v-if="stats.count > invoices.length"
                         :href="invoicesRoutes.index({ query: { client: client.id } }).url"
