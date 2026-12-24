@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
-import { BellRing, Building2, CreditCard, Hash, ImageUp, Mail, Plus, Receipt, Trash2, X } from 'lucide-vue-next';
+import { BellRing, Building2, CircleDollarSign, CreditCard, Hash, ImageUp, Mail, Plus, Receipt, Trash2, X } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Field from '@/Components/ui/Field.vue';
 import SelectField from '@/Components/ui/SelectField.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import CopyLink from '@/Components/documents/CopyLink.vue';
+import { usePlanFeature } from '@/lib/can';
 import type { TaxCodes } from '@/types';
 import businessRoutes from '@/routes/business';
 
@@ -35,6 +36,11 @@ interface BusinessSettings {
     number_padding: number | null;
     reminders_enabled: boolean | null;
     reminder_days: number[] | null;
+    reminder_before_days: number | null;
+    late_fee: number | null;
+    late_fee_type: 'percent' | 'amount';
+    late_fee_days: number;
+    late_fee_auto: boolean;
     email_subject: string | null;
     email_message: string | null;
     logo_url: string | null;
@@ -78,6 +84,11 @@ const form = useForm({
     estimate_prefix: b.estimate_prefix ?? 'EST-',
     number_padding: b.number_padding ?? 5,
     reminders_enabled: !!b.reminders_enabled,
+    reminder_before_days: b.reminder_before_days,
+    late_fee: (b.late_fee ?? '') as number | string,
+    late_fee_type: b.late_fee_type,
+    late_fee_days: b.late_fee_days,
+    late_fee_auto: b.late_fee_auto,
     reminder_days: [...(b.reminder_days ?? [3, 10, 30])],
     email_subject: b.email_subject ?? '',
     email_message: b.email_message ?? '',
@@ -100,7 +111,11 @@ const save = () =>
 const preview = (prefix: string) =>
     prefix.replace('{YYYY}', String(new Date().getFullYear())) + '1'.padStart(Math.min(8, Number(form.number_padding) || 1), '0');
 
+const canLateFee = usePlanFeature('late_fees');
+const canRemind = usePlanFeature('reminders');
+
 // Reminder steps
+const beforeDays = [1, 2, 3, 5, 7, 14];
 const newDay = ref('');
 function addDay() {
     const d = parseInt(newDay.value, 10);
@@ -331,6 +346,43 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                     </div>
                 </section>
 
+                <!-- Late fees -->
+                <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-late">
+                    <h2 id="h-late" class="flex items-center gap-2 text-lg font-semibold">
+                        <CircleDollarSign class="h-5 w-5 text-muted-foreground" />Late fees
+                    </h2>
+                    <p class="mb-5 text-sm text-muted-foreground">
+                        A one-time fee when an invoice is paid late. Put it in your terms first, so your client has agreed to it.
+                        <template v-if="!canLateFee">Part of the paid plan.</template>
+                    </p>
+                    <div class="grid gap-4 sm:grid-cols-3">
+                        <Field label="Fee" for="lf-fee" :error="form.errors.late_fee">
+                            <div class="flex gap-2">
+                                <input id="lf-fee" v-model="form.late_fee" inputmode="decimal" class="field num min-w-0" placeholder="0" />
+                                <SelectField v-model="form.late_fee_type" class="w-44 shrink-0" aria-label="Fee type"
+                                    ><option value="percent">% of what’s owed</option>
+                                    <option value="amount">Fixed amount</option></SelectField
+                                >
+                            </div>
+                        </Field>
+                        <Field label="Charge it after" for="lf-days" :error="form.errors.late_fee_days">
+                            <div class="relative">
+                                <input id="lf-days" v-model="form.late_fee_days" type="number" min="1" max="365" class="field num pr-24" /><span
+                                    class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground"
+                                    >days late</span
+                                >
+                            </div>
+                        </Field>
+                    </div>
+                    <label class="mt-4 flex items-start gap-2 text-sm font-medium"
+                        ><input v-model="form.late_fee_auto" type="checkbox" class="check mt-0.5" /><span
+                            >Add late fees automatically<span class="block font-normal text-muted-foreground"
+                                >Off means you add them yourself. Invoices already that late are left alone.</span
+                            ></span
+                        ></label
+                    >
+                </section>
+
                 <!-- Email -->
                 <section v-show="tab === 'emails'" data-tab="emails" class="panel rise" aria-labelledby="h-mail">
                     <h2 id="h-mail" class="flex items-center gap-2 text-lg font-semibold">
@@ -359,14 +411,22 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 <!-- Reminders -->
                 <section v-show="tab === 'emails'" data-tab="emails" class="panel rise" aria-labelledby="h-rem">
                     <h2 id="h-rem" class="flex items-center gap-2 text-lg font-semibold">
-                        <BellRing class="h-5 w-5 text-muted-foreground" />Overdue reminders
+                        <BellRing class="h-5 w-5 text-muted-foreground" />Payment reminders
                     </h2>
                     <p class="mb-4 text-sm text-muted-foreground">
-                        We email the client a polite reminder when an invoice is this many days late. Each one goes once.
+                        We email the client a polite reminder, each one once per invoice.
+                        <template v-if="!canRemind">Part of the paid plan.</template>
                     </p>
                     <label class="mb-4 flex items-center gap-2 text-sm font-medium"
                         ><input v-model="form.reminders_enabled" type="checkbox" class="check" />Send reminders automatically</label
                     >
+                    <Field label="Before it’s due" for="r-before" :error="form.errors.reminder_before_days" class="mb-4 max-w-56">
+                        <SelectField id="r-before" v-model="form.reminder_before_days" :disabled="!form.reminders_enabled"
+                            ><option :value="null">Don’t send</option>
+                            <option v-for="d in beforeDays" :key="d" :value="d">{{ d }} {{ d === 1 ? 'day' : 'days' }} before</option></SelectField
+                        >
+                    </Field>
+                    <div class="lbl mb-1.5">When it’s late</div>
                     <div class="flex flex-wrap items-center gap-2" :class="!form.reminders_enabled && 'opacity-50'">
                         <span
                             v-for="d in form.reminder_days"

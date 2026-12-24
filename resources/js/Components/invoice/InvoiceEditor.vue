@@ -10,10 +10,11 @@ import InvoicePaper from './InvoicePaper.vue';
 import Modal from '@/Components/ui/Modal.vue';
 import { isShortcut } from '@/lib/keys';
 import { currencySymbol, formatMoney } from '@/lib/money';
-import { addDays, toISODate, today } from '@/lib/dates';
+import { addDays, formatDate, toISODate, today } from '@/lib/dates';
 import { calculateTotals, num } from '@/lib/totals';
 import { quantityLabels } from '@/lib/status';
-import { useCan } from '@/lib/can';
+import { useCan, usePlanFeature } from '@/lib/can';
+import { openUpgrade } from '@/lib/plan';
 import { initials } from '@/lib/utils';
 import { toast } from '@/lib/toast';
 import invoiceRoutes from '@/routes/invoices';
@@ -65,6 +66,8 @@ type FormData = {
     tax_percent: number | string;
     tax_name: string;
     shipping: number | string;
+    deposit: number | string;
+    deposit_type: 'percent' | 'amount';
     quantity_label: string;
     notes: string;
     terms: string;
@@ -141,6 +144,8 @@ function initialState(): FormData {
             tax_percent: 0,
             tax_name: '',
             shipping: 0,
+            deposit: 0,
+            deposit_type: 'percent',
             quantity_label: 'qty',
             notes: props.defaults.notes ?? '',
             terms: props.defaults.terms ?? '',
@@ -165,6 +170,8 @@ function initialState(): FormData {
         tax_percent: inv.tax_percent ?? 0,
         tax_name: inv.tax_name ?? '',
         shipping: inv.shipping ?? 0,
+        deposit: inv.deposit ?? 0,
+        deposit_type: inv.deposit_type === 'amount' ? 'amount' : 'percent',
         quantity_label: inv.quantity_label ?? 'qty',
         notes: inv.notes ?? '',
         terms: inv.terms ?? '',
@@ -241,8 +248,9 @@ const currency = computed(() => {
     const code = client.value?.currency ?? '';
     return /^[A-Za-z]{3}$/.test(code) ? code.toUpperCase() : props.defaults.currency || 'CAD';
 });
-const totals = computed(() =>
-    calculateTotals(
+const lateFee = props.invoice?.late_fee ?? 0; // stays through edits, on the server too
+const totals = computed(() => {
+    const t = calculateTotals(
         form.items,
         {
             discount: form.discount,
@@ -252,7 +260,11 @@ const totals = computed(() =>
             taxName: form.tax_name,
         },
         props.taxCodes,
-    ),
+    );
+    return { ...t, lateFee, total: Math.round((t.total + lateFee) * 100) / 100 };
+});
+const deposit = computed(() =>
+    form.deposit_type === 'amount' ? num(form.deposit) : Math.round((totals.value.total - lateFee) * Math.min(100, num(form.deposit))) / 100,
 );
 
 // ---- Validation shown while typing ----
@@ -338,6 +350,7 @@ const payload = (status?: string) => ({
     tax_percent: invoiceRate.value,
     tax_name: invoiceRate.value > 0 ? form.tax_name : '',
     shipping: num(form.shipping),
+    deposit: num(form.deposit),
     due_date: isEstimate.value ? null : form.due_date || null,
     valid_until: isEstimate.value ? form.valid_until || null : null,
     items: form.items
@@ -349,6 +362,7 @@ const saveState = ref<SaveState>(isEdit.value ? 'saved' : 'new');
 const savedAt = ref<Date | null>(null);
 
 const page = usePage();
+const canAskDeposit = usePlanFeature('deposits');
 const canEmailInvoice = computed(() => !isEstimate.value && page.props.auth.plan?.features.emailing);
 function finishDraft() {
     if (canEmailInvoice.value) submit('draft', true);
@@ -356,15 +370,24 @@ function finishDraft() {
 }
 
 /** Optional boxes stay behind small "+" links until they're opened, already filled in, or have something wrong */
-const extras = { to_address: 'Address', ship_to: 'Ship to', discount: 'Discount', shipping: 'Shipping', notes: 'Notes', terms: 'Terms' } as const;
+const extras = {
+    to_address: 'Address',
+    ship_to: 'Ship to',
+    discount: 'Discount',
+    shipping: 'Shipping',
+    deposit: 'Deposit',
+    notes: 'Notes',
+    terms: 'Terms',
+} as const;
 type Extra = keyof typeof extras;
-const isFilled = (k: Extra) => (k === 'discount' || k === 'shipping' ? num(form[k]) !== 0 : !!form[k]);
+const isFilled = (k: Extra) => (k === 'discount' || k === 'shipping' || k === 'deposit' ? num(form[k]) !== 0 : !!form[k]);
 const filled = () => (Object.keys(extras) as Extra[]).filter(isFilled);
 const opened = ref(new Set<Extra>(filled()));
 const shows = (k: Extra) => opened.value.has(k) || !!form.errors[k];
 const closed = (...keys: Extra[]) => keys.filter((k) => !shows(k));
 const extraLabel = (k: Extra) => (k === 'terms' && !isEstimate.value ? 'Payment details' : extras[k]);
 async function openExtra(k: Extra) {
+    if (k === 'deposit' && !canAskDeposit.value) return openUpgrade('deposits');
     opened.value.add(k);
     await nextTick();
     const box = document.getElementById(k === 'terms' ? 'e-terms_text' : `e-${k}`);
@@ -878,12 +901,42 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         </div>
                         <p v-if="form.errors.shipping" class="err mt-0! text-right" role="alert">{{ form.errors.shipping }}</p>
                     </template>
+                    <div v-if="lateFee" class="row">
+                        <span>Late fee</span><span class="num val">{{ formatMoney(lateFee, currency) }}</span>
+                    </div>
                     <div class="row strong">
                         <span>Total</span><span class="num val">{{ formatMoney(totals.total, currency) }}</span>
                     </div>
+                    <template v-if="!isEstimate && shows('deposit')">
+                        <div class="row">
+                            <label for="e-deposit">Deposit</label>
+                            <span class="pair">
+                                <input
+                                    id="e-deposit"
+                                    v-model="form.deposit"
+                                    inputmode="decimal"
+                                    class="field num"
+                                    :class="form.errors.deposit && 'field-err'"
+                                />
+                                <select v-model="form.deposit_type" class="field" aria-label="Deposit type">
+                                    <option value="percent">%</option>
+                                    <option value="amount">{{ currencySymbol(currency) }}</option>
+                                </select>
+                            </span>
+                            <span class="num val">{{ formatMoney(deposit, currency) }}</span>
+                        </div>
+                        <p v-if="form.errors.deposit" class="err mt-0! text-right" role="alert">{{ form.errors.deposit }}</p>
+                        <p v-else-if="deposit > 0 && deposit < totals.total" class="text-right text-sm text-muted-foreground">
+                            Due first. The other {{ formatMoney(totals.total - deposit, currency) }} is due
+                            {{ form.due_date ? formatDate(form.due_date) : 'later' }}.
+                        </p>
+                        <p v-else-if="deposit > totals.total && totals.total > 0" class="text-right text-sm text-muted-foreground">
+                            That’s more than the total, so the full amount is due.
+                        </p>
+                    </template>
                     <div class="adds">
                         <button
-                            v-for="k in closed('discount', 'shipping')"
+                            v-for="k in isEstimate ? closed('discount', 'shipping') : closed('discount', 'shipping', 'deposit')"
                             :key="k"
                             type="button"
                             class="add"

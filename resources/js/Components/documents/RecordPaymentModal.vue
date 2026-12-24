@@ -12,7 +12,7 @@ import type { Invoice } from '@/types';
 // Money received: part or all of what's owed.
 const open = defineModel('open', { type: Boolean, default: false });
 const props = defineProps<{
-    invoice: Pick<Invoice, 'id' | 'invoice_number' | 'balance' | 'currency'>;
+    invoice: Pick<Invoice, 'id' | 'invoice_number' | 'balance' | 'deposit_due' | 'currency'>;
     methods: Record<string, string>;
 }>();
 
@@ -25,7 +25,7 @@ const form = useForm<{ amount: number | string; paid_at: string; method: string;
 });
 watch(open, (isOpen) => {
     if (!isOpen) return;
-    form.defaults({ amount: props.invoice.balance, paid_at: today(), method: 'etransfer', reference: '', notes: '' });
+    form.defaults({ amount: props.invoice.deposit_due || props.invoice.balance, paid_at: today(), method: 'etransfer', reference: '', notes: '' });
     form.reset();
     form.clearErrors();
 });

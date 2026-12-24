@@ -107,6 +107,7 @@ trait EditsDocuments
             'due_date' => $isEstimate ? null : BusinessDay::today()->addDays($days)->toDateString(),
             'valid_until' => $isEstimate ? BusinessDay::today()->addDays($days)->toDateString() : null,
             'status' => 'draft',
+            ...($team->canUse(Feature::Deposits) ? $doc->only('deposit', 'deposit_type') : []),
             'items' => $doc->items->map(fn ($i) => $i->only('description', 'quantity', 'rate', 'tax_code', 'product_id'))->all(),
         ]);
         activity($doc::TYPE)->performedOn($copy)->causedBy($request->user())->event('created')

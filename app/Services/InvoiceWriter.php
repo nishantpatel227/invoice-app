@@ -21,7 +21,7 @@ class InvoiceWriter
 
     private const FIELDS = [
         'from_name', 'client_id', 'invoice_number', 'date', 'due_date', 'valid_until', 'payment_terms',
-        'po_number', 'ship_to', 'discount', 'discount_type', 'shipping', 'notes', 'terms', 'status',
+        'po_number', 'ship_to', 'discount', 'discount_type', 'shipping', 'deposit', 'deposit_type', 'notes', 'terms', 'status',
     ];
 
     /**
@@ -63,12 +63,17 @@ class InvoiceWriter
         $discountType = ($data['discount_type'] ?? $doc->discount_type ?? 'percent') === 'amount' ? 'amount' : 'percent';
         $data['discount_type'] = $discountType;
         // An emptied box means none; the columns can't hold null
-        foreach (['discount', 'shipping'] as $key) {
+        foreach (['discount', 'shipping', 'deposit'] as $key) {
             if (array_key_exists($key, $data)) {
                 $data[$key] ??= 0;
             }
         }
+        if ($doc instanceof Estimate) {
+            unset($data['deposit']);
+        }
+        $data['deposit_type'] = ($data['deposit_type'] ?? $doc->deposit_type ?? 'percent') === 'amount' ? 'amount' : 'percent';
         $totals = InvoiceTotals::calculate($items, (float) ($data['discount'] ?? 0), (float) ($data['shipping'] ?? 0), $rate, $taxName, $discountType);
+        $totals['total'] = round($totals['total'] + (float) $doc->late_fee, 2); // a late fee stays through edits
 
         if (max([$totals['subtotal'], $totals['total'], ...$totals['lines']]) > self::MAX_AMOUNT) {
             throw ValidationException::withMessages(['items' => 'An invoice can total at most 99,999,999.99. Check the quantities and rates.']);

@@ -7,7 +7,7 @@
 
 <x-mail::panel>
 **{{ $label }} {{ $number }}**<br>
-{{ $amountLabel }}: **{{ $amount }}**@if ($date)<br>{{ $dateLabel }}: {{ $date }}@endif
+{{ $amountLabel }}: **{{ $amount }}**@if (! empty($later))<br>Balance due later: {{ $later }}@endif @if ($date)<br>{{ $dateLabel }}: {{ $date }}@endif
 </x-mail::panel>
 
 <x-mail::button :url="$url">
@@ -17,7 +17,7 @@
 @if (! empty($viewUrl))
 <small>Or [view the invoice online]({{ $viewUrl }}) first. Paying by card is handled securely by Stripe.</small><br>
 @endif
-<small>This link is private to you. The PDF is attached too.</small>
+<small>This link is private to you.@if ($attached ?? true) The PDF is attached too.@endif</small>
 
 {{ $business['name'] }}@if (! empty($business['email']))<br>{{ $business['email'] }}@endif
 </x-mail::message>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { ChevronRight } from 'lucide-vue-next';
+import { ChevronRight, Download } from 'lucide-vue-next';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import StatusBadge from '@/Components/ui/StatusBadge.vue';
 import type { Business } from '@/types';
@@ -24,6 +24,7 @@ const props = defineProps<{
     client: { name: string };
     invoices: PortalRow[];
     estimates: PortalRow[];
+    statementUrl: string | null;
     outstanding?: Record<string, number> | [];
 }>();
 const owed = computed(() => Object.entries(props.outstanding ?? {}).filter(([, v]) => (v as number) > 0) as [string, number][]);
@@ -50,6 +51,9 @@ const closed = computed(() => props.invoices.filter((i) => !open.value.includes(
                 <div class="text-muted-foreground">Open invoices</div>
                 <div class="num mt-1 text-4xl font-bold tracking-tight">{{ open.length }}</div>
             </div>
+            <a v-if="statementUrl && owed.length" :href="statementUrl" target="_blank" class="btn-duo self-center sm:ml-auto"
+                ><Download class="ic" />Download statement</a
+            >
         </div>
 
         <template
