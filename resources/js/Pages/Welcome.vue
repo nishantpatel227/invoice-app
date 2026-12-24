@@ -78,7 +78,7 @@ const faqs = [
             <AccountBand :can-register="canRegister" />
 
             <!-- Questions -->
-            <section class="leafy end grid gap-10 lg:grid-cols-[1fr_1.6fr]" aria-labelledby="h-faq">
+            <section class="grid gap-10 lg:grid-cols-[1fr_1.6fr]" aria-labelledby="h-faq">
                 <h2 id="h-faq" class="home-title">Questions</h2>
                 <div class="divide-y divide-border border-y border-border">
                     <details v-for="f in faqs" :key="f.q" class="group">

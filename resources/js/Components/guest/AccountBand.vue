@@ -1,14 +1,10 @@
 <script setup lang="ts">
-// What an account adds, next to the real dashboard (demo business). Retake public/images/app-*.webp when the dashboard changes.
-import { useSeen } from '@/lib/useSeen';
+// What an account adds, next to the dashboard
+import LiveDashboard from '@/Components/guest/LiveDashboard.vue';
 import { pricing, register } from '@/routes';
 import { Link } from '@inertiajs/vue3';
-import { ref } from 'vue';
 
 defineProps<{ canRegister?: boolean }>();
-
-const screen = ref<HTMLElement | null>(null);
-const seen = useSeen(screen, 0.2);
 </script>
 
 <template>
@@ -22,18 +18,7 @@ const seen = useSeen(screen, 0.2);
             <Link :href="pricing().url" class="btn-duo second">See pricing</Link>
             <p>Try the paid plan free for 30 days, no card needed.</p>
         </div>
-        <div ref="screen" class="screen" :class="{ seen }">
-            <picture v-for="theme in ['light', 'dark']" :key="theme" :class="theme">
-                <source media="(min-width: 40rem)" :srcset="`/images/app-computer-${theme}.webp`" width="2360" height="1520" />
-                <img
-                    :src="`/images/app-phone-${theme}.webp`"
-                    width="780"
-                    height="1520"
-                    loading="lazy"
-                    alt="The InvoLeaf dashboard: money collected, outstanding and overdue, and how many invoices went out"
-                />
-            </picture>
-        </div>
+        <LiveDashboard class="app" />
     </section>
 </template>
 
@@ -41,9 +26,10 @@ const seen = useSeen(screen, 0.2);
 /* The leaf from the logo */
 .band {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
     overflow: hidden;
-    padding: 40px 20px 28px;
+    padding: 40px 20px 52px;
     border-radius: 72px 20px;
 }
 .words p {
@@ -51,29 +37,6 @@ const seen = useSeen(screen, 0.2);
     color: var(--muted-foreground);
     font-size: 18px;
     text-wrap: balance;
-}
-/* The real app, cut just under the four totals on phones */
-.screen {
-    aspect-ratio: 390 / 556;
-    margin-top: 8px;
-    overflow: hidden;
-    border-radius: 28px;
-    box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.55);
-}
-.screen img {
-    display: block;
-    width: 100%;
-    height: auto;
-}
-.light {
-    display: block;
-}
-.dark,
-[data-theme='dark'] .light {
-    display: none;
-}
-[data-theme='dark'] .dark {
-    display: block;
 }
 .act {
     display: flex;
@@ -127,24 +90,10 @@ const seen = useSeen(screen, 0.2);
         width: 100%;
     }
 }
-/* The app slides up into place once */
-@media (prefers-reduced-motion: no-preference) {
-    .screen picture {
-        transform: translateY(35%);
-        transition: transform 0.9s var(--ease-out);
-    }
-    .screen.seen picture {
-        transform: none;
-    }
-}
 @media (min-width: 40rem) {
     .band {
         padding: 56px 48px;
         border-radius: 120px 28px;
-    }
-    .screen {
-        aspect-ratio: 1180 / 760;
-        border-radius: 16px;
     }
     .act p {
         text-align: left;
@@ -152,18 +101,20 @@ const seen = useSeen(screen, 0.2);
 }
 @media (min-width: 64rem) {
     .band {
-        grid-template: auto 1fr / minmax(24rem, 2fr) 3fr;
+        grid-template: 1fr 1fr / minmax(24rem, 2fr) minmax(0, 3fr);
         gap: 32px 48px;
         padding: 72px 56px 72px 64px;
         border-radius: 180px 32px;
     }
+    .words {
+        align-self: end;
+    }
     .act {
         align-content: start;
     }
-    .screen {
+    .app {
         grid-area: 1 / 2 / 3 / 3;
         align-self: center;
-        margin: 0;
     }
 }
 </style>
