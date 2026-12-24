@@ -462,7 +462,11 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 </section>
             </fieldset>
 
-            <div v-if="canManage" v-show="tab !== 'payments' || form.isDirty" class="floatbar sticky bottom-24 z-10 md:bottom-4">
+            <div
+                v-if="canManage"
+                v-show="tab !== 'payments' || form.isDirty"
+                class="floatbar sticky bottom-[calc(var(--tabbar-h)+12px)] z-10 md:bottom-4"
+            >
                 <span class="flex-1 text-sm text-muted-foreground" role="status">{{
                     form.isDirty ? 'Changes not saved yet' : 'Everything is saved'
                 }}</span>

@@ -407,3 +407,18 @@ it('filters the invoice list by search and status tab', function () {
         ->assertSee($other->invoice_number)
         ->assertNoJavaScriptErrors();
 });
+
+it('keeps the phone save bar clear of the tab bar, with 44px buttons and no New button (#104)', function (string $path) {
+    $path = str_replace('{id}', (string) Invoice::where('team_id', $this->teamId)->where('status', 'draft')->value('id') ?? sentInvoice($this->teamId)->id, $path);
+
+    visit($path)->on()->mobile()
+        ->assertScript("!document.querySelector('nav[aria-label=\"Main\"] .fab')")
+        ->assertScript("(() => { const bar = document.querySelector('.floatbar.fixed').getBoundingClientRect(); const tabs = document.querySelector('nav[aria-label=\"Main\"]').getBoundingClientRect(); return tabs.top - bar.bottom >= 11; })()")
+        ->assertScript("[...document.querySelectorAll('.floatbar.fixed button.btn-primary, .floatbar.fixed button.btn-secondary')].every(b => b.getBoundingClientRect().height >= 44)")
+        ->assertNoJavaScriptErrors();
+})->with(['/invoices/create', '/invoices/{id}/edit']);
+
+it('shows the New button on other phone pages (#104)', function () {
+
+    visit('/invoices')->on()->mobile()->assertPresent('nav[aria-label="Main"] .fab')->assertNoJavaScriptErrors();
+});
