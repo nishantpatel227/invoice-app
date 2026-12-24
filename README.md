@@ -38,7 +38,7 @@ php artisan queue:work
 php artisan schedule:work
 ```
 
-The scheduler checks recurring invoices at 14:00 and expenses at 14:05 UTC (morning across Canada).
+The scheduler checks recurring invoices at 14:00, expenses at 14:05, late fees at 14:20 and reminders at 14:30 UTC (morning across Canada).
 Expenses start with the next future occurrence and catch up at most 12 missed entries per run.
 Scheduled entries repeat the saved amount and tax. Check them against actual charges.
 Use the Recurring filter on Expenses to change or stop a schedule.

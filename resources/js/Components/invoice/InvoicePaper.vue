@@ -36,7 +36,9 @@ const isEstimate = computed(() => props.kind === 'estimate');
 const paid = computed(() => props.payments.reduce((s, p) => s + num(p.amount), 0));
 const balance = computed(() => Math.max(0, Math.round((props.totals.total - paid.value) * 100) / 100));
 // A saved invoice brings the server's figure; the editor works it out as you type
-const deposit = computed(() => (isEstimate.value ? 0 : (props.invoice.deposit_due ?? depositDue(props.invoice, props.totals.total - (props.totals.lateFee ?? 0), today()))));
+const deposit = computed(() =>
+    isEstimate.value ? 0 : (props.invoice.deposit_due ?? depositDue(props.invoice, props.totals.total - (props.totals.lateFee ?? 0), today())),
+);
 const hasLineTax = computed(() => props.invoice.items?.some((i) => i.tax_code && i.tax_code !== 'none'));
 const taxShort = (code?: string | null) => (code && code !== 'none' && props.taxCodes[code]?.label.split(' (')[0]) || '—';
 const businessName = computed(() => props.business?.name || props.invoice.from_name || 'Your business');
@@ -134,7 +136,7 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
         </div>
 
         <!-- Very large amounts scroll here instead of widening the page on a phone -->
-        <div class="mt-5 overflow-x-auto">
+        <div class="mt-5 overflow-x-auto" tabindex="0" role="region" aria-label="Line items">
             <table class="w-full">
                 <thead>
                     <!-- The shadow covers the pale seams between cells when the sheet is scaled -->

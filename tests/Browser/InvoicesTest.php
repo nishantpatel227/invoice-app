@@ -188,6 +188,25 @@ it('keeps a ship to address, a chosen due date and a discount typed on the invoi
         ->and($invoice->due_date->toDateString())->toBe('2030-01-15');
 })->with(['desktop', 'mobile']);
 
+it('asks for a deposit typed on the invoice', function (string $device) {
+    $page = visit('/invoices/create');
+    $page = $device === 'mobile' ? $page->on()->mobile() : $page->on()->desktop();
+    $page->click('[data-test="bill-typed"]')
+        ->type('#e-to-name', 'Deposit Client')
+        ->type('[aria-label="Line 1 description"]', 'Kitchen')
+        ->type('[aria-label="Line 1 rate"]', '1000')
+        ->select('[aria-label="Line 1 tax"]', 'none')
+        ->click('[data-test="open-deposit"]')
+        ->type('#e-deposit', '30')
+        ->assertSee('$700.00')
+        ->click($device === 'mobile' ? 'button:visible:text-is("Save")' : 'Save draft')
+        ->assertSee('deposit comes first')
+        ->assertNoJavaScriptErrors();
+
+    $invoice = Invoice::where('team_id', $this->teamId)->latest('id')->first();
+    expect($invoice->deposit_due)->toBe(300.0);
+})->with(['desktop', 'mobile']);
+
 it('records a partial payment, removes it, then marks the invoice paid', function () {
     $invoice = sentInvoice($this->teamId);
 

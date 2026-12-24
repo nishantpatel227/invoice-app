@@ -360,7 +360,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                             <div class="flex gap-2">
                                 <input id="lf-fee" v-model="form.late_fee" inputmode="decimal" class="field num min-w-0" placeholder="0" />
                                 <SelectField v-model="form.late_fee_type" class="w-44 shrink-0" aria-label="Fee type"
-                                    ><option value="percent">% of what’s owed</option>
+                                    ><option value="percent">% of balance</option>
                                     <option value="amount">Fixed amount</option></SelectField
                                 >
                             </div>
