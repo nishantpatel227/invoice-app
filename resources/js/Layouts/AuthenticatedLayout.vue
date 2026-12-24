@@ -190,7 +190,7 @@ function resend() {
     <div class="app-bg grid h-dvh grid-cols-1 md:grid-cols-[auto_minmax(0,1fr)]">
         <!-- Sidebar (tablet and desktop) -->
         <aside
-            class="hidden h-dvh flex-col rounded-br-[64px] canopy transition-[width] duration-250 ease-[cubic-bezier(.22,1,.36,1)] [view-transition-name:sidebar] md:flex"
+            class="hidden h-dvh flex-col rounded-br-4xl canopy transition-[width] duration-(--dur-base) ease-out [view-transition-name:sidebar] md:flex"
             :class="rail ? 'w-[72px]' : 'w-[248px]'"
             aria-label="Main"
         >
@@ -286,7 +286,7 @@ function resend() {
         <!-- Main column -->
         <div class="app-sky flex h-dvh min-w-0 flex-col overflow-hidden">
             <header
-                class="relative z-10 flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 [view-transition-name:topbar] max-md:rounded-br-[56px] max-md:canopy md:h-16 md:flex-nowrap md:py-0 lg:px-6"
+                class="relative z-10 flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 [view-transition-name:topbar] max-md:rounded-br-4xl max-md:canopy md:h-16 md:flex-nowrap md:py-0 lg:px-6"
             >
                 <Link :href="dashboard().url" class="relative h-7 w-7 md:hidden" aria-label="InvoLeaf home"
                     ><InvoLeafMark class="h-full w-full"
@@ -390,7 +390,7 @@ function resend() {
                 <span class="pill"><component :is="item.icon" class="h-5 w-5" /></span>{{ item.short }}
                 <span
                     v-if="item.badge && overdue"
-                    class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white dark:text-[#1f2a25]"
+                    class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white dark:text-(--navy)"
                     >{{ overdue }}</span
                 >
             </Link>
@@ -410,16 +410,16 @@ function resend() {
         <Transition
             enter-from-class="opacity-0"
             leave-to-class="opacity-0"
-            enter-active-class="transition-opacity duration-250"
-            leave-active-class="transition-opacity duration-250"
+            enter-active-class="transition-opacity duration-(--dur-base)"
+            leave-active-class="transition-opacity duration-(--dur-base)"
         >
             <div v-if="sheet" class="fixed inset-0 z-40 bg-black/45 md:hidden" @click="sheet = false"></div>
         </Transition>
         <Transition
             enter-from-class="translate-y-full"
             leave-to-class="translate-y-full"
-            enter-active-class="transition-transform duration-450 ease-[cubic-bezier(.22,1,.36,1)]"
-            leave-active-class="transition-transform duration-250"
+            enter-active-class="transition-transform duration-(--dur-slow) ease-out"
+            leave-active-class="transition-transform duration-(--dur-base)"
         >
             <section
                 v-if="sheet"

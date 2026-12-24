@@ -87,30 +87,18 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
 
 <style scoped>
 .dash {
-    --panel: #eef5fd;
-    --tile: #ffffff;
-    --text: #0f1f56;
-    --quiet: #56607a;
-    --late: #b91c1c;
-    --bar: linear-gradient(#2b63d9, #16286a);
-    --owed: #8fd3f7;
+    --text: var(--pill-foreground);
+    --quiet: var(--draft-fg);
+    --late: var(--overdue-fg);
+    --bar: linear-gradient(var(--bar-top), var(--bar-end));
     container-type: inline-size;
     padding: 18px 14px 0;
     border-radius: 24px;
-    background: var(--panel);
-    box-shadow: 0 24px 48px -16px rgb(9 18 56 / 0.6);
+    background: var(--page);
+    box-shadow: var(--shadow-lg);
     color: var(--quiet);
     font-size: 14px;
     font-variant-numeric: tabular-nums;
-}
-[data-theme='dark'] .dash {
-    --panel: #141926;
-    --tile: #20273a;
-    --text: #ffffff;
-    --quiet: #c4cbd9;
-    --late: #ffc9c9;
-    --bar: linear-gradient(#cfe0ff, #86a6f5);
-    --owed: #4db5ef;
 }
 .title {
     padding-left: 4px;
@@ -128,17 +116,17 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
 .chart {
     padding: 14px 12px;
     border-radius: 14px;
-    background: var(--tile);
+    background: var(--card);
 }
 .tile:first-child {
-    --text: #ffffff;
-    background: #0f1f56;
-    color: #eaf1ff;
+    --text: white;
+    background: var(--navy);
+    color: var(--on-navy-text);
 }
 [data-theme='dark'] .tile:first-child {
-    --text: #0f1f56;
-    background: linear-gradient(135deg, #c4e4ff, #7fbafc);
-    color: #1c2f6e;
+    --text: var(--navy);
+    background: var(--band-light);
+    color: var(--band-light-text);
 }
 .between {
     display: flex;
@@ -158,7 +146,7 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
     font-weight: 600;
     letter-spacing: -0.02em;
     line-height: 1.35;
-    transition: color 0.4s;
+    transition: color var(--dur-slow);
 }
 .late :is(.sum, .icon) {
     color: var(--late);
@@ -192,7 +180,7 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
     margin-left: 12px;
 }
 .chart .owed {
-    background: var(--owed);
+    background: var(--accent);
 }
 .bars,
 .labels {
@@ -246,15 +234,15 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
     gap: 10px;
     padding: 12px 18px;
     border-radius: 999px;
-    background: #a6d8ff;
-    box-shadow: 0 12px 24px -8px rgb(9 18 56 / 0.55);
-    color: #0f1f56;
+    background: var(--ice);
+    box-shadow: var(--shadow-button-up);
+    color: var(--navy);
     font-size: 15px;
     font-weight: 600;
     white-space: nowrap;
 }
 [data-theme='dark'] .toast > span {
-    background: #ffffff;
+    background: white;
 }
 @media (min-width: 40rem) {
     .dash {
@@ -298,14 +286,14 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
 }
 @media (prefers-reduced-motion: no-preference) {
     .bars span {
-        transition: height 0.8s var(--ease-out) calc(var(--i) * 70ms);
+        transition: height var(--dur-long) var(--ease-out) calc(var(--i) * 70ms);
     }
     .toast {
         opacity: 0;
         transform: translateY(20%) scale(0.92);
         transition:
-            opacity 0.35s,
-            transform 0.5s var(--ease-out);
+            opacity var(--dur-slow),
+            transform var(--dur-slow) var(--ease-out);
     }
     .toast.out {
         opacity: 1;
@@ -314,8 +302,8 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
     .swap-enter-active,
     .swap-leave-active {
         transition:
-            transform 0.22s var(--ease-out),
-            opacity 0.22s;
+            transform var(--dur-base) var(--ease-out),
+            opacity var(--dur-base);
     }
     .swap-enter-from,
     .swap-leave-to {

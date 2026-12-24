@@ -93,7 +93,7 @@ function move(e: MouseEvent, bar: Bar) {
                 <g
                     :style="{
                         transformOrigin: `${b.x + b.bw / 2}px ${b.base}px`,
-                        animation: reduce ? 'none' : `grow .6s var(--ease-out) ${0.25 + b.i * 0.05}s both`,
+                        animation: reduce ? 'none' : `grow var(--dur-long) var(--ease-out) ${0.25 + b.i * 0.05}s both`,
                     }"
                     @mousemove="move($event, b)"
                 >

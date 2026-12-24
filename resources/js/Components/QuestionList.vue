@@ -25,18 +25,16 @@ details {
     border-radius: 20px;
     background: var(--card);
     transition:
-        background-color 0.3s,
-        color 0.3s,
-        border-radius 0.4s var(--ease-out);
+        background-color var(--dur-base),
+        color var(--dur-base);
 }
 details[open] {
-    border-radius: 44px 14px;
-    background: #0f1f56;
-    color: #ffffff;
+    background: var(--navy);
+    color: white;
 }
 [data-theme='dark'] details[open] {
-    background: #b5dcff;
-    color: #0f1f56;
+    background: var(--band-light);
+    color: var(--navy);
 }
 summary {
     display: flex;
@@ -65,8 +63,8 @@ summary::-webkit-details-marker {
     background: var(--pill);
     color: var(--pill-foreground);
     transition:
-        transform 0.35s var(--ease-out),
-        background-color 0.2s;
+        transform var(--dur-slow) var(--ease-out),
+        background-color var(--dur-fast);
 }
 summary:hover .plus {
     background: var(--pill-hover);
@@ -80,18 +78,18 @@ p {
     text-wrap: pretty;
 }
 details[open] p {
-    color: #e3edff;
+    color: var(--on-navy-text);
 }
 [data-theme='dark'] details[open] p {
-    color: #1c2f6e;
+    color: var(--band-light-text);
 }
 @media (prefers-reduced-motion: no-preference) {
     details::details-content {
         height: 0;
         overflow: clip;
         transition:
-            height 0.35s var(--ease-out),
-            content-visibility 0.35s allow-discrete;
+            height var(--dur-slow) var(--ease-out),
+            content-visibility var(--dur-slow) allow-discrete;
     }
     details[open]::details-content {
         height: auto;

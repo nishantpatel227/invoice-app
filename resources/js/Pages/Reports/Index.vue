@@ -52,8 +52,8 @@ const agingLabels: Record<AgingKey, string> = {
 const agingColors: Record<AgingKey, string> = {
     current: 'var(--accent)',
     d30: 'var(--primary)',
-    d60: '#f0908c',
-    d90: '#e0524d',
+    d60: 'var(--late-soft)',
+    d90: 'var(--late)',
     over: 'var(--destructive)',
 };
 const agingTotal = computed(() => Object.values(props.aging.buckets).reduce((s: number, v) => s + v, 0));

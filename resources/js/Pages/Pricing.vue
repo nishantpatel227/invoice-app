@@ -203,7 +203,7 @@ const faqs = computed(() => [
                 </section>
             </div>
 
-            <section class="mt-28 px-1 sm:mt-40 sm:px-0" aria-labelledby="h-features">
+            <section class="mt-16 px-1 sm:mt-24 sm:px-0" aria-labelledby="h-features">
                 <h2 id="h-features" class="home-title">What the paid plan adds</h2>
                 <ul class="mt-8 grid gap-x-12 gap-y-4 sm:mt-12 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-3">
                     <li v-for="f in paidFeatures" :key="f.key" class="flex gap-3">
@@ -216,7 +216,7 @@ const faqs = computed(() => [
                 </ul>
             </section>
 
-            <QuestionList class="mt-28 px-1 sm:mt-40 sm:px-0" :items="faqs" />
+            <QuestionList class="mt-16 px-1 sm:mt-24 sm:px-0" :items="faqs" />
         </main>
 
         <PublicFooter />
@@ -232,7 +232,7 @@ const faqs = computed(() => [
     border-radius: 28px;
 }
 .price {
-    font-family: 'Mona Sans Variable', var(--font-sans);
+    font-family: var(--font-display);
     font-size: 52px;
     font-stretch: 118%;
     font-weight: 700;

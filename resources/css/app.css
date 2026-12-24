@@ -54,8 +54,6 @@
     --sky: #d3eaff;
     --leaf-a: #a9d6ff;
     --leaf-b: #6fb0fa;
-    --soft-a: #dcecff;
-    --soft-b: #eaf3fe;
     --leaves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' fill='%23ffffff' fill-opacity='0.16'%3E%3Cpath d='M8 0h8v8a8 8 0 0 1-8 8H0V8a8 8 0 0 1 8-8z'/%3E%3Cpath d='M36 28h8v8a8 8 0 0 1-8 8h-8v-8a8 8 0 0 1 8-8z'/%3E%3C/svg%3E");
     --field: #ffffff;
     --line: #dde4ef;
@@ -68,12 +66,51 @@
     --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.1), 0 2px 4px -2px rgb(15 23 42 / 0.06);
     --shadow-lg: 0 18px 40px -12px rgb(15 23 42 / 0.25), 0 4px 10px -4px rgb(15 23 42 / 0.08);
     --page: #f4f7fb;
+    --late-soft: #f0908c;
+    --late: #e0524d;
+    --bar-top: #2b59c3;
     --bar-end: #0f1f56;
     --canopy: #0f1f56;
+    /* Brand blues, the same day and night */
+    --navy: #0f1f56;
+    --blue: #2b63d9;
+    --ice: #a6d8ff;
+    --band-light: linear-gradient(135deg, #c4e4ff, #7fbafc);
+    --band-light-text: #1c2f6e;
+    /* Buttons: the face, the second colour that spreads on hover, and icons */
+    --button-second: var(--blue);
+    --button-mark: var(--ice);
+    --raised: #ffffff;
+    --raised-hover: #e0f2fd;
+    --raised-mark: var(--blue);
+    /* Invoices are white paper day and night, like the PDF */
+    --paper: #ffffff;
+    --paper-ink: #0f172a;
+    --paper-text: #334155;
+    --paper-quiet: #5b6b85;
+    --paper-line: #dbe3ef;
+    --paper-line-hover: #a8b9d6;
+    --paper-soft: #f8fafc;
+    --paper-total: #f1f4f9;
+    --paper-tint: #eaf2fe;
+    --paper-link: #2149a5;
+    --paper-ring: #2b59c3;
+    --paper-red: #b91c1c;
+    --paper-red-soft: #fdeeee;
+    --on-navy: rgb(255 255 255 / 0.12);
+    --on-navy-text: #dfe8fb;
+    --shadow-button: 0 2px 4px rgb(9 18 56 / 0.14), 0 9px 18px -6px rgb(9 18 56 / 0.36);
+    --shadow-button-up: 0 3px 7px rgb(9 18 56 / 0.14), 0 16px 26px -8px rgb(9 18 56 / 0.44);
+    --shadow-button-down: 0 1px 3px rgb(9 18 56 / 0.3);
+    --shadow-panel: 0 16px 38px -20px rgb(9 18 56 / 0.3);
+    --shadow-bar: 0 -10px 28px -14px rgb(15 23 42 / 0.22);
+    --font-display: 'Mona Sans Variable', 'Work Sans', ui-sans-serif, system-ui, sans-serif;
+    /* One set of speeds for the whole site: colour changes, moves, entrances, and charts or counters */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-fast: 150ms;
     --dur-base: 250ms;
     --dur-slow: 450ms;
+    --dur-long: 800ms;
     --stagger: 60ms;
     color-scheme: light;
 }
@@ -115,6 +152,7 @@
     --void-bg: #374056;
     --void-fg: #d5dcec;
     --page: #141926;
+    --bar-top: #cfdcff;
     --bar-end: #6f8fe0;
     --canopy: #1a2f78;
     --button: #a6d8ff;
@@ -123,8 +161,6 @@
     --sky: #1a2138;
     --leaf-a: #1b2a5c;
     --leaf-b: #2a4aa0;
-    --soft-a: #1a2340;
-    --soft-b: #141a2b;
     --leaves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M8 0h8v8a8 8 0 0 1-8 8H0V8a8 8 0 0 1 8-8z'/%3E%3Cpath d='M36 28h8v8a8 8 0 0 1-8 8h-8v-8a8 8 0 0 1 8-8z'/%3E%3C/svg%3E");
     --field: #20273a;
     --line: #343d52;
@@ -136,6 +172,13 @@
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.55);
     --shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.7);
+    --shadow-panel: 0 16px 36px -16px rgb(0 0 0 / 0.52);
+    --shadow-bar: 0 -10px 28px -14px rgb(0 0 0 / 0.5);
+    --button-second: #ffffff;
+    --button-mark: #2450c4;
+    --raised: #3a4560;
+    --raised-hover: #455172;
+    --raised-mark: var(--ice);
     color-scheme: dark;
 }
 
@@ -161,6 +204,8 @@
 
 @theme {
     --breakpoint-xs: 480px;
+    --default-transition-duration: 150ms;
+    --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* The blue band: the sidebar, the top bar on phones, and highlighted panels */
@@ -175,6 +220,7 @@
     --primary-soft-foreground: #22408f;
     --button: rgb(255 255 255 / 0.16);
     --button-foreground: #ffffff;
+    --button-second: rgb(255 255 255 / 0.16);
     --ring: #ffffff;
     color: var(--foreground);
     background: var(--canopy);
@@ -239,27 +285,6 @@
     .hero-field.leaves::before {
         background: var(--leaves), linear-gradient(135deg, var(--leaf-a), var(--leaf-b));
     }
-    /* The same leaf, plain and softer, behind How it works */
-    .leafy {
-        position: relative;
-        isolation: isolate;
-    }
-    .leafy::before {
-        content: '';
-        position: absolute;
-        z-index: -1;
-        inset: -56px auto -56px calc(50% - 50vw);
-        width: 100vw;
-        border-radius: 0 160px;
-        background: linear-gradient(200deg, var(--soft-a), var(--soft-b));
-    }
-    @media (min-width: 64rem) {
-        .leafy::before {
-            inset-block: -88px;
-            width: 64vw;
-            border-radius: 0 320px;
-        }
-    }
     @media (max-width: 63.999rem) {
         .hero-field::before {
             top: 72px;
@@ -272,7 +297,7 @@
         color: var(--ink-blue);
     }
     .hero-title {
-        font-family: 'Mona Sans Variable', var(--font-sans);
+        font-family: var(--font-display);
         font-size: 14.4vw;
         font-stretch: 118%;
         font-weight: 700;
@@ -283,7 +308,7 @@
     }
     /* The home page's section headings, in the headline's font */
     .home-title {
-        font-family: 'Mona Sans Variable', var(--font-sans);
+        font-family: var(--font-display);
         font-size: clamp(2.25rem, 5vw, 3.75rem);
         font-stretch: 118%;
         font-weight: 700;
@@ -297,46 +322,33 @@
             font-size: min(8vw, 6.75rem);
         }
     }
-    /* The home page's floating two-colour button. On hover it lifts and the second colour spreads across it
-       from the pointer (--x/--y, set in Welcome.vue); a press pushes it back down. */
-    .btn-duo {
-        --face: #0f1f56;
-        --second: #2b63d9;
-        --ink: #ffffff;
-        --mark: #a6d8ff;
-        --busy: var(--ink);
-        @apply inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-base font-semibold whitespace-nowrap;
+    /* The main button everywhere: it lifts, and a second colour spreads from the pointer (--x/--y, lib/aim.ts) */
+    .btn-duo,
+    .btn-primary {
+        --face: var(--button);
+        --second: var(--button-second);
+        --mark: var(--button-mark);
+        --busy: var(--button-foreground);
         position: relative;
         isolation: isolate;
         overflow: hidden;
-        color: var(--ink);
+        color: var(--button-foreground);
         background: var(--face);
-        box-shadow:
-            0 2px 4px rgb(9 18 56 / 0.14),
-            0 10px 20px -6px rgb(9 18 56 / 0.36);
-        transition:
-            transform 0.25s var(--ease-out),
-            box-shadow 0.25s var(--ease-out);
+    }
+    .btn-duo {
+        @apply inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-base font-semibold whitespace-nowrap;
     }
     .btn-duo.quiet {
-        --face: #ffffff;
-        --second: #a6d8ff;
-        --ink: #0f1f56;
-        --mark: #2b63d9;
-    }
-    [data-theme='dark'] .btn-duo {
-        --face: #a6d8ff;
-        --second: #ffffff;
-        --ink: #0f1f56;
-        --mark: #2450c4;
+        --face: var(--raised);
+        --second: var(--ice);
+        --mark: var(--raised-mark);
+        --busy: var(--foreground);
+        color: var(--foreground);
     }
     [data-theme='dark'] .btn-duo.quiet {
-        --face: #3a4560;
         --second: #1d3fae;
-        --ink: #ffffff;
-        --mark: #a6d8ff;
     }
-    .btn-duo::before {
+    :is(.btn-duo, .btn-primary)::before {
         content: '';
         position: absolute;
         z-index: -1;
@@ -347,44 +359,28 @@
         border-radius: 50%;
         background: var(--second);
         transform: translate(-50%, -50%) scale(0);
-        transition: transform 0.5s var(--ease-out);
+        transition: transform var(--dur-slow) var(--ease-out);
     }
     .btn-duo .ic {
         color: var(--mark);
         transition:
-            transform 0.3s var(--ease-out),
-            color 0.2s;
+            transform var(--dur-base) var(--ease-out),
+            color var(--dur-fast);
     }
     @media (hover: hover) {
-        .btn-duo:hover {
-            transform: translateY(-3px);
-            box-shadow:
-                0 4px 8px rgb(9 18 56 / 0.14),
-                0 18px 30px -8px rgb(9 18 56 / 0.45);
-        }
-        .btn-duo:hover::before {
+        :is(.btn-duo, .btn-primary):hover::before {
             transform: translate(-50%, -50%) scale(1);
         }
         .btn-duo:hover .ic {
             color: inherit;
-            transform: scale(1.18) rotate(-6deg);
         }
     }
-    .btn-duo:active {
-        transform: scale(0.96);
-        box-shadow: 0 1px 3px rgb(9 18 56 / 0.3);
-        transition-duration: 0.1s;
-    }
-    .btn-duo:active::before {
+    :is(.btn-duo, .btn-primary):active::before {
         transform: translate(-50%, -50%) scale(1);
     }
     .btn-duo:disabled:not([aria-busy='true']) {
-        opacity: 0.55;
+        opacity: 0.5;
         pointer-events: none;
-    }
-    .btn-duo:focus-visible {
-        outline: 3px solid var(--ring);
-        outline-offset: 3px;
     }
     /* The heading of a whole page, one step under the home headline */
     .page-title {
@@ -395,10 +391,7 @@
         padding: 24px;
         border-radius: 24px;
         background: var(--card);
-        box-shadow: 0 20px 44px -20px rgb(9 18 56 / 0.28);
-    }
-    [data-theme='dark'] .sheet {
-        box-shadow: 0 20px 44px -16px rgb(0 0 0 / 0.55);
+        box-shadow: var(--shadow-panel);
     }
     /* Larger fields on public forms; 16px text keeps iPhones from zooming in */
     .roomy .field {
@@ -428,12 +421,13 @@
             display: none;
         }
     }
+    /* A coloured section on public pages */
+    .band {
+        @apply rounded-[28px] px-6 py-8 sm:p-12;
+    }
     .panel {
         @apply rounded-[20px] bg-card p-5;
-        box-shadow: 0 14px 32px -20px rgb(9 18 56 / 0.3);
-    }
-    [data-theme='dark'] .panel {
-        box-shadow: 0 14px 32px -16px rgb(0 0 0 / 0.5);
+        box-shadow: var(--shadow-panel);
     }
     /* A group inside a panel: a soft fill instead of an outline */
     .well {
@@ -446,7 +440,7 @@
     }
     .lift:hover {
         transform: translateY(-2px);
-        box-shadow: 0 20px 36px -18px rgb(9 18 56 / 0.45);
+        box-shadow: var(--shadow-button-up);
     }
     .app-bg {
         background: var(--page);
@@ -456,7 +450,7 @@
         background: linear-gradient(var(--sky), transparent 380px) var(--page);
     }
     .app-title {
-        font-family: 'Mona Sans Variable', var(--font-sans);
+        font-family: var(--font-display);
         font-size: 1.75rem;
         font-stretch: 116%;
         font-weight: 700;
@@ -479,39 +473,24 @@
     .btn-icon {
         @apply inline-flex h-10 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50;
     }
-    /* Raised, like the buttons on public pages */
-    .btn-primary,
-    .btn-secondary,
-    .btn-danger {
-        box-shadow:
-            0 1px 3px rgb(9 18 56 / 0.16),
-            0 8px 16px -6px rgb(9 18 56 / 0.34);
+    /* Raised buttons, on public pages and in the app */
+    :is(.btn-duo, .btn-primary, .btn-secondary, .btn-danger) {
+        box-shadow: var(--shadow-button);
         transition:
             transform var(--dur-base) var(--ease-out),
             box-shadow var(--dur-base) var(--ease-out),
             background-color var(--dur-fast);
     }
-    .btn-primary {
-        --busy: var(--button-foreground);
-        color: var(--button-foreground);
-        background: var(--button);
+    @media (hover: hover) {
+        :is(.btn-duo, .btn-primary, .btn-secondary, .btn-danger):hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-button-up);
+        }
     }
-    .btn-primary:hover {
-        background: color-mix(in srgb, var(--button) 86%, #4f8dff);
-    }
-    .btn-primary:hover,
-    .btn-secondary:hover,
-    .btn-danger:hover {
-        transform: translateY(-2px);
-        box-shadow:
-            0 2px 5px rgb(9 18 56 / 0.16),
-            0 14px 22px -8px rgb(9 18 56 / 0.42);
-    }
-    .btn-primary:active,
-    .btn-secondary:active,
-    .btn-danger:active {
+    :is(.btn-duo, .btn-primary, .btn-secondary, .btn-danger):active {
         transform: scale(0.97);
-        box-shadow: 0 1px 2px rgb(9 18 56 / 0.3);
+        box-shadow: var(--shadow-button-down);
+        transition-duration: var(--dur-fast);
     }
     .btn-ghost,
     .btn-icon {
@@ -526,16 +505,10 @@
     }
     .btn-secondary {
         color: var(--foreground);
-        background: #ffffff;
+        background: var(--raised);
     }
     .btn-secondary:hover {
-        background: #e3f1ff;
-    }
-    [data-theme='dark'] .btn-secondary {
-        background: #3a4560;
-    }
-    [data-theme='dark'] .btn-secondary:hover {
-        background: #455172;
+        background: var(--raised-hover);
     }
     .btn-ghost {
         @apply text-foreground hover:bg-muted;
@@ -569,8 +542,13 @@
         }
     }
     .field-err,
+    .fld:has(> .err) .field,
     .field:user-invalid {
         border-color: var(--destructive) !important;
+    }
+    :is(.field-err, .field:user-invalid):focus,
+    .fld:has(> .err) .field:focus {
+        box-shadow: 0 0 0 1px var(--destructive);
     }
     /* iOS Safari gives date inputs a native width that spills out of narrow columns, and no height when empty */
     input[type='date'].field {
@@ -783,35 +761,35 @@
         transform: scaleX(0);
     }
     .logo-draw .ink {
-        animation: logo-ink 0.8s var(--ease-out) 0.3s backwards;
+        animation: logo-ink var(--dur-long) var(--ease-out) 0.3s backwards;
     }
     .logo-draw .ink-2 {
         animation-delay: 0.48s;
     }
     .logo-draw .leaf {
-        animation: logo-leaf 0.8s var(--ease-out) 0.66s backwards;
+        animation: logo-leaf var(--dur-long) var(--ease-out) 0.66s backwards;
     }
     a:hover > .logo-draw .leaf {
         animation:
-            logo-leaf 0.8s var(--ease-out) 0.66s backwards,
+            logo-leaf var(--dur-long) var(--ease-out) 0.66s backwards,
             sway 0.9s ease-in-out;
     }
     [data-loading] .logo-draw .leaf {
         animation:
-            logo-leaf 0.8s var(--ease-out) 0.66s backwards,
+            logo-leaf var(--dur-long) var(--ease-out) 0.66s backwards,
             sway 0.9s ease-in-out infinite;
     }
     /* A saved message draws its check mark */
     .draw {
         stroke-dasharray: 24;
-        animation: draw 0.45s var(--ease-out) 0.15s both;
+        animation: draw var(--dur-slow) var(--ease-out) 0.15s both;
     }
 
     /* Shell */
     .hdr-search {
         background: var(--card);
         color: var(--muted-foreground);
-        box-shadow: 0 6px 16px -10px rgb(9 18 56 / 0.4);
+        box-shadow: var(--shadow-sm);
         transition:
             background-color var(--dur-fast),
             color var(--dur-fast);
@@ -889,7 +867,7 @@
         padding-bottom: max(10px, env(safe-area-inset-bottom));
         background: color-mix(in srgb, var(--card) 92%, transparent);
         backdrop-filter: blur(12px);
-        box-shadow: 0 -8px 24px -12px rgb(15 23 42 / 0.18);
+        box-shadow: var(--shadow-bar);
     }
 
     /* Pagination links rendered by the server */
@@ -904,14 +882,14 @@
 /* The loading line at the top: light blue, so it also shows on the blue bar on phones */
 #nprogress#nprogress .bar {
     height: 3px;
-    background: linear-gradient(90deg, #2b63d9, #7fdcff);
+    background: linear-gradient(90deg, var(--blue), var(--accent));
 }
 
 /* Changing pages: the page fades while the menu and top bar stay in place */
 ::view-transition-group(*),
 ::view-transition-old(*),
 ::view-transition-new(*) {
-    animation-duration: 0.2s;
+    animation-duration: var(--dur-base);
 }
 
 @keyframes shimmer {
@@ -1023,41 +1001,40 @@
 }
 
 /* Highlighted panels, and blue bands on public pages. Night swaps them: a light band on the dark page. Outside the layers, to win over .canopy. */
-[data-theme='dark'] :is(.home .canopy, .panel.canopy) {
-    --foreground: #0f1f56;
-    --muted-foreground: #1c2f6e;
+[data-theme='dark'] :is(.home .band, .home .plan.canopy, .panel.canopy) {
+    --foreground: var(--navy);
+    --muted-foreground: var(--band-light-text);
     --muted: rgb(255 255 255 / 0.4);
-    --primary: #0f1f56;
-    --ring: #0f1f56;
-    background: linear-gradient(135deg, #c4e4ff, #7fbafc);
+    --primary: var(--navy);
+    --ring: var(--navy);
+    background: var(--band-light);
 }
+/* Buttons on a coloured section: white by day, dark blue on the light night band */
 .home .canopy .btn-duo {
     --face: #ffffff;
-    --second: #a6d8ff;
-    --mark: #2b63d9;
-    --ink: #0f1f56;
-    box-shadow:
-        0 2px 4px rgb(0 0 0 / 0.25),
-        0 16px 28px -8px rgb(0 0 0 / 0.65);
+    --second: var(--ice);
+    --mark: var(--blue);
+    --busy: var(--navy);
+    color: var(--navy);
 }
 .home .canopy .btn-duo.quiet {
-    --face: #4566cc;
-    --second: #2b63d9;
-    --mark: #a6d8ff;
-    --ink: #ffffff;
+    --face: #3f5fc4;
+    --second: var(--blue);
+    --mark: var(--ice);
+    --busy: #ffffff;
+    color: #ffffff;
 }
 [data-theme='dark'] .home .canopy .btn-duo {
-    --face: #0f1f56;
-    --second: #2b63d9;
-    --mark: #a6d8ff;
-    --ink: #ffffff;
-    box-shadow:
-        0 2px 4px rgb(9 18 56 / 0.2),
-        0 14px 26px -8px rgb(9 18 56 / 0.55);
+    --face: var(--navy);
+    --second: var(--blue);
+    --mark: var(--ice);
+    --busy: #ffffff;
+    color: #ffffff;
 }
 [data-theme='dark'] .home .canopy .btn-duo.quiet {
     --face: #ffffff;
-    --second: #d3eaff;
-    --mark: #2b63d9;
-    --ink: #0f1f56;
+    --second: var(--ice);
+    --mark: var(--blue);
+    --busy: var(--navy);
+    color: var(--navy);
 }

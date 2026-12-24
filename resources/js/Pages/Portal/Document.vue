@@ -107,7 +107,7 @@ function sendAnswer() {
             </div>
 
             <aside class="order-1 grid grid-cols-[minmax(0,1fr)] content-start gap-4 lg:order-2">
-                <section class="due rise canopy" style="--i: 1">
+                <section class="band rise canopy" style="--i: 1">
                     <div class="flex items-center justify-between gap-3">
                         <span>{{ label }} {{ doc.invoice_number }}</span
                         ><StatusBadge :status="status" />
@@ -183,10 +183,3 @@ function sendAnswer() {
         </Modal>
     </PortalLayout>
 </template>
-
-<style scoped>
-.due {
-    padding: 32px 26px 30px;
-    border-radius: 56px 20px;
-}
-</style>

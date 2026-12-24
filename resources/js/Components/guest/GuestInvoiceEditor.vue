@@ -808,7 +808,7 @@ async function downloadPdf() {
                         locales="en-CA"
                         :format="{ style: 'currency', currency: currencyCode(form.currency) }"
                     />
-                    <span v-if="mode === 'yours' && form.due_date" class="block pt-1 text-sm text-[#dfe8fb] max-lg:hidden"
+                    <span v-if="mode === 'yours' && form.due_date" class="block pt-1 text-sm text-(--on-navy-text) max-lg:hidden"
                         >Due {{ formatDate(form.due_date) }}</span
                     >
                 </div>
@@ -1052,7 +1052,7 @@ async function downloadPdf() {
             aria-hidden="true"
         >
             <svg viewBox="0 0 24 24" width="26" height="26">
-                <path d="M4 2.5 20 11l-7 2.2L9.6 20z" fill="#16286a" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round" />
+                <path d="M4 2.5 20 11l-7 2.2L9.6 20z" fill="var(--navy)" stroke="white" stroke-width="1.8" stroke-linejoin="round" />
             </svg>
             <span>{{ mode === 'invite' ? 'Your turn' : 'Example' }}</span>
         </div>
@@ -1135,11 +1135,10 @@ async function downloadPdf() {
 <style scoped>
 /* The invoice itself: white paper day and night, like the PDF */
 .paper {
-    --foreground: #0f172a;
-    --muted-foreground: #5b6b85;
-    --ring: #2b59c3;
-    --destructive: #c81e1e;
-    --tint: #eaf2fe;
+    --foreground: var(--paper-ink);
+    --muted-foreground: var(--paper-quiet);
+    --ring: var(--paper-ring);
+    --destructive: var(--paper-red);
     --pad: 18px;
     position: relative;
     max-width: 1000px;
@@ -1147,9 +1146,9 @@ async function downloadPdf() {
     padding: 20px var(--pad) 18px;
     overflow: clip;
     border-radius: 14px;
-    background: #ffffff;
+    background: var(--paper);
     box-shadow: var(--shadow-lg);
-    color: #0f172a;
+    color: var(--paper-ink);
     color-scheme: light;
     font-size: 16px;
     scroll-margin-top: 12px;
@@ -1168,10 +1167,10 @@ async function downloadPdf() {
 .paper .field {
     min-height: 44px;
     padding: 8px 10px;
-    border: 1px solid #dbe3ef;
+    border: 1px solid var(--paper-line);
     border-radius: 8px;
-    background-color: #ffffff;
-    color: #334155;
+    background-color: var(--paper);
+    color: var(--paper-text);
     font-size: 16px;
     font-weight: 400;
     line-height: 26px;
@@ -1180,30 +1179,30 @@ async function downloadPdf() {
         background-color var(--dur-fast);
 }
 .paper .field::placeholder {
-    color: #64748b;
+    color: var(--paper-quiet);
     font-weight: 400;
 }
 @media (hover: hover) {
     .paper .field:hover {
-        border-color: #a8b9d6;
+        border-color: var(--paper-line-hover);
     }
 }
 .paper .field:focus {
     border-color: var(--ring);
-    background-color: #f7faff;
+    background-color: var(--paper-soft);
     box-shadow: none;
 }
 .paper.example .field::placeholder {
-    color: #334155;
+    color: var(--paper-text);
 }
 .paper .field.invite {
-    border-color: #4fb6ee;
-    box-shadow: 0 0 0 4px rgb(79 182 238 / 0.22);
+    border-color: var(--accent-edge);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-edge) 22%, transparent);
 }
 .paper.tried .field:user-invalid,
 .paper .field.field-err {
     border-color: var(--destructive);
-    background-color: #fdeeee;
+    background-color: var(--paper-red-soft);
 }
 .paper .field + .field:not(.line > *, .pair > *),
 .tag:not(:first-child) {
@@ -1248,7 +1247,7 @@ async function downloadPdf() {
     padding-right: 8px;
 }
 .paper input[type='date'].blank:not(:focus) {
-    color: #64748b;
+    color: var(--paper-quiet);
     letter-spacing: -0.04em; /* the hint is wider than a date */
 }
 /* iPhones show nothing at all in an empty date box */
@@ -1300,7 +1299,7 @@ async function downloadPdf() {
     cursor: pointer;
 }
 .pick option {
-    color: #0f172a;
+    color: var(--paper-ink);
 }
 /* Browsers that can style the open list get one that matches the invoice; the rest keep their own */
 @supports (appearance: base-select) {
@@ -1314,24 +1313,24 @@ async function downloadPdf() {
     .paper select::picker(select) {
         margin-block: 6px;
         padding: 5px;
-        border: 1px solid #dbe3ef;
+        border: 1px solid var(--paper-line);
         border-radius: 12px;
-        background: #ffffff;
-        box-shadow: 0 14px 34px -10px rgb(15 31 86 / 0.32);
+        background: var(--paper);
+        box-shadow: var(--shadow-lg);
     }
     .paper option {
         padding: 8px 10px;
         border-radius: 8px;
-        color: #0f172a;
+        color: var(--paper-ink);
         font-size: 14.5px;
         font-weight: 500;
     }
     .paper option:is(:hover, :focus) {
         outline: none;
-        background: var(--tint);
+        background: var(--paper-tint);
     }
     .paper option:checked {
-        color: #2149a5;
+        color: var(--paper-link);
         font-weight: 600;
     }
     .paper option::checkmark {
@@ -1345,17 +1344,17 @@ async function downloadPdf() {
     min-width: 52px;
     height: 52px;
     border-radius: 13px;
-    color: #2b59c3;
+    color: var(--paper-ring);
     font-size: 18px;
     font-weight: 700;
     cursor: pointer;
 }
 .logo:not(:has(img), .empty) {
-    background: #0f1f56;
-    color: #ffffff;
+    background: var(--navy);
+    color: white;
 }
 .logo.empty {
-    background: var(--tint);
+    background: var(--paper-tint);
 }
 .logo:focus-within {
     outline: 2px solid var(--ring);
@@ -1378,7 +1377,7 @@ async function downloadPdf() {
 .add {
     min-height: 40px;
     border-radius: 4px;
-    color: #2149a5;
+    color: var(--paper-link);
     font-size: 14px;
     font-weight: 600;
     white-space: nowrap;
@@ -1423,8 +1422,8 @@ async function downloadPdf() {
 .facts {
     margin: 12px calc(-1 * var(--pad)) 0;
     padding: 16px var(--pad);
-    border-block: 1px solid #e2e8f0;
-    background: #f8fafc;
+    border-block: 1px solid var(--paper-line);
+    background: var(--paper-soft);
 }
 .due {
     grid-column: 1 / -1;
@@ -1432,16 +1431,16 @@ async function downloadPdf() {
 .due {
     padding: 10px 11px 12px;
     border-radius: 8px;
-    background: #0f1f56;
-    color: #ffffff;
+    background: var(--navy);
+    color: white;
 }
 .due .pick {
     margin-right: -4px;
-    background: rgb(255 255 255 / 0.12);
+    background: var(--on-navy);
     font-size: 14px;
 }
 .due .pick:focus-within {
-    border-color: #ffffff;
+    border-color: white;
 }
 
 /* Phones: the description on its own line, the numbers under their headings */
@@ -1449,7 +1448,7 @@ async function downloadPdf() {
     position: relative;
     row-gap: 8px;
     padding: 10px 0;
-    border-bottom: 1px solid #edf1f7;
+    border-bottom: 1px solid var(--paper-line);
 }
 .line > * {
     grid-column: span 4;
@@ -1463,8 +1462,8 @@ async function downloadPdf() {
     padding: 10px 0 6px;
     border: 0;
     border-radius: 8px;
-    background: #0f1f56;
-    color: #ffffff;
+    background: var(--navy);
+    color: white;
     font-size: 14px;
     font-weight: 600;
 }
@@ -1477,10 +1476,10 @@ async function downloadPdf() {
 .line.head .pick {
     justify-self: end;
     margin-right: 4px;
-    background: rgb(255 255 255 / 0.12);
+    background: var(--on-navy);
 }
 .line.head .pick:focus-within {
-    border-color: #ffffff;
+    border-color: white;
 }
 /* Phones: under the description, above the numbers */
 .line > .by-line {
@@ -1498,7 +1497,7 @@ async function downloadPdf() {
     width: 44px;
     height: 44px;
     border-radius: 8px;
-    color: #64748b;
+    color: var(--paper-quiet);
     cursor: pointer;
 }
 .what:has(.remove) .field {
@@ -1517,7 +1516,7 @@ async function downloadPdf() {
 }
 .sum {
     padding: 9px 11px 0 0;
-    color: #334155;
+    color: var(--paper-text);
     line-height: 26px;
     text-align: right;
     word-break: break-word;
@@ -1565,7 +1564,7 @@ async function downloadPdf() {
 .val {
     margin-left: auto;
     padding-right: 11px;
-    color: #334155;
+    color: var(--paper-text);
     text-align: right;
 }
 .paper .end {
@@ -1604,7 +1603,7 @@ async function downloadPdf() {
 .row.strong {
     min-height: 44px;
     margin-top: 4px;
-    border-top: 1px solid #dbe3ef;
+    border-top: 1px solid var(--paper-line);
     color: var(--foreground);
 }
 .row.strong > * {
@@ -1616,14 +1615,14 @@ async function downloadPdf() {
     border: 0;
     border-radius: 8px;
     padding-left: 11px;
-    background: #f1f4f9;
+    background: var(--paper-total);
 }
 .footer {
     display: grid;
     gap: 12px;
     margin-top: 12px;
     padding-top: 12px;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid var(--paper-line);
 }
 
 /* The example's cursor, the invitation, and the label on the invoice */
@@ -1633,16 +1632,16 @@ async function downloadPdf() {
     left: 0;
     z-index: 15;
     pointer-events: none;
-    transition: transform 0.5s var(--ease-out);
+    transition: transform var(--dur-slow) var(--ease-out);
 }
 .cursor span {
     display: block;
     margin: -4px 0 0 18px;
     padding: 5px 12px;
     border-radius: 4px 14px 14px;
-    background: #0f1f56;
+    background: var(--navy);
     box-shadow: var(--shadow-md);
-    color: #ffffff;
+    color: white;
     font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
@@ -1663,7 +1662,7 @@ async function downloadPdf() {
     border-top: 1px solid var(--border);
     background: color-mix(in srgb, var(--card) 94%, transparent);
     backdrop-filter: blur(12px);
-    box-shadow: 0 -10px 30px -14px rgb(15 23 42 / 0.25);
+    box-shadow: var(--shadow-bar);
 }
 /* Phones: the 44px links already leave air below them, so sections sit closer */
 @media (max-width: 63.99rem) {
@@ -1699,7 +1698,7 @@ async function downloadPdf() {
     color: var(--foreground);
 }
 .preview-sheet[open] {
-    animation: slide-up 0.35s var(--ease-out);
+    animation: slide-up var(--dur-slow) var(--ease-out);
 }
 /* A letter-size sheet, like the PDF */
 .page {

@@ -43,6 +43,18 @@ class ClientTest extends TestCase
         $this->assertFalse((bool) $client->receive_email);
     }
 
+    public function test_address_mistakes_name_the_box(): void
+    {
+        $this->actingAs(User::factory()->create())->post(route('clients.store'), [
+            'type' => 'business', 'name' => 'Harbour', 'phone_extension' => '12345678901',
+            'billing_postal_code' => str_repeat('9', 21), 'notes' => str_repeat('n', 5001),
+        ])->assertSessionHasErrors([
+            'phone_extension' => 'The extension field must not be greater than 10 characters.',
+            'billing_postal_code' => 'The postal code field must not be greater than 20 characters.',
+            'notes' => 'The notes field must not be greater than 5000 characters.',
+        ]);
+    }
+
     public function test_user_cannot_access_another_users_client(): void
     {
         $owner = User::factory()->create();

@@ -82,7 +82,8 @@ const form = useForm({
 const save = () => form.put(businessRoutes.update().url, { preserveScroll: true });
 
 // Number preview as you type
-const preview = (prefix: string) => prefix.replace('{YYYY}', String(new Date().getFullYear())) + '1'.padStart(Number(form.number_padding) || 1, '0');
+const preview = (prefix: string) =>
+    prefix.replace('{YYYY}', String(new Date().getFullYear())) + '1'.padStart(Math.min(8, Number(form.number_padding) || 1), '0');
 
 // Reminder steps
 const newDay = ref('');

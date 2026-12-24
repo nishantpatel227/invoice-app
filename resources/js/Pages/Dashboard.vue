@@ -410,7 +410,7 @@ function dismissWelcome() {
                                     :style="{
                                         width: (c.total / topMax) * 100 + '%',
                                         background: 'var(--button)',
-                                        animation: `growx .7s var(--ease-out) ${0.4 + i * 0.07}s both`,
+                                        animation: `growx var(--dur-long) var(--ease-out) ${0.4 + i * 0.07}s both`,
                                     }"
                                 ></div>
                             </div>

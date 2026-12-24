@@ -5,7 +5,9 @@ import type { Method, RequestPayload } from '@inertiajs/core';
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, h, type DefineComponent } from 'vue';
+import { aimButtons } from './lib/aim';
 import { showBusy } from './lib/busy';
+import { showFirstError } from './lib/firstError';
 import { openUpgrade } from './lib/plan';
 import { toast } from './lib/toast';
 
@@ -28,6 +30,8 @@ router.on('flash', (event) => {
 });
 
 showBusy();
+aimButtons();
+showFirstError();
 
 createInertiaApp({
     // Another page fades in; filters and tabs on the same page change at once
@@ -44,7 +48,6 @@ createInertiaApp({
             .mount(el);
     },
     progress: {
-        color: '#2b59c3',
         delay: 150,
     },
 });

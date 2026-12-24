@@ -19,8 +19,8 @@ const tones = {
         <TransitionGroup
             enter-from-class="opacity-0 translate-y-3"
             leave-to-class="opacity-0 translate-y-3"
-            enter-active-class="transition duration-300 ease-[cubic-bezier(.22,1,.36,1)]"
-            leave-active-class="transition duration-200"
+            enter-active-class="transition duration-(--dur-slow) ease-out"
+            leave-active-class="transition duration-(--dur-base)"
         >
             <div
                 v-for="t in toasts"

@@ -26,7 +26,7 @@ defineProps<{ title: string; subtitle?: string }>();
                 </main>
                 <AppFooter center />
             </div>
-            <aside class="beside canopy max-lg:hidden">
+            <aside class="beside band canopy max-lg:hidden">
                 <h2 class="home-title">Invoices out the door in minutes. Paid on time.</h2>
             </aside>
         </div>
@@ -42,8 +42,6 @@ defineProps<{ title: string; subtitle?: string }>();
 .beside {
     align-items: end;
     overflow: hidden;
-    padding: 64px 56px;
-    border-radius: 180px 32px;
 }
 .beside h2 {
     font-size: clamp(3rem, 4.6vw, 4.25rem);

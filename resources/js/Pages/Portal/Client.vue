@@ -38,7 +38,7 @@ const closed = computed(() => props.invoices.filter((i) => !open.value.includes(
             <p class="mt-4 text-lg">Everything {{ business.name }} has sent you, in one place.</p>
         </div>
 
-        <div class="owe rise mb-6 canopy" style="--i: 2">
+        <div class="band rise mb-6 flex flex-wrap gap-x-18 gap-y-6 canopy" style="--i: 2">
             <div>
                 <div class="text-muted-foreground">You owe</div>
                 <div v-if="owed.length" class="num mt-1 text-4xl font-bold tracking-tight">
@@ -90,19 +90,3 @@ const closed = computed(() => props.invoices.filter((i) => !open.value.includes(
         </template>
     </PortalLayout>
 </template>
-
-<style scoped>
-.owe {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 24px 72px;
-    padding: 36px 32px;
-    border-radius: 56px 20px;
-}
-@media (min-width: 40rem) {
-    .owe {
-        padding: 44px 56px;
-        border-radius: 88px 24px;
-    }
-}
-</style>

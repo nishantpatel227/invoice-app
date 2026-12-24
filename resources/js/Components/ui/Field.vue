@@ -10,7 +10,7 @@ defineProps({
 </script>
 
 <template>
-    <div>
+    <div class="fld">
         <label v-if="label" :for="$props.for" class="lbl">
             {{ label }} <span v-if="optional" class="font-normal text-muted-foreground">(optional)</span>
         </label>

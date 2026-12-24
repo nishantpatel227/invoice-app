@@ -51,9 +51,20 @@ class ClientRequest extends FormRequest
             'shipping_country' => 'nullable|string|max:100',
             'tax_number' => 'nullable|string|max:50',
             'currency' => 'nullable|string|size:3|alpha',
-            'notes' => 'nullable|string',
+            'notes' => 'nullable|string|max:5000',
             'receive_email' => 'nullable|boolean',
             'is_active' => 'nullable|boolean',
+        ];
+    }
+
+    /** Error messages name the box as it's labelled, e.g. "The postal code field…" */
+    public function attributes(): array
+    {
+        $names = ['address_line1' => 'address', 'address_line2' => 'address line 2', 'city' => 'city', 'state' => 'province or state', 'postal_code' => 'postal code', 'country' => 'country'];
+
+        return [
+            'phone_personal' => 'phone', 'phone_business' => 'phone', 'phone_extension' => 'extension',
+            ...collect($names)->flatMap(fn ($name, $key) => ["billing_{$key}" => $name, "shipping_{$key}" => "shipping {$name}"])->all(),
         ];
     }
 }

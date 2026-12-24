@@ -146,7 +146,7 @@ function scroll() {
 <template>
     <DialogRoot v-model:open="open">
         <DialogPortal>
-            <DialogOverlay class="fixed inset-0 z-50 bg-black/45 data-[state=open]:animate-[fade-in_.15s]" />
+            <DialogOverlay class="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-[fade-in_var(--dur-base)]" />
             <DialogContent
                 class="pop fixed top-[10vh] left-1/2 z-50 w-[calc(100%-32px)] max-w-lg -translate-x-1/2 overflow-hidden rounded-3xl bg-card text-foreground focus:outline-none"
                 style="box-shadow: var(--shadow-lg)"

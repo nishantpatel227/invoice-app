@@ -8,7 +8,7 @@ defineProps<{ canRegister?: boolean }>();
 </script>
 
 <template>
-    <section class="band canopy" aria-labelledby="h-account">
+    <section class="account band canopy" aria-labelledby="h-account">
         <div class="words">
             <h2 id="h-account" class="home-title">Billing clients every month?</h2>
             <p>A free account keeps every invoice in one place. The paid plan sends them, chases them and gets you paid.</p>
@@ -23,14 +23,11 @@ defineProps<{ canRegister?: boolean }>();
 </template>
 
 <style scoped>
-/* The leaf from the logo */
-.band {
+/* Its padding and corners are .band's (app.css) */
+.account {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
-    overflow: hidden;
-    padding: 40px 20px 52px;
-    border-radius: 72px 20px;
 }
 .words p {
     margin-top: 16px;
@@ -57,20 +54,14 @@ defineProps<{ canRegister?: boolean }>();
     }
 }
 @media (min-width: 40rem) {
-    .band {
-        padding: 56px 48px;
-        border-radius: 120px 28px;
-    }
     .act p {
         text-align: left;
     }
 }
 @media (min-width: 64rem) {
-    .band {
+    .account {
         grid-template: 1fr 1fr / minmax(24rem, 2fr) minmax(0, 3fr);
         gap: 32px 48px;
-        padding: 72px 56px 72px 64px;
-        border-radius: 180px 32px;
     }
     .words {
         align-self: end;
