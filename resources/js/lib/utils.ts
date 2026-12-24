@@ -17,6 +17,12 @@ export function initials(name = ''): string {
     );
 }
 
+/** Chart data from its first bucket with something in it; at least three stay, so a chart never shrinks to one bar. */
+export function skipEmptyStart<T>(rows: T[], value: (row: T) => number): T[] {
+    const first = rows.findIndex((r) => value(r) > 0);
+    return first < 1 ? rows : rows.slice(Math.max(0, Math.min(first, rows.length - 3)));
+}
+
 export function plural(count: number, word: string, many = word + 's'): string {
     return `${count} ${count === 1 ? word : many}`;
 }

@@ -293,7 +293,8 @@ it('deletes a product after confirming', function () {
     $product = Product::where('name', 'Consulting call')->firstOrFail();
 
     visit('/products')
-        ->click('[aria-label="Delete Consulting call"]')
+        ->click('[aria-label="Actions for Consulting call"]')
+        ->click('[role=menuitem]:has-text("Delete")')
         ->assertSee('Delete Consulting call?')
         ->assertSee('Invoices that already use it keep their lines.')
         ->click('Delete')
@@ -309,7 +310,8 @@ it('keeps the product when the delete confirmation is cancelled', function () {
     $product = Product::where('name', 'Consulting call')->firstOrFail();
 
     visit('/products')
-        ->click('[aria-label="Delete Consulting call"]')
+        ->click('[aria-label="Actions for Consulting call"]')
+        ->click('[role=menuitem]:has-text("Delete")')
         ->assertSee('Delete Consulting call?')
         ->click('Cancel')
         ->assertDontSee('Delete Consulting call?')
@@ -399,8 +401,10 @@ it('only enables Save changes once something is edited', function () {
 
 it('changes invoice numbering and reminder days', function () {
     visit('/settings/business')
+        ->click('@tab-invoices')
         ->type('#n-inv', 'BILL-')
         ->type('#n-pad', '4')
+        ->click('@tab-emails')
         ->type('[aria-label="Days late"]', '45')
         ->click('Add')
         ->assertSee('45 days late')

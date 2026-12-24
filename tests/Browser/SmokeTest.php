@@ -42,7 +42,7 @@ it('works on a phone in dark mode', function () {
         ->assertNoJavaScriptErrors();
 });
 
-it('keeps the sidebar to the everyday pages and the rest in the account menu', function () {
+it('groups the work pages in the sidebar and keeps settings in the account menu', function () {
     $this->actingAs(User::where('email', 'demo@involeaf.test')->first());
 
     visit('/dashboard')->on()->desktop()
@@ -50,10 +50,12 @@ it('keeps the sidebar to the everyday pages and the rest in the account menu', f
         ->assertVisible('aside nav a[href$="/invoices"]')
         ->assertVisible('aside nav a[href$="/expenses"]')
         ->assertVisible('aside nav a[href$="/clients"]')
-        ->assertDontSeeIn('aside nav', 'Estimates')
+        ->assertSeeIn('aside nav', 'Sales')
         ->assertDontSeeIn('aside nav', 'Trash')
         ->click('@account-menu')
-        ->click('[role=menuitem]:has-text("Estimates")')
+        ->assertVisible('[role=menuitem]:has-text("Trash")')
+        ->keys('[role=menu]', 'Escape')
+        ->click('aside nav a:has-text("Estimates")')
         ->assertPathIs('/estimates')
         ->assertNoJavaScriptErrors();
 });

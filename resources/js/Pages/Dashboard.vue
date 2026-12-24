@@ -8,7 +8,7 @@ import CountUp from '@/Components/ui/CountUp.vue';
 import MoneyChart from '@/Components/dashboard/MoneyChart.vue';
 import { formatMoney, formatWhole } from '@/lib/money';
 import { formatDate } from '@/lib/dates';
-import { plural } from '@/lib/utils';
+import { plural, skipEmptyStart } from '@/lib/utils';
 import { useCan } from '@/lib/can';
 import { dashboard, setup } from '@/routes';
 import clientsRoutes from '@/routes/clients';
@@ -31,6 +31,7 @@ const props = defineProps<{
         issued: Kpi;
     };
     attention: AttentionRow[];
+    drafts: number;
     recent: Invoice[];
     chart?: ChartBucket[];
     topClients?: TopClient[];
@@ -279,7 +280,7 @@ function dismissWelcome() {
                         ><div class="mt-3 flex h-64 items-end justify-around gap-4 pb-7 pl-12">
                             <div v-for="h in [35, 80, 55]" :key="h" class="skel w-10" :style="{ height: h + '%' }"></div></div
                     ></template>
-                    <MoneyChart :data="chart ?? []" class="mt-3" />
+                    <MoneyChart :data="skipEmptyStart(chart ?? [], (d) => d.collected + d.outstanding)" class="mt-3" />
                 </Deferred>
             </section>
 
@@ -291,7 +292,7 @@ function dismissWelcome() {
                         >{{ overdueCount }} overdue</span
                     >
                 </div>
-                <ul v-if="attention.length" class="-mx-2 grid gap-1">
+                <ul v-if="attention.length || drafts > 1" class="-mx-2 grid gap-1">
                     <li v-for="(a, i) in attention" :key="a.id" class="rise" :style="{ '--i': 8 + i }">
                         <div class="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted">
                             <span class="h-2.5 w-2.5 shrink-0 rounded-full" :style="{ background: `var(--${a.tone}-fg)` }"></span>
@@ -318,6 +319,19 @@ function dismissWelcome() {
                                 }}</Link>
                             </div>
                         </div>
+                    </li>
+                    <li v-if="drafts > 1" class="rise" :style="{ '--i': 8 + attention.length }">
+                        <Link
+                            :href="invoicesRoutes.index({ query: { status: 'draft' } }).url"
+                            class="flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm transition-colors hover:bg-muted"
+                            data-test="drafts-row"
+                        >
+                            <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-(--draft-fg)"></span>
+                            <span class="flex-1"
+                                ><b class="font-medium">{{ drafts }} drafts</b> <span class="text-muted-foreground">not sent yet</span></span
+                            >
+                            <ArrowRight class="ic text-muted-foreground" />
+                        </Link>
                     </li>
                 </ul>
                 <div v-else class="soft-brand grid flex-1 place-items-center rounded-lg p-6 text-center text-sm text-muted-foreground">

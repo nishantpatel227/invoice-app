@@ -64,7 +64,8 @@ class DashboardController extends Controller
                     'previous' => $previous->where('status', '!=', 'draft')->count(),
                 ],
             ],
-            'attention' => $this->attention($user),
+            'attention' => $this->attention($user, $drafts = $user->invoices()->where('status', 'draft')->count()),
+            'drafts' => $drafts,
             'recent' => $user->invoices()->with('client:id,name')->latest()->latest('id')->take(6)
                 ->get(['id', 'client_id', 'to_name', 'invoice_number', 'status', 'total', 'amount_paid', 'currency', 'date', 'due_date', 'viewed_at']),
             // Loaded after the first paint; the page shows skeletons meanwhile
@@ -161,7 +162,8 @@ class DashboardController extends Controller
     }
 
     /** Overdue first, then due within a week, then drafts. */
-    private function attention($user): array
+    /** Overdue, then due soon. A single draft gets its own row; more are one row on the page. */
+    private function attention($user, int $drafts): array
     {
         $today = CarbonImmutable::today();
         $columns = ['id', 'client_id', 'to_name', 'invoice_number', 'status', 'total', 'amount_paid', 'currency', 'date', 'due_date', 'viewed_at', 'created_at'];
@@ -182,10 +184,10 @@ class DashboardController extends Controller
                 return $this->attentionRow($i, 'sent', $days === 0 ? 'Due today' : 'Due in '.$days.' '.str('day')->plural($days), 'view');
             });
 
-        $drafts = $user->invoices()->where('status', 'draft')->with('client:id,name')->latest()->latest('id')->take(6)->get($columns)
+        $draft = $drafts !== 1 ? collect() : $user->invoices()->where('status', 'draft')->with('client:id,name')->get($columns)
             ->map(fn (Invoice $i) => $this->attentionRow($i, 'draft', 'Draft · not sent', 'send'));
 
-        return $overdue->concat($soon)->concat($drafts)->take(6)->values()->all();
+        return $overdue->concat($soon)->take(6)->concat($draft)->values()->all();
     }
 
     private function attentionRow(Invoice $invoice, string $tone, string $label, string $action): array

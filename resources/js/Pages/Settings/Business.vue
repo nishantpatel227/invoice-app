@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { BellRing, Building2, CreditCard, Hash, ImageUp, Mail, Plus, Receipt, Trash2, X } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -79,7 +79,19 @@ const form = useForm({
     email_subject: b.email_subject ?? '',
     email_message: b.email_message ?? '',
 });
-const save = () => form.put(businessRoutes.update().url, { preserveScroll: true });
+// One short section at a time; an error opens the section it's in
+const tabs = { business: 'Business', invoices: 'Invoices', emails: 'Emails', payments: 'Payments' };
+const tab = ref<keyof typeof tabs>('business');
+const formEl = ref<HTMLFormElement | null>(null);
+const save = () =>
+    form.put(businessRoutes.update().url, {
+        preserveScroll: true,
+        onError: () =>
+            nextTick(() => {
+                const section = formEl.value?.querySelector('.err')?.closest<HTMLElement>('[data-tab]');
+                if (section) tab.value = section.dataset.tab as keyof typeof tabs;
+            }),
+    });
 
 // Number preview as you type
 const preview = (prefix: string) =>
@@ -125,14 +137,25 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 : 'Only the team owner can change these.'
         "
     >
-        <template v-if="canManage" #actions
-            ><button type="button" class="btn-primary" :disabled="form.processing || !form.isDirty" @click="save">Save changes</button></template
-        >
+        <div class="seg mb-5 w-max" role="tablist" aria-label="Settings">
+            <button
+                v-for="(label, key) in tabs"
+                :key="key"
+                type="button"
+                role="tab"
+                :aria-selected="tab === key"
+                :class="{ on: tab === key }"
+                :data-test="`tab-${key}`"
+                @click="tab = key"
+            >
+                {{ label }}
+            </button>
+        </div>
 
-        <form class="grid max-w-4xl gap-5" @submit.prevent="save">
+        <form ref="formEl" class="grid max-w-4xl gap-5" novalidate @submit.prevent="save">
             <fieldset :disabled="!canManage" class="contents">
                 <!-- Business -->
-                <section class="panel rise" style="--i: 1" aria-labelledby="h-biz">
+                <section v-show="tab === 'business'" data-tab="business" class="panel rise" aria-labelledby="h-biz">
                     <h3 id="h-biz" class="flex items-center gap-2 text-lg font-semibold">
                         <Building2 class="h-5 w-5 text-muted-foreground" />Your business
                     </h3>
@@ -214,7 +237,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 </section>
 
                 <!-- Defaults -->
-                <section class="panel rise" style="--i: 2" aria-labelledby="h-def">
+                <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-def">
                     <h3 id="h-def" class="flex items-center gap-2 text-lg font-semibold">
                         <Receipt class="h-5 w-5 text-muted-foreground" />New invoice defaults
                     </h3>
@@ -272,7 +295,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 </section>
 
                 <!-- Numbering -->
-                <section class="panel rise" style="--i: 3" aria-labelledby="h-num">
+                <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-num">
                     <h3 id="h-num" class="flex items-center gap-2 text-lg font-semibold"><Hash class="h-5 w-5 text-muted-foreground" />Numbering</h3>
                     <p class="mb-5 text-sm text-muted-foreground">
                         Add <code class="rounded bg-muted px-1">{YYYY}</code> to start each year’s numbers with the year.
@@ -295,7 +318,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 </section>
 
                 <!-- Email -->
-                <section class="panel rise" style="--i: 4" aria-labelledby="h-mail">
+                <section v-show="tab === 'emails'" data-tab="emails" class="panel rise" aria-labelledby="h-mail">
                     <h3 id="h-mail" class="flex items-center gap-2 text-lg font-semibold">
                         <Mail class="h-5 w-5 text-muted-foreground" />Invoice email
                     </h3>
@@ -320,7 +343,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 </section>
 
                 <!-- Reminders -->
-                <section class="panel rise" style="--i: 5" aria-labelledby="h-rem">
+                <section v-show="tab === 'emails'" data-tab="emails" class="panel rise" aria-labelledby="h-rem">
                     <h3 id="h-rem" class="flex items-center gap-2 text-lg font-semibold">
                         <BellRing class="h-5 w-5 text-muted-foreground" />Overdue reminders
                     </h3>
@@ -365,13 +388,16 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 </section>
             </fieldset>
 
-            <div v-if="canManage" class="flex justify-end">
+            <div v-if="canManage" v-show="tab !== 'payments' || form.isDirty" class="floatbar sticky bottom-24 z-10 md:bottom-4">
+                <span class="flex-1 text-sm text-muted-foreground" role="status">{{
+                    form.isDirty ? 'Changes not saved yet' : 'Everything is saved'
+                }}</span>
                 <button type="submit" class="btn-primary" :disabled="form.processing || !form.isDirty">Save changes</button>
             </div>
         </form>
 
         <!-- Online payments: separate form, keys are never shown again -->
-        <section class="panel rise mt-5 max-w-4xl" style="--i: 6" aria-labelledby="h-stripe">
+        <section v-show="tab === 'payments'" class="panel rise max-w-4xl" aria-labelledby="h-stripe">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h3 id="h-stripe" class="flex items-center gap-2 text-lg font-semibold">

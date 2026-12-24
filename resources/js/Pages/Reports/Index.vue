@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
-import { Download, FileSpreadsheet, Receipt, Users, Hourglass, Wallet } from 'lucide-vue-next';
+import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
+import { ChevronDown, Download, FileSpreadsheet, Receipt, Users, Hourglass, Wallet } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SelectField from '@/Components/ui/SelectField.vue';
 import { formatMoney, formatShort } from '@/lib/money';
 import { formatDate } from '@/lib/dates';
+import { skipEmptyStart } from '@/lib/utils';
 import reportsRoutes from '@/routes/reports';
 import type { Aging, AgingKey, ClientSales, MonthRow, ReportSummary, TaxRow } from '@/types/reports';
 
@@ -40,6 +42,9 @@ watch(
 );
 const csv = (report: string) => reportsRoutes.export({ report }, { query: query.value }).url;
 
+const downloads = { invoices: 'Invoices', payments: 'Payments', tax: 'Tax summary', aging: 'Who owes what', clients: 'Sales by client' };
+const months = computed(() => skipEmptyStart(props.monthly, (m) => m.invoiced + m.collected));
+
 const money = (v: number) => formatMoney(v, props.currency);
 const maxMonth = computed(() => Math.max(1, ...props.monthly.flatMap((m) => [m.invoiced, m.collected])));
 const agingLabels: Record<AgingKey, string> = {
@@ -66,6 +71,19 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
             <SelectField v-model="f.preset" class="w-44" aria-label="Period"
                 ><option v-for="p in presets" :key="p.value" :value="p.value">{{ p.label }}</option></SelectField
             >
+            <DropdownMenuRoot>
+                <DropdownMenuTrigger class="btn-secondary" data-test="download-menu"
+                    ><Download class="ic" />Download<ChevronDown class="ic text-muted-foreground"
+                /></DropdownMenuTrigger>
+                <DropdownMenuPortal>
+                    <DropdownMenuContent align="end" :side-offset="6" class="menu pop w-60">
+                        <p class="px-3 pt-1.5 pb-1 text-xs text-muted-foreground">Spreadsheets for this period, for Excel or your accountant</p>
+                        <DropdownMenuItem v-for="(label, report) in downloads" :key="report" as-child
+                            ><a :href="csv(report)" class="menu-i">{{ label }}</a></DropdownMenuItem
+                        >
+                    </DropdownMenuContent>
+                </DropdownMenuPortal>
+            </DropdownMenuRoot>
         </template>
 
         <div v-if="f.preset === 'custom'" class="rise mb-5 flex flex-wrap items-end gap-3" style="--i: 1">
@@ -112,10 +130,10 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                 <div
                     class="flex h-48 items-end gap-1 overflow-x-auto border-b border-border pb-px sm:gap-2"
                     role="img"
-                    :aria-label="`Monthly invoiced and collected, ${monthly.length} months`"
+                    :aria-label="`Monthly invoiced and collected, ${months.length} months`"
                 >
                     <div
-                        v-for="m in monthly"
+                        v-for="m in months"
                         :key="m.label"
                         class="flex min-w-4 flex-1 flex-col items-center gap-1"
                         :title="`${m.label}: invoiced ${money(m.invoiced)}, collected ${money(m.collected)}`"
@@ -127,7 +145,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                     </div>
                 </div>
                 <div class="mt-1.5 flex gap-1 text-[10px] text-muted-foreground sm:gap-2">
-                    <span v-for="m in monthly" :key="m.label" class="min-w-4 flex-1 text-center max-sm:text-[9px]">{{ m.label }}</span>
+                    <span v-for="m in months" :key="m.label" class="min-w-4 flex-1 text-center max-sm:text-[9px]">{{ m.label }}</span>
                 </div>
                 <p class="mt-2 text-xs text-muted-foreground">Highest month {{ formatShort(maxMonth) }}.</p>
             </section>
@@ -240,18 +258,5 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                 </table>
             </section>
         </div>
-
-        <!-- Exports -->
-        <section class="panel rise mt-5" style="--i: 6" aria-labelledby="h-export">
-            <h3 id="h-export" class="font-semibold">Download for your accountant</h3>
-            <p class="mb-4 text-sm text-muted-foreground">Spreadsheets (CSV) for the period above. They open in Excel, Numbers and Google Sheets.</p>
-            <div class="flex flex-wrap gap-2">
-                <a :href="csv('invoices')" class="btn-secondary"><Download class="ic" />Invoices</a>
-                <a :href="csv('payments')" class="btn-secondary"><Download class="ic" />Payments</a>
-                <a :href="csv('tax')" class="btn-secondary"><Download class="ic" />Tax summary</a>
-                <a :href="csv('aging')" class="btn-secondary"><Download class="ic" />Who owes what</a>
-                <a :href="csv('clients')" class="btn-secondary"><Download class="ic" />Sales by client</a>
-            </div>
-        </section>
     </AuthenticatedLayout>
 </template>

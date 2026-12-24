@@ -93,32 +93,66 @@ const switchTeam = (t: { id: number }) => t.id !== team.value?.id && router.put(
 
 // `feature`: a paid feature, marked Pro on the free plan. `locked`: the page itself needs it, so on the free
 // plan the item opens the upgrade dialog instead (the others still open, to see what was made before).
-type NavItem = { label: string; short?: string; href: string; icon: Component; badge?: boolean; feature?: Feature; locked?: boolean };
-// Kept to what's used every day. Everything else is one click away in the account menu (phone: the Me sheet).
-const nav: NavItem[] = [
-    { label: 'Dashboard', short: 'Home', href: dashboard().url, icon: LayoutDashboard },
-    { label: 'Invoices', short: 'Invoices', href: invoicesRoutes.index().url, icon: FileText, badge: true },
-    { label: 'Expenses', short: 'Expenses', href: expensesRoutes.index().url, icon: Receipt, feature: 'expenses' },
-    { label: 'Clients', short: 'Clients', href: clientsRoutes.index().url, icon: Users, feature: 'clients' },
+type NavItem = { label: string; short?: string; href: string; icon: Component; badge?: boolean; feature?: Feature; locked?: boolean; note?: string };
+const home: NavItem = { label: 'Dashboard', short: 'Home', href: dashboard().url, icon: LayoutDashboard };
+const invoices: NavItem = { label: 'Invoices', short: 'Invoices', href: invoicesRoutes.index().url, icon: FileText, badge: true };
+const expenses: NavItem = { label: 'Expenses', short: 'Expenses', href: expensesRoutes.index().url, icon: Receipt, feature: 'expenses' };
+// The work, in the side menu (phone: the Me sheet, less what the tab bar has). Settings live in the account menu.
+const work: { label?: string; items: NavItem[] }[] = [
+    { items: [home] },
+    {
+        label: 'Sales',
+        items: [
+            invoices,
+            { label: 'Estimates', href: estimatesRoutes.index().url, icon: FileSignature, feature: 'estimates' },
+            { label: 'Recurring', href: recurringRoutes.index().url, icon: Repeat, feature: 'recurring' },
+            { label: 'Clients', href: clientsRoutes.index().url, icon: Users, feature: 'clients' },
+        ],
+    },
+    {
+        label: 'Business',
+        items: [
+            expenses,
+            { label: 'Products & services', href: productsRoutes.index().url, icon: BookOpen, feature: 'products' },
+            { label: 'Reports', href: reportsRoutes.index().url, icon: BarChart3, feature: 'reports', locked: true },
+        ],
+    },
 ];
-const tools: NavItem[] = [
-    { label: 'Estimates', href: estimatesRoutes.index().url, icon: FileSignature, feature: 'estimates' },
-    { label: 'Recurring', href: recurringRoutes.index().url, icon: Repeat, feature: 'recurring' },
-    { label: 'Reports', href: reportsRoutes.index().url, icon: BarChart3, feature: 'reports', locked: true },
-    { label: 'Products & services', href: productsRoutes.index().url, icon: BookOpen, feature: 'products' },
-];
-const settings: NavItem[] = [
-    { label: 'Business settings', href: businessRoutes.edit().url, icon: Building2 },
-    { label: 'Team', href: teamRoutes.show().url, icon: UsersRound, feature: 'teams' },
-    { label: 'Activity', href: activityRoutes.index().url, icon: History },
-    { label: 'Trash', href: trashRoutes.index().url, icon: Trash2 },
-];
+const tabs = [home, invoices, expenses];
 const plan = computed(() => page.props.auth.plan);
 // Owners manage the plan on Billing; everyone else can compare plans
 const planLink = computed(() =>
     can.value.manageTeam ? { label: 'Plan & billing', href: planBillingRoutes.show().url } : { label: 'Plan & pricing', href: pricing().url },
 );
 const planLabel = computed(() => (!plan.value ? '' : plan.value.onTrial ? 'Trial' : plan.value.name === 'paid' ? 'Paid' : 'Free'));
+const account = computed<{ label: string; items: NavItem[] }[]>(() => [
+    {
+        label: 'Settings',
+        items: [
+            { label: 'Business settings', href: businessRoutes.edit().url, icon: Building2 },
+            { label: 'Team', href: teamRoutes.show().url, icon: UsersRound, feature: 'teams' },
+            { ...planLink.value, icon: Sparkles, note: planLabel.value },
+        ],
+    },
+    {
+        label: 'You',
+        items: [
+            { label: 'Profile', href: profileRoutes.edit().url, icon: User },
+            { label: 'Security & sessions', href: profileRoutes.edit().url + '#security', icon: Shield },
+        ],
+    },
+    {
+        label: 'History',
+        items: [
+            { label: 'Activity', href: activityRoutes.index().url, icon: History },
+            { label: 'Trash', href: trashRoutes.index().url, icon: Trash2 },
+        ],
+    },
+]);
+const sheetGroups = computed(() => [
+    ...work.map((g) => ({ ...g, items: g.items.filter((i) => !tabs.includes(i)) })).filter((g) => g.items.length),
+    ...account.value,
+]);
 const isPro = (item: NavItem) => !!item.feature && plan.value?.features[item.feature] === false;
 function onNav(e: MouseEvent, item: NavItem) {
     if (item.locked && isPro(item)) {
@@ -201,28 +235,33 @@ function resend() {
                 </Link>
             </div>
             <div class="px-3 pt-1"><TeamSwitcher :rail="rail" /></div>
-            <nav class="grid gap-1 px-3 py-3">
-                <Link
-                    v-for="item in nav"
-                    :key="item.href"
-                    :href="item.href"
-                    class="nav-i"
-                    :class="[{ on: isOn(item) }, rail && 'justify-center px-0']"
-                    :title="rail ? item.label : undefined"
-                    :aria-current="isOn(item) ? 'page' : undefined"
-                    @click="onNav($event, item)"
-                >
-                    <component :is="item.icon" class="ic" />
-                    <template v-if="!rail">
-                        <span>{{ item.label }}</span>
-                        <ProBadge v-if="isPro(item)" class="ml-auto" />
-                        <span v-if="item.badge && overdue" class="ml-auto rounded-full bg-(--overdue-bg) px-2 text-xs font-medium text-(--overdue-fg)"
-                            >{{ overdue }} overdue</span
-                        >
-                    </template>
-                </Link>
+            <nav class="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+                <div v-for="(g, i) in work" :key="i" class="grid gap-0.5" :class="rail && i > 0 && 'pt-4'" role="group" :aria-label="g.label">
+                    <div v-if="g.label && !rail" class="nav-group" aria-hidden="true">{{ g.label }}</div>
+                    <Link
+                        v-for="item in g.items"
+                        :key="item.href"
+                        :href="item.href"
+                        class="nav-i"
+                        :class="[{ on: isOn(item) }, rail && 'justify-center px-0']"
+                        :title="rail ? item.label : undefined"
+                        :aria-current="isOn(item) ? 'page' : undefined"
+                        @click="onNav($event, item)"
+                    >
+                        <component :is="item.icon" class="ic" />
+                        <template v-if="!rail">
+                            <span>{{ item.label }}</span>
+                            <ProBadge v-if="isPro(item)" class="ml-auto" />
+                            <span
+                                v-if="item.badge && overdue"
+                                class="ml-auto rounded-full bg-(--overdue-bg) px-2 text-xs font-medium text-(--overdue-fg)"
+                                >{{ overdue }} overdue</span
+                            >
+                        </template>
+                    </Link>
+                </div>
             </nav>
-            <div class="mt-auto p-3 pb-4">
+            <div class="p-3 pb-4">
                 <DropdownMenuRoot>
                     <DropdownMenuTrigger
                         data-test="account-menu"
@@ -240,33 +279,17 @@ function resend() {
                     </DropdownMenuTrigger>
                     <DropdownMenuPortal>
                         <DropdownMenuContent side="top" align="start" :side-offset="8" class="menu pop w-64">
-                            <DropdownMenuItem v-for="item in tools" :key="item.href" as-child
-                                ><Link :href="item.href" class="menu-i" @click="onNav($event, item)"
-                                    ><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span
-                                    ><ProBadge v-if="isPro(item)" /></Link
-                            ></DropdownMenuItem>
-                            <DropdownMenuSeparator class="my-1 h-px bg-border" />
-                            <DropdownMenuItem as-child
-                                ><Link :href="profileRoutes.edit().url" class="menu-i"
-                                    ><User class="ic text-muted-foreground" />Profile</Link
-                                ></DropdownMenuItem
-                            >
-                            <DropdownMenuItem as-child
-                                ><Link :href="profileRoutes.edit().url + '#security'" class="menu-i"
-                                    ><Shield class="ic text-muted-foreground" />Security &amp; sessions</Link
-                                ></DropdownMenuItem
-                            >
-                            <DropdownMenuItem as-child
-                                ><Link :href="planLink.href" class="menu-i"
-                                    ><Sparkles class="ic text-muted-foreground" />{{ planLink.label
-                                    }}<span class="ml-auto text-xs text-muted-foreground">{{ planLabel }}</span></Link
-                                ></DropdownMenuItem
-                            >
-                            <DropdownMenuItem v-for="item in settings" :key="item.href" as-child
-                                ><Link :href="item.href" class="menu-i" @click="onNav($event, item)"
-                                    ><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span
-                                    ><ProBadge v-if="isPro(item)" /></Link
-                            ></DropdownMenuItem>
+                            <template v-for="g in account" :key="g.label">
+                                <DropdownMenuItem v-for="item in g.items" :key="item.href" as-child
+                                    ><Link :href="item.href" class="menu-i" @click="onNav($event, item)"
+                                        ><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span
+                                        ><ProBadge v-if="isPro(item)" /><span v-if="item.note" class="text-xs text-muted-foreground">{{
+                                            item.note
+                                        }}</span></Link
+                                    ></DropdownMenuItem
+                                >
+                                <DropdownMenuSeparator class="my-1 h-px bg-border" />
+                            </template>
                             <DropdownMenuItem class="menu-i" @select="theme.set('system')"
                                 ><Monitor class="ic text-muted-foreground" /><span class="flex-1">Match device day/night</span
                                 ><Check v-if="theme.pref.value === 'system'" class="ic text-primary"
@@ -380,7 +403,7 @@ function resend() {
             aria-label="Main"
         >
             <Link
-                v-for="item in nav.slice(0, 2)"
+                v-for="item in tabs.slice(0, 2)"
                 :key="item.href"
                 :href="item.href"
                 class="tab relative"
@@ -398,8 +421,8 @@ function resend() {
                 <Link :href="invoicesRoutes.create().url" class="fab" aria-label="New invoice"><Plus class="h-6 w-6" /></Link>
                 <span class="pt-1 pb-1 text-[11px] font-medium text-muted-foreground">New</span>
             </div>
-            <Link :href="nav[2].href" class="tab" :class="{ on: isOn(nav[2]) && !sheet }" :aria-current="isOn(nav[2]) ? 'page' : undefined"
-                ><span class="pill"><component :is="nav[2].icon" class="h-5 w-5" /></span>{{ nav[2].short }}</Link
+            <Link :href="tabs[2].href" class="tab" :class="{ on: isOn(tabs[2]) && !sheet }" :aria-current="isOn(tabs[2]) ? 'page' : undefined"
+                ><span class="pill"><component :is="tabs[2].icon" class="h-5 w-5" /></span>{{ tabs[2].short }}</Link
             >
             <button type="button" class="tab" :class="{ on: sheet }" aria-haspopup="dialog" :aria-expanded="sheet" @click="sheet = !sheet">
                 <span class="pill"><Avatar :name="user.name" size="h-6 w-6 text-[11px]" /></span>Me
@@ -460,42 +483,21 @@ function resend() {
                         </button>
                     </div>
                 </template>
-                <div class="well mb-4 overflow-hidden">
-                    <Link
-                        v-for="item in [nav[3], ...tools]"
-                        :key="item.href"
-                        :href="item.href"
-                        class="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-(--pill-hover)"
-                        @click="onNav($event, item)"
-                        ><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span
-                        ><ProBadge v-if="isPro(item)" /><ChevronRight class="ic text-muted-foreground"
-                    /></Link>
-                </div>
-                <div class="well overflow-hidden">
-                    <Link :href="profileRoutes.edit().url" class="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-(--pill-hover)"
-                        ><User class="ic text-muted-foreground" /><span class="flex-1">Profile</span><ChevronRight class="ic text-muted-foreground"
-                    /></Link>
-                    <Link
-                        :href="profileRoutes.edit().url + '#security'"
-                        class="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-(--pill-hover)"
-                        ><Shield class="ic text-muted-foreground" /><span class="flex-1">Security &amp; sessions</span
-                        ><ChevronRight class="ic text-muted-foreground"
-                    /></Link>
-                    <Link :href="planLink.href" class="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-(--pill-hover)"
-                        ><Sparkles class="ic text-muted-foreground" /><span class="flex-1">{{ planLink.label }}</span
-                        ><span class="text-xs text-muted-foreground">{{ planLabel }}</span
-                        ><ChevronRight class="ic text-muted-foreground"
-                    /></Link>
-                    <Link
-                        v-for="item in settings"
-                        :key="item.href"
-                        :href="item.href"
-                        class="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-(--pill-hover)"
-                        @click="onNav($event, item)"
-                        ><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span
-                        ><ProBadge v-if="isPro(item)" /><ChevronRight class="ic text-muted-foreground"
-                    /></Link>
-                </div>
+                <template v-for="g in sheetGroups" :key="g.label">
+                    <div class="mb-2 text-xs font-medium text-muted-foreground">{{ g.label }}</div>
+                    <div class="well mb-4 overflow-hidden">
+                        <Link
+                            v-for="item in g.items"
+                            :key="item.href"
+                            :href="item.href"
+                            class="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-(--pill-hover)"
+                            @click="onNav($event, item)"
+                            ><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span
+                            ><ProBadge v-if="isPro(item)" /><span v-if="item.note" class="text-xs text-muted-foreground">{{ item.note }}</span
+                            ><ChevronRight class="ic text-muted-foreground"
+                        /></Link>
+                    </div>
+                </template>
                 <div class="mt-4 mb-2 text-xs font-medium text-muted-foreground">Appearance</div>
                 <div class="grid grid-cols-3 gap-1 rounded-full bg-(--pill) p-1 text-sm">
                     <button

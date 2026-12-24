@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
-import { FilePlus2, Paperclip, Pencil, Plus, Receipt, Search, Trash2 } from 'lucide-vue-next';
+import { FilePlus2, Paperclip, Plus, Receipt, Search } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import RowMenu from '@/Components/ui/RowMenu.vue';
 import EmptyState from '@/Components/ui/EmptyState.vue';
 import Modal from '@/Components/ui/Modal.vue';
 import Field from '@/Components/ui/Field.vue';
@@ -232,7 +233,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
 
             <section class="panel rise p-0" style="--i: 2">
                 <div class="flex flex-wrap items-center gap-3 p-4">
-                    <div class="relative min-w-48 flex-1">
+                    <div class="relative min-w-48 flex-1 max-sm:basis-full">
                         <Search class="ic absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
                         <input
                             v-model="filters.q"
@@ -242,10 +243,10 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                             aria-label="Search expenses"
                         />
                     </div>
-                    <SelectField v-model="filters.status" class="w-40" aria-label="Show">
+                    <SelectField v-model="filters.status" class="max-sm:min-w-0 max-sm:flex-1 sm:w-40" aria-label="Show">
                         <option v-for="s in statuses" :key="s.value" :value="s.value">{{ s.label }}</option>
                     </SelectField>
-                    <SelectField v-model="filters.client" class="w-48" aria-label="Client">
+                    <SelectField v-model="filters.client" class="max-sm:min-w-0 max-sm:flex-1 sm:w-48" aria-label="Client">
                         <option :value="null">All clients</option>
                         <option v-for="c in clients" :key="c.id" :value="c.id">{{ c.name }}</option>
                     </SelectField>
@@ -260,7 +261,13 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                 </div>
 
                 <ul :class="loading && 'opacity-60'">
-                    <li v-for="e in rows" :key="e.id" class="flex flex-wrap items-center gap-3 px-4 py-3.5" :data-test="`expense-${e.id}`">
+                    <li
+                        v-for="e in rows"
+                        :key="e.id"
+                        class="flex flex-wrap items-center gap-3 px-4 py-3.5"
+                        :class="can.edit && 'row-tap'"
+                        :data-test="`expense-${e.id}`"
+                    >
                         <span class="w-5">
                             <input
                                 v-if="can.edit && billable(e)"
@@ -276,7 +283,8 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                         }}</time>
                         <div class="min-w-0 flex-1 basis-[45%] sm:basis-48">
                             <div class="font-medium">
-                                {{ e.vendor }}
+                                <button v-if="can.edit" type="button" class="row-open" :aria-label="`Edit the ${e.vendor} expense`" @click="edit(e)">
+                                    {{ e.vendor }}</button><template v-else>{{ e.vendor }}</template>
                                 <a
                                     v-if="e.receipt"
                                     :href="e.receipt.url"
@@ -310,24 +318,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                             <div class="font-medium">{{ formatMoney(e.total, e.currency) }}</div>
                             <div v-if="e.tax_amount" class="text-xs text-muted-foreground">incl. {{ formatMoney(e.tax_amount, e.currency) }} tax</div>
                         </div>
-                        <template v-if="can.edit">
-                            <button
-                                type="button"
-                                class="btn-icon h-8 w-8 max-sm:order-2"
-                                :aria-label="`Edit the ${e.vendor} expense`"
-                                @click="edit(e)"
-                            >
-                                <Pencil class="ic" />
-                            </button>
-                            <button
-                                type="button"
-                                class="btn-icon h-8 w-8 text-muted-foreground hover:text-destructive max-sm:order-2"
-                                :aria-label="`Delete the ${e.vendor} expense`"
-                                @click="removing = e"
-                            >
-                                <Trash2 class="ic" />
-                            </button>
-                        </template>
+                        <RowMenu v-if="can.edit" class="max-sm:order-2" :label="`the ${e.vendor} expense`" @edit="edit(e)" @delete="removing = e" />
                     </li>
                 </ul>
                 <p v-if="!rows.length" class="px-6 py-10 text-center text-sm text-muted-foreground">No expenses match.</p>

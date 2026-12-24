@@ -654,6 +654,26 @@
         background: var(--primary-soft);
     }
 
+    .nav-group {
+        @apply px-3 pt-4 pb-1 text-xs font-medium text-muted-foreground;
+    }
+    /* A bar that floats above the page: totals and Save */
+    .floatbar {
+        @apply flex items-center gap-3 rounded-3xl px-4 py-2.5;
+        background: var(--menu);
+        box-shadow: var(--shadow-lg);
+    }
+    /* A list row that opens when tapped: .row-open covers it, the other controls sit above */
+    .row-tap {
+        @apply relative transition-colors hover:bg-muted/50;
+    }
+    .row-tap :is(a, input, .btn-icon) {
+        @apply relative z-1;
+    }
+    .row-open {
+        @apply text-left font-medium after:absolute after:inset-0;
+    }
+
     .menu {
         --muted: var(--pill-hover);
         @apply z-50 min-w-48 rounded-2xl p-1.5 text-foreground;
