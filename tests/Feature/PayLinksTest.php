@@ -302,7 +302,7 @@ class PayLinksTest extends TestCase
         $invoice->payments()->create(['team_id' => $invoice->team_id, 'amount' => 175, 'paid_at' => today(), 'method' => 'cash']);
         Mail::assertQueuedCount(2);
         Mail::assertQueued(InvoicePaymentMail::class, fn ($m) => ! $m->forOwner && $m->receipt['balance'] === '$175.00'
-            && str_contains($m->render(), 'Partial payment'));
+            && str_contains($m->render(), 'Partly paid'));
     }
 
     public function test_no_customer_email_still_notifies_the_owner_without_using_checkout_email(): void
