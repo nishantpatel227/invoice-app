@@ -21,18 +21,19 @@ export function formatMoney(amount: number | string | null | undefined, currency
     return formatters.get(code)!.format(Number(amount) || 0);
 }
 
-const whole = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
-
-/** Rounded dollars for dashboards: "$18,420". */
-export function formatWhole(amount: number | string | null | undefined): string {
-    return whole.format(Number(amount) || 0);
+/** Rounded amounts for dashboards: "$18,420". */
+export function formatWhole(amount: number | string | null | undefined, currency: string | null | undefined = 'CAD'): string {
+    return new Intl.NumberFormat('en-CA', { style: 'currency', currency: currencyCode(currency), maximumFractionDigits: 0 }).format(
+        Number(amount) || 0,
+    );
 }
 
 /** Axis labels: "$2.5k". */
-export function formatShort(amount: number | string | null | undefined): string {
+export function formatShort(amount: number | string | null | undefined, currency: string | null | undefined = 'CAD'): string {
     const n = Number(amount) || 0;
-    if (n >= 1000) return '$' + (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'k';
-    return '$' + n;
+    const symbol = currencySymbol(currency);
+    if (n >= 1000) return symbol + (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'k';
+    return symbol + n;
 }
 
 /** The symbol for a currency code, e.g. "$" for CAD, "€" for EUR. Falls back to "$". */

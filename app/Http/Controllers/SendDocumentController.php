@@ -6,6 +6,7 @@ use App\Mail\DocumentMail;
 use App\Models\Estimate;
 use App\Models\Invoice;
 use App\Models\InvoiceReminder;
+use App\Support\BusinessDay;
 use App\Support\EmailQuota;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -57,7 +58,7 @@ class SendDocumentController extends Controller
 
         if ($reminder && $doc->due_date) {
             InvoiceReminder::firstOrCreate(
-                ['invoice_id' => $doc->id, 'days_overdue' => max(0, (int) $doc->due_date->diffInDays(today()))],
+                ['invoice_id' => $doc->id, 'days_overdue' => max(0, (int) $doc->due_date->diffInDays(BusinessDay::today()))],
                 ['sent_at' => now()],
             );
         }

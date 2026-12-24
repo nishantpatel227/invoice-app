@@ -20,6 +20,9 @@ import type { AttentionRow, ChartBucket, Kpi, TopClient } from '@/types/dashboar
 const can = useCan();
 const props = defineProps<{
     period: string;
+    /** The currency the totals are in, and every one the business has invoiced in */
+    currency: string;
+    currencies: string[];
     range: { from: string; to: string; label: string };
     hasInvoices: boolean;
     hasClients: boolean;
@@ -62,6 +65,8 @@ function applyCustom() {
     if (!custom.value.from || !custom.value.to) return;
     router.get(dashboard().url, { period: 'custom', from: custom.value.from, to: custom.value.to }, { preserveState: true, preserveScroll: true });
 }
+
+const setCurrency = (currency: string) => router.get(dashboard().url, { currency }, { preserveState: true, preserveScroll: true });
 
 function delta(k: Kpi) {
     if (k.previous === undefined) return null;
@@ -229,6 +234,20 @@ function dismissWelcome() {
             <span v-else class="text-sm text-muted-foreground">{{ range.label }}</span>
         </div>
 
+        <!-- One currency at a time: they're never added together -->
+        <div v-if="currencies.length > 1" class="seg rise mb-5 w-fit" role="group" aria-label="Currency" data-test="currency">
+            <button
+                v-for="c in currencies"
+                :key="c"
+                type="button"
+                :aria-pressed="currency === c"
+                :class="{ on: currency === c }"
+                @click="setCurrency(c)"
+            >
+                {{ c }}
+            </button>
+        </div>
+
         <!-- KPIs -->
         <div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
             <Link
@@ -246,7 +265,12 @@ function dismissWelcome() {
                     /></span>
                 </div>
                 <div class="num mt-1 truncate text-xl font-bold tracking-tight md:text-[28px]" :class="c.danger && 'text-(--overdue-fg)'">
-                    <CountUp :value="c.value" :format="c.money ? formatWhole : undefined" :delay="i * 60" />
+                    <CountUp
+                        :key="currency"
+                        :value="c.value"
+                        :format="c.money ? (n: number) => formatWhole(n, currency) : undefined"
+                        :delay="i * 60"
+                    />
                 </div>
                 <div class="mt-1 truncate text-xs">
                     <span v-if="c.delta" class="mr-1 font-medium" :class="tone(c)">{{ c.delta.up ? '▲' : '▼' }} {{ c.delta.text }}</span>
@@ -264,7 +288,7 @@ function dismissWelcome() {
                         <p class="text-sm text-muted-foreground">
                             <Deferred data="chart"
                                 ><template #fallback><span class="skel inline-block h-4 w-32 align-middle"></span></template
-                                >{{ formatWhole(chartTotal) }} collected</Deferred
+                                >{{ formatWhole(chartTotal, currency) }} collected</Deferred
                             >
                         </p>
                     </div>
@@ -280,7 +304,7 @@ function dismissWelcome() {
                         ><div class="mt-3 flex h-64 items-end justify-around gap-4 pb-7 pl-12">
                             <div v-for="h in [35, 80, 55]" :key="h" class="skel w-10" :style="{ height: h + '%' }"></div></div
                     ></template>
-                    <MoneyChart :data="skipEmptyStart(chart ?? [], (d) => d.collected + d.outstanding)" class="mt-3" />
+                    <MoneyChart :currency="currency" :data="skipEmptyStart(chart ?? [], (d) => d.collected + d.outstanding)" class="mt-3" />
                 </Deferred>
             </section>
 
@@ -420,7 +444,7 @@ function dismissWelcome() {
                             <div class="mb-1.5 flex justify-between gap-3 text-sm">
                                 <Link :href="clientsRoutes.show(c.id).url" class="truncate hover:underline">{{ c.name }}</Link><span
                                     class="num shrink-0 font-medium"
-                                    >{{ formatWhole(c.total) }}</span
+                                    >{{ formatWhole(c.total, currency) }}</span
                                 >
                             </div>
                             <div class="h-2 overflow-hidden rounded-full bg-muted">

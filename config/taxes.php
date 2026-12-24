@@ -34,4 +34,12 @@ return [
         'NU' => 'Nunavut', 'ON' => 'Ontario', 'PE' => 'Prince Edward Island', 'QC' => 'Quebec',
         'SK' => 'Saskatchewan', 'YT' => 'Yukon',
     ],
+
+    // Where "today" is for a business that hasn't picked a time zone
+    'timezones' => [
+        'AB' => 'America/Edmonton', 'BC' => 'America/Vancouver', 'MB' => 'America/Winnipeg', 'NB' => 'America/Moncton',
+        'NL' => 'America/St_Johns', 'NS' => 'America/Halifax', 'NT' => 'America/Edmonton', 'NU' => 'America/Iqaluit',
+        'ON' => 'America/Toronto', 'PE' => 'America/Halifax', 'QC' => 'America/Toronto', 'SK' => 'America/Regina',
+        'YT' => 'America/Whitehorse',
+    ],
 ];

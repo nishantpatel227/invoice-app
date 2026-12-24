@@ -49,7 +49,7 @@ const totals = computed<Totals>(() => {
     const subtotal = Number(est.value.subtotal);
     return {
         subtotal,
-        discount: Math.round(subtotal * (est.value.discount || 0)) / 100,
+        discount: Number(est.value.discount_amount) || 0,
         taxes: est.value.tax_breakdown ?? [],
         taxTotal: Number(est.value.tax_total) || 0,
         shipping: Number(est.value.shipping) || 0,

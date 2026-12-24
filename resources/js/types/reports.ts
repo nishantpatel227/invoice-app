@@ -25,7 +25,7 @@ export interface Aging {
 }
 
 export interface ClientSales {
-    id: number;
+    id: string;
     name: string;
     count: number;
     invoiced: number;

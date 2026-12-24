@@ -20,6 +20,7 @@ class InvoiceItem extends Model
         'rate',
         'amount',
         'tax_code',
+        'position',
     ];
 
     protected $casts = [

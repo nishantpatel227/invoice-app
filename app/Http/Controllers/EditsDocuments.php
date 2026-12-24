@@ -8,6 +8,7 @@ use App\Models\Activity;
 use App\Models\Invoice;
 use App\Models\Team;
 use App\Services\InvoiceWriter;
+use App\Support\BusinessDay;
 use App\Support\DocumentEmail;
 use App\Support\Taxes;
 use Illuminate\Http\RedirectResponse;
@@ -28,8 +29,10 @@ trait EditsDocuments
 
         return [
             'user' => $user->only('id', 'name', 'email'),
-            'clients' => $user->clients()
-                ->when(! $team->canUse(Feature::Clients), fn ($q) => $q->whereKey($doc?->client_id ?? 0))
+            // The document's own client stays, even from the trash
+            'clients' => $user->clients()->withTrashed()
+                ->where(fn ($q) => $q->whereKey($doc?->client_id ?? 0)
+                    ->when($team->canUse(Feature::Clients), fn ($q) => $q->orWhereNull('clients.deleted_at')))
                 ->orderBy('name')->get(),
             'products' => $team->canUse(Feature::Products)
                 ? $team->products()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'description', 'unit_price', 'unit', 'tax_code'])
@@ -57,6 +60,13 @@ trait EditsDocuments
             ->where('team_id', $request->user()->current_team_id)
             ->when($except, fn ($q) => $q->whereKeyNot($except->id))
             ->pluck('invoice_number');
+    }
+
+    private function renumbered(InvoiceRequest $request, Invoice $doc): string
+    {
+        $asked = $request->validated('invoice_number');
+
+        return $asked === $doc->invoice_number ? '' : " {$asked} was just used, so this one got the next number.";
     }
 
     private function autosaveDocument(InvoiceRequest $request, Invoice $doc)
@@ -90,11 +100,12 @@ trait EditsDocuments
         $days = $doc->date && $end ? (int) $doc->date->diffInDays($end) : ($isEstimate ? 30 : (int) ($team->default_terms_days ?? 14));
 
         $copy = app(InvoiceWriter::class)->create($doc::class, $request->user(), [
-            ...$doc->only('client_id', 'to_name', 'to_email', 'to_address', 'from_name', 'payment_terms', 'po_number', 'discount', 'shipping', 'tax_percent', 'tax_name', 'quantity_label', 'notes', 'terms'),
+            ...$doc->only('client_id', 'to_name', 'to_email', 'to_address', 'from_name', 'payment_terms', 'po_number', 'ship_to', 'discount', 'discount_type', 'shipping', 'currency', 'tax_percent', 'tax_name', 'quantity_label', 'notes', 'terms'),
             'invoice_number' => $doc::nextNumberFor($team->id),
-            'date' => today()->toDateString(),
-            'due_date' => $isEstimate ? null : today()->addDays($days)->toDateString(),
-            'valid_until' => $isEstimate ? today()->addDays($days)->toDateString() : null,
+            'auto_number' => true,
+            'date' => BusinessDay::today()->toDateString(),
+            'due_date' => $isEstimate ? null : BusinessDay::today()->addDays($days)->toDateString(),
+            'valid_until' => $isEstimate ? BusinessDay::today()->addDays($days)->toDateString() : null,
             'status' => 'draft',
             'items' => $doc->items->map(fn ($i) => $i->only('description', 'quantity', 'rate', 'tax_code', 'product_id'))->all(),
         ]);

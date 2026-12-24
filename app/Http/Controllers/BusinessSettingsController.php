@@ -24,7 +24,7 @@ class BusinessSettingsController extends Controller
             'business' => [
                 ...$team->only([
                     'name', 'business_email', 'phone', 'website', 'address_line1', 'address_line2', 'city', 'province',
-                    'postal_code', 'country', 'tax_number', 'default_currency', 'default_terms_days', 'default_tax_code',
+                    'postal_code', 'country', 'tax_number', 'default_currency', 'timezone', 'default_terms_days', 'default_tax_code',
                     'custom_tax_name', 'custom_tax_rate',
                     'default_notes', 'default_terms', 'invoice_prefix', 'estimate_prefix', 'number_padding',
                     'reminders_enabled', 'email_subject', 'email_message',
@@ -42,6 +42,7 @@ class BusinessSettingsController extends Controller
             'webhookUrl' => route('stripe.webhook', $team),
             'provinces' => config('taxes.provinces'),
             'taxCodes' => config('taxes.codes'),
+            'timezones' => timezone_identifiers_list(),
             'canManage' => $request->user()->can('manage', $team),
         ]);
     }
@@ -64,6 +65,7 @@ class BusinessSettingsController extends Controller
             'country' => 'nullable|string|max:255',
             'tax_number' => 'nullable|string|max:50',
             'default_currency' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
+            'timezone' => 'nullable|timezone:all',
             'default_terms_days' => 'required|integer|min:0|max:365',
             'default_tax_code' => ['nullable', Rule::in(array_keys(config('taxes.codes')))],
             'custom_tax_name' => 'nullable|string|max:40',

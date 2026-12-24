@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\BusinessDay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -61,7 +62,7 @@ class Invoice extends Model
     protected $hidden = ['public_token', 'checkout_session_id', 'checkout_url', 'checkout_amount', 'checkout_expires_at'];
 
     /** Sent to the browser with every invoice. */
-    protected $appends = ['display_status', 'balance'];
+    protected $appends = ['display_status', 'balance', 'discount_amount'];
 
     protected static function booted(): void
     {
@@ -138,7 +139,7 @@ class Invoice extends Model
             if ($this->status !== 'sent') {
                 return $this->status;
             }
-            if ($this->due_date && $this->due_date->lt(today())) {
+            if ($this->due_date && $this->due_date->lt(BusinessDay::today())) {
                 return 'overdue';
             }
             if ($this->amount_paid > 0) {
@@ -152,7 +153,7 @@ class Invoice extends Model
     /** "Sent" means money is still owed: payments that cover the total mark it paid. */
     public function scopeOverdue(Builder $query): Builder
     {
-        return $query->where('status', 'sent')->whereDate('due_date', '<', today());
+        return $query->where('status', 'sent')->whereDate('due_date', '<', BusinessDay::today());
     }
 
     /** Filter by the status the user sees, including the calculated ones. */
@@ -160,7 +161,7 @@ class Invoice extends Model
     {
         return match ($status) {
             'overdue' => $this->scopeOverdue($query),
-            'sent' => $query->where('status', 'sent')->where(fn ($q) => $q->whereNull('due_date')->orWhereDate('due_date', '>=', today())),
+            'sent' => $query->where('status', 'sent')->where(fn ($q) => $q->whereNull('due_date')->orWhereDate('due_date', '>=', BusinessDay::today())),
             'partial' => $query->where('status', 'sent')->where('amount_paid', '>', 0),
             'unpaid' => $query->where('status', 'sent'),
             'draft', 'paid' => $query->where('status', $status),
@@ -248,7 +249,7 @@ class Invoice extends Model
     /** @return HasMany<InvoiceItem, $this> */
     public function items(): HasMany
     {
-        return $this->hasMany(InvoiceItem::class, 'invoice_id')->orderBy('id');
+        return $this->hasMany(InvoiceItem::class, 'invoice_id')->orderBy('position')->orderBy('id');
     }
 
     /** @return BelongsTo<Client, $this> */
@@ -284,6 +285,7 @@ class Invoice extends Model
         if ($this->total > 0 && $paid >= $this->total) {
             $this->status = 'paid';
             $this->paid_at ??= now();
+            $this->sent_at ??= now();
         } elseif ($this->status === 'paid' || ($this->status === 'draft' && $paid > 0)) {
             $this->status = 'sent';
             $this->paid_at = null;
@@ -327,15 +329,16 @@ class Invoice extends Model
 
     /**
      * The next free number for a team, from its prefix and padding: INV-00028, or INV-2026-0028 with {YYYY}.
-     * One above the highest number with the same prefix, counting the trash.
+     * One above the highest number with the same prefix, counting the trash, and invoices and estimates together
+     * (a number can only be used once).
      */
     public static function nextNumberFor(?int $teamId): string
     {
         $team = $teamId ? Team::find($teamId) : null;
-        $prefix = str_replace('{YYYY}', now()->format('Y'), (string) ($team?->{static::TYPE.'_prefix'} ?? (static::TYPE === 'estimate' ? 'EST-' : 'INV-')));
+        $prefix = str_replace('{YYYY}', BusinessDay::today()->format('Y'), (string) ($team?->{static::TYPE.'_prefix'} ?? (static::TYPE === 'estimate' ? 'EST-' : 'INV-')));
         $padding = (int) ($team?->number_padding ?? 5);
 
-        $highest = static::withTrashed()->where('team_id', $teamId)
+        $highest = self::withoutGlobalScope('type')->withTrashed()->where('team_id', $teamId)
             ->where('invoice_number', 'like', str_replace(['%', '_'], ['\%', '\_'], $prefix).'%')
             ->pluck('invoice_number')
             ->map(fn ($n) => preg_match('/^'.preg_quote($prefix, '/').'(\d+)$/', (string) $n, $m) ? (int) $m[1] : 0)

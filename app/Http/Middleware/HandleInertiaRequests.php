@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Enums\Feature;
+use App\Support\BusinessDay;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Context;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -37,8 +39,12 @@ class HandleInertiaRequests extends Middleware
             $user->switchTeam($user->personalTeam() ?? $user->teams()->first());
         }
 
+        BusinessDay::use($user?->currentTeam);
+
         return [
             ...parent::share($request),
+            // So the browser's "today" is the business's too; none on public pages
+            'timezone' => fn () => $user || Context::getHidden('timezone') ? BusinessDay::zone() : null,
             'auth' => [
                 'user' => $user?->only('id', 'name', 'email', 'email_verified_at'),
                 'team' => $user?->currentTeam ? [

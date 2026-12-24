@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Support\BusinessDay;
 use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -19,7 +20,7 @@ class PaymentController extends Controller
 
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01', 'max:'.max(0.01, $invoice->balance)],
-            'paid_at' => 'required|date|before_or_equal:today',
+            'paid_at' => 'required|date|before_or_equal:'.BusinessDay::today()->toDateString(),
             'method' => ['required', Rule::in(array_keys(Payment::METHODS))],
             'reference' => 'nullable|string|max:255',
             'notes' => 'nullable|string|max:1000',

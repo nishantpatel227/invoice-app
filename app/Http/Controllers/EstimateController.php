@@ -9,6 +9,7 @@ use App\Models\Estimate;
 use App\Models\Invoice;
 use App\Services\InvoiceWriter;
 use App\Support\ActivityPresenter;
+use App\Support\BusinessDay;
 use App\Support\InvoicePdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,7 +58,7 @@ class EstimateController extends Controller
     public function store(InvoiceRequest $request)
     {
         $estimate = $this->writer->create(Estimate::class, $request->user(), $request->validated());
-        $this->toast("{$estimate->invoice_number} saved.");
+        $this->toast("{$estimate->invoice_number} saved.".$this->renumbered($request, $estimate));
 
         return redirect()->route('estimates.show', $estimate);
     }
@@ -135,14 +136,13 @@ class EstimateController extends Controller
             $team = $request->user()->currentTeam;
             $days = (int) ($team->default_terms_days ?? 14);
             $invoice = $this->writer->create(Invoice::class, $request->user(), [
-                'client_id' => $estimate->client_id,
+                ...$estimate->only('client_id', 'to_name', 'to_email', 'to_address', 'ship_to', 'discount', 'discount_type', 'currency'),
                 'from_name' => $estimate->from_name,
                 'invoice_number' => Invoice::nextNumberFor($team->id),
-                'date' => today()->toDateString(),
-                'due_date' => today()->addDays($days)->toDateString(),
+                'date' => BusinessDay::today()->toDateString(),
+                'due_date' => BusinessDay::today()->addDays($days)->toDateString(),
                 'payment_terms' => $days === 0 ? 'Due on receipt' : "Net {$days}",
                 'po_number' => $estimate->po_number,
-                'discount' => $estimate->discount,
                 'shipping' => $estimate->shipping,
                 'tax_percent' => $estimate->tax_percent,
                 'tax_name' => $estimate->tax_name,

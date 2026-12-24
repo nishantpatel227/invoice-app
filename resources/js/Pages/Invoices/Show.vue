@@ -66,7 +66,7 @@ const totals = computed<Totals>(() => {
           : [];
     return {
         subtotal,
-        discount: Math.round(subtotal * (inv.value.discount || 0)) / 100,
+        discount: Number(inv.value.discount_amount) || 0,
         taxes,
         taxTotal: Number(inv.value.tax_total) || 0,
         shipping: Number(inv.value.shipping) || 0,

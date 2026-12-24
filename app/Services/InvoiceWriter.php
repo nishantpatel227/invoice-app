@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\Client;
 use App\Models\Estimate;
+use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\User;
 use App\Support\InvoiceTotals;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -22,14 +24,27 @@ class InvoiceWriter
         'po_number', 'ship_to', 'discount', 'discount_type', 'shipping', 'notes', 'terms', 'status',
     ];
 
-    /** @param  class-string<Invoice>  $class */
+    /**
+     * With auto_number, a number someone else just took is swapped for the next free one.
+     *
+     * @param  class-string<Invoice>  $class
+     */
     public function create(string $class, User $user, array $data): Invoice
     {
-        return DB::transaction(function () use ($class, $user, $data) {
-            $doc = new $class(['team_id' => $user->current_team_id, 'user_id' => $user->id]);
+        for ($tries = ($data['auto_number'] ?? false) ? 4 : 0; ; $tries--) {
+            try {
+                return DB::transaction(function () use ($class, $user, $data) {
+                    $doc = new $class(['team_id' => $user->current_team_id, 'user_id' => $user->id]);
 
-            return $this->fill($doc, $data);
-        });
+                    return $this->fill($doc, $data);
+                });
+            } catch (UniqueConstraintViolationException $e) {
+                if ($tries <= 0) {
+                    throw $e;
+                }
+                $data['invoice_number'] = $class::nextNumberFor($user->current_team_id);
+            }
+        }
     }
 
     public function update(Invoice $doc, array $data): Invoice
@@ -75,7 +90,7 @@ class InvoiceWriter
             'status' => $status,
             'from_name' => $data['from_name'] ?? $doc->from_name ?? '',
             'quantity_label' => $data['quantity_label'] ?? $doc->quantity_label ?? 'qty',
-            'currency' => $this->currencyFor($data['client_id'] ?? $doc->client_id, $doc),
+            'currency' => $this->currencyFor($data, $doc),
             'tax_percent' => $rate,
             'tax_name' => $taxName,
             'subtotal' => $totals['subtotal'],
@@ -99,12 +114,26 @@ class InvoiceWriter
                 'amount' => $totals['lines'][$n],
                 'tax_code' => $item['tax_code'] ?? null,
                 'product_id' => $item['product_id'] ?? null,
+                'position' => $n,
             ];
-            if (! empty($item['expense_id'])) {
-                $fields['expense_id'] = $item['expense_id']; // only from ExpenseBiller: the editor never sends it
-            }
             $existing = isset($item['id']) ? $doc->items()->find($item['id']) : null;
-            $existing ? $existing->update($fields) : $doc->items()->create($fields);
+            if ($existing) {
+                $existing->update($fields);
+
+                continue;
+            }
+
+            // A new line can bill one of this client's unbilled expenses: from ExpenseBiller, or a removed line
+            // brought back with Undo. The conditional update means only one line ever gets it.
+            $line = $doc->items()->create($fields);
+            if (! empty($item['expense_id']) && ! $doc instanceof Estimate) {
+                $claimed = Expense::whereKey($item['expense_id'])->where('team_id', $doc->team_id)
+                    ->where('client_id', $doc->client_id)->where('currency', $doc->currency)
+                    ->unbilled()->update(['invoice_item_id' => $line->id]);
+                if ($claimed) {
+                    $line->update(['expense_id' => $item['expense_id']]);
+                }
+            }
         }
 
         // A new total can settle (or reopen) an invoice that already has payments
@@ -115,13 +144,23 @@ class InvoiceWriter
         return $doc;
     }
 
-    private function currencyFor(int|string|null $clientId, Invoice $doc): string
+    /**
+     * The client's currency, else the business's. A saved invoice keeps its own when nobody is picked as the client,
+     * and once it's sent (the client changing currency later doesn't change what they were billed). Same in the editor.
+     */
+    private function currencyFor(array $data, Invoice $doc): string
     {
+        $clientId = array_key_exists('client_id', $data) ? $data['client_id'] : $doc->client_id;
+        $sameClient = (int) $clientId === (int) $doc->client_id;
+        if ($doc->exists && $doc->currency && (! $clientId || ($sameClient && $doc->getOriginal('status') !== 'draft'))) {
+            return $doc->currency;
+        }
+
         $currency = strtoupper((string) Client::withTrashed()->whereKey($clientId)->value('currency'));
         if (preg_match('/^[A-Z]{3}$/', $currency)) {
             return $currency;
         }
-        $default = strtoupper((string) ($doc->team?->default_currency ?? 'CAD'));
+        $default = strtoupper((string) ($data['currency'] ?? $doc->team?->default_currency ?? 'CAD'));
 
         return preg_match('/^[A-Z]{3}$/', $default) ? $default : 'CAD';
     }

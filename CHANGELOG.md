@@ -56,6 +56,19 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 - The sign-in pages' side panel is blue.
 - Invoice PDFs: two-tax labels, like GST 5% + QST 9.975%, no longer print over the rate.
 - Deploys try the connection to the server 4 times.
+- A fixed discount (like $50 off) shows and adds up the same everywhere: the invoice page and the client's page showed it as a percentage, and copies and converted estimates charged it as one.
+- Turning an estimate into an invoice keeps the name, email and address typed on it.
+- A sent invoice keeps its currency when the client's currency changes later, and an imported or copied invoice keeps its own.
+- Monthly schedules on the 29th to 31st return to that day after a short month, and Make now no longer moves the later dates.
+- Undoing a removed line puts it back in its place. Invoices whose client was deleted can still be edited.
+- Marking several invoices at once says how many changed and how many were skipped. An expired estimate can't be accepted. Estimates and invoices with the same prefix no longer suggest a used number.
+- The invoices download lists the discount in money.
+- Dashboard and reports show one currency at a time, with a switch when a business invoices in more than one. They used to add them together.
+- The owner gets an email when a client accepts or declines an estimate, with the client's comment.
+- Dates follow the business's time zone, taken from its province or chosen in Business settings, so an invoice isn't overdue until the day ends there. Schedules and reminders run in the morning, Canadian time.
+- Sales by client includes invoices with a typed name.
+- A billed expense stays billed when its line is removed and brought back with Undo.
+- When two people save the same suggested number at once, the second invoice or estimate gets the next number.
 
 ## [1.0.0] - 2026-12-23
 
