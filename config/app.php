@@ -17,12 +17,12 @@ return [
 
     // Shown in the app footer. Bump it with each release (see CHANGELOG.md);
     // APP_VERSION overrides it, e.g. to add a build number on a server.
-    'version' => env('APP_VERSION', '0.10.0-rc.1'),
+    'version' => env('APP_VERSION', '1.0.0'),
 
     // Who runs the service and how to reach them, shown on the Privacy and Terms pages
     'legal_name' => env('LEGAL_NAME', 'InvoLeaf'),
     'contact_email' => env('CONTACT_EMAIL') ?: env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-    'legal_updated' => '2026-12-12',
+    'legal_updated' => '2026-12-23',
 
     /*
     |--------------------------------------------------------------------------
