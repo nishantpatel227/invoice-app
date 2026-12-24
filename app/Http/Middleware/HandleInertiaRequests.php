@@ -47,6 +47,8 @@ class HandleInertiaRequests extends Middleware
             'timezone' => fn () => $user || Context::getHidden('timezone') ? BusinessDay::zone() : null,
             'auth' => [
                 'user' => $user?->only('id', 'name', 'email', 'email_verified_at'),
+                // Day / Night / Match device, saved on the account (ThemePreferenceController)
+                'theme' => $user ? $user->themePreference() : null,
                 'team' => $user?->currentTeam ? [
                     ...$user->currentTeam->only('id', 'name', 'personal_team'),
                     'role' => $user->teamRole(),

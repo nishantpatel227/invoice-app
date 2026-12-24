@@ -29,6 +29,7 @@ use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\ThemePreferenceController;
 use App\Http\Controllers\TrashController;
 use App\Models\RecurringProfile;
 use App\Support\LegalPage;
@@ -109,6 +110,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile/social/{account}', [ProfileController::class, 'disconnectSocial'])->name('profile.social.destroy');
     Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
     Route::post('/devices/sign-out-others', [DeviceController::class, 'destroyOthers'])->middleware('throttle:6,1')->name('devices.destroy-others');
+    Route::put('/preferences/theme', ThemePreferenceController::class)->middleware('throttle:30,1')->name('preferences.theme');
     Route::post('/session/ping', fn () => response()->noContent())->name('session.ping');
     Route::post('/session/expire', function (Request $request) {
         Auth::guard('web')->logout();

@@ -10,6 +10,7 @@ import { showBusy } from './lib/busy';
 import { setTimeZone } from './lib/dates';
 import { showFirstError } from './lib/firstError';
 import { openUpgrade } from './lib/plan';
+import { syncTheme } from './lib/theme';
 import { toast } from './lib/toast';
 
 const appName = import.meta.env.VITE_APP_NAME || 'InvoLeaf';
@@ -33,6 +34,9 @@ router.on('flash', (event) => {
 // Before the new page draws, so its dates use the business's day
 router.on('beforeUpdate', (event) => setTimeZone(event.detail.page.props.timezone));
 
+// Signing in or out applies that account's day/night choice (or the device's) without a full page load
+router.on('navigate', (event) => syncTheme(event.detail.page.props.auth?.user, event.detail.page.props.auth?.theme));
+
 showBusy();
 aimButtons();
 showFirstError();
@@ -48,6 +52,7 @@ createInertiaApp({
     resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob<DefineComponent>('./Pages/**/*.vue')),
     setup({ el, App, props, plugin }) {
         setTimeZone(props.initialPage.props.timezone);
+        syncTheme(props.initialPage.props.auth?.user, props.initialPage.props.auth?.theme);
         return createApp({ render: () => h(App, props) })
             .use(plugin)
             .mount(el);
