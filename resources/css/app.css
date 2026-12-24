@@ -88,8 +88,9 @@
     --paper-ink: #0f172a;
     --paper-text: #334155;
     --paper-quiet: #5b6b85;
-    --paper-line: #dbe3ef;
-    --paper-line-hover: #a8b9d6;
+    --paper-line: #dbe3ef; /* dividers */
+    --paper-field: #7a87a2; /* field edges: 3.6:1 on white, so a box is visible (#101) */
+    --paper-line-hover: #5b6b85;
     --paper-soft: #f8fafc;
     --paper-total: #f1f4f9;
     --paper-tint: #eaf2fe;

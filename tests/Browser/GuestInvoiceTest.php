@@ -194,3 +194,13 @@ it('keeps the day/night switch off the invoice, in the footer (#100)', function 
         ->assertScript("getComputedStyle(document.querySelector('[data-test=\"theme-switch\"]').parentElement).position !== 'fixed'")
         ->assertNoJavaScriptErrors();
 })->with(['desktop', 'mobile']);
+
+it('shows invoice field edges and a focus ring (#101)', function () {
+    visit('/')
+        // 1px edge in the darker field colour, not the pale divider colour
+        ->assertScript("getComputedStyle(document.querySelector('.paper .field')).borderTopColor === 'rgb(122, 135, 162)'")
+        ->click('#guest-from-name')
+        ->assertScript("getComputedStyle(document.activeElement).outlineWidth === '2px'")
+        ->assertScript("getComputedStyle(document.activeElement).outlineStyle === 'solid'")
+        ->assertNoJavaScriptErrors();
+});

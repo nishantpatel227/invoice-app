@@ -37,7 +37,7 @@
 .paper :deep(.field) {
     min-height: 44px;
     padding: 8px 10px;
-    border: 1px solid var(--paper-line);
+    border: 1px solid var(--paper-field);
     border-radius: 8px;
     background-color: var(--paper);
     color: var(--paper-text);
@@ -57,10 +57,13 @@
         border-color: var(--paper-line-hover);
     }
 }
+/* A clear ring on the field being typed in, for keyboard and low-vision users (#101) */
 .paper .field:focus {
-    border-color: var(--ring);
+    border-color: var(--paper-ring);
     background-color: var(--paper-soft);
     box-shadow: none;
+    outline: 2px solid var(--paper-ring);
+    outline-offset: 1px;
 }
 .paper.example .field::placeholder {
     color: var(--paper-text);
