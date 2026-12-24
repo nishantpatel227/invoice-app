@@ -1248,6 +1248,7 @@ async function downloadPdf() {
 }
 .paper input[type='date'].blank:not(:focus) {
     color: #64748b;
+    letter-spacing: -0.04em; /* the hint is wider than a date */
 }
 /* The smallest phones have no room for the icon beside the date; tapping the field opens the calendar anyway */
 @media (max-width: 24rem) {
