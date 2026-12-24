@@ -185,6 +185,11 @@ class BillingTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
         $this->assertStringContainsString('involeaf-receipt-EQZ-0002.pdf', $response->headers->get('content-disposition'));
         $this->assertStringStartsWith('%PDF', $response->getContent());
+
+        // The product people know, and who runs it
+        $receipt = ['id' => 'in_1', 'number' => 'EQZ-0002', 'status' => 'paid', 'currency' => 'CAD', 'date' => null, 'paidAt' => null, 'periodStart' => null,
+            'periodEnd' => null, 'interval' => 'month', 'total' => 5.99, 'amountPaid' => 5.99, 'lines' => []];
+        $this->view('billing.receipt', ['receipt' => $receipt, 'team' => $user->currentTeam, 'seller' => 'Acme Ltd.'])->assertSeeInOrder(['InvoLeaf', 'Operated by Acme Ltd.']);
     }
 
     public function test_receipts_are_only_for_the_owner_of_the_team_that_paid(): void

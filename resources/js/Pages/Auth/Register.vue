@@ -6,7 +6,7 @@ import GuestLayout from '@/Layouts/GuestLayout.vue';
 import Field from '@/Components/ui/Field.vue';
 import SocialButtons from '@/Components/ui/SocialButtons.vue';
 import TurnstileWidget from '@/Components/ui/TurnstileWidget.vue';
-import { login, register } from '@/routes';
+import { login, privacy, register, terms } from '@/routes';
 
 withDefaults(defineProps<{ socialProviders?: { key: string; label: string }[]; turnstileSiteKey?: string | null }>(), {
     socialProviders: () => [],
@@ -80,6 +80,11 @@ const submit = () =>
                 <TurnstileWidget ref="turnstile" v-model="form['cf-turnstile-response']" :site-key="turnstileSiteKey" />
                 <p v-if="form.errors['cf-turnstile-response']" class="err" role="alert">{{ form.errors['cf-turnstile-response'] }}</p>
             </div>
+            <p class="text-sm text-muted-foreground">
+                By creating an account, you agree to the
+                <a :href="terms().url" target="_blank" class="text-primary underline">Terms</a> and
+                <a :href="privacy().url" target="_blank" class="text-primary underline">Privacy Policy</a>.
+            </p>
             <button type="submit" class="btn-duo mt-2 w-full lg:mt-0" :disabled="form.processing">Create account</button>
         </form>
         <p class="mt-8 text-center text-muted-foreground lg:mt-4">

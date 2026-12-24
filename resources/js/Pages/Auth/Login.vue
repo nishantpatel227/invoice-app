@@ -6,7 +6,7 @@ import { Eye, EyeOff, Fingerprint } from 'lucide-vue-next';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import Field from '@/Components/ui/Field.vue';
 import SocialButtons from '@/Components/ui/SocialButtons.vue';
-import { dashboard, login, register } from '@/routes';
+import { dashboard, login, privacy, register, terms } from '@/routes';
 import passwordRoutes from '@/routes/password';
 
 withDefaults(defineProps<{ canResetPassword?: boolean; status?: string; socialProviders?: { key: string; label: string }[] }>(), {
@@ -44,6 +44,12 @@ const passkeyMessage = computed(() =>
     <GuestLayout title="Welcome back" subtitle="Sign in to see where your money stands.">
         <div v-if="status" class="mb-5 rounded-xl bg-(--pill) px-4 py-3 text-(--pill-foreground)">{{ status }}</div>
         <SocialButtons :providers="socialProviders" />
+        <!-- A first sign-in with Google or Microsoft creates the account -->
+        <p v-if="socialProviders.length" class="mb-4 text-sm text-muted-foreground">
+            By creating an account, you agree to the
+            <a :href="terms().url" target="_blank" class="text-primary underline">Terms</a> and
+            <a :href="privacy().url" target="_blank" class="text-primary underline">Privacy Policy</a>.
+        </p>
         <form class="grid gap-4" @submit.prevent="submit">
             <Field label="Email" for="email" :error="form.errors.email">
                 <input
