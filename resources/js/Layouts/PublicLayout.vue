@@ -1,10 +1,9 @@
 <script setup lang="ts">
-// Every page outside the signed-in app: the home page's colours, big type, raised buttons and day/night switch
-import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
+// Every page outside the signed-in app: the home page's colours, big type and raised buttons
 import '@fontsource-variable/mona-sans/wdth.css';
 
-// The home page only: small leaves inside the large one, and the floating day/night switch.
-// Elsewhere the switch sits in the header or footer, so it never covers text.
+// The home page only: small leaves inside the large one. The day/night switch is in the footer on every public page,
+// so it never floats over the invoice (#100).
 defineProps<{ home?: boolean }>();
 </script>
 
@@ -13,7 +12,5 @@ defineProps<{ home?: boolean }>();
         <!-- One large leaf, the shape from the logo -->
         <div class="hero-field" :class="{ leaves: home }" aria-hidden="true"></div>
         <slot />
-        <!-- Day and night, always within thumb's reach -->
-        <div v-if="home" class="theme-dock" role="region" aria-label="Day or night"><ThemeSwitch /></div>
     </div>
 </template>

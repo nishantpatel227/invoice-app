@@ -185,3 +185,12 @@ it('offers Canadian taxes only on invoices in Canadian dollars', function () {
         ->assertNoJavaScriptErrors();
     expect($page->script($options))->not->toContain('HST 13% (ON)')->toContain('Custom rate');
 });
+
+it('keeps the day/night switch off the invoice, in the footer (#100)', function (string $device) {
+    $page = $device === 'mobile' ? visit('/')->on()->mobile() : visit('/');
+
+    $page->assertScript("document.querySelectorAll('[data-test=\"theme-switch\"]').length === 1")
+        ->assertScript("!!document.querySelector('footer [data-test=\"theme-switch\"]')")
+        ->assertScript("getComputedStyle(document.querySelector('[data-test=\"theme-switch\"]').parentElement).position !== 'fixed'")
+        ->assertNoJavaScriptErrors();
+})->with(['desktop', 'mobile']);
