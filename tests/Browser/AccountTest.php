@@ -317,8 +317,7 @@ it('switches to dark mode and keeps it after a reload', function () {
 
     visit('/dashboard')
         ->assertScript("document.documentElement.dataset.theme === 'light'")
-        ->click('[aria-label="Appearance"]')
-        ->click('Night')
+        ->click('[data-test="theme-switch"]')
         ->assertScript("document.documentElement.dataset.theme === 'dark'")
         ->refresh()
         ->assertScript("document.documentElement.dataset.theme === 'dark'")
