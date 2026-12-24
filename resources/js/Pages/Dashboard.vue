@@ -73,7 +73,7 @@ const cards = computed(() => [
     {
         key: 'collected',
         icon: Wallet,
-        chip: 'bg-primary-soft text-primary-soft-foreground',
+        chip: 'bg-white/15 text-white',
         label: 'Collected',
         value: props.kpis.collected.value,
         money: true,
@@ -119,7 +119,8 @@ const cards = computed(() => [
         href: invoicesRoutes.index().url,
     },
 ]);
-const tone = (c: { delta: { up: boolean } | null; good?: string | null }) => {
+const tone = (c: { key: string; delta: { up: boolean } | null; good?: string | null }) => {
+    if (c.key === 'collected') return ''; // white on its blue card
     if (!c.delta || c.good === null) return 'text-muted-foreground';
     return c.delta.up ? 'text-(--paid-fg)' : 'text-(--overdue-fg)';
 };
@@ -232,7 +233,14 @@ function dismissWelcome() {
 
         <!-- KPIs -->
         <div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-            <Link v-for="(c, i) in cards" :key="c.key" :href="c.href" class="panel lift rise block" :style="{ '--i': i + 2 }">
+            <Link
+                v-for="(c, i) in cards"
+                :key="c.key"
+                :href="c.href"
+                class="panel lift rise block"
+                :class="i === 0 && 'canopy'"
+                :style="{ '--i': i + 2 }"
+            >
                 <div class="flex items-center justify-between gap-2 text-sm text-muted-foreground">
                     {{ c.label
                     }}<span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg" :class="c.chip"
@@ -256,7 +264,10 @@ function dismissWelcome() {
                     <div>
                         <h3 id="h-chart" class="text-lg font-semibold">Money in</h3>
                         <p class="text-sm text-muted-foreground">
-                            <Deferred data="chart"><template #fallback>Loading…</template>{{ formatWhole(chartTotal) }} collected</Deferred>
+                            <Deferred data="chart"
+                                ><template #fallback><span class="skel inline-block h-4 w-32 align-middle"></span></template
+                                >{{ formatWhole(chartTotal) }} collected</Deferred
+                            >
                         </p>
                     </div>
                     <div class="flex gap-4 text-xs text-muted-foreground">
@@ -267,7 +278,10 @@ function dismissWelcome() {
                     </div>
                 </div>
                 <Deferred data="chart">
-                    <template #fallback><div class="skel mt-3 h-64"></div></template>
+                    <template #fallback
+                        ><div class="mt-3 flex h-64 items-end justify-around gap-4 pb-7 pl-12">
+                            <div v-for="h in [35, 80, 55]" :key="h" class="skel w-10" :style="{ height: h + '%' }"></div></div
+                    ></template>
                     <MoneyChart :data="chart ?? []" class="mt-3" />
                 </Deferred>
             </section>

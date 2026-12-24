@@ -3,15 +3,18 @@
 // questions and what an account adds. Signed-in users go to their dashboard instead.
 import AppFooter from '@/Components/AppFooter.vue';
 import GuestInvoiceEditor from '@/Components/guest/GuestInvoiceEditor.vue';
+import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
 import InvoLeafLogo from '@/Components/InvoLeafLogo.vue';
 import { login, pricing, register } from '@/routes';
 import type { TaxCodes } from '@/types';
+import '@fontsource-variable/mona-sans/wdth.css';
 import { Head, Link } from '@inertiajs/vue3';
-import { ArrowRight, BarChart3, Bell, CircleCheck, CreditCard, Repeat, Users } from 'lucide-vue-next';
+import { ArrowRight, BarChart3, Bell, CreditCard, Plus, Repeat, Users } from 'lucide-vue-next';
 
 defineProps<{ canRegister?: boolean; taxCodes: TaxCodes }>();
 
-const highlights = ['No sign-up', 'No watermark', 'Kept in your browser, not on our servers'];
+// Moves to the first field, which also stops the example
+const start = () => document.getElementById('guest-from-name')?.focus();
 
 const steps = [
     { title: 'Add your details', text: 'Your business name, address, tax number and logo.' },
@@ -53,89 +56,98 @@ const accountFeatures = [
 
 <template>
     <Head title="Free Invoice Generator" />
-    <div class="min-h-dvh bg-background">
-        <!-- Intro -->
-        <section class="brand-bar relative overflow-hidden">
-            <header class="relative mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4 sm:px-8">
-                <Link href="/" class="shrink-0" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
-                <nav class="flex items-center gap-1 sm:gap-2" aria-label="Account">
-                    <Link :href="pricing().url" class="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium hover:bg-muted"
-                        >Pricing</Link
-                    >
-                    <Link :href="login().url" class="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium hover:bg-muted"
-                        >Sign in</Link
-                    >
-                    <Link v-if="canRegister" :href="register().url" class="btn-primary hidden sm:inline-flex">Create account</Link>
-                </nav>
-            </header>
-            <div class="relative mx-auto w-full max-w-7xl px-4 pt-4 pb-10 sm:px-8 sm:pt-6 sm:pb-12">
-                <h1 class="rise text-4xl leading-[1.09] font-semibold tracking-tight sm:text-5xl" style="--i: 1">Free invoice generator</h1>
-                <p class="rise mt-4 max-w-2xl text-lg text-muted-foreground" style="--i: 2">
-                    Fill it in, check the preview and download a clean PDF. Nothing to set up, nothing to learn.
-                </p>
-                <ul class="rise mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground" style="--i: 3">
-                    <li v-for="h in highlights" :key="h" class="flex items-center gap-2"><CircleCheck class="h-4 w-4 text-primary" />{{ h }}</li>
-                </ul>
-            </div>
-        </section>
+    <div class="app-bg home relative min-h-dvh overflow-x-clip">
+        <!-- One flat field of the logo's light blue with dark blue type; night swaps the two -->
+        <div class="hero-field absolute inset-x-0 top-0 h-[600px] lg:h-[620px]" aria-hidden="true"></div>
+        <header class="hero-ink relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-3 sm:px-8 sm:py-5">
+            <Link href="/" class="shrink-0" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
+            <nav class="-mr-3 flex items-center text-[15px] font-medium sm:mr-0 sm:gap-2" aria-label="Account">
+                <Link :href="pricing().url" class="inline-flex min-h-11 items-center px-3 underline-offset-4 hover:underline">Pricing</Link>
+                <Link :href="login().url" class="inline-flex min-h-11 items-center px-3 underline-offset-4 hover:underline">Sign in</Link>
+                <Link
+                    v-if="canRegister"
+                    :href="register().url"
+                    class="inline-flex min-h-11 items-center px-3 underline-offset-4 hover:underline max-sm:hidden"
+                    >Create account</Link
+                >
+            </nav>
+        </header>
 
-        <!-- The editor -->
-        <main class="mx-auto max-w-7xl px-4 pt-8 pb-16 sm:px-8">
-            <GuestInvoiceEditor :tax-codes="taxCodes" />
+        <main class="relative mx-auto max-w-7xl px-3 pb-20 sm:px-8">
+            <GuestInvoiceEditor :tax-codes="taxCodes">
+                <div class="hero-ink px-2 pt-6 pb-8 sm:px-0 sm:pt-12 lg:pb-14">
+                    <h1 class="hero-title rise" style="--i: 1">Free invoice generator</h1>
+                    <div class="rise mt-5 gap-10 sm:mt-7 lg:flex lg:items-end lg:justify-between" style="--i: 2">
+                        <p class="max-w-[34rem] text-lg leading-snug text-pretty sm:text-[22px]">
+                            Fill it in, download the PDF. No sign-up, no watermark, and nothing leaves your browser until you download.
+                        </p>
+                        <button type="button" class="hero-button mt-6 lg:mt-0" @click="start">Start your invoice</button>
+                    </div>
+                </div>
+            </GuestInvoiceEditor>
         </main>
 
-        <!-- How it works -->
-        <section class="border-y border-border bg-muted/40" aria-labelledby="h-steps">
-            <div class="mx-auto max-w-6xl px-6 py-16">
-                <h2 id="h-steps" class="text-3xl font-semibold tracking-tight">How it works</h2>
-                <ol class="mt-10 grid gap-8 md:grid-cols-3">
-                    <li v-for="(s, i) in steps" :key="s.title">
-                        <span class="grid h-9 w-9 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{{
-                            i + 1
-                        }}</span>
-                        <h3 class="mt-4 font-semibold">{{ s.title }}</h3>
-                        <p class="mt-1.5 text-sm text-muted-foreground">{{ s.text }}</p>
+        <div class="mx-auto grid max-w-7xl gap-20 px-4 pb-20 sm:gap-28 sm:px-8 sm:pb-28">
+            <!-- How it works -->
+            <section aria-labelledby="h-steps">
+                <h2 id="h-steps" class="text-3xl font-semibold tracking-tight sm:text-4xl">How it works</h2>
+                <ol class="mt-8 grid gap-8 md:grid-cols-3">
+                    <li v-for="s in steps" :key="s.title" class="border-t-2 border-primary pt-5">
+                        <h3 class="text-lg font-semibold">{{ s.title }}</h3>
+                        <p class="mt-1.5 text-muted-foreground">{{ s.text }}</p>
                     </li>
                 </ol>
-            </div>
-        </section>
+            </section>
 
-        <!-- Questions -->
-        <section class="border-y border-border bg-muted/40" aria-labelledby="h-faq">
-            <div class="mx-auto max-w-3xl px-6 py-16">
-                <h2 id="h-faq" class="text-3xl font-semibold tracking-tight">Questions</h2>
-                <div class="mt-8 divide-y divide-border rounded-2xl border border-border bg-card">
-                    <details v-for="f in faqs" :key="f.q" class="group px-5 py-4">
-                        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
-                            {{ f.q }}<span class="text-muted-foreground transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+            <!-- What an account adds -->
+            <section class="grid gap-10 rounded-3xl canopy px-6 py-10 sm:p-12 lg:grid-cols-2 lg:gap-16" aria-labelledby="h-account">
+                <div>
+                    <h2 id="h-account" class="text-4xl leading-[1.05] font-semibold tracking-[-0.03em] sm:text-5xl">Billing clients every month?</h2>
+                    <p class="mt-5 max-w-md text-lg text-muted-foreground">
+                        Create a free account to keep your invoices in one place. When you need more, try the paid plan free for 30 days, no card
+                        needed.
+                    </p>
+                    <div class="mt-8 flex flex-wrap items-center gap-3">
+                        <Link v-if="canRegister" :href="register().url" class="btn-white max-sm:w-full"
+                            >Create an account<ArrowRight class="ic"
+                        /></Link>
+                        <Link
+                            :href="pricing().url"
+                            class="inline-flex min-h-11 items-center justify-center rounded-lg px-4 font-medium hover:bg-muted max-sm:w-full"
+                            >See pricing</Link
+                        >
+                    </div>
+                </div>
+                <ul class="divide-y divide-border">
+                    <li v-for="f in accountFeatures" :key="f.title" class="flex gap-4 py-4 first:pt-0 last:pb-0">
+                        <component :is="f.icon" class="mt-0.5 h-5 w-5 shrink-0 text-[#7fdcff]" aria-hidden="true" />
+                        <div>
+                            <h3 class="font-semibold">{{ f.title }}</h3>
+                            <p class="text-sm text-muted-foreground">{{ f.text }}</p>
+                        </div>
+                    </li>
+                </ul>
+            </section>
+
+            <!-- Questions -->
+            <section class="grid gap-8 lg:grid-cols-[1fr_1.6fr]" aria-labelledby="h-faq">
+                <h2 id="h-faq" class="text-3xl font-semibold tracking-tight sm:text-4xl">Questions</h2>
+                <div class="divide-y divide-border border-y border-border">
+                    <details v-for="f in faqs" :key="f.q" class="group">
+                        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-medium">
+                            {{ f.q }}<Plus class="h-5 w-5 shrink-0 text-primary transition-transform group-open:rotate-45" aria-hidden="true" />
                         </summary>
-                        <p class="mt-2 text-sm text-muted-foreground">{{ f.a }}</p>
+                        <p class="max-w-2xl pb-6 text-muted-foreground">{{ f.a }}</p>
                     </details>
                 </div>
-            </div>
-        </section>
+            </section>
+        </div>
 
-        <!-- What an account adds -->
-        <section class="mx-auto max-w-6xl px-6 py-16" aria-labelledby="h-account">
-            <h2 id="h-account" class="max-w-2xl text-3xl font-semibold tracking-tight">Billing clients every month?</h2>
-            <p class="mt-3 max-w-2xl text-muted-foreground">
-                Create a free account to keep your invoices in one place. When you need more, try the paid plan free for 30 days, no card needed:
-            </p>
-            <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <div v-for="f in accountFeatures" :key="f.title" class="panel">
-                    <span class="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary"
-                        ><component :is="f.icon" class="h-5 w-5"
-                    /></span>
-                    <h3 class="mt-4 font-semibold">{{ f.title }}</h3>
-                    <p class="mt-1.5 text-sm text-muted-foreground">{{ f.text }}</p>
-                </div>
-            </div>
-            <div class="mt-8 flex flex-wrap items-center gap-3">
-                <Link v-if="canRegister" :href="register().url" class="btn-primary btn-lg">Create an account<ArrowRight class="ic" /></Link>
-                <Link :href="pricing().url" class="btn-secondary btn-lg">See pricing</Link>
-            </div>
-        </section>
+        <div class="border-t border-border">
+            <AppFooter class="mx-auto max-w-7xl px-4 pt-8 pb-28 sm:px-8 lg:pb-8" />
+        </div>
 
-        <AppFooter class="mx-auto max-w-6xl border-t border-border px-6 py-8" />
+        <!-- Day and night, always within thumb's reach -->
+        <div class="theme-dock"><ThemeSwitch /></div>
     </div>
 </template>

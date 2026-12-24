@@ -10,7 +10,15 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 - New blue look in day and night mode, light blue into dark blue, replacing leaf green, across the app, app icon, PDFs, receipts, payment emails and Stripe checkout.
 - A day/night switch at the top of every signed-in page. "Match device" is in the account menu.
-- Dashboard cards have icons.
+- Dashboard cards have icons. Collected is a blue card and the chart bars have a gradient.
+- The free invoice page is redesigned for phones first: one step at a time, a Next button and a full-screen preview. Computers show all three steps with the live invoice beside them.
+- The top of the free invoice page is one flat colour with a large headline. Night swaps the logo's light and dark blue.
+- The free invoice page has a day/night switch at the bottom of the screen.
+- The free invoice form is much shorter: optional fields such as address, due date, discount and notes open from small “+” buttons.
+- The free invoice page types an example by itself until the visitor starts their own. The example is never saved.
+- The invoice preview looks like the PDF: logo tile, colour strip and blue Amount due card.
+- Loading: the logo draws itself while the app opens, its leaf sways while a page loads, buttons show a spinner while saving, and pages fade into each other. All of it is off when a device asks for less motion.
+- The sign-in pages' side panel is blue.
 - Invoice PDFs: two-tax labels, like GST 5% + QST 9.975%, no longer print over the rate.
 - Deploys try the connection to the server 4 times.
 

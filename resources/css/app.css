@@ -55,6 +55,7 @@
     --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.1), 0 2px 4px -2px rgb(15 23 42 / 0.06);
     --shadow-lg: 0 18px 40px -12px rgb(15 23 42 / 0.25), 0 4px 10px -4px rgb(15 23 42 / 0.08);
     --page: linear-gradient(165deg, #e8f2fd 0%, #f7fafd 45%, #e9f1fb 100%);
+    --bar-end: #16286a;
     --canopy: linear-gradient(165deg, #1c69c6, #16286a);
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-fast: 150ms;
@@ -101,6 +102,7 @@
     --void-bg: #485678;
     --void-fg: #d5dcec;
     --page: linear-gradient(165deg, #2d3d61 0%, #2a3550 45%, #29395c 100%);
+    --bar-end: #7f93cf;
     --canopy: linear-gradient(165deg, #2263b4, #1b2c62);
     --button: #3f69d6;
     --header: #2a3550;
@@ -138,7 +140,7 @@
 /* Light blue into dark blue: the sidebar, and the top bar on phones */
 @utility canopy {
     --foreground: #ffffff;
-    --muted-foreground: #e6f4ec;
+    --muted-foreground: #eaf1ff;
     --muted: rgb(255 255 255 / 0.12);
     --border: rgb(255 255 255 / 0.22);
     --primary: #ffffff;
@@ -186,6 +188,97 @@
 }
 
 @layer components {
+    /* The home page: two flat colours from the logo, light blue and dark blue. Night swaps them. */
+    .home {
+        color: var(--foreground);
+        --field-blue: #a6d8ff;
+        --ink-blue: #0f1f56;
+        --page: #f4f7fb;
+        --border: #dde4ef;
+        --foreground: #0f1f56;
+        --cta: #0f1f56;
+        --cta-foreground: #ffffff;
+        --canopy: #0f1f56;
+        --field: #ffffff;
+        --line: #dde4ef;
+        --input: #8792ab;
+        --pill: #eef3fa;
+        --pill-hover: #dfe9f6;
+        --pill-foreground: #0f1f56;
+    }
+    [data-theme='dark'] .home {
+        --field-blue: #14286f;
+        --ink-blue: #b9e1ff;
+        --page: #0d1840;
+        --card: #142255;
+        --muted: #1e2f6b;
+        --muted-foreground: #b7c4e6;
+        --border: #2b3d7c;
+        --foreground: #ffffff;
+        --accent-soft: #1f367e;
+        --cta: #a6d8ff;
+        --cta-foreground: #0f1f56;
+        --canopy: #14286f;
+        --field: #142255;
+        --line: #2b3d7c;
+        --input: #6f82bd;
+        --pill: #1e2f6b;
+        --pill-hover: #29408a;
+        --pill-foreground: #ffffff;
+    }
+    .hero-field {
+        background: var(--field-blue);
+    }
+    .hero-ink {
+        color: var(--ink-blue);
+    }
+    .hero-title {
+        font-family: 'Mona Sans Variable', var(--font-sans);
+        font-size: 14.4vw;
+        font-stretch: 118%;
+        font-weight: 700;
+        line-height: 0.95;
+        letter-spacing: -0.04em;
+        word-spacing: 0.06em;
+        text-wrap: balance;
+    }
+    @media (min-width: 40rem) {
+        .hero-title {
+            font-size: min(8vw, 6.75rem);
+        }
+    }
+    .hero-button {
+        @apply inline-flex h-14 shrink-0 items-center justify-center rounded-full px-8 text-[17px] font-semibold;
+        color: var(--field-blue);
+        background: var(--ink-blue);
+        transition: transform var(--dur-fast) var(--ease-out);
+    }
+    .hero-button:active {
+        transform: scale(0.97);
+    }
+    .hero-button:focus-visible {
+        outline: 3px solid var(--ink-blue);
+        outline-offset: 3px;
+    }
+    .theme-dock {
+        position: fixed;
+        right: 16px;
+        bottom: max(16px, env(safe-area-inset-bottom));
+        z-index: 19;
+    }
+    /* Computers: centred over the gap between the form and the invoice, so it covers neither */
+    @media (min-width: 64rem) {
+        .theme-dock {
+            right: 50%;
+            transform: translateX(50%);
+        }
+    }
+    /* Phones: the bar with Next has its own switch */
+    @media (max-width: 63.999rem) {
+        .home:has(.dock.shown) .theme-dock {
+            display: none;
+        }
+    }
     .panel {
         @apply rounded-xl border border-border bg-card p-5;
         box-shadow: var(--shadow-sm);
@@ -242,6 +335,25 @@
     .btn-primary.cta {
         color: var(--cta-foreground);
         background: var(--cta);
+    }
+    /* The main action on a blue panel */
+    .btn-white {
+        --busy: #16286a;
+        @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 font-semibold whitespace-nowrap text-[#16286a];
+        box-shadow: var(--shadow-md);
+        transition:
+            transform var(--dur-fast) var(--ease-out),
+            box-shadow var(--dur-fast) var(--ease-out);
+    }
+    .btn-white:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-lg);
+    }
+    .btn-white:active {
+        transform: none;
+    }
+    .btn-white.btn-sm {
+        @apply h-9 rounded-lg px-4 text-sm;
     }
     .btn-secondary,
     .btn-ghost,
@@ -440,7 +552,49 @@
         @apply h-4 w-4 shrink-0;
     }
     .skel {
-        @apply animate-pulse rounded-lg bg-muted;
+        @apply rounded-lg;
+        background: linear-gradient(100deg, var(--muted) 35%, var(--accent-soft) 50%, var(--muted) 65%) 0 0 / 300% 100%;
+        animation: shimmer 1.5s linear infinite;
+    }
+
+    /* Working: the pressed button shows a spinner (lib/busy.ts) */
+    [class*='btn-'][aria-busy='true'] {
+        position: relative;
+        opacity: 1;
+        color: transparent !important;
+    }
+    [class*='btn-'][aria-busy='true'] > * {
+        visibility: hidden;
+    }
+    [class*='btn-'][aria-busy='true']::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: 18px;
+        height: 18px;
+        border: 2.5px solid color-mix(in srgb, var(--busy, #ffffff) 35%, transparent);
+        border-top-color: var(--busy, #ffffff);
+        border-radius: 999px;
+        animation: spin 0.7s linear infinite;
+    }
+    .btn-secondary,
+    .btn-ghost,
+    .btn-icon {
+        --busy: var(--foreground);
+    }
+    /* Working: the logo's leaf sways on its stem while a page loads */
+    .leaf {
+        transform-box: fill-box;
+        transform-origin: 0 100%;
+    }
+    [data-loading] .leaf {
+        animation: sway 0.9s ease-in-out infinite;
+    }
+    /* A saved message draws its check mark */
+    .draw {
+        stroke-dasharray: 24;
+        animation: draw 0.45s var(--ease-out) 0.15s both;
     }
 
     /* Shell */
@@ -531,6 +685,47 @@
     }
 }
 
+/* The loading line at the top: light blue, so it also shows on the blue bar on phones */
+#nprogress#nprogress .bar {
+    height: 3px;
+    background: linear-gradient(90deg, #2b59c3, #7fdcff);
+}
+
+/* Changing pages: the page fades while the menu and top bar stay in place */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+    animation-duration: 0.2s;
+}
+
+@keyframes shimmer {
+    from {
+        background-position: 100% 0;
+    }
+    to {
+        background-position: 0 0;
+    }
+}
+@keyframes sway {
+    0%,
+    100% {
+        transform: rotate(0);
+    }
+    30% {
+        transform: rotate(-16deg) scale(1.1);
+    }
+    70% {
+        transform: rotate(10deg);
+    }
+}
+@keyframes draw {
+    from {
+        stroke-dashoffset: 24;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
+}
 @keyframes rise {
     from {
         opacity: 0;
@@ -589,6 +784,11 @@
     *::before,
     *::after {
         transition: none !important;
+        animation: none !important;
+    }
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
         animation: none !important;
     }
     .fab:hover {

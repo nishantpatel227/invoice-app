@@ -12,7 +12,7 @@ defineProps({ title: { type: String, required: true }, subtitle: String });
     <Head :title="title" />
     <div class="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <!-- Brand panel -->
-        <aside class="brand-bar relative hidden overflow-hidden p-12 lg:flex lg:flex-col">
+        <aside class="relative hidden overflow-hidden canopy p-12 lg:flex lg:flex-col">
             <Link href="/" class="relative w-max" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
             <div class="relative mt-auto max-w-md">
                 <h2 class="rise text-4xl leading-tight font-semibold tracking-tight" style="--i: 1">

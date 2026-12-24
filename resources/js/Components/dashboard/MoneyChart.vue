@@ -79,6 +79,12 @@ function move(e: MouseEvent, bar: Bar) {
             role="img"
             aria-label="Collected and outstanding by period"
         >
+            <defs>
+                <linearGradient id="collected-bar" x1="0" y1="0" x2="0" y2="1">
+                    <stop stop-color="var(--primary)" />
+                    <stop offset="1" stop-color="var(--bar-end)" />
+                </linearGradient>
+            </defs>
             <g v-for="v in ticks" :key="v">
                 <line :x1="L" :x2="width - R" :y1="y(v)" :y2="y(v)" stroke="var(--border)" />
                 <text :x="L - 8" :y="y(v) + 4" text-anchor="end" font-size="11" fill="var(--muted-foreground)">{{ formatShort(v) }}</text>
@@ -92,7 +98,7 @@ function move(e: MouseEvent, bar: Bar) {
                     @mousemove="move($event, b)"
                 >
                     <rect :x="b.x - 4" :y="T" :width="b.bw + 8" :height="b.base - T" fill="transparent" />
-                    <rect v-if="b.collected" :x="b.x" :y="b.yc" :width="b.bw" :height="b.base - b.yc" rx="4" fill="var(--primary)" />
+                    <rect v-if="b.collected" :x="b.x" :y="b.yc" :width="b.bw" :height="b.base - b.yc" rx="4" fill="url(#collected-bar)" />
                     <rect
                         v-if="b.outstanding"
                         :x="b.x"

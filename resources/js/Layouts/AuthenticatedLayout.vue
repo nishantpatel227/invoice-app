@@ -189,7 +189,7 @@ function resend() {
     <div class="grid h-dvh grid-cols-1 md:grid-cols-[auto_minmax(0,1fr)]">
         <!-- Sidebar (tablet and desktop) -->
         <aside
-            class="hidden h-dvh flex-col canopy transition-[width] duration-250 ease-[cubic-bezier(.22,1,.36,1)] md:flex"
+            class="hidden h-dvh flex-col canopy transition-[width] duration-250 ease-[cubic-bezier(.22,1,.36,1)] [view-transition-name:sidebar] md:flex"
             :class="rail ? 'w-[72px]' : 'w-[248px]'"
             aria-label="Main"
         >
@@ -202,12 +202,11 @@ function resend() {
             <div class="px-3 pt-1"><TeamSwitcher :rail="rail" /></div>
             <nav class="grid gap-1 px-3 py-3">
                 <Link
-                    v-for="(item, i) in nav"
+                    v-for="item in nav"
                     :key="item.href"
                     :href="item.href"
-                    class="nav-i rise"
+                    class="nav-i"
                     :class="[{ on: isOn(item) }, rail && 'justify-center px-0']"
-                    :style="{ '--i': i + 1 }"
                     :title="rail ? item.label : undefined"
                     :aria-current="isOn(item) ? 'page' : undefined"
                     @click="onNav($event, item)"
@@ -286,7 +285,7 @@ function resend() {
         <!-- Main column -->
         <div class="app-bg flex h-dvh min-w-0 flex-col overflow-hidden">
             <header
-                class="relative z-10 flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 max-md:rounded-b-3xl max-md:canopy md:h-16 md:flex-nowrap md:py-0 lg:px-6"
+                class="relative z-10 flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 [view-transition-name:topbar] max-md:rounded-b-3xl max-md:canopy md:h-16 md:flex-nowrap md:py-0 lg:px-6"
             >
                 <Link :href="dashboard().url" class="relative h-7 w-7 md:hidden" aria-label="InvoLeaf home"
                     ><InvoLeafMark class="h-full w-full"
@@ -378,7 +377,7 @@ function resend() {
 
         <!-- Bottom tab bar (phone) -->
         <nav
-            class="tabbar fixed inset-x-0 bottom-0 z-30 grid items-end border-t border-border px-2 md:hidden"
+            class="tabbar fixed inset-x-0 bottom-0 z-30 grid items-end border-t border-border px-2 [view-transition-name:tabbar] md:hidden"
             :class="can.edit ? 'grid-cols-5' : 'grid-cols-4'"
             aria-label="Main"
         >

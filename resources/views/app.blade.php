@@ -36,10 +36,11 @@
         @inertiaHead
         @env('testing')
             {{-- Browser tests: no motion, so elements are still when they get clicked --}}
-            <style>*,*::before,*::after{transition:none!important;animation:none!important}</style>
+            <style>*,*::before,*::after{transition:none!important;animation:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}</style>
         @endenv
     </head>
     <body class="font-sans antialiased">
         @inertia
+        @include('partials.boot')
     </body>
 </html>

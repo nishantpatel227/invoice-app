@@ -29,7 +29,7 @@ const tones = {
                 style="box-shadow: var(--shadow-lg)"
             >
                 <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full" :class="tones[t.type]"
-                    ><component :is="icons[t.type]" class="ic"
+                    ><component :is="icons[t.type]" class="ic" :class="t.type === 'success' && 'draw'"
                 /></span>
                 <div class="min-w-0 flex-1 pt-0.5">
                     <p class="font-medium">{{ t.message }}</p>

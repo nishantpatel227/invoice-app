@@ -84,3 +84,9 @@ export function currencyForLocale(locale: string | null | undefined): string {
 
 /** Canadian sales taxes (GST, HST, PST, QST) only make sense on invoices in Canadian dollars. */
 export const usesCanadianTax = (currency: string | null | undefined): boolean => String(currency ?? '').toUpperCase() === 'CAD';
+
+/** A code Intl accepts: while someone is still typing one ("US"), CAD, as in formatMoney. */
+export function currencyCode(currency: string | null | undefined): string {
+    const code = String(currency ?? '').toUpperCase();
+    return /^[A-Z]{3}$/.test(code) ? code : 'CAD';
+}

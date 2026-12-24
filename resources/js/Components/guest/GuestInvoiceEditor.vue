@@ -3,6 +3,7 @@
 // Used on the home page.
 import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
+import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
 import {
     dataUrlToFile,
     fileToDataUrl,
@@ -16,15 +17,17 @@ import {
     saveGuestLogo,
     type SaveResult,
 } from '@/lib/guestHistory';
-import { currencyForLocale, currencySymbol, formatMoney, usesCanadianTax } from '@/lib/money';
+import { type DemoText, useInvoiceDemo } from '@/lib/invoiceDemo';
+import { currencyCode, currencyForLocale, currencySymbol, formatMoney, usesCanadianTax } from '@/lib/money';
 import { quantityLabels } from '@/lib/status';
 import { calculateTotals } from '@/lib/totals';
 import { login, register } from '@/routes';
 import { download } from '@/routes/guest-invoice';
 import type { LineItem, TaxCodes } from '@/types';
+import NumberFlow from '@number-flow/vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { CircleCheck, Copy, Download, FilePlus, History, Plus, Trash2 } from 'lucide-vue-next';
+import { ArrowRight, CircleCheck, Copy, Download, FilePlus, History, ImagePlus, Plus, Trash2, X } from 'lucide-vue-next';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
 const props = defineProps<{ taxCodes: TaxCodes }>();
@@ -81,9 +84,68 @@ const page = usePage();
 const error = ref('');
 const invoiceTax = ref('none');
 const showOverrides = ref(false);
-/** Optional fields most service businesses don't need: PO number and ship to. */
-const moreFields = ref(false);
+/** Fields an invoice can do without. Each is a small "+" button until it's tapped or has a value. */
+const optional = {
+    from: { from_address: 'Address', tax_number: 'Tax no.' },
+    to: { to_address: 'Address' },
+    details: { due_date: 'Due date', po_number: 'PO number', ship_to: 'Ship to' },
+    extras: { discount: 'Discount', shipping: 'Shipping', amount_paid: 'Already paid', notes: 'Notes', terms: 'Payment details' },
+};
+type OptionalField =
+    'from_address' | 'tax_number' | 'to_address' | 'due_date' | 'po_number' | 'ship_to' | 'discount' | 'shipping' | 'amount_paid' | 'notes' | 'terms';
+const optionalFields = Object.values(optional).flatMap((group) => Object.keys(group)) as OptionalField[];
+const filledFields = () => optionalFields.filter((key) => Number(form.value[key]) !== 0);
+const opened = ref(new Set<OptionalField>());
+watch(form, () => filledFields().forEach((key) => opened.value.add(key)), { deep: true });
+const closedIn = (group: keyof typeof optional) =>
+    (Object.entries(optional[group]) as [OptionalField, string][])
+        .filter(([key]) => !opened.value.has(key))
+        .map(([key, label]) => ({ key, label: key === 'tax_number' && canadian.value ? 'GST/HST' : label }));
+async function openField(key: OptionalField) {
+    opened.value.add(key);
+    await nextTick();
+    document.querySelector<HTMLElement>(`[data-optional="${key}"]`)?.focus();
+}
 const customTerms = ref(false);
+
+/** Phones show one step at a time; computers show all three. */
+const steps = ['You and client', 'The work', 'Tax and extras'];
+const step = ref(1);
+/** Empty fields only turn red once the visitor has tried to move on, never on a step they just opened. */
+const tried = ref(false);
+async function goTo(next: number) {
+    takeOver();
+    step.value = next;
+    tried.value = false;
+    await nextTick();
+    const sheet = document.getElementById('guest-invoice-form');
+    if (sheet && sheet.getBoundingClientRect().top < 0) sheet.scrollIntoView({ block: 'start' });
+    document.querySelector<HTMLElement>(`[data-step="${next}"] h3`)?.focus({ preventScroll: true });
+}
+/** The first field that still needs an answer, in one step or in the whole form. */
+const missing = (within: string) => document.querySelector<HTMLInputElement>(`#guest-invoice-form ${within} :is(input, select, textarea):invalid`);
+/** Next on a phone, Download on the last step and on computers. Enter in a field does the same. */
+function submit() {
+    takeOver();
+    if (step.value === steps.length || !matchMedia('(max-width: 63.999rem)').matches) return downloadIfComplete();
+    const field = missing(`[data-step="${step.value}"]`);
+    tried.value = !!field;
+    if (field) field.reportValidity();
+    else goTo(step.value + 1);
+}
+async function downloadIfComplete() {
+    takeOver();
+    const field = missing('');
+    tried.value = !!field;
+    if (!field) return downloadPdf();
+    previewSheet.value?.close();
+    step.value = Number(field.closest<HTMLElement>('[data-step]')?.dataset.step ?? 1);
+    await nextTick();
+    field.reportValidity();
+}
+
+/** On phones the preview opens over the whole screen. */
+const previewSheet = ref<HTMLDialogElement | null>(null);
 
 /** Payment terms the visitor can pick; picking one sets the due date from the issue date. */
 const paymentTerms: Record<string, number> = { 'Due on receipt': 0, 'Net 7': 7, 'Net 15': 15, 'Net 30': 30, 'Net 60': 60 };
@@ -132,9 +194,11 @@ function show(f: GuestForm, tax: string) {
     form.value = withKeys(f);
     invoiceTax.value = tax;
     showOverrides.value = form.value.items.some((item) => item.tax_code !== null);
-    moreFields.value = Boolean(form.value.ship_to || form.value.po_number);
+    opened.value = new Set(filledFields());
     customTerms.value = Boolean(form.value.payment_terms) && !(form.value.payment_terms in paymentTerms);
     error.value = '';
+    step.value = 1;
+    tried.value = false;
 }
 
 function noticeFor(result: SaveResult): string {
@@ -285,12 +349,14 @@ const formatDate = (date: string) =>
 // On phones the Download bar is pinned to the bottom of the screen, but only while
 // the editor is on screen, not over the rest of the home page.
 const root = ref<HTMLElement | null>(null);
-const editorInView = ref(true);
+const editorInView = ref(false);
+/** Not while the example plays: the first screen stays clean until the visitor starts. */
+const showDock = computed(() => editorInView.value && mode.value === 'yours');
 let observer: IntersectionObserver | undefined;
 onMounted(() => {
     if (!root.value || typeof IntersectionObserver === 'undefined') return;
-    observer = new IntersectionObserver(([entry]) => (editorInView.value = entry.isIntersecting));
-    observer.observe(root.value);
+    observer = new IntersectionObserver(([entry]) => (editorInView.value = entry.isIntersecting), { rootMargin: '0px 0px -80px 0px' });
+    observer.observe(document.getElementById('guest-invoice-form')!);
 });
 onUnmounted(() => observer?.disconnect());
 
@@ -349,6 +415,56 @@ const payments = computed(() => {
     const paid = Number(form.value.amount_paid) || 0;
     return paid > 0 ? [{ amount: paid, paid_at: null }] : [];
 });
+// The preview, with stand-ins until the visitor types their own
+const { mode, text: demo, start: startDemo, takeOver } = useInvoiceDemo(pointAt);
+const cursor = ref({ x: 0, y: 0, shown: false });
+/** On phones the cursor works on the small invoice, because the fields are further down. Spots are parts of its width and height. */
+const peek = ref<HTMLElement | null>(null);
+const peekSpots = { from_name: [0.22, 0.32], to_name: [0.2, 0.56], description: [0.72, 0.5], rate: [0.72, 0.5] };
+function pointAt(field: keyof DemoText) {
+    if (!root.value || !peek.value) return;
+    const phone = peek.value.offsetParent !== null;
+    const at = phone ? peek.value : document.querySelector<HTMLElement>(`[data-demo="${field}"]`);
+    if (!at) return;
+    const box = at.getBoundingClientRect();
+    const from = root.value.getBoundingClientRect();
+    const [x, y] = phone ? peekSpots[field] : [Math.min(150 / box.width, 0.55), 0.62];
+    cursor.value = { x: box.left - from.left + box.width * x, y: box.top - from.top + box.height * y, shown: true };
+}
+/** Tapping the example starts the visitor's own invoice; after that it opens the preview. */
+function tapPeek() {
+    if (mode.value === 'yours') previewSheet.value?.showModal();
+    else document.getElementById('guest-from-name')?.focus();
+}
+onMounted(() => {
+    if (!history.value.invoices.length) startDemo();
+});
+const demoPaper = computed(() => {
+    const items = [{ description: demo.value.description || '…', quantity: 1, rate: Number(demo.value.rate) || 0, tax_code: 'none' }];
+    return {
+        ...yourPaper.value,
+        invoice: { ...yourPaper.value.invoice, to_name: demo.value.to_name || '…', items },
+        business: { ...business.value, name: demo.value.from_name || '…' },
+        totals: calculateTotals(items, {}, props.taxCodes),
+        payments: [],
+    };
+});
+const paper = computed(() => (mode.value === 'yours' ? yourPaper.value : demoPaper.value));
+const paperLabel = computed(() => ({ typing: 'Example', invite: 'Your turn: start typing', yours: 'Live preview' })[mode.value]);
+const yourPaper = computed(() => ({
+    invoice: {
+        ...form.value,
+        to_name: form.value.to_name || 'Your client',
+        items: items.value.map((item) => ({ ...item, description: item.description || 'Your work' })),
+        status: 'draft',
+    },
+    business: business.value,
+    currency: form.value.currency,
+    totals: taxes.value,
+    payments: payments.value,
+    taxCodes: props.taxCodes,
+    hideStatus: true,
+}));
 const overpaid = computed(() => (Number(form.value.amount_paid) || 0) > taxes.value.total);
 const customTax = computed(() => items.value.some((item) => item.tax_code === 'custom'));
 
@@ -435,411 +551,554 @@ async function downloadPdf() {
 </script>
 
 <template>
-    <div ref="root" class="guest-editor">
-        <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h2 id="create-invoice" class="text-2xl font-semibold tracking-tight sm:text-3xl">Create your invoice</h2>
-                <p class="mt-2 text-sm text-muted-foreground">Fill in your details. The preview updates as you type.</p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-                <button
-                    v-if="history.invoices.length"
-                    class="btn-secondary"
-                    type="button"
-                    :aria-expanded="showHistory"
-                    aria-controls="guest-history"
-                    @click="showHistory = !showHistory"
-                >
+    <div ref="root" class="guest-editor relative grid gap-x-6 lg:grid-cols-2">
+        <div class="min-w-0 lg:col-span-2">
+            <slot />
+            <h2 id="create-invoice" class="sr-only">Create your invoice</h2>
+            <div v-if="history.invoices.length" class="mb-4 flex flex-wrap gap-2">
+                <button class="on-blue" type="button" :aria-expanded="showHistory" aria-controls="guest-history" @click="showHistory = !showHistory">
                     <History class="ic" aria-hidden="true" />Your invoices ({{ history.invoices.length }})
                 </button>
-                <button class="btn-secondary" type="button" @click="newInvoice"><FilePlus class="ic" aria-hidden="true" />New invoice</button>
+                <button class="on-blue" type="button" @click="newInvoice"><FilePlus class="ic" aria-hidden="true" />New invoice</button>
             </div>
+            <p v-if="historyNotice || logoNotice" role="status" class="panel mb-5 p-3 text-sm text-muted-foreground">
+                {{ historyNotice || logoNotice }}
+            </p>
+
+            <section
+                v-if="showHistory && history.invoices.length"
+                id="guest-history"
+                class="panel mb-6 p-4 sm:p-6"
+                aria-labelledby="guest-history-heading"
+            >
+                <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 id="guest-history-heading" class="text-lg font-semibold">Your invoices</h3>
+                    <p class="text-xs text-muted-foreground">
+                        Saved in this browser only, up to {{ GUEST_HISTORY_LIMIT }}. Clearing your browser data removes them.
+                    </p>
+                </div>
+                <ul class="divide-y divide-border">
+                    <li v-for="entry in history.invoices" :key="entry.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                        <button type="button" class="min-w-0 flex-1 text-left" @click="openInvoice(entry)">
+                            <span class="block truncate font-medium"
+                                >{{ entry.form.invoice_number || 'No number'
+                                }}<span v-if="entry.form.to_name" class="font-normal text-muted-foreground"> · {{ entry.form.to_name }}</span></span
+                            >
+                            <span class="block text-xs text-muted-foreground">
+                                {{ formatDate(entry.form.date) }}<template v-if="entry.id === currentId"> · Open now</template>
+                            </span>
+                        </button>
+                        <span class="num text-sm font-medium">{{ formatMoney(entryTotal(entry), entry.form.currency) }}</span>
+                        <div class="flex gap-1">
+                            <button
+                                type="button"
+                                class="btn-icon"
+                                :disabled="historyFull"
+                                :aria-label="`Duplicate ${entry.form.invoice_number}`"
+                                :title="historyFull ? `Delete an invoice first: this browser keeps up to ${GUEST_HISTORY_LIMIT}` : 'Duplicate'"
+                                @click="duplicateInvoice(entry)"
+                            >
+                                <Copy class="ic" aria-hidden="true" />
+                            </button>
+                            <button
+                                type="button"
+                                class="btn-icon"
+                                :aria-label="`Delete ${entry.form.invoice_number}`"
+                                title="Delete"
+                                @click="confirmDelete = entry"
+                            >
+                                <Trash2 class="ic" aria-hidden="true" />
+                            </button>
+                        </div>
+                    </li>
+                </ul>
+            </section>
         </div>
-        <p v-if="historyNotice || logoNotice" role="status" class="panel mb-5 p-3 text-sm text-muted-foreground">
-            {{ historyNotice || logoNotice }}
-        </p>
 
-        <section
-            v-if="showHistory && history.invoices.length"
-            id="guest-history"
-            class="panel mb-6 p-4 sm:p-6"
-            aria-labelledby="guest-history-heading"
-        >
-            <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                <h3 id="guest-history-heading" class="text-lg font-semibold">Your invoices</h3>
-                <p class="text-xs text-muted-foreground">
-                    Saved in this browser only, up to {{ GUEST_HISTORY_LIMIT }}. Clearing your browser data removes them.
-                </p>
-            </div>
-            <ul class="divide-y divide-border">
-                <li v-for="entry in history.invoices" :key="entry.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-                    <button type="button" class="min-w-0 flex-1 text-left" @click="openInvoice(entry)">
-                        <span class="block truncate font-medium"
-                            >{{ entry.form.invoice_number || 'No number'
-                            }}<span v-if="entry.form.to_name" class="font-normal text-muted-foreground"> · {{ entry.form.to_name }}</span></span
-                        >
-                        <span class="block text-xs text-muted-foreground">
-                            {{ formatDate(entry.form.date) }}<template v-if="entry.id === currentId"> · Open now</template>
-                        </span>
-                    </button>
-                    <span class="num text-sm font-medium">{{ formatMoney(entryTotal(entry), entry.form.currency) }}</span>
-                    <div class="flex gap-1">
+        <div class="min-w-0">
+            <!-- Phones: the top of the live invoice, tucked behind the form. Tap it for the full preview. -->
+            <button
+                ref="peek"
+                type="button"
+                class="peek rise"
+                style="--i: 4"
+                :aria-label="mode === 'yours' ? 'See the full invoice' : 'Start your invoice'"
+                @click="tapPeek"
+            >
+                <span class="chip" :class="mode">{{ paperLabel }}</span>
+                <span class="peek-paper" inert><InvoicePaper v-bind="paper" /></span>
+            </button>
+
+            <form
+                id="guest-invoice-form"
+                class="sheet stack scroll-mt-3 lg:h-full"
+                :class="{ tried }"
+                novalidate
+                @submit.prevent="submit"
+                @focusin="takeOver"
+                @pointerdown="takeOver"
+            >
+                <ol class="steps" aria-label="Steps">
+                    <li v-for="(label, i) in steps" :key="label">
                         <button
                             type="button"
-                            class="btn-icon"
-                            :disabled="historyFull"
-                            :aria-label="`Duplicate ${entry.form.invoice_number}`"
-                            :title="historyFull ? `Delete an invoice first: this browser keeps up to ${GUEST_HISTORY_LIMIT}` : 'Duplicate'"
-                            @click="duplicateInvoice(entry)"
+                            :class="{ on: step === i + 1, done: step > i + 1 }"
+                            :aria-current="step === i + 1 ? 'step' : undefined"
+                            :data-test="`step-${i + 1}`"
+                            @click="goTo(i + 1)"
                         >
-                            <Copy class="ic" aria-hidden="true" />
+                            {{ label }}
                         </button>
-                        <button
-                            type="button"
-                            class="btn-icon"
-                            :aria-label="`Delete ${entry.form.invoice_number}`"
-                            title="Delete"
-                            @click="confirmDelete = entry"
-                        >
-                            <Trash2 class="ic" aria-hidden="true" />
-                        </button>
-                    </div>
-                </li>
-            </ul>
-        </section>
+                    </li>
+                </ol>
+                <section data-step="1" :class="step !== 1 && 'max-lg:hidden'" aria-labelledby="guest-details">
+                    <header>
+                        <span class="step" aria-hidden="true">1</span>
+                        <h3 id="guest-details" tabindex="-1">You and your client</h3>
+                        <p class="ml-auto text-xs">* required</p>
+                    </header>
 
-        <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-            <form id="guest-invoice-form" class="min-w-0 space-y-5" @submit.prevent="downloadPdf">
-                <section class="panel p-4 sm:p-6" aria-labelledby="guest-details">
-                    <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-                        <h2 id="guest-details" class="text-lg font-semibold">Invoice details</h2>
-                        <p class="text-xs text-muted-foreground">Fields marked * are required.</p>
-                    </div>
-                    <div class="grid gap-5 sm:grid-cols-2">
-                        <fieldset class="min-w-0 space-y-3">
-                            <legend class="mb-2 text-sm font-semibold">From</legend>
-                            <label class="block text-sm"
-                                >Business name *<input
-                                    id="guest-from-name"
-                                    v-model="form.from_name"
-                                    class="field mt-1"
-                                    required
-                                    maxlength="160"
-                                    autocomplete="section-sender organization"
-                            /></label>
-                            <label class="block text-sm"
-                                >Business address<textarea
-                                    v-model="form.from_address"
-                                    class="field mt-1"
-                                    rows="2"
-                                    maxlength="500"
-                                    autocomplete="section-sender street-address"
-                                />
-                            </label>
-                            <label class="block text-sm"
-                                >{{ taxNumberLabel }}<input v-model="form.tax_number" class="field mt-1" maxlength="60"
-                            /></label>
-                            <label class="block text-sm"
-                                >Logo <span class="text-xs text-muted-foreground">PNG or JPEG, up to 500 KB</span
-                                ><input ref="logoInput" type="file" accept="image/png,image/jpeg" class="field mt-1" @change="selectLogo"
-                            /></label>
-                            <div v-if="logoUrl" class="flex items-center gap-3 text-sm">
-                                <img :src="logoUrl" alt="Your logo" class="h-10 w-auto max-w-32 rounded border border-border object-contain" />
-                                <button class="btn-ghost" type="button" @click="removeLogo">Remove logo</button>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <fieldset class="min-w-0">
+                            <legend class="mb-1.5 text-sm font-semibold">From</legend>
+                            <div class="cells">
+                                <label class="cell" :class="mode === 'invite' && 'invite'"
+                                    >Business name *<input
+                                        id="guest-from-name"
+                                        data-demo="from_name"
+                                        :placeholder="demo.from_name"
+                                        v-model="form.from_name"
+                                        class="field"
+                                        required
+                                        maxlength="160"
+                                        autocomplete="section-sender organization"
+                                /></label>
+                                <label v-if="opened.has('from_address')" class="cell"
+                                    >Business address<textarea
+                                        data-optional="from_address"
+                                        v-model="form.from_address"
+                                        class="field"
+                                        rows="1"
+                                        maxlength="500"
+                                        autocomplete="section-sender street-address"
+                                    />
+                                </label>
+                                <label v-if="opened.has('tax_number')" class="cell"
+                                    >{{ taxNumberLabel }}<input data-optional="tax_number" v-model="form.tax_number" class="field" maxlength="60"
+                                /></label>
+                            </div>
+                            <div class="pills">
+                                <label class="pill cursor-pointer" title="PNG or JPEG, up to 500 KB">
+                                    <img v-if="logoUrl" :src="logoUrl" alt="Your logo" class="h-6 w-6 rounded bg-white object-contain" /><ImagePlus
+                                        v-else
+                                        class="h-3.5 w-3.5"
+                                        aria-hidden="true"
+                                    /><span v-if="!logoUrl" class="sr-only">Add </span>{{ logoUrl ? 'Change logo' : 'Logo' }}
+                                    <input ref="logoInput" type="file" accept="image/png,image/jpeg" class="sr-only" @change="selectLogo" />
+                                </label>
+                                <button v-if="logoUrl" class="pill" type="button" @click="removeLogo">Remove logo</button>
+                                <button
+                                    v-for="field in closedIn('from')"
+                                    :key="field.key"
+                                    type="button"
+                                    class="pill"
+                                    :data-test="`add-${field.key}`"
+                                    @click="openField(field.key)"
+                                >
+                                    <Plus class="h-3.5 w-3.5" aria-hidden="true" /><span class="sr-only">Add </span>{{ field.label }}
+                                </button>
                             </div>
                         </fieldset>
-                        <fieldset class="min-w-0 space-y-3">
-                            <legend class="mb-2 text-sm font-semibold">Bill to</legend>
-                            <label class="block text-sm"
-                                >Client name *<input
-                                    id="guest-to-name"
-                                    v-model="form.to_name"
-                                    class="field mt-1"
-                                    required
-                                    maxlength="160"
-                                    autocomplete="section-client organization"
-                            /></label>
-                            <label class="block text-sm"
-                                >Billing address<textarea
-                                    v-model="form.to_address"
-                                    class="field mt-1"
-                                    rows="2"
-                                    maxlength="500"
-                                    autocomplete="section-client billing street-address"
-                                />
-                            </label>
+                        <fieldset class="min-w-0">
+                            <legend class="mb-1.5 text-sm font-semibold">Bill to</legend>
+                            <div class="cells">
+                                <label class="cell"
+                                    >Client name *<input
+                                        id="guest-to-name"
+                                        data-demo="to_name"
+                                        :placeholder="demo.to_name"
+                                        v-model="form.to_name"
+                                        class="field"
+                                        required
+                                        maxlength="160"
+                                        autocomplete="section-client organization"
+                                /></label>
+                                <label v-if="opened.has('to_address')" class="cell"
+                                    >Billing address<textarea
+                                        data-optional="to_address"
+                                        v-model="form.to_address"
+                                        class="field"
+                                        rows="1"
+                                        maxlength="500"
+                                        autocomplete="section-client billing street-address"
+                                    />
+                                </label>
+                            </div>
+                            <div class="pills">
+                                <button
+                                    v-for="field in closedIn('to')"
+                                    :key="field.key"
+                                    type="button"
+                                    class="pill"
+                                    :data-test="`add-${field.key}`"
+                                    @click="openField(field.key)"
+                                >
+                                    <Plus class="h-3.5 w-3.5" aria-hidden="true" /><span class="sr-only">Add </span>{{ field.label }}
+                                </button>
+                            </div>
                         </fieldset>
                     </div>
-                    <div class="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-5">
-                        <label class="min-w-0 text-sm"
-                            >Invoice number *<input id="guest-number" v-model="form.invoice_number" class="field mt-1" required maxlength="60"
+
+                    <div class="cells flow mt-3">
+                        <label class="cell basis-2/5 lg:basis-24"
+                            >Invoice number *<input id="guest-number" v-model="form.invoice_number" class="field" required maxlength="60"
                         /></label>
-                        <label class="min-w-0 text-sm"
+                        <label class="cell basis-2/5 lg:basis-16"
                             >Currency *<input
                                 :value="form.currency"
-                                class="field mt-1 uppercase"
+                                class="field uppercase"
                                 required
                                 pattern="[A-Z]{3}"
                                 maxlength="3"
                                 @input="form.currency = ($event.target as HTMLInputElement).value.toUpperCase()"
                         /></label>
-                        <label class="min-w-0 text-sm"
+                        <label class="cell basis-2/5 lg:basis-36"
                             >Issue date *<input
                                 id="guest-date"
                                 v-model="form.date"
                                 type="date"
-                                class="field mt-1"
+                                class="field"
                                 required
                                 @change="form.date = ($event.target as HTMLInputElement).value"
                         /></label>
-                        <label class="min-w-0 text-sm"
-                            >Payment terms<select id="guest-terms" v-model="termsChoice" class="field mt-1">
+                        <label class="cell basis-2/5 lg:basis-24"
+                            >Payment terms<select id="guest-terms" v-model="termsChoice" class="field">
                                 <option value="">None</option>
                                 <option v-for="label in Object.keys(paymentTerms)" :key="label" :value="label">{{ label }}</option>
                                 <option value="custom">Custom…</option>
                             </select></label
                         >
-                        <label class="min-w-0 text-sm"
+                        <label v-if="opened.has('due_date')" class="cell basis-40"
                             >Due date<input
+                                data-optional="due_date"
                                 id="guest-due"
                                 v-model="form.due_date"
                                 type="date"
-                                class="field mt-1"
+                                class="field"
                                 :class="dueBeforeIssue && 'field-err'"
                                 :min="form.date"
                                 @change="dueChanged(($event.target as HTMLInputElement).value)"
                             />
                             <span v-if="dueBeforeIssue" class="err block" role="alert">Can't be before the issue date.</span></label
                         >
-                        <label v-if="customTerms" class="col-span-2 min-w-0 text-sm"
-                            >Custom terms<input v-model="form.payment_terms" class="field mt-1" maxlength="60" placeholder="e.g. 50% upfront"
+                        <label v-if="customTerms" class="cell basis-40"
+                            >Custom terms<input v-model="form.payment_terms" class="field" maxlength="60" placeholder="e.g. 50% upfront"
                         /></label>
-                    </div>
-                    <button
-                        type="button"
-                        class="mt-4 text-sm font-medium text-primary hover:underline"
-                        :aria-expanded="moreFields"
-                        aria-controls="guest-more-fields"
-                        @click="moreFields = !moreFields"
-                    >
-                        {{ moreFields ? 'Fewer fields' : 'More fields: PO number, ship to' }}
-                    </button>
-                    <div v-show="moreFields" id="guest-more-fields" class="mt-3 grid gap-3 sm:grid-cols-2">
-                        <label class="min-w-0 text-sm"
-                            >PO number <span class="text-xs text-muted-foreground">optional</span
-                            ><input v-model="form.po_number" class="field mt-1" maxlength="60"
+
+                        <label v-if="opened.has('po_number')" class="cell basis-40"
+                            >PO number<input data-optional="po_number" v-model="form.po_number" class="field" maxlength="60"
                         /></label>
-                        <label class="min-w-0 text-sm"
-                            >Ship to <span class="text-xs text-muted-foreground">optional</span
-                            ><textarea
+                        <label v-if="opened.has('ship_to')" class="cell basis-40"
+                            >Ship to<textarea
+                                data-optional="ship_to"
                                 v-model="form.ship_to"
-                                class="field mt-1"
-                                rows="2"
+                                class="field"
+                                rows="1"
                                 maxlength="255"
                                 autocomplete="section-client shipping street-address"
                             />
                         </label>
                     </div>
+                    <div class="pills">
+                        <button
+                            v-for="field in closedIn('details')"
+                            :key="field.key"
+                            type="button"
+                            class="pill"
+                            :data-test="`add-${field.key}`"
+                            @click="openField(field.key)"
+                        >
+                            <Plus class="h-3.5 w-3.5" aria-hidden="true" /><span class="sr-only">Add </span>{{ field.label }}
+                        </button>
+                    </div>
                 </section>
 
-                <section class="panel p-4 sm:p-6" aria-labelledby="guest-items">
-                    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-                        <h2 id="guest-items" class="text-lg font-semibold">Line items</h2>
-                        <label class="ml-auto flex items-center gap-2 text-sm text-muted-foreground"
-                            >Charge by<select v-model="form.quantity_label" class="field w-28" data-test="quantity-label">
+                <section data-step="2" :class="step !== 2 && 'max-lg:hidden'" aria-labelledby="guest-items">
+                    <header>
+                        <span class="step" aria-hidden="true">2</span>
+                        <h3 id="guest-items" tabindex="-1">The work</h3>
+                        <label class="charge"
+                            >Charge by<select v-model="form.quantity_label" class="field" data-test="quantity-label">
                                 <option v-for="(label, value) in quantityLabels" :key="value" :value="value">{{ label }}</option>
                             </select></label
                         >
-                        <button class="btn-secondary" type="button" :disabled="form.items.length >= 30" @click="addItem">
-                            <Plus class="ic" aria-hidden="true" />Add line item
-                        </button>
-                    </div>
-                    <div
-                        v-for="(item, index) in form.items"
-                        :key="item.key"
-                        class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_44px] items-end gap-2 border-b border-border py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_44px] xl:grid-cols-[minmax(0,2fr)_minmax(0,65px)_minmax(0,90px)_minmax(0,1fr)_44px]"
-                    >
-                        <label class="col-span-3 min-w-0 text-sm sm:col-span-4 xl:col-span-1">
-                            Description *
-                            <input
-                                :id="`guest-item-${item.key}`"
-                                v-model="item.description"
-                                class="field mt-1"
-                                placeholder="e.g. Design services"
-                                required
-                                maxlength="300"
-                            />
-                        </label>
-                        <label class="min-w-0 text-sm">
-                            {{ quantityLabels[form.quantity_label] ?? 'Qty' }} *
-                            <input
-                                v-model.number="item.quantity"
-                                type="number"
-                                min=".01"
-                                max="100000"
-                                step=".01"
-                                class="field mt-1 text-right"
-                                required
-                            />
-                        </label>
-                        <label class="min-w-0 text-sm">
-                            Rate *
-                            <input
-                                v-model.number="item.rate"
-                                type="number"
-                                min="0"
-                                max="1000000"
-                                step=".01"
-                                class="field mt-1 text-right"
-                                placeholder="0.00"
-                                required
-                            />
-                        </label>
-                        <div
-                            class="col-span-2 row-start-3 flex min-w-0 items-baseline justify-between gap-2 text-sm font-medium break-all tabular-nums sm:col-span-1 sm:row-start-auto sm:block sm:pb-2 sm:text-right"
-                        >
-                            <span class="shrink-0 text-xs font-normal text-muted-foreground sm:block">Amount</span>
-                            {{ formatMoney(taxes.lines[index], form.currency) }}
+                    </header>
+                    <div v-for="(item, index) in form.items" :key="item.key" class="mb-3 flex items-start gap-1">
+                        <div class="cells min-w-0 flex-1 grid-cols-[3fr_4fr_5fr] xl:grid-cols-[minmax(0,1fr)_84px_116px_124px]">
+                            <label class="cell col-span-3 xl:col-span-1"
+                                >Description *<input
+                                    :id="`guest-item-${item.key}`"
+                                    v-model="item.description"
+                                    class="field"
+                                    :data-demo="index ? undefined : 'description'"
+                                    :placeholder="(!index && demo.description) || 'e.g. Design services'"
+                                    required
+                                    maxlength="300"
+                                />
+                            </label>
+                            <label class="cell"
+                                >{{ quantityLabels[form.quantity_label] ?? 'Qty' }} *<input
+                                    v-model.number="item.quantity"
+                                    type="number"
+                                    inputmode="decimal"
+                                    min=".01"
+                                    max="100000"
+                                    step=".01"
+                                    class="field"
+                                    required
+                                />
+                            </label>
+                            <label class="cell"
+                                >Rate *<input
+                                    v-model.number="item.rate"
+                                    type="number"
+                                    inputmode="decimal"
+                                    min="0"
+                                    max="1000000"
+                                    step=".01"
+                                    class="field"
+                                    :data-demo="index ? undefined : 'rate'"
+                                    :placeholder="(!index && demo.rate) || '0.00'"
+                                    required
+                                />
+                            </label>
+                            <div class="cell">
+                                Amount
+                                <div class="num mt-1 text-[15px] font-semibold break-all text-foreground">
+                                    {{ formatMoney(taxes.lines[index], form.currency) }}
+                                </div>
+                            </div>
+                            <label v-if="showOverrides" class="cell col-span-full"
+                                >Tax for line {{ index + 1
+                                }}<select v-model="item.tax_code" class="field">
+                                    <option :value="null">Use invoice tax</option>
+                                    <option v-for="(tax, code) in availableTaxes" :key="code" :value="code">{{ tax.label }}</option>
+                                </select>
+                            </label>
                         </div>
                         <button
                             v-if="form.items.length > 1"
-                            class="btn-icon col-start-3 row-start-2 mb-1 sm:col-start-auto sm:row-start-auto"
+                            class="btn-icon mt-3"
                             type="button"
                             :aria-label="`Remove line item ${index + 1}`"
                             @click="form.items.splice(index, 1)"
                         >
                             <Trash2 class="ic" aria-hidden="true" />
                         </button>
-                        <label v-if="showOverrides" class="col-span-full text-sm">
-                            Tax for line {{ index + 1 }}
-                            <select v-model="item.tax_code" class="field mt-1">
-                                <option :value="null">Use invoice tax</option>
-                                <option v-for="(tax, code) in availableTaxes" :key="code" :value="code">{{ tax.label }}</option>
-                            </select>
-                        </label>
+                    </div>
+                    <div class="pills">
+                        <button class="pill" type="button" :disabled="form.items.length >= 30" @click="addItem">
+                            <Plus class="h-3.5 w-3.5" aria-hidden="true" />Add line item
+                        </button>
+                        <button type="button" class="pill" :aria-expanded="showOverrides" @click="showOverrides = !showOverrides">
+                            {{ showOverrides ? 'Hide tax per line' : 'Tax per line' }}
+                        </button>
                     </div>
                     <p v-if="form.items.length === 30" class="mt-3 text-xs text-muted-foreground">30 line items per invoice.</p>
                 </section>
 
-                <section class="panel space-y-4 p-4 sm:p-6" aria-labelledby="guest-totals">
-                    <h2 id="guest-totals" class="text-lg font-semibold">Tax and adjustments</h2>
-                    <div>
-                        <label class="block text-sm">
-                            Invoice tax
-                            <select v-model="invoiceTax" class="field mt-1" data-test="invoice-tax">
+                <section data-step="3" :class="step !== 3 && 'max-lg:hidden'" aria-labelledby="guest-totals">
+                    <header>
+                        <span class="step" aria-hidden="true">3</span>
+                        <h3 id="guest-totals" tabindex="-1">Tax and extras</h3>
+                    </header>
+                    <div class="cells flow">
+                        <label class="cell basis-full"
+                            >Invoice tax<select v-model="invoiceTax" class="field" data-test="invoice-tax">
                                 <option v-for="(tax, code) in availableTaxes" :key="code" :value="code">{{ tax.label }}</option>
                             </select>
                         </label>
-                        <p class="mt-1 text-xs text-muted-foreground">Applies to all line items unless you choose a different tax for a line.</p>
-                        <button
-                            type="button"
-                            class="mt-2 text-sm font-medium text-primary hover:underline"
-                            :aria-expanded="showOverrides"
-                            @click="showOverrides = !showOverrides"
-                        >
-                            {{ showOverrides ? 'Hide line item tax options' : 'Set tax on individual lines' }}
-                        </button>
-                    </div>
-                    <div class="grid gap-3 sm:grid-cols-2">
                         <template v-if="customTax">
-                            <label class="block text-sm"
-                                >Custom tax name<input v-model="form.tax_name" class="field mt-1" maxlength="40" placeholder="Tax"
+                            <label class="cell basis-2/5"
+                                >Custom tax name<input v-model="form.tax_name" class="field" maxlength="40" placeholder="Tax"
                             /></label>
-                            <label class="block text-sm"
+                            <label class="cell basis-2/5"
                                 >Custom tax rate (%) *<input
                                     v-model.number="form.tax_percent"
                                     type="number"
+                                    inputmode="decimal"
                                     min=".001"
                                     max="100"
                                     step=".001"
-                                    class="field mt-1"
+                                    class="field"
                                     required
                             /></label>
                         </template>
-                        <div class="text-sm">
+                        <div v-if="opened.has('discount')" class="cell basis-36">
                             <label for="guest-discount">Discount</label>
-                            <div class="mt-1 flex gap-1">
+                            <div class="flex gap-2">
                                 <input
                                     id="guest-discount"
+                                    data-optional="discount"
                                     v-model.number="form.discount"
                                     type="number"
+                                    inputmode="decimal"
                                     min="0"
                                     :max="form.discount_type === 'amount' ? 10000000 : 100"
                                     step=".01"
                                     class="field min-w-0 flex-1"
                                 />
-                                <select v-model="form.discount_type" class="field w-20" aria-label="Discount type">
+                                <select v-model="form.discount_type" class="field w-14 shrink-0" aria-label="Discount type">
                                     <option value="percent">%</option>
                                     <option value="amount">{{ currencySymbol(form.currency) }}</option>
                                 </select>
                             </div>
                         </div>
-                        <label class="block text-sm"
-                            >Shipping<input v-model.number="form.shipping" type="number" min="0" max="10000000" step=".01" class="field mt-1"
+                        <label v-if="opened.has('shipping')" class="cell basis-32"
+                            >Shipping<input
+                                data-optional="shipping"
+                                v-model.number="form.shipping"
+                                type="number"
+                                inputmode="decimal"
+                                min="0"
+                                max="10000000"
+                                step=".01"
+                                class="field"
                         /></label>
-                        <label class="block text-sm"
-                            >Amount paid <span class="text-xs text-muted-foreground">optional</span
-                            ><input
+                        <label v-if="opened.has('amount_paid')" class="cell basis-32"
+                            >Already paid<input
+                                data-optional="amount_paid"
                                 v-model.number="form.amount_paid"
                                 type="number"
+                                inputmode="decimal"
                                 min="0"
                                 :max="taxes.total"
                                 step=".01"
-                                class="field mt-1"
+                                class="field"
+                                :class="overpaid && 'field-err'"
                                 :aria-invalid="overpaid"
                                 aria-describedby="guest-paid-help"
-                            /><span
-                                id="guest-paid-help"
-                                class="mt-1 block text-xs"
-                                :class="overpaid ? 'text-destructive' : 'text-muted-foreground'"
-                                >{{ overpaid ? 'More than the invoice total.' : 'Shows a balance due on the invoice.' }}</span
-                            ></label
+                            /><span id="guest-paid-help" :class="overpaid ? 'err block' : 'sr-only'">{{
+                                overpaid ? 'More than the invoice total.' : 'Shows a balance due on the invoice.'
+                            }}</span></label
                         >
-                        <label class="block text-sm">Notes<textarea v-model="form.notes" class="field mt-1" rows="2" maxlength="2000" /></label>
-                        <label class="block text-sm"
-                            >Payment instructions<textarea v-model="form.terms" class="field mt-1" rows="2" maxlength="2000" />
+                        <label v-if="opened.has('notes')" class="cell basis-56"
+                            >Notes<textarea
+                                data-optional="notes"
+                                v-model="form.notes"
+                                class="field"
+                                rows="1"
+                                maxlength="2000"
+                                placeholder="Thank you for your business"
+                            />
+                        </label>
+                        <label v-if="opened.has('terms')" class="cell basis-56"
+                            >Payment details<textarea
+                                data-optional="terms"
+                                v-model="form.terms"
+                                class="field"
+                                rows="1"
+                                maxlength="2000"
+                                placeholder="How your client should pay you"
+                            />
                         </label>
                     </div>
-                </section>
-
-                <p v-if="error" role="alert" class="panel p-3 text-sm text-destructive">{{ error }}</p>
-                <div class="panel hidden items-center justify-between gap-3 p-4 lg:flex">
-                    <div class="text-sm text-muted-foreground">
-                        Total <strong class="ml-1 text-base text-foreground">{{ formatMoney(taxes.total, form.currency) }}</strong>
+                    <div class="pills">
+                        <button
+                            v-for="field in closedIn('extras')"
+                            :key="field.key"
+                            type="button"
+                            class="pill"
+                            :data-test="`add-${field.key}`"
+                            @click="openField(field.key)"
+                        >
+                            <Plus class="h-3.5 w-3.5" aria-hidden="true" /><span class="sr-only">Add </span>{{ field.label }}
+                        </button>
                     </div>
-                    <button class="btn-primary" type="submit" :disabled="busy">
+                </section>
+            </form>
+        </div>
+
+        <!-- Computers: the invoice itself is the right-hand card. It stays in view as the form scrolls. -->
+        <section id="guest-preview" class="desk hidden min-w-0 lg:block" aria-label="Invoice preview">
+            <div class="sticky top-0 flex max-h-dvh flex-col">
+                <div class="desk-bar">
+                    <div class="min-w-0">
+                        <span class="block text-[13px] text-muted-foreground">{{ paperLabel }}</span>
+                        <NumberFlow
+                            class="num text-[28px] leading-none font-semibold tracking-tight"
+                            :value="paper.totals.total"
+                            locales="en-CA"
+                            :format="{ style: 'currency', currency: currencyCode(form.currency) }"
+                        />
+                    </div>
+                    <button class="btn-primary btn-lg cta" type="submit" form="guest-invoice-form" :disabled="busy" :aria-busy="busy">
                         <Download class="ic" aria-hidden="true" />{{ busy ? 'Preparing PDF…' : 'Download PDF' }}
                     </button>
                 </div>
-            </form>
+                <p v-if="error" role="alert" class="bg-card px-6 pb-4 text-sm font-medium text-destructive">{{ error }}</p>
+                <div class="min-h-0 overflow-y-auto">
+                    <InvoicePaper v-bind="paper" class="rounded-none! border-0! shadow-none!" />
+                </div>
+            </div>
+        </section>
 
-            <section id="guest-preview" tabindex="-1" class="min-w-0 scroll-mt-4 lg:sticky lg:top-6" aria-label="Invoice preview">
-                <h2 class="mb-3 font-semibold">Live preview</h2>
-                <InvoicePaper
-                    :invoice="{ ...form, items, status: 'draft' }"
-                    :business="business"
-                    :currency="form.currency"
-                    :totals="taxes"
-                    :payments="payments"
-                    :tax-codes="taxCodes"
-                    hide-status
-                />
-            </section>
-        </div>
+        <!-- The pretend cursor that fills in the example, then hands over -->
         <div
-            v-show="editorInView"
-            class="fixed inset-x-0 bottom-0 z-20 border-t border-input bg-card px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
+            v-if="mode !== 'yours' && cursor.shown"
+            class="cursor"
+            :class="mode"
+            :style="{ transform: `translate(${cursor.x}px, ${cursor.y}px)` }"
+            aria-hidden="true"
         >
-            <div class="mx-auto grid max-w-md grid-cols-2 gap-x-3 gap-y-1">
-                <p class="col-span-2 text-sm text-muted-foreground">
-                    Total <strong class="ml-1 text-foreground">{{ formatMoney(taxes.total, form.currency) }}</strong>
-                </p>
-                <a href="#guest-preview" class="btn-secondary h-11">Preview</a>
-                <button class="btn-primary h-11 px-2" type="submit" form="guest-invoice-form" :disabled="busy">
-                    <Download class="ic" aria-hidden="true" />{{ busy ? 'Preparing…' : 'Download PDF' }}
+            <svg viewBox="0 0 24 24" width="26" height="26">
+                <path d="M4 2.5 20 11l-7 2.2L9.6 20z" fill="#16286a" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round" />
+            </svg>
+            <span>{{ mode === 'invite' ? 'Your turn' : 'Example' }}</span>
+        </div>
+
+        <!-- Phones: the total opens the preview, and one big button moves you on -->
+        <div v-show="showDock" class="dock lg:hidden" :class="{ shown: showDock }">
+            <p v-if="error" role="alert" class="pb-2 text-sm font-medium text-destructive">{{ error }}</p>
+            <div class="flex items-center gap-3">
+                <button type="button" class="total" data-test="open-preview" @click="previewSheet?.showModal()">
+                    <span class="min-w-0"
+                        ><strong class="num block truncate text-[17px] leading-tight font-semibold">{{
+                            formatMoney(paper.totals.total, form.currency)
+                        }}</strong
+                        ><span class="text-xs text-muted-foreground">See preview</span></span
+                    >
+                </button>
+                <ThemeSwitch />
+                <button class="btn-primary cta next" type="submit" form="guest-invoice-form" :disabled="busy" :aria-busy="busy" data-test="next">
+                    <template v-if="step < steps.length">Next<ArrowRight class="ic" aria-hidden="true" /></template>
+                    <template v-else><Download class="ic" aria-hidden="true" />{{ busy ? 'Preparing…' : 'Download' }}</template>
                 </button>
             </div>
         </div>
+
+        <dialog id="guest-preview-sheet" ref="previewSheet" class="preview-sheet" aria-label="Invoice preview">
+            <div class="flex h-full flex-col">
+                <div class="flex items-center justify-between px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3">
+                    <h3 class="text-lg font-semibold">Your invoice</h3>
+                    <button
+                        type="button"
+                        class="grid h-11 w-11 place-items-center rounded-full bg-white/15"
+                        aria-label="Close preview"
+                        @click="previewSheet?.close()"
+                    >
+                        <X class="h-5 w-5" aria-hidden="true" />
+                    </button>
+                </div>
+                <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-4"><InvoicePaper v-bind="paper" /></div>
+                <div class="px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
+                    <p v-if="error" role="alert" class="mb-3 rounded-xl bg-white p-3 text-sm font-medium text-red-700">{{ error }}</p>
+                    <button type="button" class="btn-white w-full" :disabled="busy" :aria-busy="busy" @click="downloadIfComplete">
+                        <Download class="ic" aria-hidden="true" />{{ busy ? 'Preparing…' : 'Download PDF' }}
+                    </button>
+                </div>
+            </div>
+        </dialog>
     </div>
 
     <ConfirmDialog
@@ -873,14 +1132,417 @@ async function downloadPdf() {
 </template>
 
 <style scoped>
+/* One sheet with three steps */
+.sheet {
+    position: relative;
+    overflow: clip;
+    border-radius: 24px;
+    background: var(--card);
+    box-shadow: var(--shadow-lg);
+}
+/* One calm sheet; a hairline and a number separate the steps */
+.sheet > section {
+    padding: 18px 20px 22px;
+}
+.sheet > section + section {
+    border-top: 1px solid var(--border);
+}
+/* The invoice is the card: white paper day and night */
+.desk {
+    overflow: clip;
+    border-radius: 24px;
+    background: linear-gradient(var(--card) 48px, #ffffff 48px);
+    box-shadow: var(--shadow-lg);
+}
+.desk-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 24px;
+    background: var(--card);
+    color: var(--foreground);
+}
+.sheet header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 36px;
+    margin-bottom: 12px;
+}
+.sheet h3:focus {
+    outline: none;
+}
+.sheet h3 {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+.step {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 99px;
+    background: var(--cta);
+    color: var(--cta-foreground);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+/* The example's cursor, the invitation, and the label on the invoice */
+.cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 15;
+    pointer-events: none;
+    transition: transform 0.5s var(--ease-out);
+}
+.cursor span {
+    display: block;
+    margin: -4px 0 0 18px;
+    padding: 5px 12px;
+    border-radius: 4px 14px 14px;
+    background: #0f1f56;
+    box-shadow: var(--shadow-md);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.cursor.invite {
+    animation: nudge 1.6s ease-in-out 6;
+}
+@keyframes nudge {
+    50% {
+        translate: 0 7px;
+    }
+}
+.cell.invite::after {
+    box-shadow:
+        inset 0 0 0 2px #4fb6ee,
+        inset 0 0 22px rgb(79 182 238 / 0.35);
+}
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #0f1f56;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+}
+.chip::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 9px;
+    background: #7fdcff;
+}
+.chip.typing::before {
+    animation: blink 1s steps(2) infinite;
+}
+@keyframes blink {
+    50% {
+        opacity: 0.2;
+    }
+}
+.peek {
+    position: relative;
+    display: block;
+    width: calc(100% - 24px);
+    height: 210px;
+    margin: 0 12px -20px;
+    overflow: hidden;
+    border-radius: 14px 14px 0 0;
+    container-type: inline-size;
+    text-align: left;
+}
+/* Drawn at desktop width and shrunk, so the whole top of the invoice shows */
+.peek-paper {
+    display: block;
+    width: 540px;
+    transform: scale(calc(100cqw / 540px));
+    transform-origin: 0 0;
+}
+.peek .chip {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    z-index: 1;
+    transform: translateX(-50%);
+}
+
+@media (min-width: 64rem) {
+    .peek,
+    .sheet .steps {
+        display: none;
+    }
+}
+
+/* Phone steps: a bar that fills as you go */
+.steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 8px 20px 4px;
+}
+.steps button {
+    width: 100%;
+    min-height: 44px;
+    padding-top: 10px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+}
+.steps button::before {
+    content: '';
+    display: block;
+    height: 4px;
+    margin-bottom: 7px;
+    border-radius: 4px;
+    background: linear-gradient(var(--cta), var(--cta)) 0 0 / 0 100% no-repeat var(--border);
+    transition: background-size 0.45s var(--ease-out);
+}
+.steps button.on::before,
+.steps button.done::before {
+    background-size: 100% 100%;
+}
+.steps button.on {
+    color: var(--foreground);
+    font-weight: 600;
+}
+.dock {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--card) 94%, transparent);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 -10px 30px -14px rgb(15 23 42 / 0.25);
+}
+.total {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 52px;
+    text-align: left;
+}
+.next {
+    min-width: 124px;
+    height: 52px;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 600;
+}
+.on-blue {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--ink-blue) 12%, transparent);
+    color: var(--ink-blue);
+    font-size: 14px;
+    font-weight: 500;
+}
+.on-blue:hover {
+    background: color-mix(in srgb, var(--ink-blue) 20%, transparent);
+}
+.preview-sheet {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    background: #0f1f56;
+    color: #ffffff;
+}
+.preview-sheet[open] {
+    animation: slide-up 0.4s var(--ease-out);
+}
+
+/* Fields share one outline, split by hairlines, with the label inside each cell */
+.cells {
+    display: grid;
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid var(--input);
+    border-radius: 14px;
+    background: var(--line);
+}
+/* Cells share each row and stretch to fill it */
+.flow {
+    display: flex;
+    flex-wrap: wrap;
+}
+.flow > .cell {
+    flex-grow: 1;
+}
+.cell {
+    position: relative;
+    display: block;
+    min-width: 0;
+    padding: 8px 14px 6px;
+    background: var(--field);
+    color: var(--muted-foreground);
+    font-size: 12px;
+    transition: background-color var(--dur-fast);
+}
+label.cell {
+    cursor: text;
+}
+label.cell:hover {
+    background: color-mix(in srgb, var(--muted) 55%, var(--field));
+}
+.cell::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 13px;
+    pointer-events: none;
+}
+.cell:focus-within::after {
+    box-shadow: inset 0 0 0 2px var(--ring);
+}
+.cell .field,
+.charge .field {
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+    font-size: 15px;
+    color: var(--foreground);
+}
+.cell .field:focus-visible,
+.charge .field:focus-visible {
+    outline: none;
+}
+.cell textarea.field {
+    display: block;
+    padding-top: 3px;
+    resize: none;
+    field-sizing: content;
+}
+@supports not (field-sizing: content) {
+    .cell textarea.field {
+        min-height: 50px;
+    }
+}
+.cell select.field,
+.charge select.field {
+    padding-right: 20px;
+    cursor: pointer;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237f889c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+        right center / 16px no-repeat;
+}
+.tried .cell:has(.field:user-invalid),
+.cell:has(.field-err) {
+    --ring: var(--destructive);
+}
+.tried .cell:has(.field:user-invalid)::after,
+.cell:has(.field-err)::after {
+    box-shadow: inset 0 0 0 2px var(--destructive);
+}
+.charge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    padding: 2px 12px;
+    border: 1px solid var(--input);
+    border-radius: 999px;
+    background: var(--field);
+    color: var(--muted-foreground);
+    font-size: 13px;
+    white-space: nowrap;
+}
+.charge .field {
+    width: auto;
+}
+.charge:focus-within {
+    box-shadow: 0 0 0 2px var(--ring);
+}
+
+.pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+.pills:empty {
+    display: none;
+}
+.pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
+    padding: 0 11px;
+    border-radius: 999px;
+    background: var(--pill);
+    color: var(--pill-foreground);
+    font-size: 13px;
+    font-weight: 600;
+    transition:
+        background-color var(--dur-fast),
+        transform var(--dur-fast);
+}
+.pill:hover {
+    background: var(--pill-hover);
+}
+.pill:active {
+    transform: scale(0.96);
+}
+.pill:focus-within {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+.pill:disabled {
+    opacity: 0.5;
+}
+
+@media (min-width: 40rem) {
+    .sheet > section {
+        padding: 20px 24px 22px;
+    }
+}
+@media (min-width: 64rem) {
+    .pills {
+        gap: 5px;
+    }
+    .pill {
+        padding: 0 9px;
+        font-size: 12.5px;
+    }
+}
 @media (max-width: 63.999rem) {
+    /* 16px stops iPhones zooming in on a tapped field */
     .guest-editor :deep(.field) {
-        min-height: 2.75rem;
         font-size: 1rem;
         scroll-margin-bottom: 7rem;
     }
-
-    .guest-editor :deep(.btn-icon) {
+    /* The step bar already shows the number */
+    .step {
+        display: none;
+    }
+    .sheet > section {
+        animation: rise 0.35s var(--ease-out);
+    }
+    .guest-editor :deep(.btn-icon),
+    .pill {
         min-height: 2.75rem;
         min-width: 2.75rem;
     }
