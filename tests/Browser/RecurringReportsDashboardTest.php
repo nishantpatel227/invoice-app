@@ -190,7 +190,7 @@ it('points every CSV link at the export route and each download is a CSV', funct
     $page = visit('/reports')->click('@download-menu')->assertSee('for Excel or your accountant');
 
     $headers = [
-        'invoices' => 'Number,Client,Issued,Due,Status,Currency,Subtotal,Discount,Shipping,Tax,Total,Paid,Balance',
+        'invoices' => 'Number,Client,Issued,Due,Status,Currency,Subtotal,Discount,Shipping,Tax,"Late fee",Total,Paid,Balance',
         'payments' => 'Date,Invoice,Client,Method,Reference,Currency,Amount,Notes',
         'tax' => 'Tax,"Rate %","Taxable sales","Tax collected"',
         'aging' => 'Client,Current,"1–30 days","31–60 days","61–90 days","Over 90 days",Total',
