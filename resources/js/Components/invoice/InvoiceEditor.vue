@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem } from 'reka-ui';
-import { BookOpen, ChevronDown, CircleAlert, Eye, Info, Plus, Send, X, Check, LoaderCircle } from 'lucide-vue-next';
+import { BookOpen, ChevronDown, CircleAlert, Eye, Info, Pencil, Plus, Send, X, Check, LoaderCircle } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClientPicker from './ClientPicker.vue';
 import InvoicePaper from './InvoicePaper.vue';
@@ -336,6 +336,35 @@ function finishDraft() {
     else submit('sent');
 }
 
+/** On phones these stay behind small "+" buttons until they're tapped, or have something wrong or an amount to show */
+const extras = { notes: 'Notes', terms: 'Terms', discount: 'Discount', shipping: 'Shipping' };
+type Extra = keyof typeof extras;
+const opened = ref(new Set<Extra>());
+const shows = (k: Extra) => opened.value.has(k) || !!form.errors[k] || ((k === 'discount' || k === 'shipping') && num(form[k]) !== 0);
+const closedExtras = computed(() =>
+    (Object.keys(extras) as Extra[])
+        .filter((k) => !shows(k))
+        .map((k) => ({ key: k, label: extras[k], text: k in { notes: 1, terms: 1 } ? form[k] : '' })),
+);
+const extraIds: Record<Extra, string> = { notes: 'e-notes', terms: 'e-tt', discount: 'e-disc', shipping: 'e-ship' };
+async function openExtra(k: Extra) {
+    opened.value.add(k);
+    await nextTick();
+    const box = document.getElementById(extraIds[k]);
+    box?.focus();
+    if (box instanceof HTMLInputElement) box.select(); // typing replaces the 0
+}
+
+/** On phones the details fold into one line until they're tapped or something in them is wrong */
+const detailsOpen = ref(false);
+const detailsFolded = computed(
+    () =>
+        !detailsOpen.value &&
+        !duplicateNumber.value &&
+        !dueBeforeIssue.value &&
+        !(['invoice_number', 'date', 'due_date', 'valid_until', 'payment_terms', 'po_number', 'from_name'] as const).some((k) => form.errors[k]),
+);
+
 /** What's wrong with a line's numbers or tax, under the line */
 const lineErrors = (i: number) =>
     ['quantity', 'rate', 'tax_code'].flatMap((k) => (form.errors as Record<string, string>)[`items.${i}.${k}`] ?? []).join(' ');
@@ -600,8 +629,25 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
 
                 <!-- Details -->
                 <section class="panel rise" style="--i: 2" aria-labelledby="h-det">
-                    <h3 id="h-det" class="mb-4 text-lg font-semibold">Details</h3>
-                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <h3 id="h-det" class="text-lg font-semibold sm:mb-4" :class="detailsFolded ? 'max-sm:sr-only' : 'max-sm:mb-4'">Details</h3>
+                    <button
+                        v-if="detailsFolded"
+                        type="button"
+                        class="flex w-full items-center gap-3 text-left sm:hidden"
+                        aria-expanded="false"
+                        data-test="open-details"
+                        @click="detailsOpen = true"
+                    >
+                        <span class="min-w-0 flex-1">
+                            <span class="num block truncate font-medium">{{ form.invoice_number || `${Noun} number` }}</span>
+                            <span class="block text-sm text-muted-foreground"
+                                >{{ formatDate(form.date) }} · {{ isEstimate ? 'valid to' : 'due' }}
+                                {{ formatDate(isEstimate ? form.valid_until : form.due_date) }}</span
+                            >
+                        </span>
+                        <span class="flex items-center gap-1.5 text-sm font-medium text-primary"><Pencil class="ic" />Edit</span>
+                    </button>
+                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" :class="detailsFolded && 'max-sm:hidden'">
                         <div>
                             <label for="e-num" class="lbl">{{ Noun }} number</label>
                             <input
@@ -653,7 +699,11 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             <p v-else-if="form.errors.due_date" class="err">{{ form.errors.due_date }}</p>
                         </div>
                     </div>
-                    <details class="group mt-4" :open="!!form.po_number || !!form.errors.po_number || !!form.errors.from_name || undefined">
+                    <details
+                        class="group mt-4"
+                        :class="detailsFolded && 'max-sm:hidden'"
+                        :open="!!form.po_number || !!form.errors.po_number || !!form.errors.from_name || undefined"
+                    >
                         <summary
                             class="flex w-max cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
                         >
@@ -801,14 +851,18 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 </section>
 
                 <!-- Notes and totals -->
-                <section class="panel rise grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)]" style="--i: 4" aria-label="Notes and totals">
-                    <div class="grid content-start gap-4">
-                        <div class="fld">
+                <section
+                    class="panel rise grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)]"
+                    style="--i: 4"
+                    aria-label="Notes and totals"
+                >
+                    <div class="grid grid-cols-1 content-start gap-4">
+                        <div class="fld" :class="!shows('notes') && 'max-md:hidden'">
                             <label for="e-notes" class="lbl">Notes <span class="font-normal text-muted-foreground">(shown to client)</span></label
                             ><textarea id="e-notes" v-model="form.notes" rows="3" class="field"></textarea>
                             <p v-if="form.errors.notes" class="err" role="alert">{{ form.errors.notes }}</p>
                         </div>
-                        <div class="fld">
+                        <div class="fld" :class="!shows('terms') && 'max-md:hidden'">
                             <label for="e-tt" class="lbl">Terms</label
                             ><textarea
                                 id="e-tt"
@@ -819,13 +873,26 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             ></textarea>
                             <p v-if="form.errors.terms" class="err" role="alert">{{ form.errors.terms }}</p>
                         </div>
+                        <div v-if="closedExtras.length" class="flex flex-wrap gap-1 md:hidden">
+                            <button
+                                v-for="x in closedExtras"
+                                :key="x.key"
+                                type="button"
+                                class="btn-ghost max-w-full px-2 text-primary"
+                                :data-test="`open-${x.key}`"
+                                @click="openExtra(x.key)"
+                            >
+                                <component :is="x.text ? Pencil : Plus" class="ic shrink-0" />{{ x.label
+                                }}<span v-if="x.text" class="min-w-0 truncate font-normal text-muted-foreground">{{ x.text }}</span>
+                            </button>
+                        </div>
                     </div>
                     <div class="grid content-start gap-3 text-sm break-all">
                         <div class="flex items-center justify-between">
                             <span class="text-muted-foreground">Subtotal</span
                             ><span class="num font-medium">{{ formatMoney(totals.subtotal, currency) }}</span>
                         </div>
-                        <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center justify-between gap-3" :class="!shows('discount') && 'max-md:hidden'">
                             <label for="e-disc" class="text-muted-foreground">Discount</label>
                             <div class="flex w-40 gap-1">
                                 <input
@@ -872,7 +939,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         <div v-if="!totals.taxes.length" class="flex items-center justify-between text-xs text-muted-foreground">
                             <span>Tax</span><span class="num">{{ formatMoney(0, currency) }}</span>
                         </div>
-                        <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center justify-between gap-3" :class="!shows('shipping') && 'max-md:hidden'">
                             <label for="e-ship" class="text-muted-foreground">Shipping</label
                             ><input
                                 id="e-ship"
@@ -916,10 +983,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
         <div class="h-20 md:hidden" aria-hidden="true"></div>
 
         <!-- Phone: total + save above the tab bar -->
-        <div
-            class="fixed inset-x-3 bottom-[84px] z-20 flex items-center gap-3 rounded-3xl bg-(--menu) px-4 py-2.5 md:hidden"
-            style="box-shadow: var(--shadow-lg)"
-        >
+        <div class="floatbar fixed inset-x-3 bottom-[84px] z-20 md:hidden">
             <button type="button" class="min-w-0 flex-1 text-left" @click="preview = true">
                 <span class="block text-xs text-muted-foreground">Total, tap to see</span>
                 <span class="num block truncate text-lg font-semibold">{{ formatMoney(totals.total, currency) }}</span>

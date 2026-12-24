@@ -143,7 +143,7 @@ function clearFilters() {
                     <button type="button" class="btn-icon ml-auto h-8 w-8" aria-label="Clear selection" @click="sel.clear()"><X class="ic" /></button>
                 </div>
                 <div v-else class="flex flex-wrap items-center gap-3 p-4">
-                    <div class="relative min-w-48 flex-1">
+                    <div class="relative min-w-48 flex-1 max-sm:basis-full">
                         <Search class="ic absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
                         <input
                             v-model="filters.q"
@@ -153,7 +153,7 @@ function clearFilters() {
                             aria-label="Search invoices"
                         />
                     </div>
-                    <SelectField v-model="filters.client" class="w-full sm:w-56" aria-label="Client">
+                    <SelectField v-model="filters.client" class="min-w-0 max-sm:flex-1 sm:w-56" aria-label="Client">
                         <option value="">All clients</option>
                         <option v-for="c in clients" :key="c.id" :value="c.id">{{ c.name }}</option>
                     </SelectField>

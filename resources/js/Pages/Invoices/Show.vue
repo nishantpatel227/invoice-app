@@ -117,20 +117,20 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
     <AuthenticatedLayout :title="inv.invoice_number" :crumbs="[{ label: 'Invoices', href: invoicesRoutes.index().url }]" wide>
         <template #subtitle>{{ inv.client?.name ?? inv.to_name ?? 'No client' }} · {{ formatMoney(inv.total, inv.currency) }}</template>
         <template #actions>
-            <a :href="invoicesRoutes.download(inv.id).url" target="_blank" class="btn-secondary"
-                ><Download class="ic" /><span class="hidden sm:inline">PDF</span></a
+            <a :href="invoicesRoutes.download(inv.id).url" target="_blank" class="btn-secondary max-sm:px-3.5"
+                ><Download class="ic max-sm:hidden" />PDF</a
             >
-            <Link v-if="can.edit" :href="invoicesRoutes.edit(inv.id).url" class="btn-secondary"
-                ><Pencil class="ic" /><span class="hidden sm:inline">Edit</span></Link
+            <Link v-if="can.edit" :href="invoicesRoutes.edit(inv.id).url" class="btn-secondary max-sm:px-3.5"
+                ><Pencil class="ic max-sm:hidden" />Edit</Link
             >
-            <button v-if="can.edit && inv.status === 'draft'" type="button" class="btn-primary" @click="sending = true">
-                <Send class="ic" />Send
+            <button v-if="can.edit && inv.status === 'draft'" type="button" class="btn-primary max-sm:px-3.5" @click="sending = true">
+                <Send class="ic max-sm:hidden" />Send
             </button>
-            <button v-else-if="can.edit && status === 'overdue'" type="button" class="btn-primary" @click="reminding = true">
-                <BellRing class="ic" />Send reminder
+            <button v-else-if="can.edit && status === 'overdue'" type="button" class="btn-primary max-sm:px-3.5" @click="reminding = true">
+                <BellRing class="ic max-sm:hidden" />Send reminder
             </button>
-            <button v-else-if="can.edit && isOpen" type="button" class="btn-primary" @click="paying = true">
-                <Wallet class="ic" />Record payment
+            <button v-else-if="can.edit && isOpen" type="button" class="btn-primary max-sm:px-3.5" @click="paying = true">
+                <Wallet class="ic max-sm:hidden" />Record payment
             </button>
             <DropdownMenuRoot v-if="can.edit">
                 <DropdownMenuTrigger class="btn-secondary w-10 px-0" aria-label="More actions"><Ellipsis class="ic" /></DropdownMenuTrigger>
@@ -180,9 +180,10 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                     :status="status"
                 />
             </div>
-            <aside class="grid content-start gap-4">
+            <!-- On phones the amount comes before the paper, the rest after it -->
+            <aside class="grid content-start gap-4 max-lg:contents">
                 <!-- Money -->
-                <section class="panel rise" style="--i: 2">
+                <section class="panel rise max-lg:order-first" style="--i: 2">
                     <div class="flex items-center justify-between">
                         <span class="text-sm text-muted-foreground">{{
                             isOpen && inv.amount_paid > 0 ? 'Still owed' : status === 'paid' ? 'Total' : 'Amount due'

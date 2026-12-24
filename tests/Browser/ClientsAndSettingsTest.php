@@ -154,7 +154,8 @@ it('deletes a client from its page, sends it to the trash and can undo', functio
     $invoiceCount = Invoice::where('client_id', $client->id)->count();
 
     visit("/clients/{$client->id}")
-        ->click('[aria-label="Delete client"]')
+        ->click('[aria-label="More actions"]')
+        ->click('Delete client')
         ->assertSee('Delete Blue Fern Yoga?')
         ->click('Move to trash')
         ->assertPathIs('/clients')
@@ -172,7 +173,8 @@ it('restores a deleted client with the Undo button on the toast', function () {
     $client = Client::where('name', 'Blue Fern Yoga')->firstOrFail();
 
     visit("/clients/{$client->id}")
-        ->click('[aria-label="Delete client"]')
+        ->click('[aria-label="More actions"]')
+        ->click('Delete client')
         ->click('Move to trash')
         ->assertSee('moved to the trash')
         ->assertSee('Undo')
@@ -293,7 +295,8 @@ it('deletes a product after confirming', function () {
     $product = Product::where('name', 'Consulting call')->firstOrFail();
 
     visit('/products')
-        ->click('[aria-label="Delete Consulting call"]')
+        ->click('[aria-label="Actions for Consulting call"]')
+        ->click('[role=menuitem]:has-text("Delete")')
         ->assertSee('Delete Consulting call?')
         ->assertSee('Invoices that already use it keep their lines.')
         ->click('Delete')
@@ -309,7 +312,8 @@ it('keeps the product when the delete confirmation is cancelled', function () {
     $product = Product::where('name', 'Consulting call')->firstOrFail();
 
     visit('/products')
-        ->click('[aria-label="Delete Consulting call"]')
+        ->click('[aria-label="Actions for Consulting call"]')
+        ->click('[role=menuitem]:has-text("Delete")')
         ->assertSee('Delete Consulting call?')
         ->click('Cancel')
         ->assertDontSee('Delete Consulting call?')
@@ -399,8 +403,10 @@ it('only enables Save changes once something is edited', function () {
 
 it('changes invoice numbering and reminder days', function () {
     visit('/settings/business')
+        ->click('@tab-invoices')
         ->type('#n-inv', 'BILL-')
         ->type('#n-pad', '4')
+        ->click('@tab-emails')
         ->type('[aria-label="Days late"]', '45')
         ->click('Add')
         ->assertSee('45 days late')

@@ -43,8 +43,8 @@ class InvoiceTest extends TestCase
         ]))->assertSessionHasErrors([
             'discount' => 'A discount can be at most 100%.',
             'items.0.description' => 'Add a description.',
-            'items.0.quantity' => 'The quantity field must be at least 0.',
-            'items.0.rate' => 'The rate field must be a number.',
+            'items.0.quantity' => 'Quantity can’t be less than 0.',
+            'items.0.rate' => 'Rate must be a number.',
         ]);
         $this->assertDatabaseCount('invoices', 0);
     }

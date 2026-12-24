@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
-import { BookOpen, Pencil, Plus, Search, Trash2 } from 'lucide-vue-next';
+import { BookOpen, Plus, Search } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import RowMenu from '@/Components/ui/RowMenu.vue';
 import EmptyState from '@/Components/ui/EmptyState.vue';
 import Modal from '@/Components/ui/Modal.vue';
 import Field from '@/Components/ui/Field.vue';
@@ -65,7 +66,7 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
 </script>
 
 <template>
-    <AuthenticatedLayout title="Products & services" subtitle="Things you sell often. Add them to an invoice or estimate in one click.">
+    <AuthenticatedLayout title="Products & services" subtitle="What you sell often, ready to add.">
         <template #actions
             ><button v-if="can.edit" type="button" class="btn-primary" @click="edit()"><Plus class="ic" />Add item</button></template
         >
@@ -96,27 +97,26 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
                 <span class="text-sm text-muted-foreground">{{ plural(products.length, 'item') }}</span>
             </div>
             <ul>
-                <li v-for="p in products" :key="p.id" class="flex flex-wrap items-center gap-3 px-4 py-3.5" :class="!p.is_active && 'opacity-60'">
-                    <div class="min-w-48 flex-1 max-sm:basis-full">
-                        <div class="font-medium">{{ p.name }} <span v-if="!p.is_active" class="badge b-draft ml-1">Hidden</span></div>
+                <li
+                    v-for="p in products"
+                    :key="p.id"
+                    class="flex items-center gap-3 px-4 py-3 sm:py-3.5"
+                    :class="[can.edit && 'row-tap', !p.is_active && 'opacity-60']"
+                >
+                    <div class="min-w-0 flex-1">
+                        <div class="font-medium">
+                            <button v-if="can.edit" type="button" class="row-open" :aria-label="`Edit ${p.name}`" @click="edit(p)">
+                                {{ p.name }}</button><template v-else>{{ p.name }}</template>
+                            <span v-if="!p.is_active" class="badge b-draft ml-1">Hidden</span>
+                        </div>
                         <div v-if="p.description" class="line-clamp-1 text-sm text-muted-foreground">{{ p.description }}</div>
                     </div>
                     <span class="hidden w-40 truncate text-xs text-muted-foreground sm:block">{{ taxLabel(p.tax_code) }}</span>
-                    <span class="num font-medium whitespace-nowrap max-sm:flex-1 sm:w-40 sm:text-right"
+                    <span class="num text-right font-medium whitespace-nowrap sm:w-40"
                         >{{ formatMoney(p.unit_price, currency)
                         }}<span v-if="p.unit" class="text-xs font-normal text-muted-foreground"> / {{ p.unit }}</span></span
                     >
-                    <template v-if="can.edit">
-                        <button type="button" class="btn-icon h-8 w-8" :aria-label="`Edit ${p.name}`" @click="edit(p)"><Pencil class="ic" /></button>
-                        <button
-                            type="button"
-                            class="btn-icon h-8 w-8 text-muted-foreground hover:text-destructive"
-                            :aria-label="`Delete ${p.name}`"
-                            @click="removing = p"
-                        >
-                            <Trash2 class="ic" />
-                        </button>
-                    </template>
+                    <RowMenu v-if="can.edit" :label="p.name" @edit="edit(p)" @delete="removing = p" />
                 </li>
             </ul>
             <p v-if="!products.length" class="px-6 py-10 text-center text-sm text-muted-foreground">Nothing matches “{{ search }}”.</p>

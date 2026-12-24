@@ -49,9 +49,9 @@ class ClientTest extends TestCase
             'type' => 'business', 'name' => 'Harbour', 'phone_extension' => '12345678901',
             'billing_postal_code' => str_repeat('9', 21), 'notes' => str_repeat('n', 5001),
         ])->assertSessionHasErrors([
-            'phone_extension' => 'The extension field must not be greater than 10 characters.',
-            'billing_postal_code' => 'The postal code field must not be greater than 20 characters.',
-            'notes' => 'The notes field must not be greater than 5000 characters.',
+            'phone_extension' => 'Extension is too long (10 characters at most).',
+            'billing_postal_code' => 'Postal code is too long (20 characters at most).',
+            'notes' => 'Notes is too long (5000 characters at most).',
         ]);
     }
 

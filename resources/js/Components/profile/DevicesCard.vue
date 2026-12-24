@@ -12,6 +12,7 @@ import devicesRoutes from '@/routes/devices';
 defineProps<{ devices: UserDevice[] }>();
 
 const icons: Record<string, Component> = { desktop: Monitor, phone: Smartphone, tablet: Tablet };
+const all = ref(false);
 const busy = ref<number | null>(null);
 function signOut(d: UserDevice) {
     busy.value = d.id;
@@ -47,7 +48,12 @@ function signOutOthers() {
             </button>
         </div>
         <ul class="mt-4 rounded-xl bg-card text-sm">
-            <li v-for="d in devices" :key="d.id" class="flex flex-wrap items-center gap-3 px-4 py-3" :class="busy === d.id && 'opacity-60'">
+            <li
+                v-for="d in all ? devices : devices.slice(0, 3)"
+                :key="d.id"
+                class="flex flex-wrap items-center gap-3 px-4 py-3"
+                :class="busy === d.id && 'opacity-60'"
+            >
                 <component :is="icons[d.device.type] ?? Monitor" class="h-5 w-5 shrink-0 text-muted-foreground" />
                 <div class="min-w-0 flex-1">
                     <div class="font-medium">{{ d.device.label }} <span v-if="d.current" class="badge b-paid ml-1">This device</span></div>
@@ -61,6 +67,9 @@ function signOutOthers() {
                 <button v-if="!d.current" type="button" class="btn-secondary btn-sm" :disabled="busy === d.id" @click="signOut(d)">Sign out</button>
             </li>
         </ul>
+        <button v-if="devices.length > 3 && !all" type="button" class="btn-ghost btn-sm mt-2" @click="all = true">
+            Show all {{ devices.length }}
+        </button>
     </div>
 
     <Modal

@@ -62,7 +62,7 @@ Passkeys and Google or Microsoft sign-in are tied to one address, so use email a
 - **Stripe "Pay now" links:** each team adds its own keys under Settings → Business. The page shows the webhook URL to add in Stripe.
 - **Invoice payment receipts:** Subscribe the team webhook to `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `checkout.session.expired`. A confirmed payment queues an owner notice and a PDF receipt for the billing contact if email is enabled. Use the database queue on the application database to commit jobs together with payments. The worker must process the default queue. Monitor failed jobs and restart long-running workers after deployments.
 - **Email:** `MAIL_MAILER=log` writes emails to `storage/logs`. Set real SMTP or another mailer to send them.
-- **Privacy and Terms pages:** set `LEGAL_NAME` (who runs the service) and `CONTACT_EMAIL` (privacy contact, an inbox you own) in `.env`. A blank contact uses `MAIL_FROM_ADDRESS`. Have the text reviewed before launch.
+- **Privacy and Terms pages:** set `LEGAL_NAME` (who runs the service) and `CONTACT_EMAIL` (privacy contact, an inbox you own) in `.env`. A blank contact shows `support@involeaf.com`. Have the text reviewed before launch.
 
 ## Environments
 

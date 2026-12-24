@@ -187,7 +187,7 @@ it('shows custom date inputs for a custom report range', function () {
 });
 
 it('points every CSV link at the export route and each download is a CSV', function () {
-    $page = visit('/reports')->assertSee('Download for your accountant');
+    $page = visit('/reports')->click('@download-menu')->assertSee('for Excel or your accountant');
 
     $headers = [
         'invoices' => 'Number,Client,Issued,Due,Status,Currency,Subtotal,"Discount %",Shipping,Tax,Total,Paid,Balance',
@@ -199,7 +199,7 @@ it('points every CSV link at the export route and each download is a CSV', funct
     $labels = ['invoices' => 'Invoices', 'payments' => 'Payments', 'tax' => 'Tax summary', 'aging' => 'Who owes what', 'clients' => 'Sales by client'];
 
     foreach ($headers as $report => $header) {
-        $href = $page->attribute("section[aria-labelledby=\"h-export\"] a:has-text(\"{$labels[$report]}\")", 'href');
+        $href = $page->attribute("[role=menu] a:has-text(\"{$labels[$report]}\")", 'href');
         expect($href)->toContain("/reports/{$report}.csv");
 
         $response = $this->get($href);
@@ -214,8 +214,8 @@ it('points every CSV link at the export route and each download is a CSV', funct
 it('exports the invoices CSV for the chosen period', function () {
     $invoice = Invoice::where('team_id', $this->team->id)->where('status', '!=', 'draft')->orderByDesc('date')->firstOrFail();
 
-    $page = visit('/reports')->select('[aria-label="Period"]', 'last_year')->wait(1.5);
-    $href = $page->attribute('section[aria-labelledby="h-export"] a:has-text("Invoices")', 'href');
+    $page = visit('/reports')->select('[aria-label="Period"]', 'last_year')->wait(1.5)->click('@download-menu');
+    $href = $page->attribute('[role=menuitem]:has-text("Invoices")', 'href');
     expect($href)->toContain('preset=last_year');
 
     $body = $this->get($href)->streamedContent();
@@ -277,9 +277,9 @@ it('opens the invoice from a needs-attention row', function () {
 });
 
 it('marks a draft as sent from the needs-attention list', function () {
-    // Clear overdue rows so drafts are not crowded out of the six shown
-    Invoice::where('team_id', $this->team->id)->overdue()->get()->each->delete();
-    $draft = Invoice::where('team_id', $this->team->id)->where('status', 'draft')->latest()->latest('id')->firstOrFail();
+    // One draft has its own row; more are grouped
+    $draft = Invoice::where('team_id', $this->team->id)->where('status', 'draft')->latest('id')->firstOrFail();
+    Invoice::where('team_id', $this->team->id)->where('status', 'draft')->whereKeyNot($draft->id)->get()->each->delete();
 
     visit('/dashboard')
         ->assertSee('Needs attention')

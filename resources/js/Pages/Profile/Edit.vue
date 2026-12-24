@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import { Download, KeyRound, Link2, Shield, Trash2 } from 'lucide-vue-next';
 import TwoFactorCard from '@/Components/profile/TwoFactorCard.vue';
@@ -31,13 +31,25 @@ const profile = useForm({ name: user.name, email: user.email });
 const password = useForm({ current_password: '', password: '', password_confirmation: '' });
 const del = useForm({ password: '' });
 const deleting = ref(false);
+const changing = ref(false);
+
+async function openPassword() {
+    changing.value = true;
+    await nextTick();
+    document.getElementById('pw-cur')?.focus();
+}
+function closePassword() {
+    password.reset();
+    password.clearErrors();
+    changing.value = false;
+}
 
 function savePassword() {
     password.put(userPasswordRoutes.update().url, {
         errorBag: 'updatePassword',
         preserveScroll: true,
         onSuccess: () => {
-            password.reset();
+            closePassword();
             toast('Password changed.');
         },
         onError: () => password.reset('password', 'password_confirmation'),
@@ -78,7 +90,8 @@ function deleteAccount() {
             <section class="panel rise" style="--i: 2" aria-labelledby="h-pw">
                 <h3 id="h-pw" class="flex items-center gap-2 text-lg font-semibold"><KeyRound class="h-5 w-5 text-muted-foreground" />Password</h3>
                 <p class="mb-4 text-sm text-muted-foreground">Use a long password you don't use anywhere else.</p>
-                <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="savePassword">
+                <button v-if="!changing" type="button" class="btn-secondary" @click="openPassword">Change password</button>
+                <form v-else class="grid gap-4 sm:grid-cols-2" @submit.prevent="savePassword">
                     <Field label="Current password" for="pw-cur" :error="password.errors.current_password" class="sm:col-span-2"
                         ><input
                             id="pw-cur"
@@ -93,8 +106,9 @@ function deleteAccount() {
                     <Field label="Confirm new password" for="pw-conf" :error="password.errors.password_confirmation"
                         ><input id="pw-conf" v-model="password.password_confirmation" type="password" class="field" autocomplete="new-password"
                     /></Field>
-                    <div class="sm:col-span-2">
-                        <button type="submit" class="btn-primary" :disabled="password.processing">Change password</button>
+                    <div class="flex gap-3 sm:col-span-2">
+                        <button type="submit" class="btn-primary" :disabled="password.processing">Save password</button>
+                        <button type="button" class="btn-secondary" @click="closePassword">Cancel</button>
                     </div>
                 </form>
             </section>

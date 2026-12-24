@@ -98,20 +98,22 @@ it('changes the password only with the right current password', function () {
     $this->actingAs($this->owner);
 
     visit('/profile')
+        ->press('Change password')
         ->fill('pw-cur', 'wrong-current')
         ->fill('pw-new', 'brand-new-secret-2026')
         ->fill('pw-conf', 'brand-new-secret-2026')
-        ->press('Change password')
+        ->press('Save password')
         ->assertSee('does not match your current password')
         ->assertNoJavaScriptErrors();
 
     expect(Hash::check('password', $this->owner->fresh()->password))->toBeTrue();
 
     visit('/profile')
+        ->press('Change password')
         ->fill('pw-cur', 'password')
         ->fill('pw-new', 'brand-new-secret-2026')
         ->fill('pw-conf', 'brand-new-secret-2026')
-        ->press('Change password')
+        ->press('Save password')
         ->assertSee('Password changed')
         ->assertNoJavaScriptErrors();
 

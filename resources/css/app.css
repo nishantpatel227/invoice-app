@@ -654,6 +654,26 @@
         background: var(--primary-soft);
     }
 
+    .nav-group {
+        @apply px-3 pt-4 pb-1 text-xs font-medium text-muted-foreground;
+    }
+    /* A bar that floats above the page: totals and Save */
+    .floatbar {
+        @apply flex items-center gap-3 rounded-3xl px-4 py-2.5;
+        background: var(--menu);
+        box-shadow: var(--shadow-lg);
+    }
+    /* A list row that opens when tapped: .row-open covers it, the other controls sit above */
+    .row-tap {
+        @apply relative transition-colors hover:bg-muted/50;
+    }
+    .row-tap :is(a, input, .btn-icon) {
+        @apply relative z-1;
+    }
+    .row-open {
+        @apply text-left font-medium after:absolute after:inset-0;
+    }
+
     .menu {
         --muted: var(--pill-hover);
         @apply z-50 min-w-48 rounded-2xl p-1.5 text-foreground;
@@ -800,13 +820,22 @@
     /* Two or three choices side by side, like the dashboard's period switch */
     .seg {
         @apply flex max-w-full gap-1 overflow-x-auto rounded-full bg-card p-1 text-sm;
+        scrollbar-width: none;
+    }
+    /* More tabs than fit: the side that hides some fades out. No overflow, no fade. */
+    @supports (animation-timeline: scroll(self inline)) {
+        .seg {
+            mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+            animation: seg-fade linear both;
+            animation-timeline: scroll(self inline);
+        }
     }
     /* Inside a panel it needs its own fill */
     .panel .seg {
         background: var(--pill);
     }
     .seg > button {
-        @apply min-h-9 rounded-full px-4 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground;
+        @apply min-h-9 rounded-full px-4 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground max-sm:flex-1 max-sm:px-2;
     }
     .seg > button.on {
         @apply font-medium;
@@ -1037,4 +1066,25 @@
     --mark: var(--blue);
     --busy: var(--navy);
     color: var(--navy);
+}
+
+@property --fade-l {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+@property --fade-r {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+@keyframes seg-fade {
+    from {
+        --fade-l: 0px;
+        --fade-r: 40px;
+    }
+    to {
+        --fade-l: 40px;
+        --fade-r: 0px;
+    }
 }

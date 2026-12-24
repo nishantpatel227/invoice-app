@@ -118,7 +118,7 @@ it('saves nothing when one invoice is not valid', function () {
     $this->actingAs(User::factory()->create());
 
     importGuest([guestEntry(), guestEntry(['invoice_number' => 'BAD-1', 'currency' => 'dollars'])])
-        ->assertSessionHasErrors(['invoices' => 'BAD-1: The currency field format is invalid. Nothing was saved.']);
+        ->assertSessionHasErrors(['invoices' => 'BAD-1: Currency doesn’t look right. Nothing was saved.']);
     importGuest([guestEntry()], ['invoices' => 'not json'])->assertSessionHasErrors('invoices');
     importGuest(array_fill(0, 51, guestEntry()))->assertSessionHasErrors('invoices');
 

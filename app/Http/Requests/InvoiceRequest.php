@@ -107,7 +107,7 @@ class InvoiceRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'from_name' => 'from', 'to_name' => 'name', 'to_email' => 'email', 'to_address' => 'address', 'po_number' => 'PO number',
+            'date' => 'issue date', 'from_name' => 'from', 'to_name' => 'name', 'to_email' => 'email', 'to_address' => 'address', 'po_number' => 'PO number',
             'items.*.description' => 'description', 'items.*.quantity' => 'quantity', 'items.*.rate' => 'rate', 'items.*.tax_code' => 'tax',
         ];
     }
