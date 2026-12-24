@@ -22,6 +22,13 @@ New in the paid plan:
 
 Also:
 
+- Emails have two looks (#103): InvoLeaf's own, with the logo, for account, team and billing emails, and the business's own for everything its client receives (invoices, reminders, estimates, statements, receipts), with its logo or name and contact details and no InvoLeaf header or "all rights reserved". Night mode and phones are supported.
+- A client's payment receipt comes from the business, and replies reach it (#98).
+- Reset password and verify email say what happened in plain words, and every InvoLeaf email signs off "The InvoLeaf team" (#99).
+- The day/night switch on the free invoice page is in the footer, so it never covers a field on phones (#100).
+- Invoice fields have visible edges and a clear ring on the field being typed in (#101).
+- One brand navy, #0f1f56, in the logo and everywhere else (#102).
+- Phones: the invoice editor's save bar always sits above the tab bar, the round New button steps aside while editing, and Save and Review email are easier to tap (#104).
 - Day and night (#95): every page starts on the device's setting and changes with it. When signed in, tapping the switch saves Day or Night on the account, so it's the same on every phone and computer until "Match device" is picked again. Signed out, a tap only lasts for that visit and nothing is kept. Signing in uses the account's choice right away; signing out goes back to the device.
 - The invoices report has a Late fee column.
 - The "Your plan" label on Pricing is readable at night, and a wide invoice table can be scrolled with the keyboard.
