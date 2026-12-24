@@ -38,7 +38,7 @@ it('works from the keyboard: skips the menu, lists the shortcuts and saves an in
 
     visit('/invoices/create')
         ->assertScript("document.querySelector('a').innerText", 'Skip to content')
-        ->keys('body', 'Control+/')
+        ->keys('html > body', 'Control+/')
         ->assertSee('Keyboard shortcuts')
         ->keys('[role=dialog]', 'Escape')
         ->click('Someone else')
