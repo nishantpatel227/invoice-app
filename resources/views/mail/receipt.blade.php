@@ -1,0 +1,44 @@
+{{-- A card payment on an invoice (#103): the client's receipt in the business's layout with the PDF attached,
+     or the owner's notice in InvoLeaf's layout with a button to the invoice. Figures were frozen when it was paid. --}}
+@if ($owner)
+<x-mail::message>
+# Payment received
+
+{{ $customer }} paid **{{ $amount }} {{ $currency }}** on invoice {{ $number }}.
+
+<x-mail::panel>
+Receipt: {{ $receiptNumber }} · {{ $date }}<br>
+Invoice total: {{ $total }} {{ $currency }}<br>
+Balance due: **{{ $balance }} {{ $currency }}**<br>
+Status: {{ $paid ? 'Paid in full' : 'Partly paid' }}
+</x-mail::panel>
+
+@if ($invoiceUrl)
+<x-mail::button :url="$invoiceUrl">
+Open invoice {{ $number }}
+</x-mail::button>
+@endif
+
+The {{ config('app.name') }} team
+</x-mail::message>
+@else
+<x-mail::client :business="$profile">
+# Payment receipt
+
+Thank you for your payment. Your PDF receipt is attached.
+
+<x-mail::panel>
+**{{ $receiptNumber }}** · {{ $date }}<br>
+Paid: **{{ $amount }} {{ $currency }}** on invoice {{ $number }}<br>
+Invoice total: {{ $total }} {{ $currency }}<br>
+Balance due: {{ $balance }} {{ $currency }}<br>
+Status: {{ $paid ? 'Paid in full' : 'Partly paid' }}
+</x-mail::panel>
+
+@if ($publicUrl)
+<x-mail::button :url="$publicUrl">
+View invoice {{ $number }}
+</x-mail::button>
+@endif
+</x-mail::client>
+@endif

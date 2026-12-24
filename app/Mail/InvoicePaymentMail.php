@@ -35,6 +35,9 @@ class InvoicePaymentMail extends Mailable implements ShouldQueue
             'business' => $team->name,
             // The client's receipt comes from the business, and a reply reaches it (as DocumentMail does)
             'replyTo' => $team->business_email ?: $team->owner?->email,
+            'profile' => $team->businessProfile(), // the client's email is in the business's layout
+            'invoiceUrl' => route('invoices.show', $invoice), // the owner opens it in the app
+            'publicUrl' => $invoice->publicUrl(), // the client opens their copy
             'customer' => $invoice->billToName() ?: 'Customer',
             'receiptNumber' => 'RCT-'.$payment->id,
             'date' => $payment->paid_at->format('M j, Y'),
@@ -66,12 +69,18 @@ class InvoicePaymentMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(view: 'mail.invoice-payment', with: $this->receipt + ['owner' => $this->forOwner, 'pdf' => false]);
+        // Receipts queued before these were kept fall back to the business name and no button
+        return new Content(markdown: 'mail.receipt', with: $this->receipt + [
+            'owner' => $this->forOwner,
+            'profile' => $this->receipt['profile'] ?? ['name' => $this->receipt['business']],
+            'invoiceUrl' => $this->receipt['invoiceUrl'] ?? null,
+            'publicUrl' => $this->receipt['publicUrl'] ?? null,
+        ]);
     }
 
     public function pdfBytes(): string
     {
-        return Pdf::loadView('mail.invoice-payment', $this->receipt + ['owner' => false, 'pdf' => true])->setPaper('letter')->output();
+        return Pdf::loadView('receipts.print', $this->receipt)->setPaper('letter')->output();
     }
 
     public function attachments(): array
