@@ -250,7 +250,7 @@ it('shows each date once on the invoice: no second due date in the amount panel'
 });
 
 it('shows one tax once, in the totals, and a tax per line only when the lines differ (#183)', function () {
-    $invoice = Invoice::where('status', 'sent')->where('balance', '>', 0)->whereHas('items', fn ($q) => $q->where('tax_code', '!=', 'none'))->firstOrFail();
+    $invoice = Invoice::where('status', 'sent')->where('balance', '>', 0)->whereHas('items', fn ($q) => $q->where('tax_code', '!=', 'none'))->has('items', '>=', 2)->firstOrFail(); // two lines, so one can differ
     $invoice->items()->update(['tax_code' => $invoice->items()->value('tax_code')]); // every line the same tax
     $pdf = fn () => view('invoices.print', [
         'invoice' => $invoice->fresh()->load(['items', 'client', 'team', 'payments']), 'business' => $invoice->team->businessProfile(), 'logo' => null,

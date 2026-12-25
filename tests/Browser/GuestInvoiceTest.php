@@ -204,3 +204,14 @@ it('shows invoice field edges and a focus ring (#101)', function () {
         ->assertScript("getComputedStyle(document.activeElement).outlineStyle === 'solid'")
         ->assertNoJavaScriptErrors();
 });
+
+it('shows one tax once in the form, and a tax per line only when the lines differ (#186)', function (string $device) {
+    $page = ($device === 'mobile' ? visit('/')->on()->mobile() : visit('/'))->assertSee('Create your invoice');
+    $visible = "[...document.querySelectorAll('.line > .sum.tax')].filter((e) => getComputedStyle(e).display !== 'none').length";
+
+    $page->type('#guest-item-0', 'Design work')->type('#guest-rate-0', '220')
+        ->select('[data-test=invoice-tax]', 'gst')
+        ->click('Add line')
+        ->assertScript($visible, 0)
+        ->assertNoJavaScriptErrors();
+})->with(['desktop', 'mobile']);
