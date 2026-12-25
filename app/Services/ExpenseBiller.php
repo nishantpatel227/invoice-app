@@ -60,7 +60,7 @@ class ExpenseBiller
         return DB::transaction(function () use ($user, $draft, $ids) {
             $draft = Invoice::whereKey($draft->id)->lockForUpdate()->firstOrFail();
             if ($draft->status !== 'draft' || $draft->team_id !== $user->current_team_id) {
-                throw ValidationException::withMessages(['invoice_id' => 'Expenses can only go on a draft invoice. Pick a draft, or start a new invoice.']);
+                throw ValidationException::withMessages(['invoice_id' => 'Expenses can only go on a draft invoice. Choose a draft, or start a new invoice.']);
             }
 
             $expenses = $this->lock($user, $ids);

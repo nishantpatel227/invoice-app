@@ -210,8 +210,8 @@ it('adds a product to the catalogue', function () {
     visit('/products')
         ->assertSee('Products & services')
         ->assertSee('Design hours')
-        ->click('Add item')
-        ->assertSee('Add a product or service')
+        ->click('New product or service')
+        ->assertPresent('[role=dialog]')
         ->type('#p-name', 'Brand workshop')
         ->type('#p-desc', 'Half-day strategy workshop')
         ->type('#p-price', '1250')
@@ -219,7 +219,7 @@ it('adds a product to the catalogue', function () {
         ->press('Save')
         ->assertSee('Brand workshop')
         ->assertSee('Half-day strategy workshop')
-        ->assertDontSee('Add a product or service')
+        ->assertMissing('[role=dialog]')
         ->assertNoJavaScriptErrors();
 
     $product = Product::where('name', 'Brand workshop')->first();
@@ -234,10 +234,10 @@ it('rejects a product with no price', function () {
     $before = Product::count();
 
     visit('/products')
-        ->click('Add item')
+        ->click('New product or service')
         ->type('#p-name', 'Free thing')
         ->press('Save')
-        ->assertSee('Add a product or service')
+        ->assertPresent('[role=dialog]')
         ->assertNoJavaScriptErrors();
 
     expect(Product::count())->toBe($before);

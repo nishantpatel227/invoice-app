@@ -67,7 +67,7 @@ function destroySelected() {
             class="rise"
             style="--i: 1"
         >
-            <Link v-if="can.edit" :href="clientsRoutes.create().url" class="btn-primary"><Plus class="ic" />Add your first client</Link>
+            <Link v-if="can.edit" :href="clientsRoutes.create().url" class="btn-primary"><Plus class="ic" />New client</Link>
         </EmptyState>
 
         <section v-else class="panel rise p-0" style="--i: 1">

@@ -92,7 +92,7 @@ function clearFilters() {
             v-if="!counts.all && !filtered"
             :icon="FileText"
             title="No invoices yet"
-            description="Create your first invoice. It's saved as a draft until you mark it sent."
+            description="Start with New invoice. It’s saved as a draft until you mark it sent."
             class="rise"
             style="--i: 1"
         >

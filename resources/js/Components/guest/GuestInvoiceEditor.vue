@@ -880,7 +880,7 @@ async function downloadPdf() {
                     <div class="num sum">{{ money(totals.lines[index] ?? 0) }}</div>
                 </div>
                 <div class="adds mt-2">
-                    <button class="add" type="button" :disabled="form.items.length >= 30" @click="addItem">Add line item</button>
+                    <button class="add" type="button" :disabled="form.items.length >= 30" @click="addItem">Add line</button>
                     <button type="button" class="add plain" :aria-expanded="showOverrides" @click="showOverrides = !showOverrides">
                         {{ showOverrides ? 'Hide tax per line' : 'Tax per line' }}
                     </button>

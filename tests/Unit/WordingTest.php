@@ -46,3 +46,7 @@ it('names pages the same in the menu, the page title and messages (#138)', funct
 it('marks optional fields one way: "(optional)" after the label (#139)', function () {
     expect(linesMatching('/(placeholder|hint)="Optional/'))->toBe([]);
 });
+
+it('uses one verb per action: New for records, Add line for lines, Choose for picks (#142)', function () {
+    expect(linesMatching('/Add your first|Add line item|Add item\b|Add (an )?expense\b|Pick a |Create your first|Add a product/'))->toBe([]);
+});
