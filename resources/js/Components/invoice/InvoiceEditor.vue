@@ -675,10 +675,10 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             </button>
                             <Link v-if="client" :href="clientsRoutes.edit(client.id).url" class="add plain">Edit client</Link>
                             <button v-if="billMode === 'client'" type="button" class="add plain" data-test="bill-typed" @click="billTo('typed')">
-                                Someone else
+                                Bill someone else
                             </button>
                             <button v-else-if="clients.length" type="button" class="add plain" data-test="bill-client" @click="billTo('client')">
-                                Saved client
+                                Choose a saved client
                             </button>
                             <Link v-else :href="clientsRoutes.create({ query: { return: 'invoice' } }).url" class="add plain">Save a client</Link>
                         </div>
@@ -996,7 +996,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
         <!-- Phone: total + save, always 12px above the tab bar (which hides its New button here), 44px buttons (#104) -->
         <div class="floatbar fixed inset-x-3 bottom-[calc(var(--tabbar-h)+12px)] z-bar md:hidden">
             <button type="button" class="min-w-0 flex-1 text-left" @click="preview = true">
-                <span class="block text-xs text-muted-foreground">Total, tap to see</span>
+                <span class="block text-xs text-muted-foreground">Total · tap for details</span>
                 <span class="num block truncate text-lg font-semibold">{{ formatMoney(totals.total, currency) }}</span>
             </button>
             <button v-if="isDraft" type="button" class="btn-secondary btn-sm h-11" :disabled="form.processing" @click="submit('draft')">

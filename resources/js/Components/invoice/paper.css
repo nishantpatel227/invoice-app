@@ -287,6 +287,8 @@ a.add {
     display: inline-flex;
     align-items: center;
 }
+/* One link style (#147): every link on the sheet looks the same. "+" marks one that opens a box; the others say what
+   they do ("Bill someone else", "Edit client"). */
 .add:not(.plain)::before {
     content: '+ ';
 }
