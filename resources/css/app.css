@@ -91,6 +91,8 @@
     --leaf-soft: #d5f5ef;
     --leaf-soft-foreground: #115e59;
     --leaf-bar-end: #0b5c56;
+    --leaf-on-panel: #5eead4; /* on the sign-in page's panel: navy by day */
+    --leaf-glow: #6fd6c8; /* where the sign-in page's backdrop turns teal */
     /* Invoices are white paper day and night, like the PDF */
     --paper: #ffffff;
     --paper-ink: #0f172a;
@@ -208,6 +210,8 @@
     --leaf-soft: #1c4a4a;
     --leaf-soft-foreground: #ccfbf1;
     --leaf-bar-end: #2bb3a0;
+    --leaf-glow: #1a8a80;
+    --leaf-on-panel: #0f766e; /* the panel is pale blue at night */
     color-scheme: dark;
 }
 
@@ -740,13 +744,14 @@
     .check {
         @apply h-[18px] w-[18px] shrink-0 cursor-pointer appearance-none rounded-sm border border-input bg-card;
     }
+    /* Ticked is chosen, so it takes the third colour (#173); the tick is white by day, navy at night, like --leaf-foreground */
     .check:checked,
     .check:indeterminate {
-        border-color: var(--button);
-        background: var(--button) var(--tick) center / 14px no-repeat;
+        border-color: var(--leaf);
+        background: var(--leaf) var(--tick) center / 14px no-repeat;
     }
     .check:indeterminate {
-        background-image: linear-gradient(var(--button-foreground), var(--button-foreground));
+        background-image: linear-gradient(var(--leaf-foreground), var(--leaf-foreground));
         background-size: 8px 2px;
     }
     /* Invoice paper is white day and night, so its status pill keeps the day colours (#130) */

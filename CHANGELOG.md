@@ -17,6 +17,7 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 - No footer at the end of signed-in pages: Pricing, Privacy, Terms and the version are at the foot of the account menu and the Me sheet, and the account menu has Day, Night and Match device.
 - Profile no longer scrolls sideways when sign-in history holds a long IPv6 address; panels can always shrink.
 - At night the Collected card's change is dark red or green, readable on its pale blue.
+- Sign-in pages (#175): a ticked checkbox is teal (here and across the app), the backdrop turns from blue to teal beside the title, and "Paid on time." is teal on the computer panel, deep teal on its pale blue at night.
 ## No repeats on the dashboard and in emails (2026-12-25)
 
 - Dashboard (#170): Recent invoices leaves out those already under Needs attention; no overdue count beside Needs attention (the Overdue card has it); no total under Money in (the Collected card has it); no lone "Dashboard" crumb above the Dashboard title.
