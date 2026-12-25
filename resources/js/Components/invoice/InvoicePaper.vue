@@ -43,7 +43,11 @@ const balance = computed(() => Math.max(0, Math.round((props.totals.total - paid
 const deposit = computed(() =>
     isEstimate.value ? 0 : (props.invoice.deposit_due ?? depositDue(props.invoice, props.totals.total - (props.totals.lateFee ?? 0), today())),
 );
-const hasLineTax = computed(() => props.invoice.items?.some((i) => i.tax_code && i.tax_code !== 'none'));
+// Tax on each line only when the lines differ (GST on some, none on others, or two rates); one tax for the whole invoice
+// shows once, in the totals (#183). The PDF follows the same rule.
+const hasLineTax = computed(
+    () => new Set((props.invoice.items ?? []).map((i) => (i.tax_code && i.tax_code !== 'none' ? i.tax_code : 'none'))).size > 1,
+);
 const taxShort = (code?: string | null) => (code && code !== 'none' && props.taxCodes[code]?.label.split(' (')[0]) || '—';
 const businessName = computed(() => props.business?.name || props.invoice.from_name || 'Your business');
 // First line of a description is the title, the rest is detail, as on the PDF
