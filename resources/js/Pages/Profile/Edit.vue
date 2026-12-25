@@ -89,7 +89,7 @@ function deleteAccount() {
 
             <section class="panel rise" style="--i: 2" aria-labelledby="h-pw">
                 <h2 id="h-pw" class="flex items-center gap-2 text-lg font-semibold"><KeyRound class="h-5 w-5 text-muted-foreground" />Password</h2>
-                <p class="mb-4 text-sm text-muted-foreground">Use a long password you don't use anywhere else.</p>
+                <p class="mb-4 text-sm text-muted-foreground">Use a long password you don’t use anywhere else.</p>
                 <button v-if="!changing" type="button" class="btn-secondary" @click="openPassword">Change password</button>
                 <form v-else class="grid gap-4 sm:grid-cols-2" @submit.prevent="savePassword">
                     <Field label="Current password" for="pw-cur" :error="password.errors.current_password" class="sm:col-span-2"

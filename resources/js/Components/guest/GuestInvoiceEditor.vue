@@ -784,7 +784,7 @@ async function downloadPdf() {
                             :min="form.date"
                             @change="dueChanged(($event.target as HTMLInputElement).value)"
                         />
-                        <span v-if="dueBeforeIssue" class="err block" role="alert">Can't be before the issue date.</span>
+                        <span v-if="dueBeforeIssue" class="err block" role="alert">Can’t be before the issue date.</span>
                     </div>
                     <div class="fact">
                         <label for="guest-po" class="tag">PO number <span class="font-normal opacity-80">(optional)</span></label>

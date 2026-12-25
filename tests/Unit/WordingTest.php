@@ -50,3 +50,8 @@ it('marks optional fields one way: "(optional)" after the label (#139)', functio
 it('uses one verb per action: New for records, Add line for lines, Choose for picks (#142)', function () {
     expect(linesMatching('/Add your first|Add line item|Add item\b|Add (an )?expense\b|Pick a |Create your first|Add a product/'))->toBe([]);
 });
+
+it('uses curly apostrophes in shown text (#143)', function () {
+    $straight = "[A-Za-z]'(s|t|re|ll|ve|d|m)\\b";
+    expect(linesMatching("/\"[^\"]*{$straight}[^\"]*\"|`[^`]*{$straight}[^`]*`|>[^<>{}]*{$straight}[^<>{}]*</"))->toBe([]);
+});

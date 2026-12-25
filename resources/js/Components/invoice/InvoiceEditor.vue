@@ -703,7 +703,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             class="field"
                             :class="{ 'field-err': dueBeforeIssue || form.errors.valid_until, blank: !form.valid_until }"
                         />
-                        <p v-if="dueBeforeIssue" class="err" role="alert">Can't be before the issue date.</p>
+                        <p v-if="dueBeforeIssue" class="err" role="alert">Can’t be before the issue date.</p>
                         <p v-else-if="form.errors.valid_until" class="err" role="alert">{{ form.errors.valid_until }}</p>
                     </div>
                     <div v-else class="fact">
@@ -716,7 +716,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             :class="{ 'field-err': dueBeforeIssue || form.errors.due_date, blank: !form.due_date }"
                             @input="termsChoice = 'custom'"
                         />
-                        <p v-if="dueBeforeIssue" class="err" role="alert">Due date can't be before the issue date.</p>
+                        <p v-if="dueBeforeIssue" class="err" role="alert">Due date can’t be before the issue date.</p>
                         <p v-else-if="form.errors.due_date" class="err" role="alert">{{ form.errors.due_date }}</p>
                     </div>
                     <div class="fact">

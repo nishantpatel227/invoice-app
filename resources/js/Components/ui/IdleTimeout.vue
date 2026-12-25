@@ -76,7 +76,7 @@ const countdown = computed(() => `${Math.floor(left.value / 60)}:${String(left.v
     <Modal
         :open="warning"
         title="Still there?"
-        :description="`For your security, you'll be signed out in ${countdown}.`"
+        :description="`For your security, you’ll be signed out in ${countdown}.`"
         size="max-w-sm"
         @update:open="(v) => !v && stay()"
     >

@@ -132,7 +132,7 @@ async function remove() {
         <ConfirmDialog
             :open="!!removing"
             :title="`Remove ${removing?.name}?`"
-            description="You won't be able to sign in with it any more."
+            description="You won’t be able to sign in with it any more."
             confirm-label="Remove"
             :busy="busy"
             @update:open="(v) => !v && (removing = null)"

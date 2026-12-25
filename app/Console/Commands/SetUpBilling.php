@@ -44,7 +44,7 @@ class SetUpBilling extends Command
 
         $url = route('billing.webhook');
         if (preg_match('/(\.test|\.localhost|^localhost|^127\.0\.0\.1)$/', (string) parse_url($url, PHP_URL_HOST))) {
-            $this->line("Stripe can't reach this computer. Run: stripe listen --forward-to {$url}");
+            $this->line("Stripe can’t reach this computer. Run: stripe listen --forward-to {$url}");
             $this->line('and put the whsec_ value it prints in STRIPE_WEBHOOK_SECRET.');
         } elseif (collect($stripe->get(self::API.'/webhook_endpoints', ['limit' => 100])->json('data'))->contains('url', $url)) {
             $this->warn('The webhook already exists, so STRIPE_WEBHOOK_SECRET was left as it is.');

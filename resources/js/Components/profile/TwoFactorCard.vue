@@ -134,7 +134,7 @@ function downloadCodes() {
             <div class="grid content-start gap-3 text-sm">
                 <p><b class="font-medium">1.</b> Scan the QR code with your authenticator app.</p>
                 <p class="text-muted-foreground">
-                    Can't scan? Enter this key:
+                    Can’t scan? Enter this key:
                     <code class="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs break-all text-foreground">{{ secret }}</code>
                 </p>
                 <p><b class="font-medium">2.</b> Enter the 6-digit code it shows.</p>
