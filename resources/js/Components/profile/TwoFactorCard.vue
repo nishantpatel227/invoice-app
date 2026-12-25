@@ -90,7 +90,7 @@ const disable = () =>
 
 function copyCodes() {
     navigator.clipboard?.writeText(recovery.value.join('\n'));
-    toast('Recovery codes copied');
+    toast('Recovery codes copied.');
 }
 function downloadCodes() {
     const a = document.createElement('a');

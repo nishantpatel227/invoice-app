@@ -179,7 +179,7 @@ const bannerHidden = ref(false);
 const theme = useTheme();
 const themeIcons: Record<string, Component> = { light: Sun, dark: Moon, system: Monitor };
 const offDevice = theme.onDeviceChange((dark) =>
-    toast(`Switched to ${dark ? 'night' : 'day'} mode`, { type: 'info', description: 'Following your device setting.' }),
+    toast(`Switched to ${dark ? 'night' : 'day'}.`, { type: 'info', description: 'Following your device setting.' }),
 );
 
 const shortcutsOpen = ref(false);
@@ -233,7 +233,7 @@ function resend() {
         {},
         {
             preserveScroll: true,
-            onSuccess: () => toast('Verification email sent', { description: `Check ${user.value.email} for the link.` }),
+            onSuccess: () => toast('Verification email sent.', { description: `Check ${user.value.email} for the link.` }),
             onFinish: () => (resending.value = false),
         },
     );

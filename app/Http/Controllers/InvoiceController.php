@@ -90,10 +90,11 @@ class InvoiceController extends Controller
 
         $changed = DB::transaction(fn () => $invoices->filter(fn (Invoice $i) => $this->changeStatus($request, $i, $data['action']))->count());
         $skipped = $count - $changed;
-        $why = $data['action'] === 'paid' ? 'already paid' : 'has payments';
+        $one = $skipped === 1;
+        $why = $data['action'] === 'paid' ? ($one ? 'it’s' : 'they’re').' already paid' : ($one ? 'it has' : 'they have').' payments';
         $this->toast(
             ($changed ? $changed.' '.str('invoice')->plural($changed).' marked '.$data['action'].'.' : 'Nothing changed.')
-                .($skipped ? " {$skipped} skipped ({$why})." : ''),
+                .($skipped ? " {$skipped} skipped because {$why}." : ''),
             $changed ? 'success' : 'info',
         );
 
@@ -190,7 +191,7 @@ class InvoiceController extends Controller
         $data = $request->validate(['status' => 'required|in:draft,sent,paid']);
 
         if ($this->changeStatus($request, $invoice, $data['status'])) {
-            $this->toast("{$invoice->invoice_number} marked {$data['status']}.");
+            $this->toast($data['status'] === 'draft' ? "{$invoice->invoice_number} is a draft again." : "{$invoice->invoice_number} marked {$data['status']}.");
         } elseif ($data['status'] === 'paid') {
             $this->toast("{$invoice->invoice_number} is already paid.", 'info');
         } else {

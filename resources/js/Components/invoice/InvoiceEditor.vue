@@ -308,7 +308,7 @@ const shownProducts = computed(() => {
 function removeItem(index: number) {
     const [removed] = form.items.splice(index, 1);
     if (!form.items.length) form.items.push(blankItem());
-    toast('Line removed', {
+    toast('Line removed.', {
         type: 'info',
         description: removed.description ? `“${removed.description.slice(0, 40)}”` : '',
         action: { label: 'Undo', run: () => form.items.splice(index, 0, removed) },
@@ -409,7 +409,7 @@ function submit(status?: string, composeEmail = false) {
         preserveScroll: true,
         onSuccess: () => localStorage.removeItem(LOCAL_KEY.value),
         onError: () => {
-            toast('Check the highlighted fields', { type: 'error' });
+            toast('Check the highlighted fields.', { type: 'error' });
         },
     };
     if (isEdit.value) form.put(docRoutes.value.update(props.invoice!.id).url, opts);

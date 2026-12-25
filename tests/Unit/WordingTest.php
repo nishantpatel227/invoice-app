@@ -60,3 +60,8 @@ it('spells the Canadian way and contracts, as the rest of the app does (#144)', 
     expect(linesMatching('/\b(recognis|organis|authoris|customis|summaris|finalis|prioritis|categoris|apologis|realis|minimis|maximis|optimis|utilis)(e|ed|es|ing|ation)\b/i'))->toBe([])
         ->and(linesMatching("/['\"`>][^'\"`<]*\\b(did not|could not|does not|do not|is not|was not|are not|will not|has not|have not)\\b/"))->toBe([]);
 });
+
+it('ends every toast with a full stop (#145)', function () {
+    // A whole message in one string; messages built from parts are checked in their tests
+    expect(linesMatching("/\\btoast\\((['\"`])[^'\"`]*[^.!?…'\"`]\\1\\s*[,)]/"))->toBe([]);
+});
