@@ -11,7 +11,7 @@ it('formats money for emails and PDFs', function (mixed $amount, ?string $curren
     [null, 'USD', 'US$0.00'],
     [12, 'EUR', '€12.00'],
     [12, 'GBP', '£12.00'],
-    [1500, 'JPY', 'JPY 1,500.00'],
+    [1500, 'JPY', 'JP¥1,500'], // as the app writes it, no cents (#133)
     [-53.02, 'CAD', '-$53.02'],
     [-0.001, 'CAD', '$0.00'],
 ]);

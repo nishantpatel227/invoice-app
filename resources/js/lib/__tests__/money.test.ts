@@ -34,3 +34,12 @@ it('falls back to CAD while a currency is half typed', () => {
     expect(['', 'U', 'US', '12$', null].map(currencyCode)).toEqual(['CAD', 'CAD', 'CAD', 'CAD', 'CAD']);
     expect(currencyCode('eur')).toBe('EUR');
 });
+
+// One money format (#133): App\Support\Money::format is tested against the same cases (tests/Unit/MoneyFormatTest.php)
+import moneyFixture from '../../../../tests/fixtures/money.json';
+
+describe('formatMoney matches emails and PDFs', () => {
+    it.each(moneyFixture.cases)('$amount $currency → $text', ({ amount, currency, text }) => {
+        expect(formatMoney(amount, currency)).toBe(text);
+    });
+});
