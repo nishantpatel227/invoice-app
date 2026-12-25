@@ -20,9 +20,9 @@ const page = usePage();
         class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"
         :class="[onBrand ? 'text-white/70' : 'text-muted-foreground', center && 'justify-center']"
     >
-        <Link :href="pricing().url" class="hover:underline" :class="onBrand ? 'hover:text-white' : 'hover:text-foreground'">Pricing</Link>
-        <Link :href="privacy().url" class="hover:underline" :class="onBrand ? 'hover:text-white' : 'hover:text-foreground'">Privacy</Link>
-        <Link :href="terms().url" class="hover:underline" :class="onBrand ? 'hover:text-white' : 'hover:text-foreground'">Terms</Link>
+        <Link :href="pricing().url" class="tap hover:underline" :class="onBrand ? 'hover:text-white' : 'hover:text-foreground'">Pricing</Link>
+        <Link :href="privacy().url" class="tap hover:underline" :class="onBrand ? 'hover:text-white' : 'hover:text-foreground'">Privacy</Link>
+        <Link :href="terms().url" class="tap hover:underline" :class="onBrand ? 'hover:text-white' : 'hover:text-foreground'">Terms</Link>
         <span v-if="page.props.appVersion && page.props.auth?.user">InvoLeaf v{{ page.props.appVersion }}</span>
         <ThemeSwitch :class="theme === 'tablet' && 'max-md:hidden'" />
     </div>

@@ -1234,3 +1234,44 @@
         --fade-r: 0px;
     }
 }
+
+/* Phones: everything tapped is at least 44px tall, or has a 44px tap area (#124). min-height, so it also lifts
+   controls sized with utilities. Desktop sizes are unchanged. */
+@layer components {
+    @media (max-width: 47.999rem) {
+        :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-sm, .btn-md) {
+            min-height: 44px;
+        }
+        .btn-icon {
+            min-height: 44px;
+            min-width: 44px;
+        }
+        .seg > button,
+        .pg {
+            min-height: 44px;
+            min-width: 44px;
+        }
+        /* The switch stays 32px to look at, with a clear 6px border that is part of what you tap */
+        .day-night {
+            box-sizing: content-box;
+            border: 6px solid transparent;
+            background-clip: padding-box;
+        }
+        /* Checkboxes: a 22px box with a 44px tap area around it */
+        .check {
+            position: relative;
+            width: 22px;
+            height: 22px;
+            &::after {
+                content: '';
+                position: absolute;
+                inset: -11px;
+            }
+        }
+        .tap {
+            display: inline-flex;
+            min-height: 44px;
+            align-items: center;
+        }
+    }
+}

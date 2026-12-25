@@ -57,7 +57,7 @@ const submit = () =>
                         />
                         <button
                             type="button"
-                            class="absolute top-1/2 right-1 -translate-y-1/2 rounded-md p-3 text-muted-foreground hover:text-foreground"
+                            class="absolute top-1/2 right-1 -translate-y-1/2 rounded-md p-3 text-muted-foreground hover:text-foreground max-md:grid max-md:min-h-11 max-md:min-w-11 max-md:place-items-center"
                             :aria-label="show ? 'Hide password' : 'Show password'"
                             @click="show = !show"
                         >
