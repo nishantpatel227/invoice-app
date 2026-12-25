@@ -1162,7 +1162,7 @@ async function downloadPdf() {
     white-space: nowrap;
 }
 .cursor.invite {
-    animation: nudge 1.6s ease-in-out 6;
+    animation: nudge calc(var(--dur-long) * 2) ease-in-out 6;
 }
 @keyframes nudge {
     50% {

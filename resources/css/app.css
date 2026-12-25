@@ -114,16 +114,21 @@
     /* One set of speeds for the whole site: colour changes, moves, entrances, and charts or counters */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-fast: 150ms;
+    --dur-base: 250ms;
+    --dur-slow: 450ms;
+    --dur-long: 800ms;
+    --stagger: 60ms;
+    /* Things that repeat while you wait (#149): a spinner turn, a leaf sway, a shimmer pass, the loading logo */
+    --dur-spin: 700ms;
+    --dur-sway: 900ms;
+    --dur-shimmer: 1500ms;
+    --dur-loop: 1800ms;
     /* Phone tab bar: its tabs plus the home bar on iPhones (#104) */
     --tabbar-h: calc(58px + max(10px, env(safe-area-inset-bottom)));
     /* Page layout (#120): one side column, padding inside cards, and the gap between cards; roomier from tablet up */
     --aside-w: 320px;
     --space-card: 16px;
     --space-stack: 16px;
-    --dur-base: 250ms;
-    --dur-slow: 450ms;
-    --dur-long: 800ms;
-    --stagger: 60ms;
     color-scheme: light;
 }
 @media (min-width: 48rem) {
@@ -283,7 +288,6 @@
     --text-7xl: initial;
     --text-8xl: initial;
     --text-9xl: initial;
-    --breakpoint-xs: 480px;
     --default-transition-duration: 150ms;
     --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -894,7 +898,7 @@
     .skel {
         @apply rounded-md;
         background: linear-gradient(100deg, var(--muted) 35%, var(--accent-soft) 50%, var(--muted) 65%) 0 0 / 300% 100%;
-        animation: shimmer 1.5s linear infinite;
+        animation: shimmer var(--dur-shimmer) linear infinite;
     }
 
     /* Working: the pressed button shows a spinner (lib/busy.ts) */
@@ -916,7 +920,7 @@
         border: 2.5px solid color-mix(in srgb, var(--busy, #ffffff) 35%, transparent);
         border-top-color: var(--busy, #ffffff);
         border-radius: 999px;
-        animation: spin 0.7s linear infinite;
+        animation: spin var(--dur-spin) linear infinite;
     }
     .btn-secondary,
     .btn-ghost,
@@ -929,7 +933,7 @@
         transform-origin: 0 100%;
     }
     [data-loading] .leaf {
-        animation: sway 0.9s ease-in-out infinite;
+        animation: sway var(--dur-sway) ease-in-out infinite;
     }
     /* Public pages: the header logo draws itself once, like the loading logo (partials/boot), and sways on hover.
        logo-leaf stays in each list, so it does not play again when the sway ends. */
@@ -939,25 +943,25 @@
         transform: scaleX(0);
     }
     .logo-draw .ink {
-        animation: logo-ink var(--dur-long) var(--ease-out) 0.3s backwards;
+        animation: logo-ink var(--dur-long) var(--ease-out) calc(var(--stagger) * 5) backwards;
     }
     .logo-draw .ink-2 {
         animation-delay: 0.48s;
     }
     .logo-draw .leaf {
-        animation: logo-leaf var(--dur-long) var(--ease-out) 0.66s backwards;
+        animation: logo-leaf var(--dur-long) var(--ease-out) calc(var(--stagger) * 11) backwards;
     }
     @media (hover: hover) {
         a:hover > .logo-draw .leaf {
             animation:
-                logo-leaf var(--dur-long) var(--ease-out) 0.66s backwards,
-                sway 0.9s ease-in-out;
+                logo-leaf var(--dur-long) var(--ease-out) calc(var(--stagger) * 11) backwards,
+                sway var(--dur-sway) ease-in-out;
         }
     }
     [data-loading] .logo-draw .leaf {
         animation:
-            logo-leaf var(--dur-long) var(--ease-out) 0.66s backwards,
-            sway 0.9s ease-in-out infinite;
+            logo-leaf var(--dur-long) var(--ease-out) calc(var(--stagger) * 11) backwards,
+            sway var(--dur-sway) ease-in-out infinite;
     }
     /* Already drawn this visit (#128): no drawing, but the leaf still sways on hover and while loading */
     .logo-draw.drawn :is(.ink, .leaf) {
@@ -965,16 +969,16 @@
     }
     @media (hover: hover) {
         a:hover > .logo-draw.drawn .leaf {
-            animation: sway 0.9s ease-in-out;
+            animation: sway var(--dur-sway) ease-in-out;
         }
     }
     [data-loading] .logo-draw.drawn .leaf {
-        animation: sway 0.9s ease-in-out infinite;
+        animation: sway var(--dur-sway) ease-in-out infinite;
     }
     /* A saved message draws its check mark */
     .draw {
         stroke-dasharray: 24;
-        animation: draw var(--dur-slow) var(--ease-out) 0.15s both;
+        animation: draw var(--dur-slow) var(--ease-out) var(--dur-fast) both;
     }
 
     /* Shell */

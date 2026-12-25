@@ -52,3 +52,15 @@ it('uses the one side column width (#120)', function () {
 
     expect($bad)->toBe([]);
 });
+
+it('takes every animation timing from the motion tokens, and has no unused breakpoint (#149)', function () {
+    $css = file_get_contents(resource_path('css/app.css'))."\n".file_get_contents(resource_path('js/Components/invoice/paper.css'));
+    foreach (glob(resource_path('js/{Components,Components/*,Layouts,Pages,Pages/*}/*.vue'), GLOB_BRACE) as $vue) {
+        $css .= "\n".(preg_match('#<style[^>]*>(.*?)</style>#s', file_get_contents($vue), $m) ? $m[1] : '');
+    }
+    preg_match_all('/animation:[^;]*;/', $css, $rules);
+    $raw = array_values(array_filter($rules[0], fn ($r) => preg_match('/(?<![\w-])\d*\.?\d+m?s\b/', preg_replace('/var\([^)]*\)/', '', $r))));
+
+    expect($raw)->toBe([])
+        ->and($css)->not->toContain('--breakpoint-xs');
+});

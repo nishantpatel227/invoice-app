@@ -22,9 +22,9 @@
     [data-theme='dark'] #app:empty ~ .boot-home { background: #1a2138; }
     [data-theme='dark'] .boot-home .l { fill: #1a2138; }
     .boot .l, .boot .f { transform-box: fill-box; }
-    .boot .l { transform-origin: 0 50%; animation: boot-write 1.8s cubic-bezier(.22,1,.36,1) infinite both; }
+    .boot .l { transform-origin: 0 50%; animation: boot-write var(--dur-loop, 1.8s) var(--ease-out, cubic-bezier(.22,1,.36,1)) infinite both; }
     .boot .l2 { animation-delay: .18s; }
-    .boot .f { transform-origin: 0 100%; animation: boot-leaf 1.8s cubic-bezier(.22,1,.36,1) .36s infinite both; }
+    .boot .f { transform-origin: 0 100%; animation: boot-leaf var(--dur-loop, 1.8s) var(--ease-out, cubic-bezier(.22,1,.36,1)) .36s infinite both; }
     @keyframes boot-in { from { opacity: 0; } }
     @keyframes boot-write { 0% { transform: scaleX(0); } 45%, 85% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
     @keyframes boot-leaf { 0% { transform: scale(0) rotate(-40deg); } 45%, 85% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
