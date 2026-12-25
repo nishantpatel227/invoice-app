@@ -145,11 +145,11 @@ function sendAnswer() {
                     <p v-if="canPay" class="mt-4 text-center text-sm text-muted-foreground">Secure card payment by Stripe</p>
                     <p
                         v-else-if="!isEstimate && status !== 'paid' && doc.terms"
-                        class="mt-6 text-[15px] wrap-anywhere whitespace-pre-line text-muted-foreground"
+                        class="mt-6 text-base wrap-anywhere whitespace-pre-line text-muted-foreground"
                     >
                         {{ doc.terms }}
                     </p>
-                    <p v-if="isEstimate && ['accepted', 'converted'].includes(status)" class="mt-6 text-[15px]">
+                    <p v-if="isEstimate && ['accepted', 'converted'].includes(status)" class="mt-6 text-base">
                         You accepted this estimate. {{ business.name }} will be in touch.
                     </p>
                 </section>

@@ -264,7 +264,7 @@ function dismissWelcome() {
                         ><component :is="c.icon" class="ic" aria-hidden="true"
                     /></span>
                 </div>
-                <div class="num mt-1 truncate text-xl font-bold tracking-tight md:text-[28px]" :class="c.danger && 'text-overdue-fg'">
+                <div class="num mt-1 truncate text-xl font-bold tracking-tight md:text-3xl" :class="c.danger && 'text-overdue-fg'">
                     <CountUp
                         :key="currency"
                         :value="c.value"

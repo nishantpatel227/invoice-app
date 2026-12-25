@@ -66,7 +66,7 @@ function create() {
             <DropdownMenuContent side="bottom" align="start" :side-offset="6" class="menu pop w-64">
                 <DropdownMenuLabel class="px-2 py-1.5 text-xs font-medium text-muted-foreground">Teams</DropdownMenuLabel>
                 <DropdownMenuItem v-for="t in teams" :key="t.id" class="menu-i" @select="switchTo(t)">
-                    <span class="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-muted text-[11px] font-semibold">{{ initials(t.name) }}</span>
+                    <span class="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-muted text-xs font-semibold">{{ initials(t.name) }}</span>
                     <span class="min-w-0 flex-1"
                         ><span class="block truncate">{{ t.name }}</span
                         ><span class="block text-xs text-muted-foreground">{{ roleLabels[t.role] }}</span></span

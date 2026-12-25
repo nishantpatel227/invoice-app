@@ -370,7 +370,7 @@ function resend() {
                     data-test="search"
                     @click="palette = true"
                 >
-                    <Search class="ic" />Search invoices, clients…<kbd class="ml-auto rounded border border-border px-1.5 text-[11px]">{{
+                    <Search class="ic" />Search invoices, clients…<kbd class="ml-auto rounded border border-border px-1.5 text-xs">{{
                         keyLabel('K')
                     }}</kbd>
                 </button>
@@ -450,7 +450,7 @@ function resend() {
                 <span class="pill"><component :is="item.icon" class="h-5 w-5" /></span>{{ item.short }}
                 <span
                     v-if="item.badge && overdue"
-                    class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white dark:text-navy"
+                    class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[11px] font-semibold text-white dark:text-navy"
                     >{{ overdue }}</span
                 >
             </Link>
@@ -508,7 +508,7 @@ function resend() {
                             @click="switchTeam(t)"
                         >
                             <span
-                                class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-[11px] font-semibold"
+                                class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-xs font-semibold"
                                 :class="t.id === team?.id ? 'bg-primary text-primary-foreground' : 'bg-muted'"
                                 >{{ initials(t.name) }}</span
                             >

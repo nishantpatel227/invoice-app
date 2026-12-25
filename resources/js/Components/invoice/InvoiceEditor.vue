@@ -736,7 +736,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         </div>
                         <div
                             class="num pt-2 leading-none font-bold tracking-tight break-all"
-                            :class="formatMoney(totals.total, currency).length > 13 ? 'text-base' : 'text-[26px]'"
+                            :class="formatMoney(totals.total, currency).length > 13 ? 'text-base' : 'text-2xl'"
                         >
                             {{ formatMoney(totals.total, currency) }}
                         </div>

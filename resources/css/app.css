@@ -239,6 +239,17 @@
 }
 
 @theme {
+    /* One type scale, 7 steps (#119): xs 12 · sm 14 · base 16 · lg 18 · xl 20 · 2xl 24 · 3xl 28.
+       Display headings (.hero-title, .home-title, .app-title) are their own sizes in the display font.
+       Nothing under 12px except the phone tab bar's labels and counts (11px). Invoice paper sizes follow the PDF. */
+    --text-3xl: 1.75rem;
+    --text-3xl--line-height: calc(2.25 / 1.75);
+    --text-4xl: initial;
+    --text-5xl: initial;
+    --text-6xl: initial;
+    --text-7xl: initial;
+    --text-8xl: initial;
+    --text-9xl: initial;
     --breakpoint-xs: 480px;
     --default-transition-duration: 150ms;
     --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
@@ -353,6 +364,12 @@
         word-spacing: 0.06em;
         text-wrap: balance;
     }
+    /* A page title beside a form (sign-in, sign-up): the same face, capped so it fits the narrow column */
+    .form-title {
+        @media (min-width: 64rem) {
+            font-size: 2.25rem;
+        }
+    }
     @media (min-width: 40rem) {
         .hero-title {
             font-size: min(8vw, 6.75rem);
@@ -418,10 +435,6 @@
         opacity: 0.5;
         pointer-events: none;
     }
-    /* The heading of a whole page, one step under the home headline */
-    .page-title {
-        font-size: clamp(2.75rem, 7vw, 5.25rem);
-    }
     /* A plain sheet on public pages: no outline, lifted by its shadow */
     .sheet {
         padding: 24px;
@@ -439,8 +452,8 @@
     .roomy .field:focus {
         box-shadow: 0 0 0 1px var(--ring);
     }
-    .roomy :is(.lbl, .hint, .err) {
-        font-size: 15px;
+    .roomy :is(.lbl, .err) {
+        font-size: 16px;
     }
     .roomy .hint {
         font-size: 14px;
@@ -610,8 +623,9 @@
     .hint {
         @apply mt-1.5 text-xs text-muted-foreground;
     }
+    /* Errors at 14px, easier to read than hints (#119) */
     .err {
-        @apply mt-1.5 text-xs text-destructive;
+        @apply mt-1.5 text-sm text-destructive;
     }
 
     .badge {

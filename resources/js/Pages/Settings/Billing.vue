@@ -106,7 +106,7 @@ onUnmounted(() => clearInterval(timer));
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h2 id="h-plan" class="flex items-center gap-2 font-semibold"><Sparkles class="h-4 w-4 text-muted-foreground" />Your plan</h2>
-                        <p class="app-title mt-2 text-[26px]!" data-test="plan-name">
+                        <p class="app-title mt-2 text-2xl!" data-test="plan-name">
                             <template v-if="active">Paid · {{ subscription?.interval === 'year' ? 'yearly' : 'monthly' }}</template>
                             <template v-else-if="plan?.subscribed">Paid</template>
                             <template v-else-if="plan?.onTrial">Free trial of the paid plan</template>

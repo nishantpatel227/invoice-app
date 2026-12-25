@@ -69,7 +69,7 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
 <template>
     <div
         data-paper
-        class="@container relative overflow-hidden rounded-xl border border-paper-line bg-white p-(--pad) text-[12px] leading-relaxed text-paper-text [--pad:1rem] sm:[--pad:1.5rem]"
+        class="@container relative overflow-hidden rounded-xl border border-paper-line bg-white p-(--pad) text-xs leading-relaxed text-paper-text [--pad:1rem] sm:[--pad:1.5rem]"
         style="box-shadow: var(--shadow-md); color-scheme: light"
     >
         <div class="grid grid-cols-2 items-start gap-3 @lg:grid-cols-3">
@@ -79,14 +79,14 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                     {{ initials }}
                 </div>
                 <div class="text-sm font-bold text-paper-ink">{{ businessName }}</div>
-                <div v-if="business" class="text-[12px]">
+                <div v-if="business" class="text-xs">
                     <div v-for="line in business.address" :key="line">{{ line }}</div>
                     <div v-if="contact.length">{{ contact.join(' · ') }}</div>
                     <div v-if="business.tax_number">{{ business.tax_label || 'GST/HST' }} {{ business.tax_number }}</div>
                 </div>
             </div>
             <div class="min-w-0 text-right">
-                <div class="text-[28px] leading-none font-bold tracking-tight text-paper-ink">{{ isEstimate ? 'Estimate' : 'Invoice' }}</div>
+                <div class="text-3xl leading-none font-bold tracking-tight text-paper-ink">{{ isEstimate ? 'Estimate' : 'Invoice' }}</div>
                 <div class="num mt-1.5">#{{ invoice.invoice_number }}</div>
                 <span v-if="!hideStatus" class="badge mt-2 bg-paper-total text-paper-quiet">{{
                     statusLabels[status ?? invoice.status] ?? 'Draft'
@@ -132,10 +132,10 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                 <div class="num text-lg leading-tight font-bold break-all">
                     {{ formatMoney(isEstimate || paidInFull ? totals.total : deposit || balance, currency) }}
                 </div>
-                <div v-if="deposit && !paidInFull" class="text-[12px] text-on-navy-text">
+                <div v-if="deposit && !paidInFull" class="text-xs text-on-navy-text">
                     Balance {{ formatMoney(balance - deposit, currency) }} due {{ invoice.due_date ? formatDate(invoice.due_date) : 'later' }}
                 </div>
-                <div v-else-if="!isEstimate && invoice.due_date && (balance > 0 || !paid)" class="text-[12px] text-on-navy-text">
+                <div v-else-if="!isEstimate && invoice.due_date && (balance > 0 || !paid)" class="text-xs text-on-navy-text">
                     Due {{ formatDate(invoice.due_date) }}
                 </div>
             </div>
@@ -158,7 +158,7 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                     <tr v-for="(item, i) in invoice.items" :key="i" class="align-top">
                         <td class="py-2.5 pr-1 pl-2 @sm:pl-3">
                             <div>{{ lines(item.description)[0] || '—' }}</div>
-                            <div v-if="lines(item.description).length > 1" class="text-[12px] whitespace-pre-line">
+                            <div v-if="lines(item.description).length > 1" class="text-xs whitespace-pre-line">
                                 {{ lines(item.description).slice(1).join('\n') }}
                             </div>
                         </td>

@@ -93,7 +93,7 @@ function value(change: HistoryEntry['changes'][number], v: unknown) {
                         <p class="leading-snug">
                             <span class="font-medium">{{ e.is_you ? 'You' : e.who }}</span><span
                                 v-if="e.external"
-                                class="ml-1 rounded bg-muted px-1 py-px text-[10px] font-medium text-muted-foreground"
+                                class="ml-1 rounded bg-muted px-1 py-px text-xs font-medium text-muted-foreground"
                                 >{{ e.external }}</span
                             >
                             {{ ' ' }}

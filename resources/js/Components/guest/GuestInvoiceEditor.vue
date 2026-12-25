@@ -553,7 +553,7 @@ async function downloadPdf() {
             <h2 id="create-invoice" class="sr-only">Create your invoice</h2>
             <div v-if="history.invoices.length" class="mx-auto mb-4 flex max-w-[1000px] flex-wrap gap-2">
                 <button
-                    class="btn-duo quiet h-11! text-[15px]!"
+                    class="btn-duo quiet h-11! text-base!"
                     type="button"
                     :aria-expanded="showHistory"
                     aria-controls="guest-history"
@@ -561,7 +561,7 @@ async function downloadPdf() {
                 >
                     <History class="ic" aria-hidden="true" />Your invoices ({{ history.invoices.length }})
                 </button>
-                <button class="btn-duo quiet h-11! text-[15px]!" type="button" @click="newInvoice">
+                <button class="btn-duo quiet h-11! text-base!" type="button" @click="newInvoice">
                     <FilePlus class="ic" aria-hidden="true" />New invoice
                 </button>
             </div>
@@ -804,7 +804,7 @@ async function downloadPdf() {
                         </div>
                         <NumberFlow
                             class="num leading-none font-bold tracking-tight"
-                            :class="money(balance).length > 13 ? 'text-base' : 'text-[26px]'"
+                            :class="money(balance).length > 13 ? 'text-base' : 'text-2xl'"
                             :value="balance"
                             locales="en-CA"
                             :format="{ style: 'currency', currency: currencyCode(form.currency) }"
@@ -1071,7 +1071,7 @@ async function downloadPdf() {
             <div class="flex items-center gap-2">
                 <div class="min-w-0 flex-1 max-sm:hidden">
                     <span class="block text-xs text-muted-foreground">Amount due</span>
-                    <strong class="num block truncate text-[19px] leading-tight font-semibold">{{ money(balance) }}</strong>
+                    <strong class="num block truncate text-xl leading-tight font-semibold">{{ money(balance) }}</strong>
                 </div>
                 <button type="button" class="btn-duo quiet" data-test="open-preview" @click="openPreview">
                     <Eye class="ic" aria-hidden="true" />Preview

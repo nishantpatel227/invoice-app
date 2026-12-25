@@ -168,7 +168,7 @@ function scroll() {
                         aria-controls="cmd-list"
                         :aria-activedescendant="`cmd-${selected}`"
                     />
-                    <kbd class="rounded border border-border px-1.5 text-[11px] text-muted-foreground">Esc</kbd>
+                    <kbd class="rounded border border-border px-1.5 text-xs text-muted-foreground">Esc</kbd>
                 </div>
                 <ul id="cmd-list" role="listbox" class="max-h-80 overflow-y-auto p-2">
                     <template v-for="(item, n) in items" :key="item.group + item.label + n">

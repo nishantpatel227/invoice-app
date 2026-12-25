@@ -207,7 +207,7 @@ const faqs = computed(() => [
                         <Check class="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                         <div>
                             <h3 class="font-semibold">{{ f.label }}</h3>
-                            <p class="mt-1 text-[15px] text-pretty text-muted-foreground max-sm:hidden">{{ f.description }}</p>
+                            <p class="mt-1 text-base text-pretty text-muted-foreground max-sm:hidden">{{ f.description }}</p>
                         </div>
                     </li>
                 </ul>

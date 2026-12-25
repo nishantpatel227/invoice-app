@@ -30,7 +30,7 @@ const back = () => (window.history.length > 1 ? window.history.back() : window.l
         <PublicHeader />
         <main class="hero-ink relative mx-auto flex min-h-[62dvh] max-w-7xl flex-col justify-center px-5 pt-16 sm:px-8">
             <p class="text-lg font-semibold">Error {{ status }}</p>
-            <h1 class="home-title page-title mt-3">{{ message.title }}</h1>
+            <h1 class="home-title mt-3">{{ message.title }}</h1>
             <p class="mt-5 max-w-lg text-lg text-pretty sm:text-xl">{{ message.text }}</p>
             <div class="mt-9 flex flex-wrap gap-3">
                 <button v-if="status === 419 || status >= 500" type="button" class="btn-duo" @click="reload"><RotateCw class="ic" />Try again</button>

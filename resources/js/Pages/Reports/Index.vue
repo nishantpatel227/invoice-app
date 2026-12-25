@@ -163,8 +163,8 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                         </div>
                     </div>
                 </div>
-                <div class="mt-1.5 flex gap-1 text-[10px] text-muted-foreground sm:gap-2">
-                    <span v-for="m in months" :key="m.label" class="min-w-4 flex-1 text-center max-sm:text-[9px]">{{ m.label }}</span>
+                <div class="mt-1.5 flex gap-1 text-xs text-muted-foreground sm:gap-2">
+                    <span v-for="m in months" :key="m.label" class="min-w-4 flex-1 text-center max-sm:text-xs">{{ m.label }}</span>
                 </div>
                 <p class="mt-2 text-xs text-muted-foreground">Highest month {{ formatShort(maxMonth, currency) }}.</p>
             </section>
