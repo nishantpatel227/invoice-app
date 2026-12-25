@@ -112,6 +112,14 @@ it('refuses to save an invoice without a client', function () {
     expect(Invoice::where('team_id', $this->teamId)->count())->toBe($before);
 });
 
+it('opens the preview from the total in the phone bar, with no second Preview button', function () {
+    visit('/invoices/create')->on()->mobile()
+        ->assertMissing('main button:text-is("Preview")')
+        ->click('[data-test="phone-total"]')
+        ->assertSee('What your client sees')
+        ->assertNoJavaScriptErrors();
+});
+
 it('uses one tax for the invoice, opens tax per line, and steps quantities (#154, #155)', function () {
     visit('/invoices/create')->on()->mobile()
         ->click('[data-test="bill-typed"]')

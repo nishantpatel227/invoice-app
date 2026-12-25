@@ -18,6 +18,7 @@ Phone editor feedback (2026-12-24):
 - The phone bar says "Total" on one line, and the page ends just above it instead of leaving an empty band with the footer hidden behind the bar (#157).
 - Dates, terms and PO number boxes line up when "PO number (optional)" wraps.
 - The free editor's phone bar: Preview, Save and Download as three matching buttons.
+- On phones the editor has one way into the preview, the bar's Total, so the form starts higher (#167).
 
 - New Privacy Policy and Terms: Alberta law, outside services and what we can't guarantee, security incidents, backups, and what happens if InvoLeaf closes. They cover deposits, late fees and attached files.
 - Paid plan receipts say InvoLeaf and who operates it, without the old IF badge.

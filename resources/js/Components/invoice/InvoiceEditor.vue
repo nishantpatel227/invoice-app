@@ -583,10 +583,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 {{ saveLabel }}
             </span>
         </template>
-        <template #actions>
-            <button type="button" class="btn-secondary md:hidden" @click="preview = true"><Eye class="ic" />Preview</button>
-        </template>
-
+        <!-- No Preview button up here on phones: the bar's Total opens it (one way, and the form starts higher) -->
         <div
             v-if="restorable"
             class="rise mb-5 flex flex-wrap items-center gap-3 rounded-lg bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"

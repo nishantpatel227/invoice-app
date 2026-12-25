@@ -417,7 +417,7 @@ function resend() {
                 @click="showTab(($event.target as Element).closest('.seg > button'), 'smooth')"
             >
                 <div class="mx-auto px-4 pt-4 pb-28 sm:px-8 md:pt-6 md:pb-8 lg:pt-8" :class="wide ? 'max-w-7xl' : 'max-w-6xl'">
-                    <div v-if="!bare" class="rise mb-6 flex flex-wrap items-end justify-between gap-4 max-md:items-center" style="--i: 0">
+                    <div v-if="!bare" class="rise mb-6 flex flex-wrap items-end justify-between gap-4 max-md:mb-4 max-md:items-center" style="--i: 0">
                         <div class="min-w-0 max-md:flex-1 max-md:basis-32">
                             <h1 class="app-title max-md:sr-only">{{ title }}</h1>
                             <p v-if="subtitle || $slots.subtitle" class="mt-1 text-sm text-muted-foreground">
