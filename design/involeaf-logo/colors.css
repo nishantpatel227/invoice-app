@@ -63,13 +63,13 @@
     --raised: #ffffff;
     --raised-hover: #e0f2fd;
     --raised-mark: var(--blue);
-    --leaf: #0f766e;
-    --leaf-foreground: #ffffff;
-    --leaf-soft: #d5f5ef;
-    --leaf-soft-foreground: #115e59;
-    --leaf-bar-end: #0b5c56;
-    --leaf-on-panel: #5eead4; /* on the sign-in page's panel: navy by day */
-    --leaf-glow: #6fd6c8; /* where the sign-in page's backdrop turns teal */
+    --highlight: #f2b230;
+    --highlight-foreground: var(--navy);
+    --highlight-soft: #fdf1d4;
+    --highlight-soft-foreground: #7a4a05;
+    --highlight-bar-end: #c98a0e;
+    --highlight-on-panel: #fbc54a; /* on the sign-in page's panel: navy by day */
+    --highlight-glow: #f6d27e; /* where the sign-in page's backdrop turns gold */
     --paper: #ffffff;
     --paper-ink: #0f172a;
     --paper-text: #334155;
@@ -136,11 +136,11 @@
     --raised-mark: var(--ice);
     --on-navy-up: #0b6b3a;
     --on-navy-down: #b42318;
-    --leaf: #5eead4;
-    --leaf-foreground: var(--navy);
-    --leaf-soft: #1c4a4a;
-    --leaf-soft-foreground: #ccfbf1;
-    --leaf-bar-end: #2bb3a0;
-    --leaf-glow: #1a8a80;
-    --leaf-on-panel: #0f766e; /* the panel is pale blue at night */
+    --highlight: #fbc54a;
+    --highlight-foreground: var(--navy);
+    --highlight-soft: #4d3a12;
+    --highlight-soft-foreground: #fde9b0;
+    --highlight-bar-end: #d99a1c;
+    --highlight-glow: #8a6a1e;
+    --highlight-on-panel: #7a4a05; /* the panel is pale blue at night */
 }

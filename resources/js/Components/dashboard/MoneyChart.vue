@@ -81,8 +81,8 @@ function move(e: MouseEvent, bar: Bar) {
         >
             <defs>
                 <linearGradient id="collected-bar" x1="0" y1="0" x2="0" y2="1">
-                    <stop stop-color="var(--leaf)" />
-                    <stop offset="1" stop-color="var(--leaf-bar-end)" />
+                    <stop stop-color="var(--highlight)" />
+                    <stop offset="1" stop-color="var(--highlight-bar-end)" />
                 </linearGradient>
             </defs>
             <g v-for="v in ticks" :key="v">
