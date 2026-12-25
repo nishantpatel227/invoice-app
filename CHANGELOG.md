@@ -29,6 +29,9 @@ Also:
 - Invoice fields have visible edges and a clear ring on the field being typed in (#101).
 - One brand navy, #0f1f56, in the logo and everywhere else (#102).
 - Phones: the invoice editor's save bar always sits above the tab bar, the round New button steps aside while editing, and Save and Review email are easier to tap (#104).
+- A paid invoice says "Paid in full" on screen and on the client's page, as the PDF already did, instead of "Amount due $0.00" (#111).
+- Statements and invoices call the tax number GST/HST only for Canadian businesses, and "Tax no." elsewhere (#112).
+- The link preview picture shows the final navy logo (#110). The free invoice page's title is in sentence case (#114), and the app version no longer shows on public pages (#115).
 - Day and night (#95): every page starts on the device's setting and changes with it. When signed in, tapping the switch saves Day or Night on the account, so it's the same on every phone and computer until "Match device" is picked again. Signed out, a tap only lasts for that visit and nothing is kept. Signing in uses the account's choice right away; signing out goes back to the device.
 - The invoices report has a Late fee column.
 - The "Your plan" label on Pricing is readable at night, and a wide invoice table can be scrolled with the keyboard.

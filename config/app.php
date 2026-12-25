@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'InvoLeaf'),
 
     // Shown in the app footer. Bump it with each release (see CHANGELOG.md);
     // APP_VERSION overrides it, e.g. to add a build number on a server.
