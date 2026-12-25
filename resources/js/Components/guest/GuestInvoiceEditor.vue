@@ -553,7 +553,7 @@ async function downloadPdf() {
             <h2 id="create-invoice" class="sr-only">Create your invoice</h2>
             <div v-if="history.invoices.length" class="mx-auto mb-4 flex max-w-[1000px] flex-wrap gap-2">
                 <button
-                    class="btn-duo quiet h-11! text-[15px]!"
+                    class="btn-duo quiet"
                     type="button"
                     :aria-expanded="showHistory"
                     aria-controls="guest-history"
@@ -561,9 +561,7 @@ async function downloadPdf() {
                 >
                     <History class="ic" aria-hidden="true" />Your invoices ({{ history.invoices.length }})
                 </button>
-                <button class="btn-duo quiet h-11! text-[15px]!" type="button" @click="newInvoice">
-                    <FilePlus class="ic" aria-hidden="true" />New invoice
-                </button>
+                <button class="btn-duo quiet" type="button" @click="newInvoice"><FilePlus class="ic" aria-hidden="true" />New invoice</button>
             </div>
             <p v-if="historyNotice || logoNotice" role="status" class="panel mx-auto mb-5 max-w-[1000px] p-3 text-sm text-muted-foreground">
                 {{ historyNotice || logoNotice }}
@@ -804,12 +802,12 @@ async function downloadPdf() {
                         </div>
                         <NumberFlow
                             class="num leading-none font-bold tracking-tight"
-                            :class="money(balance).length > 13 ? 'text-base' : 'text-[26px]'"
+                            :class="money(balance).length > 13 ? 'text-base' : 'text-2xl'"
                             :value="balance"
                             locales="en-CA"
                             :format="{ style: 'currency', currency: currencyCode(form.currency) }"
                         />
-                        <span v-if="mode === 'yours' && form.due_date" class="block pt-1 text-sm text-(--on-navy-text) max-lg:hidden"
+                        <span v-if="mode === 'yours' && form.due_date" class="block pt-1 text-sm text-on-navy-text max-lg:hidden"
                             >Due {{ formatDate(form.due_date) }}</span
                         >
                     </div>
@@ -886,7 +884,7 @@ async function downloadPdf() {
                     <button type="button" class="add plain" :aria-expanded="showOverrides" @click="showOverrides = !showOverrides">
                         {{ showOverrides ? 'Hide tax per line' : 'Tax per line' }}
                     </button>
-                    <p v-if="form.items.length === 30" class="text-xs text-slate-500">30 line items per invoice.</p>
+                    <p v-if="form.items.length === 30" class="text-xs text-paper-quiet">30 line items per invoice.</p>
                 </div>
 
                 <div class="totals">
@@ -1071,7 +1069,7 @@ async function downloadPdf() {
             <div class="flex items-center gap-2">
                 <div class="min-w-0 flex-1 max-sm:hidden">
                     <span class="block text-xs text-muted-foreground">Amount due</span>
-                    <strong class="num block truncate text-[19px] leading-tight font-semibold">{{ money(balance) }}</strong>
+                    <strong class="num block truncate text-xl leading-tight font-semibold">{{ money(balance) }}</strong>
                 </div>
                 <button type="button" class="btn-duo quiet" data-test="open-preview" @click="openPreview">
                     <Eye class="ic" aria-hidden="true" />Preview
@@ -1115,7 +1113,7 @@ async function downloadPdf() {
         ref="signupPrompt"
         aria-labelledby="guest-signup-heading"
         aria-describedby="guest-signup-description"
-        class="panel fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md p-6 text-foreground backdrop:bg-slate-950/50 sm:p-8"
+        class="panel fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md p-6 text-foreground backdrop:bg-backdrop sm:p-8"
     >
         <CircleCheck class="mb-4 size-6 text-primary" aria-hidden="true" />
         <h2 id="guest-signup-heading" class="text-xl font-semibold outline-none" tabindex="-1" autofocus>
@@ -1132,7 +1130,7 @@ async function downloadPdf() {
             <Link :href="register().url" class="btn-duo">Create a free account</Link>
             <Link :href="login().url" class="btn-duo quiet">Sign in</Link>
             <form method="dialog">
-                <button type="submit" class="btn-ghost h-11 w-full rounded-full!">
+                <button type="submit" class="btn-ghost btn-lg w-full">
                     {{ promptFor === 'save' ? 'Keep editing' : 'Continue without an account' }}
                 </button>
             </form>

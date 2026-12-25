@@ -62,7 +62,7 @@ function save() {
         ref="dialog"
         aria-labelledby="guest-import-heading"
         aria-describedby="guest-import-description"
-        class="panel fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md p-6 text-foreground backdrop:bg-slate-950/50 sm:p-8"
+        class="panel fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md p-6 text-foreground backdrop:bg-backdrop sm:p-8"
         @cancel.prevent="notNow"
     >
         <FileDown class="mb-4 size-6 text-primary" aria-hidden="true" />
@@ -76,10 +76,10 @@ function save() {
         </p>
         <p v-if="error" role="alert" class="mt-3 text-sm text-destructive">{{ error }}</p>
         <div class="mt-6 grid gap-2 sm:flex sm:flex-wrap">
-            <button type="button" class="btn-primary h-11 w-full sm:w-auto" :disabled="busy" @click="save">
+            <button type="button" class="btn-primary btn-lg w-full sm:w-auto" :disabled="busy" @click="save">
                 {{ busy ? 'Saving…' : 'Save to my account' }}
             </button>
-            <button type="button" class="btn-secondary h-11 w-full sm:w-auto" :disabled="busy" @click="notNow">Not now</button>
+            <button type="button" class="btn-secondary btn-lg w-full sm:w-auto" :disabled="busy" @click="notNow">Not now</button>
         </div>
     </dialog>
 </template>

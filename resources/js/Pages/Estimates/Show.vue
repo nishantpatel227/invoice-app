@@ -132,7 +132,7 @@ function destroy() {
             </DropdownMenuRoot>
         </template>
 
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div class="grid grid-cols-1 gap-stack lg:grid-cols-main-aside">
             <div class="rise" style="--i: 1">
                 <InvoicePaper
                     :invoice="est"
@@ -152,8 +152,8 @@ function destroy() {
                         <span class="text-sm text-muted-foreground">Estimate total</span><StatusBadge :status="status" />
                     </div>
                     <div class="num mt-3 text-3xl font-semibold tracking-tight">{{ formatMoney(est.total, est.currency) }}</div>
-                    <p class="mt-1 text-sm" :class="status === 'expired' ? 'text-(--partial-fg)' : 'text-muted-foreground'">{{ validText }}</p>
-                    <p v-if="est.status === 'sent' && !converted" class="mt-3 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+                    <p class="mt-1 text-sm" :class="status === 'expired' ? 'text-partial-fg' : 'text-muted-foreground'">{{ validText }}</p>
+                    <p v-if="est.status === 'sent' && !converted" class="mt-3 rounded-md bg-muted/60 p-3 text-xs text-muted-foreground">
                         Your client can accept or decline it from the link. You’ll see their answer in the timeline.
                     </p>
                     <div v-if="portalUrl" class="mt-4">

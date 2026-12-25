@@ -83,8 +83,8 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
         :crumbs="[{ label: 'Account' }]"
         :subtitle="canManage ? 'Invite your accountant or a teammate to work on your invoices.' : `People who work on ${team.name}’s invoices.`"
     >
-        <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-            <div class="grid gap-5">
+        <div class="grid grid-cols-1 items-start gap-stack lg:grid-cols-main-aside">
+            <div class="grid gap-stack">
                 <!-- People -->
                 <section class="panel rise p-0" style="--i: 2" aria-labelledby="h-people">
                     <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-3">

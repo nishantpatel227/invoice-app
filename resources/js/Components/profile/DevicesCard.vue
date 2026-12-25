@@ -36,7 +36,7 @@ function signOutOthers() {
 <template>
     <div class="well p-4">
         <div class="flex flex-wrap items-start gap-4">
-            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-card text-muted-foreground"
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-card text-muted-foreground"
                 ><MonitorSmartphone class="h-5 w-5"
             /></span>
             <div class="min-w-0 flex-1 max-sm:basis-[60%]">
@@ -47,7 +47,7 @@ function signOutOthers() {
                 <LogOut class="ic" />Sign out others
             </button>
         </div>
-        <ul class="mt-4 rounded-xl bg-card text-sm">
+        <ul class="mt-4 rounded-md bg-card text-sm">
             <li
                 v-for="d in all ? devices : devices.slice(0, 3)"
                 :key="d.id"

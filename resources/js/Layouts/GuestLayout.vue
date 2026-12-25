@@ -20,7 +20,7 @@ defineProps<{ title: string; subtitle?: string }>();
                     <ThemeSwitch />
                 </header>
                 <main class="roomy mx-auto my-auto w-full max-w-md py-8 lg:py-3">
-                    <h1 class="hero-ink home-title rise px-1 lg:text-[2.25rem]!" style="--i: 1">{{ title }}</h1>
+                    <h1 class="hero-ink home-title form-title rise px-1" style="--i: 1">{{ title }}</h1>
                     <p v-if="subtitle" class="hero-ink rise mt-4 px-1 text-lg text-pretty lg:mt-1.5 lg:text-base" style="--i: 2">{{ subtitle }}</p>
                     <div class="sheet rise mt-8 lg:mt-4" style="--i: 3"><slot /></div>
                 </main>

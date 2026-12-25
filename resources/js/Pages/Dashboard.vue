@@ -91,7 +91,7 @@ const cards = computed(() => [
     {
         key: 'outstanding',
         icon: Clock,
-        chip: 'bg-(--accent-soft) text-(--accent-soft-foreground)',
+        chip: 'bg-accent-soft text-accent-soft-foreground',
         label: 'Outstanding',
         value: props.kpis.outstanding.value,
         money: true,
@@ -103,7 +103,7 @@ const cards = computed(() => [
     {
         key: 'overdue',
         icon: CircleAlert,
-        chip: props.kpis.overdue.count ? 'bg-(--overdue-bg) text-(--overdue-fg)' : 'bg-muted text-muted-foreground',
+        chip: props.kpis.overdue.count ? 'bg-overdue-bg text-overdue-fg' : 'bg-muted text-muted-foreground',
         label: 'Overdue',
         value: props.kpis.overdue.value,
         money: true,
@@ -128,7 +128,7 @@ const cards = computed(() => [
 const tone = (c: { key: string; delta: { up: boolean } | null; good?: string | null }) => {
     if (c.key === 'collected') return ''; // white on its blue card
     if (!c.delta || c.good === null) return 'text-muted-foreground';
-    return c.delta.up ? 'text-(--paid-fg)' : 'text-(--overdue-fg)';
+    return c.delta.up ? 'text-paid-fg' : 'text-overdue-fg';
 };
 
 const overdueCount = computed(() => props.attention.filter((a) => a.tone === 'overdue').length);
@@ -192,7 +192,7 @@ function dismissWelcome() {
                             class="inline-flex items-center gap-1.5 hover:underline"
                             :class="s.done ? 'text-muted-foreground line-through' : 'text-foreground'"
                         >
-                            <Check v-if="s.done" class="h-4 w-4 text-(--paid-fg)" aria-hidden="true" />
+                            <Check v-if="s.done" class="h-4 w-4 text-paid-fg" aria-hidden="true" />
                             <component :is="s.icon" v-else class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                             {{ s.title }}<span v-if="s.optional" class="text-muted-foreground">(optional)</span>
                         </Link>
@@ -202,7 +202,7 @@ function dismissWelcome() {
             <Link :href="invoicesRoutes.create().url" class="btn-primary max-sm:hidden">New invoice<ArrowRight class="ic" /></Link>
             <button
                 type="button"
-                class="absolute top-3 right-3 grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                class="absolute top-3 right-3 grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                 aria-label="Hide getting started"
                 data-test="dismiss-welcome"
                 @click="dismissWelcome"
@@ -264,7 +264,7 @@ function dismissWelcome() {
                         ><component :is="c.icon" class="ic" aria-hidden="true"
                     /></span>
                 </div>
-                <div class="num mt-1 truncate text-xl font-bold tracking-tight md:text-[28px]" :class="c.danger && 'text-(--overdue-fg)'">
+                <div class="num mt-1 truncate text-xl font-bold tracking-tight md:text-3xl" :class="c.danger && 'text-overdue-fg'">
                     <CountUp
                         :key="currency"
                         :value="c.value"
@@ -279,7 +279,7 @@ function dismissWelcome() {
             </Link>
         </div>
 
-        <div class="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.6fr_1fr]">
+        <div class="mt-5 grid grid-cols-1 gap-stack xl:grid-cols-[1.6fr_1fr]">
             <!-- Chart -->
             <section class="panel rise" style="--i: 6" aria-labelledby="h-chart">
                 <div class="mb-1 flex flex-wrap items-start justify-between gap-3">
@@ -295,7 +295,7 @@ function dismissWelcome() {
                     <div class="flex gap-4 text-xs text-muted-foreground">
                         <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-primary"></i>Collected</span>
                         <span class="flex items-center gap-1.5"
-                            ><i class="h-2.5 w-2.5 rounded-sm border border-(--accent-edge) bg-accent"></i>Outstanding</span
+                            ><i class="h-2.5 w-2.5 rounded-sm border border-accent-edge bg-accent"></i>Outstanding</span
                         >
                     </div>
                 </div>
@@ -317,13 +317,13 @@ function dismissWelcome() {
             >
                 <div class="mb-3 flex items-center justify-between gap-3">
                     <h2 id="h-att" class="text-lg font-semibold">Needs attention</h2>
-                    <span v-if="overdueCount" class="rounded-full bg-(--overdue-bg) px-2 py-0.5 text-xs font-medium text-(--overdue-fg)"
+                    <span v-if="overdueCount" class="rounded-full bg-overdue-bg px-2 py-0.5 text-xs font-medium text-overdue-fg"
                         >{{ overdueCount }} overdue</span
                     >
                 </div>
                 <ul v-if="attention.length || drafts > 1" class="-mx-2 grid gap-1">
                     <li v-for="(a, i) in attention" :key="a.id" class="rise" :style="{ '--i': 8 + i }">
-                        <div class="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted">
+                        <div class="flex items-center gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-muted">
                             <span class="h-2.5 w-2.5 shrink-0 rounded-full" :style="{ background: `var(--${a.tone}-fg)` }"></span>
                             <Link :href="invoicesRoutes.show(a.id).url" class="min-w-0 flex-1">
                                 <b class="block truncate text-sm font-medium">{{ a.client }}</b>
@@ -352,10 +352,10 @@ function dismissWelcome() {
                     <li v-if="drafts > 1" class="rise" :style="{ '--i': 8 + attention.length }">
                         <Link
                             :href="invoicesRoutes.index({ query: { status: 'draft' } }).url"
-                            class="flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm transition-colors hover:bg-muted"
+                            class="flex items-center gap-3 rounded-md px-2 py-2.5 text-sm transition-colors hover:bg-muted"
                             data-test="drafts-row"
                         >
-                            <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-(--draft-fg)"></span>
+                            <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-draft-fg"></span>
                             <span class="flex-1"
                                 ><b class="font-medium">{{ drafts }} drafts</b> <span class="text-muted-foreground">not sent yet</span></span
                             >
@@ -363,13 +363,13 @@ function dismissWelcome() {
                         </Link>
                     </li>
                 </ul>
-                <div v-else class="soft-brand grid flex-1 place-items-center rounded-lg p-6 text-center text-sm text-muted-foreground">
+                <div v-else class="soft-brand grid flex-1 place-items-center rounded-md p-6 text-center text-sm text-muted-foreground">
                     All caught up. Nothing is overdue or waiting to be sent.
                 </div>
             </section>
         </div>
 
-        <div class="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.5fr_1fr]">
+        <div class="mt-5 grid grid-cols-1 gap-stack xl:grid-cols-[1.5fr_1fr]">
             <!-- Recent invoices -->
             <section class="panel rise p-0" style="--i: 8" aria-labelledby="h-rec">
                 <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-3">

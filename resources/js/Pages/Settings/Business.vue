@@ -170,7 +170,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
             </button>
         </div>
 
-        <form ref="formEl" class="grid max-w-4xl gap-5" novalidate @submit.prevent="save">
+        <form ref="formEl" class="grid max-w-4xl gap-stack" novalidate @submit.prevent="save">
             <fieldset :disabled="!canManage" class="contents">
                 <!-- Business -->
                 <section v-show="tab === 'business'" data-tab="business" class="panel rise" aria-labelledby="h-biz">
@@ -179,7 +179,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                     </h2>
                     <p class="mb-5 text-sm text-muted-foreground">Shown at the top of every invoice, estimate and PDF.</p>
                     <div class="mb-5 flex flex-wrap items-center gap-4">
-                        <div class="grid h-20 w-40 place-items-center overflow-hidden rounded-xl border border-dashed border-border bg-muted/40">
+                        <div class="grid h-20 w-40 place-items-center overflow-hidden rounded-md border border-dashed border-border bg-muted/40">
                             <img v-if="business.logo_url" :src="business.logo_url" alt="Your logo" class="max-h-16 max-w-36 object-contain" />
                             <ImageUp v-else class="h-6 w-6 text-muted-foreground" />
                         </div>
@@ -329,7 +329,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-num">
                     <h2 id="h-num" class="flex items-center gap-2 text-lg font-semibold"><Hash class="h-5 w-5 text-muted-foreground" />Numbering</h2>
                     <p class="mb-5 text-sm text-muted-foreground">
-                        Add <code class="rounded bg-muted px-1">{YYYY}</code> to start each year’s numbers with the year.
+                        Add <code class="rounded-sm bg-muted px-1">{YYYY}</code> to start each year’s numbers with the year.
                     </p>
                     <div class="grid gap-4 sm:grid-cols-3">
                         <Field
@@ -392,7 +392,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                     </h2>
                     <p class="mb-5 text-sm text-muted-foreground">
                         The starting text when you email an invoice or estimate. Leave empty for ours. These fill in for you:
-                        <span v-for="p in placeholders" :key="p" class="mr-1 inline-block rounded bg-muted px-1 font-mono text-xs">{{ p }}</span>
+                        <span v-for="p in placeholders" :key="p" class="mr-1 inline-block rounded-sm bg-muted px-1 font-mono text-xs">{{ p }}</span>
                     </p>
                     <div class="grid gap-4">
                         <Field label="Subject" for="m-sub" :error="form.errors.email_subject"
@@ -433,7 +433,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                         <span
                             v-for="d in form.reminder_days"
                             :key="d"
-                            class="inline-flex items-center gap-1 rounded-full bg-(--pill) py-1 pr-1 pl-3 text-sm"
+                            class="inline-flex items-center gap-1 rounded-full bg-pill py-1 pr-1 pl-3 text-sm"
                         >
                             {{ d }} {{ d === 1 ? 'day' : 'days' }} late
                             <button
@@ -467,7 +467,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
             <div
                 v-if="canManage"
                 v-show="tab !== 'payments' || form.isDirty"
-                class="floatbar sticky bottom-[calc(var(--tabbar-h)+12px)] z-10 md:bottom-4"
+                class="floatbar sticky bottom-[calc(var(--tabbar-h)+12px)] z-sticky md:bottom-4"
             >
                 <span class="flex-1 text-sm text-muted-foreground" role="status">{{
                     form.isDirty ? 'Changes not saved yet' : 'Everything is saved'
@@ -510,9 +510,9 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                     <li>In Stripe, open Developers › API keys and copy the <b class="font-medium text-foreground">secret key</b>.</li>
                     <li>
                         Under Developers › Webhooks, add an endpoint with the address below, for the events
-                        <code class="rounded bg-muted px-1 text-xs">checkout.session.completed</code>,
-                        <code class="rounded bg-muted px-1 text-xs">checkout.session.async_payment_succeeded</code> and
-                        <code class="rounded bg-muted px-1 text-xs">checkout.session.expired</code>, and copy its
+                        <code class="rounded-sm bg-muted px-1 text-xs">checkout.session.completed</code>,
+                        <code class="rounded-sm bg-muted px-1 text-xs">checkout.session.async_payment_succeeded</code> and
+                        <code class="rounded-sm bg-muted px-1 text-xs">checkout.session.expired</code>, and copy its
                         <b class="font-medium text-foreground">signing secret</b>.
                     </li>
                 </ol>

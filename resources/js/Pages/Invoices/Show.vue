@@ -197,7 +197,7 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
             </DropdownMenuRoot>
         </template>
 
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div class="grid grid-cols-1 gap-stack lg:grid-cols-main-aside">
             <div class="rise" style="--i: 1">
                 <InvoicePaper
                     :invoice="paper"
@@ -222,7 +222,7 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                     <div class="num mt-3 text-3xl font-semibold tracking-tight">
                         {{ formatMoney(status === 'paid' ? inv.total : inv.balance, inv.currency) }}
                     </div>
-                    <p class="mt-1 text-sm" :class="status === 'overdue' ? 'text-(--overdue-fg)' : 'text-muted-foreground'">{{ dueText }}</p>
+                    <p class="mt-1 text-sm" :class="status === 'overdue' ? 'text-overdue-fg' : 'text-muted-foreground'">{{ dueText }}</p>
                     <p v-if="inv.deposit_due" class="mt-1 text-sm font-medium">
                         {{ formatMoney(inv.deposit_due, inv.currency) }} deposit {{ inv.status === 'draft' ? 'comes first' : 'due now' }}
                     </p>
@@ -238,7 +238,7 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                             aria-valuemax="100"
                             :aria-label="`${paidPct}% paid`"
                         >
-                            <div class="h-full rounded-full bg-(--paid-fg)" :style="{ width: paidPct + '%' }"></div>
+                            <div class="h-full rounded-full bg-paid-fg" :style="{ width: paidPct + '%' }"></div>
                         </div>
                         <p class="mt-1.5 text-xs text-muted-foreground">
                             {{ formatMoney(inv.amount_paid, inv.currency) }} of {{ formatMoney(inv.total, inv.currency) }} paid

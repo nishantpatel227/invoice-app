@@ -42,14 +42,14 @@ const closed = computed(() => props.invoices.filter((i) => !open.value.includes(
         <div class="band rise mb-6 flex flex-wrap gap-x-18 gap-y-6 canopy" style="--i: 2">
             <div>
                 <div class="text-muted-foreground">You owe</div>
-                <div v-if="owed.length" class="num mt-1 text-4xl font-bold tracking-tight">
+                <div v-if="owed.length" class="num mt-1 text-3xl font-bold tracking-tight">
                     <div v-for="[cur, v] in owed" :key="cur">{{ formatMoney(v, cur) }}</div>
                 </div>
                 <div v-else class="mt-1 text-3xl font-bold tracking-tight">Nothing. All paid up!</div>
             </div>
             <div>
                 <div class="text-muted-foreground">Open invoices</div>
-                <div class="num mt-1 text-4xl font-bold tracking-tight">{{ open.length }}</div>
+                <div class="num mt-1 text-3xl font-bold tracking-tight">{{ open.length }}</div>
             </div>
             <a v-if="statementUrl && owed.length" :href="statementUrl" target="_blank" class="btn-duo self-center sm:ml-auto"
                 ><Download class="ic" />Download statement</a
@@ -68,7 +68,7 @@ const closed = computed(() => props.invoices.filter((i) => !open.value.includes(
                 <h2 class="px-3 pb-2 text-2xl font-semibold">{{ group.title }}</h2>
                 <ul>
                     <li v-for="d in group.rows" :key="d.url">
-                        <a :href="d.url" class="flex items-center gap-3 rounded-2xl px-3 py-3.5 transition-colors hover:bg-(--pill)">
+                        <a :href="d.url" class="flex items-center gap-3 rounded-lg px-3 py-3.5 transition-colors hover:bg-pill">
                             <div class="min-w-0 flex-1">
                                 <div class="text-lg font-semibold">{{ d.number }}</div>
                                 <div class="text-sm text-muted-foreground">

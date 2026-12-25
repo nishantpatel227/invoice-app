@@ -9,12 +9,12 @@ const user = computed(() => usePage().props.auth?.user);
 </script>
 
 <template>
-    <header class="hero-ink relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-3 sm:px-8 sm:py-5">
+    <header class="hero-ink relative z-sticky mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-3 sm:px-8 sm:py-5">
         <Link href="/" class="shrink-0" aria-label="InvoLeaf home"><InvoLeafLogo class="logo-draw h-7 w-auto" /></Link>
-        <nav class="flex items-center gap-1 text-[15px] font-medium sm:gap-3" aria-label="Account">
+        <nav class="flex items-center gap-1 text-base font-medium sm:gap-3" aria-label="Account">
             <Link :href="pricing().url" class="inline-flex min-h-11 items-center px-3 underline-offset-4 hover:underline">Pricing</Link>
-            <Link v-if="user" :href="dashboard().url" class="btn-duo h-10! text-[15px]!">Dashboard</Link>
-            <Link v-else :href="login().url" class="btn-duo h-10! text-[15px]!">Sign in</Link>
+            <Link v-if="user" :href="dashboard().url" class="btn-duo btn-md">Dashboard</Link>
+            <Link v-else :href="login().url" class="btn-duo btn-md">Sign in</Link>
         </nav>
     </header>
 </template>

@@ -81,7 +81,7 @@ function clearFilters() {
         <template #subtitle
             >{{ plural(counts.all, 'invoice')
             }}<template v-if="counts.overdue">
-                · <span class="text-(--overdue-fg)">{{ counts.overdue }} overdue</span></template
+                · <span class="text-overdue-fg">{{ counts.overdue }} overdue</span></template
             ></template
         >
         <template #actions>
@@ -115,7 +115,7 @@ function clearFilters() {
                     {{ t.label
                     }}<span
                         class="num rounded-full px-1.5 text-xs"
-                        :class="t.value === 'overdue' && counts.overdue ? 'bg-(--overdue-bg) text-(--overdue-fg)' : ''"
+                        :class="t.value === 'overdue' && counts.overdue ? 'bg-overdue-bg text-overdue-fg' : ''"
                         >{{ counts[t.value] }}</span
                     >
                 </button>
@@ -125,7 +125,7 @@ function clearFilters() {
                 <!-- Toolbar / bulk bar -->
                 <div
                     v-if="sel.count.value"
-                    class="flex flex-wrap items-center gap-2 rounded-t-[20px] bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
+                    class="flex flex-wrap items-center gap-2 rounded-t-lg bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
                 >
                     <b class="mr-2 font-medium">{{ sel.count.value }} selected</b>
                     <button type="button" class="btn-secondary btn-sm" :disabled="busy" @click="bulk('sent')"><Send class="ic" />Mark sent</button>
@@ -228,7 +228,7 @@ function clearFilters() {
                                     <td class="px-2 py-3 whitespace-nowrap text-muted-foreground">{{ formatDate(inv.date) }}</td>
                                     <td
                                         class="px-2 py-3 whitespace-nowrap"
-                                        :class="inv.display_status === 'overdue' ? 'text-(--overdue-fg)' : 'text-muted-foreground'"
+                                        :class="inv.display_status === 'overdue' ? 'text-overdue-fg' : 'text-muted-foreground'"
                                     >
                                         {{ formatDate(inv.due_date) }}
                                     </td>

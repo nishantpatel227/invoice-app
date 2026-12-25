@@ -14,10 +14,10 @@ const failedRecently = computed(
 );
 
 const meta: Record<string, { label: string; icon: Component; tone: string }> = {
-    signed_in: { label: 'Signed in', icon: CircleCheck, tone: 'text-(--paid-fg)' },
-    failed: { label: 'Wrong password', icon: CircleAlert, tone: 'text-(--overdue-fg)' },
-    locked_out: { label: 'Locked out after too many tries', icon: Lock, tone: 'text-(--overdue-fg)' },
-    two_factor_failed: { label: 'Wrong two-factor code', icon: ShieldAlert, tone: 'text-(--overdue-fg)' },
+    signed_in: { label: 'Signed in', icon: CircleCheck, tone: 'text-paid-fg' },
+    failed: { label: 'Wrong password', icon: CircleAlert, tone: 'text-overdue-fg' },
+    locked_out: { label: 'Locked out after too many tries', icon: Lock, tone: 'text-overdue-fg' },
+    two_factor_failed: { label: 'Wrong two-factor code', icon: ShieldAlert, tone: 'text-overdue-fg' },
 };
 const methods: Record<string, string> = { password: 'password', passkey: 'passkey', google: 'Google', microsoft: 'Microsoft' };
 </script>
@@ -25,7 +25,7 @@ const methods: Record<string, string> = { password: 'password', passkey: 'passke
 <template>
     <div class="well p-4">
         <div class="flex items-start gap-4">
-            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-card text-muted-foreground"><ScrollText class="h-5 w-5" /></span>
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-card text-muted-foreground"><ScrollText class="h-5 w-5" /></span>
             <div class="min-w-0 flex-1">
                 <div class="font-medium">Sign-in history</div>
                 <p class="text-sm text-muted-foreground">
@@ -37,7 +37,7 @@ const methods: Record<string, string> = { password: 'password', passkey: 'passke
                 </p>
             </div>
         </div>
-        <ul v-if="events.length" class="mt-4 rounded-xl bg-card text-sm">
+        <ul v-if="events.length" class="mt-4 rounded-md bg-card text-sm">
             <li v-for="e in shown" :key="e.id" class="flex items-center gap-3 px-4 py-2.5">
                 <component :is="meta[e.event]?.icon ?? CircleAlert" class="h-4 w-4 shrink-0" :class="meta[e.event]?.tone" />
                 <div class="min-w-0 flex-1">

@@ -146,9 +146,9 @@ function scroll() {
 <template>
     <DialogRoot v-model:open="open">
         <DialogPortal>
-            <DialogOverlay class="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-[fade-in_var(--dur-base)]" />
+            <DialogOverlay class="fixed inset-0 z-modal bg-backdrop data-[state=open]:animate-[fade-in_var(--dur-base)]" />
             <DialogContent
-                class="pop fixed top-[10vh] left-1/2 z-50 w-[calc(100%-32px)] max-w-lg -translate-x-1/2 overflow-hidden rounded-3xl bg-card text-foreground focus:outline-none"
+                class="pop fixed top-[10vh] left-1/2 z-modal w-[calc(100%-32px)] max-w-lg -translate-x-1/2 overflow-hidden rounded-xl bg-card text-foreground focus:outline-none"
                 style="box-shadow: var(--shadow-lg)"
                 @open-auto-focus.prevent
             >
@@ -168,7 +168,7 @@ function scroll() {
                         aria-controls="cmd-list"
                         :aria-activedescendant="`cmd-${selected}`"
                     />
-                    <kbd class="rounded border border-border px-1.5 text-[11px] text-muted-foreground">Esc</kbd>
+                    <kbd class="rounded-sm border border-border px-1.5 text-xs text-muted-foreground">Esc</kbd>
                 </div>
                 <ul id="cmd-list" role="listbox" class="max-h-80 overflow-y-auto p-2">
                     <template v-for="(item, n) in items" :key="item.group + item.label + n">
@@ -183,7 +183,7 @@ function scroll() {
                             :id="`cmd-${n}`"
                             role="option"
                             :aria-selected="n === selected"
-                            class="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors"
+                            class="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors"
                             :class="n === selected ? 'bg-primary-soft text-primary-soft-foreground' : 'hover:bg-muted'"
                             @mousemove="selected = n"
                             @click="pick(item)"
@@ -197,7 +197,7 @@ function scroll() {
                         {{ loading ? 'Searching…' : `No results for “${query}”` }}
                     </li>
                 </ul>
-                <div class="flex items-center gap-4 bg-(--pill) px-4 py-2 text-xs text-muted-foreground">
+                <div class="flex items-center gap-4 bg-pill px-4 py-2 text-xs text-muted-foreground">
                     <span>↑↓ to move</span><span class="flex items-center gap-1"><CornerDownLeft class="ic" />to open</span>
                 </div>
             </DialogContent>

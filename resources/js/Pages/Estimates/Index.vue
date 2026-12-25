@@ -106,7 +106,7 @@ const filtered = computed(() => filters.q || filters.status !== 'all');
                                     <td class="px-2 py-3 whitespace-nowrap text-muted-foreground">{{ formatDate(e.date) }}</td>
                                     <td
                                         class="px-2 py-3 whitespace-nowrap"
-                                        :class="e.display_status === 'expired' ? 'text-(--partial-fg)' : 'text-muted-foreground'"
+                                        :class="e.display_status === 'expired' ? 'text-partial-fg' : 'text-muted-foreground'"
                                     >
                                         {{ formatDate(e.valid_until) }}
                                     </td>

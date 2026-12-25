@@ -81,10 +81,10 @@ onUnmounted(() => clearInterval(timer));
 
 <template>
     <AuthenticatedLayout title="Billing" :subtitle="`Plan and payments for ${team?.name ?? 'your team'}`">
-        <div class="grid max-w-4xl gap-5">
+        <div class="grid max-w-4xl gap-stack">
             <div
                 v-if="justSubscribed"
-                class="rise flex items-center gap-3 rounded-xl bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
+                class="rise flex items-center gap-3 rounded-md bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
                 style="--i: 1"
                 role="status"
             >
@@ -93,7 +93,7 @@ onUnmounted(() => clearInterval(timer));
                 <span v-else>Thank you! Your payment went through. Your plan updates in a moment.</span>
             </div>
 
-            <div v-if="pastDue" class="flex items-center gap-3 rounded-2xl bg-(--overdue-bg) px-4 py-3 text-sm" role="alert">
+            <div v-if="pastDue" class="flex items-center gap-3 rounded-lg bg-overdue-bg px-4 py-3 text-sm" role="alert">
                 <CircleAlert class="ic shrink-0 text-destructive" />
                 <span class="flex-1"
                     >Your last payment didn’t go through. Update your card so the paid plan carries on. Stripe tries again for you.</span
@@ -106,7 +106,7 @@ onUnmounted(() => clearInterval(timer));
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h2 id="h-plan" class="flex items-center gap-2 font-semibold"><Sparkles class="h-4 w-4 text-muted-foreground" />Your plan</h2>
-                        <p class="app-title mt-2 text-[26px]!" data-test="plan-name">
+                        <p class="app-title mt-2 text-2xl!" data-test="plan-name">
                             <template v-if="active">Paid · {{ subscription?.interval === 'year' ? 'yearly' : 'monthly' }}</template>
                             <template v-else-if="plan?.subscribed">Paid</template>
                             <template v-else-if="plan?.onTrial">Free trial of the paid plan</template>
@@ -178,10 +178,8 @@ onUnmounted(() => clearInterval(timer));
                             <label
                                 v-for="p in ['monthly', 'yearly'] as const"
                                 :key="p"
-                                class="flex cursor-pointer items-center gap-3 rounded-2xl p-4 transition-colors"
-                                :class="
-                                    period === p ? 'bg-primary-soft shadow-[inset_0_0_0_2px_var(--primary)]' : 'bg-(--pill) hover:bg-(--pill-hover)'
-                                "
+                                class="flex cursor-pointer items-center gap-3 rounded-lg p-4 transition-colors"
+                                :class="period === p ? 'bg-primary-soft shadow-[inset_0_0_0_2px_var(--primary)]' : 'bg-pill hover:bg-pill-hover'"
                             >
                                 <input v-model="period" type="radio" name="period" :value="p" class="check rounded-full" :data-test="`period-${p}`" />
                                 <span>
@@ -255,7 +253,7 @@ onUnmounted(() => clearInterval(timer));
                                     <td class="px-2 py-2.5 text-right">
                                         <a
                                             :href="billingRoutes.receipt.pdf(r.id).url"
-                                            class="inline-flex rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                            class="inline-flex rounded-sm p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                                             :aria-label="`Download ${r.total < 0 ? 'credit note' : 'receipt'} ${r.number ?? ''} as PDF`"
                                             :title="'Download PDF'"
                                             data-test="receipt-download"

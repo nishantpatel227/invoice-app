@@ -549,7 +549,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
         <template #subtitle>
             <span class="inline-flex items-center gap-1.5">
                 <LoaderCircle v-if="saveState === 'saving'" class="ic animate-spin" />
-                <Check v-else-if="saveState === 'saved'" class="ic text-(--paid-fg)" />
+                <Check v-else-if="saveState === 'saved'" class="ic text-paid-fg" />
                 <CircleAlert v-else-if="saveState === 'error'" class="ic text-destructive" />
                 {{ saveLabel }}
             </span>
@@ -560,7 +560,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
 
         <div
             v-if="restorable"
-            class="rise mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
+            class="rise mb-5 flex flex-wrap items-center gap-3 rounded-lg bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
         >
             <span class="flex-1"
                 >You have an unsaved {{ noun }} from
@@ -736,7 +736,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         </div>
                         <div
                             class="num pt-2 leading-none font-bold tracking-tight break-all"
-                            :class="formatMoney(totals.total, currency).length > 13 ? 'text-base' : 'text-[26px]'"
+                            :class="formatMoney(totals.total, currency).length > 13 ? 'text-base' : 'text-2xl'"
                         >
                             {{ formatMoney(totals.total, currency) }}
                         </div>
@@ -984,7 +984,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
         </div>
 
         <!-- Computers: always in reach, like the free invoice page -->
-        <div class="floatbar sticky bottom-4 z-20 mx-auto mt-6 w-max max-w-full gap-2 max-md:hidden">
+        <div class="floatbar sticky bottom-4 z-bar mx-auto mt-6 w-max max-w-full gap-2 max-md:hidden">
             <div class="min-w-32 pr-4 pl-2">
                 <span class="block text-xs text-muted-foreground">{{ amountLabel }}</span>
                 <strong class="num block truncate text-lg leading-tight font-semibold">{{ formatMoney(totals.total, currency) }}</strong>
@@ -1000,7 +1000,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
         <div class="h-20 md:hidden" aria-hidden="true"></div>
 
         <!-- Phone: total + save, always 12px above the tab bar (which hides its New button here), 44px buttons (#104) -->
-        <div class="floatbar fixed inset-x-3 bottom-[calc(var(--tabbar-h)+12px)] z-20 md:hidden">
+        <div class="floatbar fixed inset-x-3 bottom-[calc(var(--tabbar-h)+12px)] z-bar md:hidden">
             <button type="button" class="min-w-0 flex-1 text-left" @click="preview = true">
                 <span class="block text-xs text-muted-foreground">Total, tap to see</span>
                 <span class="num block truncate text-lg font-semibold">{{ formatMoney(totals.total, currency) }}</span>

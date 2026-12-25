@@ -112,7 +112,7 @@ const askAll = () => (forever.value = { ids: rows.value.map((r) => r.id), label:
                             <time :datetime="r.deleted_at" :title="formatDateTime(r.deleted_at)">{{ timeAgo(r.deleted_at) }}</time>
                         </div>
                     </div>
-                    <span class="text-xs" :class="r.days_left <= 3 ? 'text-(--overdue-fg)' : 'text-muted-foreground'">{{
+                    <span class="text-xs" :class="r.days_left <= 3 ? 'text-overdue-fg' : 'text-muted-foreground'">{{
                         r.days_left === 0 ? 'Goes today' : `${r.days_left} ${r.days_left === 1 ? 'day' : 'days'} left`
                     }}</span>
                     <template v-if="can.edit">

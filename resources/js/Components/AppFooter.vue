@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Privacy, Terms and the app version: on public, sign-in and signed-in pages
+// Privacy and Terms on sign-in, client and signed-in pages; the app version only for people signed in (#115)
 import { Link, usePage } from '@inertiajs/vue3';
 import { pricing, privacy, terms } from '@/routes';
 
@@ -16,6 +16,6 @@ const page = usePage();
         <Link :href="pricing().url" class="hover:underline" :class="onBrand ? 'hover:text-white' : 'hover:text-foreground'">Pricing</Link>
         <Link :href="privacy().url" class="hover:underline" :class="onBrand ? 'hover:text-white' : 'hover:text-foreground'">Privacy</Link>
         <Link :href="terms().url" class="hover:underline" :class="onBrand ? 'hover:text-white' : 'hover:text-foreground'">Terms</Link>
-        <span v-if="page.props.appVersion">InvoLeaf v{{ page.props.appVersion }}</span>
+        <span v-if="page.props.appVersion && page.props.auth?.user">InvoLeaf v{{ page.props.appVersion }}</span>
     </div>
 </template>

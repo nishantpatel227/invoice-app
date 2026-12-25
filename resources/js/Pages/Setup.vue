@@ -49,7 +49,7 @@ const skip = () => router.post(setupRoutes.skip().url, { timezone: browserZone }
 
 <template>
     <GuestLayout title="Set up your business" subtitle="This goes on every invoice. It takes a minute, and you can change it later.">
-        <form class="grid gap-5" novalidate @submit.prevent="submit">
+        <form class="grid gap-stack" novalidate @submit.prevent="submit">
             <Field label="Business name" for="s-name" :error="form.errors.name">
                 <input id="s-name" v-model="form.name" class="field" required autocomplete="organization" placeholder="e.g. Alex Martin Design" />
             </Field>
@@ -94,7 +94,7 @@ const skip = () => router.post(setupRoutes.skip().url, { timezone: browserZone }
             <div>
                 <span class="lbl">Logo <span class="font-normal text-muted-foreground">(optional)</span></span>
                 <div class="flex items-center gap-3">
-                    <div class="grid h-16 w-28 place-items-center rounded-lg border border-dashed border-border bg-muted/40">
+                    <div class="grid h-16 w-28 place-items-center rounded-md border border-dashed border-border bg-muted/40">
                         <img v-if="preview" :src="preview" alt="Your logo" class="max-h-14 max-w-24 object-contain" />
                         <ImagePlus v-else class="h-5 w-5 text-muted-foreground" />
                     </div>

@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap');
+/* Fonts ship with the app, so no page asks Google for them (#117). Work Sans for all text; Mona Sans (wide) only for display headings */
+@import '@fontsource-variable/work-sans';
+@import '@fontsource-variable/mona-sans/wdth.css';
 @import 'tailwindcss';
 
 @plugin '@tailwindcss/forms' {
@@ -13,14 +15,15 @@
 
 /* ---- Semantic tokens (shadcn-vue naming). Light blue (--accent) matches the logo's leaf and marks money still owed ---- */
 :root {
+    /* Each colour is written once: roles that share a colour point to it, and night mode only lists what changes (#118) */
     --background: #ffffff;
-    --foreground: #0f1f56;
+    --foreground: var(--navy);
     --card: #ffffff;
     --muted: #eef2f9;
     --muted-foreground: #56607a;
     --border: #dde4ef;
     --input: #8792ab;
-    --ring: #2b59c3;
+    --ring: var(--primary);
     --primary: #2b59c3;
     --primary-hover: #2149a5;
     --primary-foreground: #ffffff;
@@ -30,37 +33,35 @@
     --accent-edge: #2f8fce;
     --accent-soft: #e0f2fd;
     --accent-soft-foreground: #0f4f80;
-    --cta: #0f1f56;
-    --cta-foreground: #ffffff;
+    --cta: var(--button);
+    --cta-foreground: var(--button-foreground);
     --destructive: #b91c1c;
     --destructive-soft: #fef2f2;
     --draft-bg: #eef2f9;
     --draft-fg: #56607a;
     --sent-bg: #e4e8f1;
-    --sent-fg: #0f1f56;
+    --sent-fg: var(--foreground);
     --viewed-bg: #e3eef2;
     --viewed-fg: #1c5468;
     --partial-bg: #fff3d6;
     --partial-fg: #8a4b08;
     --paid-bg: #d3f5de;
     --paid-fg: #14613a;
-    --overdue-bg: #fef2f2;
-    --overdue-fg: #b91c1c;
-    --void-bg: #eef2f9;
-    --void-fg: #56607a;
-    --button: #0f1f56;
+    --overdue-bg: var(--destructive-soft);
+    --overdue-fg: var(--destructive);
+    --void-bg: var(--draft-bg);
+    --void-fg: var(--draft-fg);
+    --button: var(--navy);
     --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 7.5 2.7 2.7L11 4.5'/%3E%3C/svg%3E");
-    --ink-blue: #0f1f56;
+    --ink-blue: var(--navy);
     --sky: #d3eaff;
     --leaf-a: #a9d6ff;
     --leaf-b: #6fb0fa;
     --leaves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' fill='%23ffffff' fill-opacity='0.16'%3E%3Cpath d='M8 0h8v8a8 8 0 0 1-8 8H0V8a8 8 0 0 1 8-8z'/%3E%3Cpath d='M36 28h8v8a8 8 0 0 1-8 8h-8v-8a8 8 0 0 1 8-8z'/%3E%3C/svg%3E");
-    --field: #ffffff;
-    --line: #dde4ef;
     --pill: #eef3fa;
     --pill-hover: #dfe9f6;
-    --pill-foreground: #0f1f56;
-    --button-foreground: #ffffff;
+    --pill-foreground: var(--foreground);
+    --button-foreground: var(--primary-foreground);
     --menu: #ffffff;
     --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.05);
     --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.1), 0 2px 4px -2px rgb(15 23 42 / 0.06);
@@ -68,9 +69,9 @@
     --page: #f4f7fb;
     --late-soft: #f0908c;
     --late: #e0524d;
-    --bar-top: #2b59c3;
-    --bar-end: #0f1f56;
-    --canopy: #0f1f56;
+    --bar-top: var(--primary);
+    --bar-end: var(--navy);
+    --canopy: var(--navy);
     /* Brand blues, the same day and night */
     --navy: #0f1f56;
     --blue: #2b63d9;
@@ -90,7 +91,7 @@
     --paper-quiet: #5b6b85;
     --paper-line: #dbe3ef; /* dividers */
     --paper-field: #7a87a2; /* field edges: 3.6:1 on white, so a box is visible (#101) */
-    --paper-line-hover: #5b6b85;
+    --paper-line-hover: var(--paper-quiet);
     --paper-soft: #f8fafc;
     --paper-total: #f1f4f9;
     --paper-tint: #eaf2fe;
@@ -105,17 +106,28 @@
     --shadow-button-down: 0 1px 3px rgb(9 18 56 / 0.3);
     --shadow-panel: 0 16px 38px -20px rgb(9 18 56 / 0.3);
     --shadow-bar: 0 -10px 28px -14px rgb(15 23 42 / 0.22);
-    --font-display: 'Mona Sans Variable', 'Work Sans', ui-sans-serif, system-ui, sans-serif;
+    /* Display headings only: the home page hero, page titles and big numbers. Everything else is --font-sans */
+    --font-display: 'Mona Sans Variable', 'Work Sans Variable', ui-sans-serif, system-ui, sans-serif;
     /* One set of speeds for the whole site: colour changes, moves, entrances, and charts or counters */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-fast: 150ms;
     /* Phone tab bar: its tabs plus the home bar on iPhones (#104) */
     --tabbar-h: calc(58px + max(10px, env(safe-area-inset-bottom)));
+    /* Page layout (#120): one side column, padding inside cards, and the gap between cards; roomier from tablet up */
+    --aside-w: 320px;
+    --space-card: 16px;
+    --space-stack: 16px;
     --dur-base: 250ms;
     --dur-slow: 450ms;
     --dur-long: 800ms;
     --stagger: 60ms;
     color-scheme: light;
+}
+@media (min-width: 48rem) {
+    :root {
+        --space-card: 20px;
+        --space-stack: 24px;
+    }
 }
 
 [data-theme='dark'] {
@@ -126,36 +138,27 @@
     --muted-foreground: #c4cbd9;
     --border: #343d52;
     --input: #8490aa;
-    --ring: #cfdcff;
     --primary: #cfdcff;
     --primary-hover: #dfe8ff;
-    --primary-foreground: #0f1f56;
+    --primary-foreground: var(--navy);
     --primary-soft: #2f3b5c;
     --primary-soft-foreground: #ffffff;
     --accent: #4fb6ee;
     --accent-edge: #4fb6ee;
     --accent-soft: #25405f;
     --accent-soft-foreground: #e0f2fd;
-    --cta: #a6d8ff;
-    --cta-foreground: #0f1f56;
     --destructive: #ffd3cf;
     --destructive-soft: #6b2e2e;
     --draft-bg: #374056;
     --draft-fg: #d5dcec;
     --sent-bg: #4a5878;
-    --sent-fg: #ffffff;
     --viewed-bg: #285366;
     --viewed-fg: #cdeaf5;
     --partial-bg: #5f4a14;
     --partial-fg: #fde08a;
     --paid-bg: #1f5a3f;
     --paid-fg: #c9f7da;
-    --overdue-bg: #6b2e2e;
-    --overdue-fg: #ffd3cf;
-    --void-bg: #374056;
-    --void-fg: #d5dcec;
     --page: #141926;
-    --bar-top: #cfdcff;
     --bar-end: #6f8fe0;
     --canopy: #1a2f78;
     --button: #a6d8ff;
@@ -165,12 +168,8 @@
     --leaf-a: #1b2a5c;
     --leaf-b: #2a4aa0;
     --leaves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M8 0h8v8a8 8 0 0 1-8 8H0V8a8 8 0 0 1 8-8z'/%3E%3Cpath d='M36 28h8v8a8 8 0 0 1-8 8h-8v-8a8 8 0 0 1 8-8z'/%3E%3C/svg%3E");
-    --field: #20273a;
-    --line: #343d52;
     --pill: #2d364c;
     --pill-hover: #3a4560;
-    --pill-foreground: #ffffff;
-    --button-foreground: #0f1f56;
     --menu: #2d364c;
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.55);
@@ -186,7 +185,7 @@
 }
 
 @theme inline {
-    --font-sans: 'Work Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Work Sans Variable', 'Work Sans', ui-sans-serif, system-ui, sans-serif;
     --color-background: var(--background);
     --color-foreground: var(--foreground);
     --color-card: var(--card);
@@ -203,12 +202,112 @@
     --color-accent: var(--accent);
     --color-destructive: var(--destructive);
     --color-destructive-soft: var(--destructive-soft);
+    /* p-card inside cards, gap-stack between them (#120) */
+    --spacing-card: var(--space-card);
+    --spacing-stack: var(--space-stack);
+    /* Behind every modal, dialog and sheet (#121) */
+    --color-backdrop: rgb(0 0 0 / 0.5);
+    /* Brand, buttons, statuses and the invoice paper as classes: bg-navy, text-paid-fg, border-paper-line (#118) */
+    --color-navy: var(--navy);
+    --color-page: var(--page);
+    --color-menu: var(--menu);
+    --color-pill: var(--pill);
+    --color-pill-hover: var(--pill-hover);
+    --color-pill-foreground: var(--pill-foreground);
+    --color-button: var(--button);
+    --color-button-foreground: var(--button-foreground);
+    --color-cta: var(--cta);
+    --color-cta-foreground: var(--cta-foreground);
+    --color-accent-edge: var(--accent-edge);
+    --color-accent-soft: var(--accent-soft);
+    --color-accent-soft-foreground: var(--accent-soft-foreground);
+    --color-on-navy-text: var(--on-navy-text);
+    --color-late: var(--late);
+    --color-late-soft: var(--late-soft);
+    --color-draft-bg: var(--draft-bg);
+    --color-draft-fg: var(--draft-fg);
+    --color-sent-bg: var(--sent-bg);
+    --color-sent-fg: var(--sent-fg);
+    --color-viewed-bg: var(--viewed-bg);
+    --color-viewed-fg: var(--viewed-fg);
+    --color-partial-bg: var(--partial-bg);
+    --color-partial-fg: var(--partial-fg);
+    --color-paid-bg: var(--paid-bg);
+    --color-paid-fg: var(--paid-fg);
+    --color-overdue-bg: var(--overdue-bg);
+    --color-overdue-fg: var(--overdue-fg);
+    --color-void-bg: var(--void-bg);
+    --color-void-fg: var(--void-fg);
+    --color-paper: var(--paper);
+    --color-paper-ink: var(--paper-ink);
+    --color-paper-text: var(--paper-text);
+    --color-paper-quiet: var(--paper-quiet);
+    --color-paper-line: var(--paper-line);
+    --color-paper-field: var(--paper-field);
+    --color-paper-soft: var(--paper-soft);
+    --color-paper-total: var(--paper-total);
+    --color-paper-tint: var(--paper-tint);
+    --color-paper-link: var(--paper-link);
+    --color-paper-ring: var(--paper-ring);
+    --color-paper-red: var(--paper-red);
+    --color-paper-red-soft: var(--paper-red-soft);
 }
 
 @theme {
+    /* One type scale, 7 steps (#119): xs 12 · sm 14 · base 16 · lg 18 · xl 20 · 2xl 24 · 3xl 28.
+       Display headings (.hero-title, .home-title, .app-title) are their own sizes in the display font.
+       Nothing under 12px except the phone tab bar's labels and counts (11px). Invoice paper sizes follow the PDF. */
+    /* Five corner radii (#121): sm 6 (chips, checkboxes) · md 12 (fields, menu items, small cards) · lg 16 (cards) · xl 24 (panels, sheets, modals) · full (buttons, pills) */
+    --radius-xs: initial;
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+    --radius-2xl: initial;
+    --radius-3xl: initial;
+    --radius-4xl: initial;
+    --text-3xl: 1.75rem;
+    --text-3xl--line-height: calc(2.25 / 1.75);
+    --text-4xl: initial;
+    --text-5xl: initial;
+    --text-6xl: initial;
+    --text-7xl: initial;
+    --text-8xl: initial;
+    --text-9xl: initial;
     --breakpoint-xs: 480px;
     --default-transition-duration: 150ms;
     --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Layers, lowest to highest (#121): z-raised 1, z-sticky 10, z-bar 20, z-nav 30, z-overlay 40, z-modal 50, z-toast 60 */
+@utility z-raised {
+    z-index: 1; /* above its neighbours, inside a card */
+}
+@utility z-sticky {
+    z-index: 10; /* sticky headers and bars inside the page */
+}
+@utility z-bar {
+    z-index: 20; /* save bars fixed to the screen */
+}
+@utility z-nav {
+    z-index: 30; /* the phone tab bar */
+}
+@utility z-overlay {
+    z-index: 40; /* the phone account sheet and its backdrop */
+}
+@utility z-modal {
+    z-index: 50; /* modals, dialogs, menus and pickers */
+}
+@utility z-toast {
+    z-index: 60; /* toasts and the skip link, above everything */
+}
+
+/* A page with a 320px side column: main then aside, or aside then main (#120) */
+@utility grid-cols-main-aside {
+    grid-template-columns: minmax(0, 1fr) var(--aside-w);
+}
+@utility grid-cols-aside-main {
+    grid-template-columns: var(--aside-w) minmax(0, 1fr);
 }
 
 /* The blue band: the sidebar, the top bar on phones, and highlighted panels */
@@ -233,7 +332,7 @@
     }
     &:where([data-theme='dark'] *) {
         --primary-soft: #a6d8ff;
-        --primary-soft-foreground: #0f1f56;
+        --primary-soft-foreground: var(--navy);
     }
 }
 
@@ -320,6 +419,12 @@
         word-spacing: 0.06em;
         text-wrap: balance;
     }
+    /* A page title beside a form (sign-in, sign-up): the same face, capped so it fits the narrow column */
+    .form-title {
+        @media (min-width: 64rem) {
+            font-size: 2.25rem;
+        }
+    }
     @media (min-width: 40rem) {
         .hero-title {
             font-size: min(8vw, 6.75rem);
@@ -385,14 +490,10 @@
         opacity: 0.5;
         pointer-events: none;
     }
-    /* The heading of a whole page, one step under the home headline */
-    .page-title {
-        font-size: clamp(2.75rem, 7vw, 5.25rem);
-    }
     /* A plain sheet on public pages: no outline, lifted by its shadow */
     .sheet {
         padding: 24px;
-        border-radius: 24px;
+        border-radius: var(--radius-xl);
         background: var(--card);
         box-shadow: var(--shadow-panel);
     }
@@ -400,14 +501,14 @@
     .roomy .field {
         height: 48px;
         padding-inline: 16px;
-        border-radius: 12px;
+        border-radius: var(--radius-md);
         font-size: 16px;
     }
     .roomy .field:focus {
         box-shadow: 0 0 0 1px var(--ring);
     }
-    .roomy :is(.lbl, .hint, .err) {
-        font-size: 15px;
+    .roomy :is(.lbl, .err) {
+        font-size: 16px;
     }
     .roomy .hint {
         font-size: 14px;
@@ -417,7 +518,7 @@
         position: fixed;
         top: 12px;
         left: 12px;
-        z-index: 60;
+        z-index: 60; /* z-toast */
         padding: 10px 16px;
         border-radius: 999px;
         background: var(--navy);
@@ -430,15 +531,15 @@
     }
     /* A coloured section on public pages */
     .band {
-        @apply rounded-[28px] px-6 py-8 sm:p-12;
+        @apply rounded-xl px-6 py-8 sm:p-12;
     }
     .panel {
-        @apply rounded-[20px] bg-card p-5;
+        @apply rounded-lg bg-card p-card;
         box-shadow: var(--shadow-panel);
     }
     /* A group inside a panel: a soft fill instead of an outline */
     .well {
-        @apply rounded-2xl bg-(--pill);
+        @apply rounded-lg bg-pill;
     }
     .lift {
         transition:
@@ -526,15 +627,19 @@
     .btn-icon {
         @apply h-9 w-9 px-0 text-muted-foreground hover:bg-muted hover:text-foreground;
     }
+    /* Three button sizes (#121): sm 32 · md 40 (the default, except .btn-duo) · lg 48 (the default for .btn-duo) */
     .btn-sm {
-        @apply h-8 px-3 text-[13px];
+        @apply h-8 px-3 text-sm;
+    }
+    .btn-md {
+        @apply h-10 px-5;
     }
     .btn-lg {
-        @apply h-11 px-5 text-base;
+        @apply h-12 px-6 text-base;
     }
 
     .field {
-        @apply block min-h-10 w-full rounded-xl border border-input bg-card px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground;
+        @apply block min-h-10 w-full rounded-md border border-input bg-card px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground;
     }
     .field:focus {
         outline: none;
@@ -577,8 +682,9 @@
     .hint {
         @apply mt-1.5 text-xs text-muted-foreground;
     }
+    /* Errors at 14px, easier to read than hints (#119) */
     .err {
-        @apply mt-1.5 text-xs text-destructive;
+        @apply mt-1.5 text-sm text-destructive;
     }
 
     .badge {
@@ -589,7 +695,7 @@
         @apply h-1.5 w-1.5 rounded-full bg-current;
     }
     .check {
-        @apply h-[18px] w-[18px] shrink-0 cursor-pointer appearance-none rounded-[5px] border border-input bg-card;
+        @apply h-[18px] w-[18px] shrink-0 cursor-pointer appearance-none rounded-sm border border-input bg-card;
     }
     .check:checked,
     .check:indeterminate {
@@ -645,7 +751,7 @@
     }
 
     .nav-i {
-        @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground;
+        @apply flex items-center gap-3 rounded-md px-3 py-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground;
         transition:
             background-color var(--dur-fast),
             color var(--dur-fast);
@@ -666,7 +772,7 @@
     }
     /* A bar that floats above the page: totals and Save */
     .floatbar {
-        @apply flex items-center gap-3 rounded-3xl px-4 py-2.5;
+        @apply flex items-center gap-3 rounded-xl px-4 py-2.5;
         background: var(--menu);
         box-shadow: var(--shadow-lg);
     }
@@ -675,7 +781,7 @@
         @apply relative transition-colors hover:bg-muted/50;
     }
     .row-tap :is(a, input, .btn-icon) {
-        @apply relative z-1;
+        @apply relative z-raised;
     }
     .row-open {
         @apply text-left font-medium after:absolute after:inset-0;
@@ -683,12 +789,12 @@
 
     .menu {
         --muted: var(--pill-hover);
-        @apply z-50 min-w-48 rounded-2xl p-1.5 text-foreground;
+        @apply z-modal min-w-48 rounded-lg p-1.5 text-foreground;
         background: var(--menu);
         box-shadow: var(--shadow-lg);
     }
     .menu-i {
-        @apply flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm text-foreground outline-none select-none data-[disabled]:opacity-50 data-[highlighted]:bg-muted;
+        @apply flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground outline-none select-none data-[disabled]:opacity-50 data-[highlighted]:bg-muted;
     }
 
     .rise {
@@ -741,7 +847,7 @@
         @apply h-4 w-4 shrink-0;
     }
     .skel {
-        @apply rounded-lg;
+        @apply rounded-md;
         background: linear-gradient(100deg, var(--muted) 35%, var(--accent-soft) 50%, var(--muted) 65%) 0 0 / 300% 100%;
         animation: shimmer 1.5s linear infinite;
     }
@@ -910,7 +1016,7 @@
 
     /* Pagination links rendered by the server */
     .pg {
-        @apply inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground;
+        @apply inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground;
     }
     .pg.on {
         @apply bg-primary-soft font-medium text-primary-soft-foreground;

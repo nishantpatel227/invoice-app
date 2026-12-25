@@ -73,7 +73,7 @@ function destroySelected() {
         <section v-else class="panel rise p-0" style="--i: 1">
             <div
                 v-if="sel.count.value"
-                class="flex flex-wrap items-center gap-2 rounded-t-[20px] bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
+                class="flex flex-wrap items-center gap-2 rounded-t-lg bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
             >
                 <b class="mr-2 font-medium">{{ sel.count.value }} selected</b>
                 <button type="button" class="btn-secondary btn-sm text-destructive" @click="confirmOpen = true"><Trash2 class="ic" />Delete</button>
@@ -170,7 +170,7 @@ function destroySelected() {
                                 <td class="max-w-56 truncate px-2 py-3 text-muted-foreground">{{ c.email || '—' }}</td>
                                 <td class="num px-2 py-3 text-right">
                                     {{ c.invoices_count
-                                    }}<span v-if="c.overdue_count" class="ml-2 rounded-full bg-(--overdue-bg) px-2 py-0.5 text-xs text-(--overdue-fg)"
+                                    }}<span v-if="c.overdue_count" class="ml-2 rounded-full bg-overdue-bg px-2 py-0.5 text-xs text-overdue-fg"
                                         >{{ c.overdue_count }} overdue</span
                                     >
                                 </td>
