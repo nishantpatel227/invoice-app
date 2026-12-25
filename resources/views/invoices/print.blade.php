@@ -93,8 +93,6 @@
                 <div class="amount">{{ $money($isEstimate || $status === 'paid' ? $invoice->total : $invoice->amountDueNow()) }}</div>
                 @if ($deposit > 0)
                     <div class="sub">Balance {{ $money($invoice->balance - $deposit) }}{{ $invoice->due_date ? ' due '.$invoice->due_date->format('M j, Y') : ' due later' }}</div>
-                @elseif (! $isEstimate && $status !== 'paid' && $invoice->due_date)
-                    <div class="sub">{{ $status === 'overdue' ? 'Was due' : 'Due' }} {{ $invoice->due_date->format('M j, Y') }}</div>
                 @elseif ($status === 'paid')
                     <div class="sub">Thank you!</div>
                 @endif

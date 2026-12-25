@@ -146,9 +146,6 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                 <div v-if="deposit && !paidInFull" class="text-xs text-on-navy-text">
                     Balance {{ formatMoney(balance - deposit, currency) }} due {{ invoice.due_date ? formatDate(invoice.due_date) : 'later' }}
                 </div>
-                <div v-else-if="!isEstimate && invoice.due_date && (balance > 0 || !paid)" class="text-xs text-on-navy-text">
-                    Due {{ formatDate(invoice.due_date) }}
-                </div>
             </div>
         </div>
 

@@ -94,7 +94,7 @@ function sendAnswer() {
 </script>
 
 <template>
-    <PortalLayout :title="`${label} ${doc.invoice_number} from ${business.name}`" :business="business">
+    <PortalLayout :title="`${label} ${doc.invoice_number} from ${business.name}`" :business="business" :contact="false">
         <div v-if="justPaid && status !== 'paid'" class="rise mb-5 flex items-start gap-3 rounded-lg bg-pill p-5 text-pill-foreground" role="status">
             <PartyPopper class="ic-md mt-0.5" /><span>Thank you, your payment went through. It can take a minute to show here.</span>
         </div>
@@ -144,12 +144,6 @@ function sendAnswer() {
                         >
                     </div>
                     <p v-if="canPay" class="mt-4 text-center text-sm text-muted-foreground">Secure card payment by Stripe</p>
-                    <p
-                        v-else-if="!isEstimate && status !== 'paid' && doc.terms"
-                        class="mt-6 text-base wrap-anywhere whitespace-pre-line text-muted-foreground"
-                    >
-                        {{ doc.terms }}
-                    </p>
                     <p v-if="isEstimate && ['accepted', 'converted'].includes(status)" class="mt-6 text-base">
                         You accepted this estimate. {{ business.name }} will be in touch.
                     </p>

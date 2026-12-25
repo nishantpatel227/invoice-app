@@ -809,9 +809,6 @@ async function downloadPdf() {
                             locales="en-CA"
                             :format="{ style: 'currency', currency: currencyCode(form.currency) }"
                         />
-                        <span v-if="mode === 'yours' && form.due_date" class="block pt-1 text-sm text-on-navy-text max-lg:hidden"
-                            >Due {{ formatDate(form.due_date) }}</span
-                        >
                     </div>
                 </div>
 

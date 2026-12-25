@@ -7,7 +7,8 @@ import PublicLayout from '@/Layouts/PublicLayout.vue';
 import type { Business } from '@/types';
 
 // What clients see: the business's name and logo, never the app's navigation.
-defineProps<{ title: string; business: Business }>();
+// contact: the email and phone under the name; off on a document page, whose invoice shows them already
+withDefaults(defineProps<{ title: string; business: Business; contact?: boolean }>(), { contact: true });
 </script>
 
 <template>
@@ -20,7 +21,7 @@ defineProps<{ title: string; business: Business }>();
             }}</span>
             <div class="min-w-0">
                 <div class="truncate text-lg leading-snug font-semibold">{{ business.name }}</div>
-                <div v-if="business.email || business.phone" class="truncate text-sm">
+                <div v-if="contact && (business.email || business.phone)" class="truncate text-sm">
                     {{ [business.email, business.phone].filter(Boolean).join(' · ') }}
                 </div>
             </div>
