@@ -42,7 +42,7 @@ const passkeyMessage = computed(() =>
 
 <template>
     <GuestLayout title="Welcome back" subtitle="Sign in to see where your money stands.">
-        <div v-if="status" class="mb-5 rounded-xl bg-(--pill) px-4 py-3 text-(--pill-foreground)">{{ status }}</div>
+        <div v-if="status" class="mb-5 rounded-xl bg-pill px-4 py-3 text-pill-foreground">{{ status }}</div>
         <SocialButtons :providers="socialProviders" />
         <!-- A first sign-in with Google or Microsoft creates the account -->
         <p v-if="socialProviders.length" class="mb-4 text-sm text-muted-foreground">

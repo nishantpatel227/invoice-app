@@ -433,7 +433,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                         <span
                             v-for="d in form.reminder_days"
                             :key="d"
-                            class="inline-flex items-center gap-1 rounded-full bg-(--pill) py-1 pr-1 pl-3 text-sm"
+                            class="inline-flex items-center gap-1 rounded-full bg-pill py-1 pr-1 pl-3 text-sm"
                         >
                             {{ d }} {{ d === 1 ? 'day' : 'days' }} late
                             <button

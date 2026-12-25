@@ -254,7 +254,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
 
                 <div v-if="can.edit && sel.count.value" class="flex flex-wrap items-center gap-3 bg-muted/50 px-4 py-2.5 text-sm">
                     <span>{{ plural(sel.count.value, 'expense') }} selected</span>
-                    <span v-if="mixed" class="text-(--overdue-fg)">Pick expenses for one client and currency at a time.</span>
+                    <span v-if="mixed" class="text-overdue-fg">Pick expenses for one client and currency at a time.</span>
                     <button type="button" class="btn-primary btn-sm ml-auto" :disabled="mixed" data-test="bill-selected" @click="billSelected">
                         <FilePlus2 class="ic" />Bill selected
                     </button>
@@ -310,7 +310,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                                 <Link v-if="e.invoice" :href="invoicesRoutes.show(e.invoice.id).url" class="text-xs text-primary hover:underline"
                                     >Billed on {{ e.invoice.invoice_number }}</Link
                                 >
-                                <span v-else class="shrink-0 text-xs text-(--overdue-fg)">Unbilled</span>
+                                <span v-else class="shrink-0 text-xs text-overdue-fg">Unbilled</span>
                             </template>
                             <span v-else class="text-xs text-muted-foreground max-sm:hidden">Not billable</span>
                         </div>

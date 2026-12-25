@@ -152,7 +152,7 @@ function destroy() {
                         <span class="text-sm text-muted-foreground">Estimate total</span><StatusBadge :status="status" />
                     </div>
                     <div class="num mt-3 text-3xl font-semibold tracking-tight">{{ formatMoney(est.total, est.currency) }}</div>
-                    <p class="mt-1 text-sm" :class="status === 'expired' ? 'text-(--partial-fg)' : 'text-muted-foreground'">{{ validText }}</p>
+                    <p class="mt-1 text-sm" :class="status === 'expired' ? 'text-partial-fg' : 'text-muted-foreground'">{{ validText }}</p>
                     <p v-if="est.status === 'sent' && !converted" class="mt-3 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
                         Your client can accept or decline it from the link. You’ll see their answer in the timeline.
                     </p>

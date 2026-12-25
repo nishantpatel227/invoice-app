@@ -101,7 +101,7 @@ function destroy() {
             </div>
             <div class="panel rise" style="--i: 3">
                 <div class="text-sm text-muted-foreground">Overdue</div>
-                <div class="num mt-1 text-xl font-semibold md:text-2xl" :class="stats.overdue > 0 && 'text-(--overdue-fg)'">{{ stats.overdue }}</div>
+                <div class="num mt-1 text-xl font-semibold md:text-2xl" :class="stats.overdue > 0 && 'text-overdue-fg'">{{ stats.overdue }}</div>
             </div>
             <div class="panel rise" style="--i: 4">
                 <div class="text-sm text-muted-foreground">Invoices</div>

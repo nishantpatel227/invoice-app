@@ -4,8 +4,8 @@ import { toasts, dismiss } from '@/lib/toast';
 
 const icons = { success: Check, error: CircleAlert, info: Info };
 const tones = {
-    success: 'bg-(--paid-bg) text-(--paid-fg)',
-    error: 'bg-(--overdue-bg) text-(--overdue-fg)',
+    success: 'bg-paid-bg text-paid-fg',
+    error: 'bg-overdue-bg text-overdue-fg',
     info: 'bg-primary-soft text-primary-soft-foreground',
 };
 </script>
@@ -25,7 +25,7 @@ const tones = {
             <div
                 v-for="t in toasts"
                 :key="t.id"
-                class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl bg-(--menu) p-4 text-sm"
+                class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl bg-menu p-4 text-sm"
                 style="box-shadow: var(--shadow-lg)"
             >
                 <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full" :class="tones[t.type]"

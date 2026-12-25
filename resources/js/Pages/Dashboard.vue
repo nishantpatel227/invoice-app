@@ -91,7 +91,7 @@ const cards = computed(() => [
     {
         key: 'outstanding',
         icon: Clock,
-        chip: 'bg-(--accent-soft) text-(--accent-soft-foreground)',
+        chip: 'bg-accent-soft text-accent-soft-foreground',
         label: 'Outstanding',
         value: props.kpis.outstanding.value,
         money: true,
@@ -103,7 +103,7 @@ const cards = computed(() => [
     {
         key: 'overdue',
         icon: CircleAlert,
-        chip: props.kpis.overdue.count ? 'bg-(--overdue-bg) text-(--overdue-fg)' : 'bg-muted text-muted-foreground',
+        chip: props.kpis.overdue.count ? 'bg-overdue-bg text-overdue-fg' : 'bg-muted text-muted-foreground',
         label: 'Overdue',
         value: props.kpis.overdue.value,
         money: true,
@@ -128,7 +128,7 @@ const cards = computed(() => [
 const tone = (c: { key: string; delta: { up: boolean } | null; good?: string | null }) => {
     if (c.key === 'collected') return ''; // white on its blue card
     if (!c.delta || c.good === null) return 'text-muted-foreground';
-    return c.delta.up ? 'text-(--paid-fg)' : 'text-(--overdue-fg)';
+    return c.delta.up ? 'text-paid-fg' : 'text-overdue-fg';
 };
 
 const overdueCount = computed(() => props.attention.filter((a) => a.tone === 'overdue').length);
@@ -192,7 +192,7 @@ function dismissWelcome() {
                             class="inline-flex items-center gap-1.5 hover:underline"
                             :class="s.done ? 'text-muted-foreground line-through' : 'text-foreground'"
                         >
-                            <Check v-if="s.done" class="h-4 w-4 text-(--paid-fg)" aria-hidden="true" />
+                            <Check v-if="s.done" class="h-4 w-4 text-paid-fg" aria-hidden="true" />
                             <component :is="s.icon" v-else class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                             {{ s.title }}<span v-if="s.optional" class="text-muted-foreground">(optional)</span>
                         </Link>
@@ -264,7 +264,7 @@ function dismissWelcome() {
                         ><component :is="c.icon" class="ic" aria-hidden="true"
                     /></span>
                 </div>
-                <div class="num mt-1 truncate text-xl font-bold tracking-tight md:text-[28px]" :class="c.danger && 'text-(--overdue-fg)'">
+                <div class="num mt-1 truncate text-xl font-bold tracking-tight md:text-[28px]" :class="c.danger && 'text-overdue-fg'">
                     <CountUp
                         :key="currency"
                         :value="c.value"
@@ -295,7 +295,7 @@ function dismissWelcome() {
                     <div class="flex gap-4 text-xs text-muted-foreground">
                         <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-primary"></i>Collected</span>
                         <span class="flex items-center gap-1.5"
-                            ><i class="h-2.5 w-2.5 rounded-sm border border-(--accent-edge) bg-accent"></i>Outstanding</span
+                            ><i class="h-2.5 w-2.5 rounded-sm border border-accent-edge bg-accent"></i>Outstanding</span
                         >
                     </div>
                 </div>
@@ -317,7 +317,7 @@ function dismissWelcome() {
             >
                 <div class="mb-3 flex items-center justify-between gap-3">
                     <h2 id="h-att" class="text-lg font-semibold">Needs attention</h2>
-                    <span v-if="overdueCount" class="rounded-full bg-(--overdue-bg) px-2 py-0.5 text-xs font-medium text-(--overdue-fg)"
+                    <span v-if="overdueCount" class="rounded-full bg-overdue-bg px-2 py-0.5 text-xs font-medium text-overdue-fg"
                         >{{ overdueCount }} overdue</span
                     >
                 </div>
@@ -355,7 +355,7 @@ function dismissWelcome() {
                             class="flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm transition-colors hover:bg-muted"
                             data-test="drafts-row"
                         >
-                            <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-(--draft-fg)"></span>
+                            <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-draft-fg"></span>
                             <span class="flex-1"
                                 ><b class="font-medium">{{ drafts }} drafts</b> <span class="text-muted-foreground">not sent yet</span></span
                             >

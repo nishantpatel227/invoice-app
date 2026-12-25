@@ -121,7 +121,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
             </div>
             <div class="panel">
                 <div class="flex items-center gap-2 text-sm text-muted-foreground"><Wallet class="ic" />Collected</div>
-                <div class="num mt-2 text-xl font-bold [overflow-wrap:anywhere] text-(--paid-fg) md:text-2xl">{{ money(summary.collected) }}</div>
+                <div class="num mt-2 text-xl font-bold [overflow-wrap:anywhere] text-paid-fg md:text-2xl">{{ money(summary.collected) }}</div>
                 <div class="text-xs text-muted-foreground">{{ summary.payments_count }} payments received</div>
             </div>
             <div class="panel">
@@ -238,7 +238,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                 <ul class="text-sm">
                     <li v-for="c in aging.clients.slice(0, 6)" :key="c.id" class="flex items-center justify-between gap-3 px-5 py-2.5">
                         <span class="truncate">{{ c.name }}</span>
-                        <span class="num shrink-0 font-medium" :class="c.total - c.buckets.current > 0 && 'text-(--overdue-fg)'">{{
+                        <span class="num shrink-0 font-medium" :class="c.total - c.buckets.current > 0 && 'text-overdue-fg'">{{
                             money(c.total)
                         }}</span>
                     </li>

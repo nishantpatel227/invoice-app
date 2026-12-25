@@ -277,9 +277,7 @@ function resend() {
                         <template v-if="!rail">
                             <span>{{ item.label }}</span>
                             <ProBadge v-if="isPro(item)" class="ml-auto" />
-                            <span
-                                v-if="item.badge && overdue"
-                                class="ml-auto rounded-full bg-(--overdue-bg) px-2 text-xs font-medium text-(--overdue-fg)"
+                            <span v-if="item.badge && overdue" class="ml-auto rounded-full bg-overdue-bg px-2 text-xs font-medium text-overdue-fg"
                                 >{{ overdue }} overdue</span
                             >
                         </template>
@@ -452,7 +450,7 @@ function resend() {
                 <span class="pill"><component :is="item.icon" class="h-5 w-5" /></span>{{ item.short }}
                 <span
                     v-if="item.badge && overdue"
-                    class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white dark:text-(--navy)"
+                    class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white dark:text-navy"
                     >{{ overdue }}</span
                 >
             </Link>
@@ -506,7 +504,7 @@ function resend() {
                             v-for="t in teams"
                             :key="t.id"
                             type="button"
-                            class="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-(--pill-hover)"
+                            class="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-pill-hover"
                             @click="switchTeam(t)"
                         >
                             <span
@@ -529,7 +527,7 @@ function resend() {
                             v-for="item in g.items"
                             :key="item.href"
                             :href="item.href"
-                            class="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-(--pill-hover)"
+                            class="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-pill-hover"
                             @click="onNav($event, item)"
                             ><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span
                             ><ProBadge v-if="isPro(item)" /><span v-if="item.note" class="text-xs text-muted-foreground">{{ item.note }}</span
@@ -538,13 +536,13 @@ function resend() {
                     </div>
                 </template>
                 <div class="mt-4 mb-2 text-xs font-medium text-muted-foreground">Appearance</div>
-                <div class="grid grid-cols-3 gap-1 rounded-full bg-(--pill) p-1 text-sm">
+                <div class="grid grid-cols-3 gap-1 rounded-full bg-pill p-1 text-sm">
                     <button
                         v-for="o in themeOptions"
                         :key="o.value"
                         type="button"
                         class="flex items-center justify-center gap-1.5 rounded-full py-2"
-                        :class="theme.pref.value === o.value ? 'bg-(--button) font-medium text-(--button-foreground)' : 'text-muted-foreground'"
+                        :class="theme.pref.value === o.value ? 'bg-button font-medium text-button-foreground' : 'text-muted-foreground'"
                         :aria-pressed="theme.pref.value === o.value"
                         @click="theme.set(o.value)"
                     >

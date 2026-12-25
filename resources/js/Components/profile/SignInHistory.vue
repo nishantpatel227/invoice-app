@@ -14,10 +14,10 @@ const failedRecently = computed(
 );
 
 const meta: Record<string, { label: string; icon: Component; tone: string }> = {
-    signed_in: { label: 'Signed in', icon: CircleCheck, tone: 'text-(--paid-fg)' },
-    failed: { label: 'Wrong password', icon: CircleAlert, tone: 'text-(--overdue-fg)' },
-    locked_out: { label: 'Locked out after too many tries', icon: Lock, tone: 'text-(--overdue-fg)' },
-    two_factor_failed: { label: 'Wrong two-factor code', icon: ShieldAlert, tone: 'text-(--overdue-fg)' },
+    signed_in: { label: 'Signed in', icon: CircleCheck, tone: 'text-paid-fg' },
+    failed: { label: 'Wrong password', icon: CircleAlert, tone: 'text-overdue-fg' },
+    locked_out: { label: 'Locked out after too many tries', icon: Lock, tone: 'text-overdue-fg' },
+    two_factor_failed: { label: 'Wrong two-factor code', icon: ShieldAlert, tone: 'text-overdue-fg' },
 };
 const methods: Record<string, string> = { password: 'password', passkey: 'passkey', google: 'Google', microsoft: 'Microsoft' };
 </script>

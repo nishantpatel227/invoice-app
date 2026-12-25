@@ -809,7 +809,7 @@ async function downloadPdf() {
                             locales="en-CA"
                             :format="{ style: 'currency', currency: currencyCode(form.currency) }"
                         />
-                        <span v-if="mode === 'yours' && form.due_date" class="block pt-1 text-sm text-(--on-navy-text) max-lg:hidden"
+                        <span v-if="mode === 'yours' && form.due_date" class="block pt-1 text-sm text-on-navy-text max-lg:hidden"
                             >Due {{ formatDate(form.due_date) }}</span
                         >
                     </div>
@@ -886,7 +886,7 @@ async function downloadPdf() {
                     <button type="button" class="add plain" :aria-expanded="showOverrides" @click="showOverrides = !showOverrides">
                         {{ showOverrides ? 'Hide tax per line' : 'Tax per line' }}
                     </button>
-                    <p v-if="form.items.length === 30" class="text-xs text-slate-500">30 line items per invoice.</p>
+                    <p v-if="form.items.length === 30" class="text-xs text-paper-quiet">30 line items per invoice.</p>
                 </div>
 
                 <div class="totals">

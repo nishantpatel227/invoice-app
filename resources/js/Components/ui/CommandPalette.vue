@@ -197,7 +197,7 @@ function scroll() {
                         {{ loading ? 'Searching…' : `No results for “${query}”` }}
                     </li>
                 </ul>
-                <div class="flex items-center gap-4 bg-(--pill) px-4 py-2 text-xs text-muted-foreground">
+                <div class="flex items-center gap-4 bg-pill px-4 py-2 text-xs text-muted-foreground">
                     <span>↑↓ to move</span><span class="flex items-center gap-1"><CornerDownLeft class="ic" />to open</span>
                 </div>
             </DialogContent>

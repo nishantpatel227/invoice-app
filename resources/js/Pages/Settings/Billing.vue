@@ -93,7 +93,7 @@ onUnmounted(() => clearInterval(timer));
                 <span v-else>Thank you! Your payment went through. Your plan updates in a moment.</span>
             </div>
 
-            <div v-if="pastDue" class="flex items-center gap-3 rounded-2xl bg-(--overdue-bg) px-4 py-3 text-sm" role="alert">
+            <div v-if="pastDue" class="flex items-center gap-3 rounded-2xl bg-overdue-bg px-4 py-3 text-sm" role="alert">
                 <CircleAlert class="ic shrink-0 text-destructive" />
                 <span class="flex-1"
                     >Your last payment didn’t go through. Update your card so the paid plan carries on. Stripe tries again for you.</span
@@ -179,9 +179,7 @@ onUnmounted(() => clearInterval(timer));
                                 v-for="p in ['monthly', 'yearly'] as const"
                                 :key="p"
                                 class="flex cursor-pointer items-center gap-3 rounded-2xl p-4 transition-colors"
-                                :class="
-                                    period === p ? 'bg-primary-soft shadow-[inset_0_0_0_2px_var(--primary)]' : 'bg-(--pill) hover:bg-(--pill-hover)'
-                                "
+                                :class="period === p ? 'bg-primary-soft shadow-[inset_0_0_0_2px_var(--primary)]' : 'bg-pill hover:bg-pill-hover'"
                             >
                                 <input v-model="period" type="radio" name="period" :value="p" class="check rounded-full" :data-test="`period-${p}`" />
                                 <span>

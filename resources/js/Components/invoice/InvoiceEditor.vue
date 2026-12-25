@@ -549,7 +549,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
         <template #subtitle>
             <span class="inline-flex items-center gap-1.5">
                 <LoaderCircle v-if="saveState === 'saving'" class="ic animate-spin" />
-                <Check v-else-if="saveState === 'saved'" class="ic text-(--paid-fg)" />
+                <Check v-else-if="saveState === 'saved'" class="ic text-paid-fg" />
                 <CircleAlert v-else-if="saveState === 'error'" class="ic text-destructive" />
                 {{ saveLabel }}
             </span>

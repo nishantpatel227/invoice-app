@@ -15,14 +15,15 @@
 
 /* ---- Semantic tokens (shadcn-vue naming). Light blue (--accent) matches the logo's leaf and marks money still owed ---- */
 :root {
+    /* Each colour is written once: roles that share a colour point to it, and night mode only lists what changes (#118) */
     --background: #ffffff;
-    --foreground: #0f1f56;
+    --foreground: var(--navy);
     --card: #ffffff;
     --muted: #eef2f9;
     --muted-foreground: #56607a;
     --border: #dde4ef;
     --input: #8792ab;
-    --ring: #2b59c3;
+    --ring: var(--primary);
     --primary: #2b59c3;
     --primary-hover: #2149a5;
     --primary-foreground: #ffffff;
@@ -32,37 +33,35 @@
     --accent-edge: #2f8fce;
     --accent-soft: #e0f2fd;
     --accent-soft-foreground: #0f4f80;
-    --cta: #0f1f56;
-    --cta-foreground: #ffffff;
+    --cta: var(--button);
+    --cta-foreground: var(--button-foreground);
     --destructive: #b91c1c;
     --destructive-soft: #fef2f2;
     --draft-bg: #eef2f9;
     --draft-fg: #56607a;
     --sent-bg: #e4e8f1;
-    --sent-fg: #0f1f56;
+    --sent-fg: var(--foreground);
     --viewed-bg: #e3eef2;
     --viewed-fg: #1c5468;
     --partial-bg: #fff3d6;
     --partial-fg: #8a4b08;
     --paid-bg: #d3f5de;
     --paid-fg: #14613a;
-    --overdue-bg: #fef2f2;
-    --overdue-fg: #b91c1c;
-    --void-bg: #eef2f9;
-    --void-fg: #56607a;
-    --button: #0f1f56;
+    --overdue-bg: var(--destructive-soft);
+    --overdue-fg: var(--destructive);
+    --void-bg: var(--draft-bg);
+    --void-fg: var(--draft-fg);
+    --button: var(--navy);
     --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 7.5 2.7 2.7L11 4.5'/%3E%3C/svg%3E");
-    --ink-blue: #0f1f56;
+    --ink-blue: var(--navy);
     --sky: #d3eaff;
     --leaf-a: #a9d6ff;
     --leaf-b: #6fb0fa;
     --leaves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' fill='%23ffffff' fill-opacity='0.16'%3E%3Cpath d='M8 0h8v8a8 8 0 0 1-8 8H0V8a8 8 0 0 1 8-8z'/%3E%3Cpath d='M36 28h8v8a8 8 0 0 1-8 8h-8v-8a8 8 0 0 1 8-8z'/%3E%3C/svg%3E");
-    --field: #ffffff;
-    --line: #dde4ef;
     --pill: #eef3fa;
     --pill-hover: #dfe9f6;
-    --pill-foreground: #0f1f56;
-    --button-foreground: #ffffff;
+    --pill-foreground: var(--foreground);
+    --button-foreground: var(--primary-foreground);
     --menu: #ffffff;
     --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.05);
     --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.1), 0 2px 4px -2px rgb(15 23 42 / 0.06);
@@ -70,9 +69,9 @@
     --page: #f4f7fb;
     --late-soft: #f0908c;
     --late: #e0524d;
-    --bar-top: #2b59c3;
-    --bar-end: #0f1f56;
-    --canopy: #0f1f56;
+    --bar-top: var(--primary);
+    --bar-end: var(--navy);
+    --canopy: var(--navy);
     /* Brand blues, the same day and night */
     --navy: #0f1f56;
     --blue: #2b63d9;
@@ -92,7 +91,7 @@
     --paper-quiet: #5b6b85;
     --paper-line: #dbe3ef; /* dividers */
     --paper-field: #7a87a2; /* field edges: 3.6:1 on white, so a box is visible (#101) */
-    --paper-line-hover: #5b6b85;
+    --paper-line-hover: var(--paper-quiet);
     --paper-soft: #f8fafc;
     --paper-total: #f1f4f9;
     --paper-tint: #eaf2fe;
@@ -129,36 +128,27 @@
     --muted-foreground: #c4cbd9;
     --border: #343d52;
     --input: #8490aa;
-    --ring: #cfdcff;
     --primary: #cfdcff;
     --primary-hover: #dfe8ff;
-    --primary-foreground: #0f1f56;
+    --primary-foreground: var(--navy);
     --primary-soft: #2f3b5c;
     --primary-soft-foreground: #ffffff;
     --accent: #4fb6ee;
     --accent-edge: #4fb6ee;
     --accent-soft: #25405f;
     --accent-soft-foreground: #e0f2fd;
-    --cta: #a6d8ff;
-    --cta-foreground: #0f1f56;
     --destructive: #ffd3cf;
     --destructive-soft: #6b2e2e;
     --draft-bg: #374056;
     --draft-fg: #d5dcec;
     --sent-bg: #4a5878;
-    --sent-fg: #ffffff;
     --viewed-bg: #285366;
     --viewed-fg: #cdeaf5;
     --partial-bg: #5f4a14;
     --partial-fg: #fde08a;
     --paid-bg: #1f5a3f;
     --paid-fg: #c9f7da;
-    --overdue-bg: #6b2e2e;
-    --overdue-fg: #ffd3cf;
-    --void-bg: #374056;
-    --void-fg: #d5dcec;
     --page: #141926;
-    --bar-top: #cfdcff;
     --bar-end: #6f8fe0;
     --canopy: #1a2f78;
     --button: #a6d8ff;
@@ -168,12 +158,8 @@
     --leaf-a: #1b2a5c;
     --leaf-b: #2a4aa0;
     --leaves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M8 0h8v8a8 8 0 0 1-8 8H0V8a8 8 0 0 1 8-8z'/%3E%3Cpath d='M36 28h8v8a8 8 0 0 1-8 8h-8v-8a8 8 0 0 1 8-8z'/%3E%3C/svg%3E");
-    --field: #20273a;
-    --line: #343d52;
     --pill: #2d364c;
     --pill-hover: #3a4560;
-    --pill-foreground: #ffffff;
-    --button-foreground: #0f1f56;
     --menu: #2d364c;
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.55);
@@ -206,6 +192,50 @@
     --color-accent: var(--accent);
     --color-destructive: var(--destructive);
     --color-destructive-soft: var(--destructive-soft);
+    /* Brand, buttons, statuses and the invoice paper as classes: bg-navy, text-paid-fg, border-paper-line (#118) */
+    --color-navy: var(--navy);
+    --color-page: var(--page);
+    --color-menu: var(--menu);
+    --color-pill: var(--pill);
+    --color-pill-hover: var(--pill-hover);
+    --color-pill-foreground: var(--pill-foreground);
+    --color-button: var(--button);
+    --color-button-foreground: var(--button-foreground);
+    --color-cta: var(--cta);
+    --color-cta-foreground: var(--cta-foreground);
+    --color-accent-edge: var(--accent-edge);
+    --color-accent-soft: var(--accent-soft);
+    --color-accent-soft-foreground: var(--accent-soft-foreground);
+    --color-on-navy-text: var(--on-navy-text);
+    --color-late: var(--late);
+    --color-late-soft: var(--late-soft);
+    --color-draft-bg: var(--draft-bg);
+    --color-draft-fg: var(--draft-fg);
+    --color-sent-bg: var(--sent-bg);
+    --color-sent-fg: var(--sent-fg);
+    --color-viewed-bg: var(--viewed-bg);
+    --color-viewed-fg: var(--viewed-fg);
+    --color-partial-bg: var(--partial-bg);
+    --color-partial-fg: var(--partial-fg);
+    --color-paid-bg: var(--paid-bg);
+    --color-paid-fg: var(--paid-fg);
+    --color-overdue-bg: var(--overdue-bg);
+    --color-overdue-fg: var(--overdue-fg);
+    --color-void-bg: var(--void-bg);
+    --color-void-fg: var(--void-fg);
+    --color-paper: var(--paper);
+    --color-paper-ink: var(--paper-ink);
+    --color-paper-text: var(--paper-text);
+    --color-paper-quiet: var(--paper-quiet);
+    --color-paper-line: var(--paper-line);
+    --color-paper-field: var(--paper-field);
+    --color-paper-soft: var(--paper-soft);
+    --color-paper-total: var(--paper-total);
+    --color-paper-tint: var(--paper-tint);
+    --color-paper-link: var(--paper-link);
+    --color-paper-ring: var(--paper-ring);
+    --color-paper-red: var(--paper-red);
+    --color-paper-red-soft: var(--paper-red-soft);
 }
 
 @theme {
@@ -236,7 +266,7 @@
     }
     &:where([data-theme='dark'] *) {
         --primary-soft: #a6d8ff;
-        --primary-soft-foreground: #0f1f56;
+        --primary-soft-foreground: var(--navy);
     }
 }
 
@@ -441,7 +471,7 @@
     }
     /* A group inside a panel: a soft fill instead of an outline */
     .well {
-        @apply rounded-2xl bg-(--pill);
+        @apply rounded-2xl bg-pill;
     }
     .lift {
         transition:

@@ -97,13 +97,13 @@ const faqs = computed(() => [
                     <h1 class="home-title">Simple pricing</h1>
                     <p class="mt-3 text-lg text-pretty">Invoicing is free. Try everything else free for {{ trialDays }} days.</p>
                 </div>
-                <div class="grid grid-cols-2 gap-1 rounded-full bg-(--card) p-1.5 max-sm:w-full" role="group" aria-label="Billing period">
+                <div class="grid grid-cols-2 gap-1 rounded-full bg-card p-1.5 max-sm:w-full" role="group" aria-label="Billing period">
                     <button
                         v-for="p in ['monthly', 'yearly'] as const"
                         :key="p"
                         type="button"
                         class="min-h-11 rounded-full px-5 font-medium whitespace-nowrap transition-colors"
-                        :class="period === p ? 'bg-(--cta) text-(--cta-foreground)' : 'text-foreground'"
+                        :class="period === p ? 'bg-cta text-cta-foreground' : 'text-foreground'"
                         :aria-pressed="period === p"
                         :data-test="`period-${p}`"
                         @click="period = p"

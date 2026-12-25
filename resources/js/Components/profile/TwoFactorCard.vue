@@ -107,7 +107,7 @@ function downloadCodes() {
         <div class="flex flex-wrap items-start gap-4">
             <span
                 class="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
-                :class="enabled ? 'bg-(--paid-bg) text-(--paid-fg)' : 'bg-card text-muted-foreground'"
+                :class="enabled ? 'bg-paid-bg text-paid-fg' : 'bg-card text-muted-foreground'"
                 ><ShieldCheck v-if="enabled" class="h-5 w-5" /><Smartphone v-else class="h-5 w-5"
             /></span>
             <div class="min-w-0 flex-1 max-sm:basis-[60%]">
