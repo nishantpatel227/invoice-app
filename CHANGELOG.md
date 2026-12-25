@@ -19,6 +19,7 @@ Phone editor feedback (2026-12-24):
 - Dates, terms and PO number boxes line up when "PO number (optional)" wraps.
 - The free editor's phone bar: Preview, Save and Download as three matching buttons.
 - On phones the editor has one way into the preview, the bar's Total, so the form starts higher (#167).
+- Payment terms are Due on receipt, Net 7, Net 14 and Net 30 in both editors (Net 45 and 60 removed; the home page had Net 15 instead of 14). A business default outside these still shows.
 
 - New Privacy Policy and Terms: Alberta law, outside services and what we can't guarantee, security incidents, backups, and what happens if InvoLeaf closes. They cover deposits, late fees and attached files.
 - Paid plan receipts say InvoLeaf and who operates it, without the old IF badge.

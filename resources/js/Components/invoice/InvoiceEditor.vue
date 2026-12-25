@@ -87,10 +87,11 @@ const isDraft = computed(() => !props.invoice || props.invoice.status === 'draft
 
 // ---- Payment terms ----
 const termsDays = Number(props.defaults.terms_days ?? 14);
+// The common terms, the same in both editors; a business whose default is something else (e.g. 45 days) sees it too
+const COMMON_TERMS = [7, 14, 30];
 const TERMS = [
     { value: '0', label: 'Due on receipt' },
-    ...[7, 14, 30, 45, 60]
-        .concat([7, 14, 30, 45, 60].includes(termsDays) || termsDays === 0 ? [] : [termsDays])
+    ...COMMON_TERMS.concat(COMMON_TERMS.includes(termsDays) || termsDays === 0 ? [] : [termsDays])
         .sort((a, b) => a - b)
         .map((d) => ({ value: String(d), label: `Net ${d}` })),
     { value: 'custom', label: 'Custom date' },
