@@ -71,8 +71,8 @@ function hideEnded() {
     <div v-else-if="showEnded && plan" class="flex items-center gap-3 bg-muted px-4 py-2.5 text-sm lg:px-6" role="status" data-test="trial-ended">
         <Info class="ic text-muted-foreground" />
         <span class="flex-1">
-            Your trial ended on {{ formatDate(plan.trialEndedAt) }}. You’re on the free plan: unlimited invoices and PDFs, and everything you made is
-            still here.
+            Your trial ended on {{ formatDate(plan.trialEndedAt) }}. You’re on the free plan: unlimited invoices and PDFs, 10 invoice emails a day,
+            and everything you made is still here.
             <Link v-if="can.manageTeam" :href="pricing().url" class="font-medium underline underline-offset-2">Upgrade</Link>
         </span>
         <button type="button" class="btn-icon h-7 w-7" aria-label="Dismiss" @click="hideEnded"><X class="ic" /></button>

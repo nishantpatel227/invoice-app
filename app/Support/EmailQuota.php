@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\Feature;
 use App\Models\Team;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
@@ -51,6 +52,36 @@ class EmailQuota
         }
     }
 
+    /** Free teams email a few invoices a day (#158); null when the team isn't capped (Pro or a trial). */
+    public static function freeInvoicesLeft(Team $team): ?int
+    {
+        if ($team->canUse(Feature::Emailing)) {
+            return null;
+        }
+
+        return max(0, (int) config('limits.free_daily_invoice_emails') - (int) Cache::get(self::key($team, 'free-invoices'), 0));
+    }
+
+    /** For emailing an invoice or a reminder: the Free plan's daily cap first, then the emails themselves. */
+    public static function takeInvoiceOrFail(Team $team, int $addresses = 1): void
+    {
+        $left = self::freeInvoicesLeft($team);
+        if ($left === 0) {
+            $cap = (int) config('limits.free_daily_invoice_emails');
+            throw ValidationException::withMessages([
+                'to' => "Free accounts can email {$cap} invoices a day, and today’s are sent. Send more after midnight, or upgrade to Pro for unlimited emailing.",
+            ]);
+        }
+
+        self::takeOrFail($team, $addresses);
+
+        if ($left !== null) {
+            $key = self::key($team, 'free-invoices');
+            Cache::add($key, 0, now()->endOfDay()->addHour());
+            Cache::increment($key);
+        }
+    }
+
     public static function message(Team $team): string
     {
         $limit = self::limit($team);
@@ -61,8 +92,8 @@ class EmailQuota
             : $message.' Confirm your email address to send more.';
     }
 
-    private static function key(Team $team): string
+    private static function key(Team $team, string $kind = 'email-quota'): string
     {
-        return 'email-quota:'.$team->id.':'.today()->toDateString();
+        return $kind.':'.$team->id.':'.today()->toDateString();
     }
 }
