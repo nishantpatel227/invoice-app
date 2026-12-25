@@ -735,7 +735,7 @@
     }
 
     .badge {
-        @apply inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-xs font-medium whitespace-nowrap;
+        @apply inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium whitespace-nowrap;
     }
     .badge::before {
         content: '';
@@ -1024,10 +1024,10 @@
         }
     }
     /* Two or three choices side by side, like the dashboard's period switch */
-    /* Small controls are rounded rectangles (#177), like iOS segmented controls: the track 12px, the choice 8px.
+    /* Small controls are rounded rectangles (#177), like iOS segmented controls: the track 12px (md), the choice 6px (sm).
        Buttons stay round, so a control never reads as a button */
     .seg {
-        @apply flex max-w-full gap-1 overflow-x-auto rounded-[12px] bg-card p-1 text-sm;
+        @apply flex max-w-full gap-1 overflow-x-auto rounded-md bg-card p-1 text-sm;
         scrollbar-width: none;
     }
     /* More tabs than fit: the side that hides some fades out. No overflow, no fade. */
@@ -1047,7 +1047,7 @@
         outline-offset: -2px;
     }
     .seg > button {
-        @apply min-h-9 rounded-[8px] px-4 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground max-sm:flex-1 max-sm:px-2;
+        @apply min-h-9 rounded-sm px-4 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground max-sm:flex-1 max-sm:px-2;
     }
     .seg > button.on {
         @apply font-medium;
@@ -1383,7 +1383,7 @@
         z-index: -1;
         inset: 4px 0;
         border: 1px solid var(--input);
-        border-radius: 8px;
+        border-radius: var(--radius-sm);
         background: var(--card);
     }
     .seg:has(> :nth-child(5)) > button.on {

@@ -114,7 +114,7 @@ function clearFilters() {
                 >
                     {{ t.label
                     }}<span
-                        class="num rounded-[4px] px-1.5 text-xs"
+                        class="num rounded-sm px-1.5 text-xs"
                         :class="t.value === 'overdue' && counts.overdue ? 'bg-overdue-bg text-overdue-fg' : ''"
                         >{{ counts[t.value] }}</span
                     >

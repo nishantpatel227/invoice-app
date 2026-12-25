@@ -538,12 +538,12 @@ function resend() {
                     </div>
                 </template>
                 <div class="mt-4 mb-2 text-xs font-medium text-muted-foreground">Appearance</div>
-                <div class="grid grid-cols-3 gap-1 rounded-[12px] bg-pill p-1 text-sm">
+                <div class="grid grid-cols-3 gap-1 rounded-md bg-pill p-1 text-sm">
                     <button
                         v-for="o in themeOptions"
                         :key="o.value"
                         type="button"
-                        class="flex items-center justify-center gap-1.5 rounded-[8px] py-2"
+                        class="flex items-center justify-center gap-1.5 rounded-sm py-2"
                         :class="theme.pref.value === o.value ? 'bg-highlight font-medium text-highlight-foreground' : 'text-muted-foreground'"
                         :aria-pressed="theme.pref.value === o.value"
                         @click="theme.set(o.value)"
