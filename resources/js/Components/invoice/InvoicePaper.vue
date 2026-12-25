@@ -77,7 +77,7 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
         <div class="grid grid-cols-2 items-start gap-3 @lg:grid-cols-3">
             <div class="min-w-0 @lg:col-span-2">
                 <img v-if="business?.logo_url" :src="business.logo_url" :alt="businessName" class="mb-3 max-h-12 max-w-40 object-contain" />
-                <div v-else class="mb-3 grid h-10 w-10 place-items-center rounded-md bg-navy text-sm font-bold text-white" aria-hidden="true">
+                <div v-else class="mb-3 grid h-11 w-11 place-items-center rounded-md bg-navy text-sm font-bold text-white" aria-hidden="true">
                     {{ initials }}
                 </div>
                 <div class="text-sm font-bold text-paper-ink">{{ businessName }}</div>

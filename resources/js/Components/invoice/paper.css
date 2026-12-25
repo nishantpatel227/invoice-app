@@ -220,9 +220,10 @@
 .logo {
     display: grid;
     place-items: center;
-    min-width: 52px;
-    height: 52px;
-    border-radius: 13px;
+    /* One monogram size, 44px, on screen and in PDFs (#132); also a full tap target */
+    min-width: 44px;
+    height: 44px;
+    border-radius: 11px;
     color: var(--paper-ring);
     font-size: 18px;
     font-weight: 700;
