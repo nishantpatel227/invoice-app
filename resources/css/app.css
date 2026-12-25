@@ -204,7 +204,7 @@
     --on-navy-up: #0b6b3a;
     --on-navy-down: #b42318;
     --leaf: #5eead4;
-    --leaf-foreground: #0f1f56;
+    --leaf-foreground: var(--navy);
     --leaf-soft: #1c4a4a;
     --leaf-soft-foreground: #ccfbf1;
     --leaf-bar-end: #2bb3a0;
