@@ -38,3 +38,17 @@ it('has no !important size overrides on buttons', function () {
 
     expect($bad)->toBe([]);
 });
+
+it('uses the one side column width (#120)', function () {
+    $bad = [];
+    foreach (markup() as $name => $code) {
+        // A page split into main and a fixed-width side column, either way round
+        if (preg_match_all('/grid-cols-\[(?:\d+px_minmax\(0,1fr\)|minmax\(0,1fr\)_\d+px)\]/', $code, $m)) {
+            foreach ($m[0] as $class) {
+                $bad[] = "$name: $class";
+            }
+        }
+    }
+
+    expect($bad)->toBe([]);
+});

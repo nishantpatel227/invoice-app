@@ -62,7 +62,7 @@ function deleteAccount() {
 
 <template>
     <AuthenticatedLayout title="Profile" :crumbs="[{ label: 'Account' }]" subtitle="Your name, email, password and security.">
-        <div class="grid max-w-3xl gap-5">
+        <div class="grid max-w-3xl gap-stack">
             <section class="panel rise" style="--i: 1" aria-labelledby="h-prof">
                 <h2 id="h-prof" class="text-lg font-semibold">Profile</h2>
                 <p class="mb-4 text-sm text-muted-foreground">Your name appears as “From” on new invoices.</p>

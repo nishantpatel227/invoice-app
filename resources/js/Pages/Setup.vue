@@ -49,7 +49,7 @@ const skip = () => router.post(setupRoutes.skip().url, { timezone: browserZone }
 
 <template>
     <GuestLayout title="Set up your business" subtitle="This goes on every invoice. It takes a minute, and you can change it later.">
-        <form class="grid gap-5" novalidate @submit.prevent="submit">
+        <form class="grid gap-stack" novalidate @submit.prevent="submit">
             <Field label="Business name" for="s-name" :error="form.errors.name">
                 <input id="s-name" v-model="form.name" class="field" required autocomplete="organization" placeholder="e.g. Alex Martin Design" />
             </Field>

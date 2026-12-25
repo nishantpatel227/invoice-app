@@ -170,7 +170,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
             </button>
         </div>
 
-        <form ref="formEl" class="grid max-w-4xl gap-5" novalidate @submit.prevent="save">
+        <form ref="formEl" class="grid max-w-4xl gap-stack" novalidate @submit.prevent="save">
             <fieldset :disabled="!canManage" class="contents">
                 <!-- Business -->
                 <section v-show="tab === 'business'" data-tab="business" class="panel rise" aria-labelledby="h-biz">

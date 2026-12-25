@@ -99,7 +99,7 @@ function sendAnswer() {
             <PartyPopper class="mt-0.5 h-5 w-5 shrink-0" /><span>Thank you, your payment went through. It can take a minute to show here.</span>
         </div>
 
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div class="grid grid-cols-1 gap-stack lg:grid-cols-main-aside">
             <div class="rise order-2 lg:order-1" style="--i: 2">
                 <InvoicePaper
                     :invoice="doc"

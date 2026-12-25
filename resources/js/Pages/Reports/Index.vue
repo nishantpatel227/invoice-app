@@ -136,7 +136,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
             </div>
         </div>
 
-        <div class="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <div class="mt-5 grid grid-cols-1 gap-stack xl:grid-cols-2">
             <!-- By month -->
             <section class="panel rise" style="--i: 2" aria-labelledby="h-month">
                 <div class="mb-4 flex items-center justify-between gap-3">

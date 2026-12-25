@@ -81,7 +81,7 @@ onUnmounted(() => clearInterval(timer));
 
 <template>
     <AuthenticatedLayout title="Billing" :subtitle="`Plan and payments for ${team?.name ?? 'your team'}`">
-        <div class="grid max-w-4xl gap-5">
+        <div class="grid max-w-4xl gap-stack">
             <div
                 v-if="justSubscribed"
                 class="rise flex items-center gap-3 rounded-md bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"

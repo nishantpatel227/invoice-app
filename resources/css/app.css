@@ -113,11 +113,21 @@
     --dur-fast: 150ms;
     /* Phone tab bar: its tabs plus the home bar on iPhones (#104) */
     --tabbar-h: calc(58px + max(10px, env(safe-area-inset-bottom)));
+    /* Page layout (#120): one side column, padding inside cards, and the gap between cards; roomier from tablet up */
+    --aside-w: 320px;
+    --space-card: 16px;
+    --space-stack: 16px;
     --dur-base: 250ms;
     --dur-slow: 450ms;
     --dur-long: 800ms;
     --stagger: 60ms;
     color-scheme: light;
+}
+@media (min-width: 48rem) {
+    :root {
+        --space-card: 20px;
+        --space-stack: 24px;
+    }
 }
 
 [data-theme='dark'] {
@@ -192,6 +202,9 @@
     --color-accent: var(--accent);
     --color-destructive: var(--destructive);
     --color-destructive-soft: var(--destructive-soft);
+    /* p-card inside cards, gap-stack between them (#120) */
+    --spacing-card: var(--space-card);
+    --spacing-stack: var(--space-stack);
     /* Behind every modal, dialog and sheet (#121) */
     --color-backdrop: rgb(0 0 0 / 0.5);
     /* Brand, buttons, statuses and the invoice paper as classes: bg-navy, text-paid-fg, border-paper-line (#118) */
@@ -287,6 +300,14 @@
 }
 @utility z-toast {
     z-index: 60; /* toasts and the skip link, above everything */
+}
+
+/* A page with a 320px side column: main then aside, or aside then main (#120) */
+@utility grid-cols-main-aside {
+    grid-template-columns: minmax(0, 1fr) var(--aside-w);
+}
+@utility grid-cols-aside-main {
+    grid-template-columns: var(--aside-w) minmax(0, 1fr);
 }
 
 /* The blue band: the sidebar, the top bar on phones, and highlighted panels */
@@ -513,7 +534,7 @@
         @apply rounded-xl px-6 py-8 sm:p-12;
     }
     .panel {
-        @apply rounded-lg bg-card p-5;
+        @apply rounded-lg bg-card p-card;
         box-shadow: var(--shadow-panel);
     }
     /* A group inside a panel: a soft fill instead of an outline */

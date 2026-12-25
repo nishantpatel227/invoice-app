@@ -279,7 +279,7 @@ function dismissWelcome() {
             </Link>
         </div>
 
-        <div class="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.6fr_1fr]">
+        <div class="mt-5 grid grid-cols-1 gap-stack xl:grid-cols-[1.6fr_1fr]">
             <!-- Chart -->
             <section class="panel rise" style="--i: 6" aria-labelledby="h-chart">
                 <div class="mb-1 flex flex-wrap items-start justify-between gap-3">
@@ -369,7 +369,7 @@ function dismissWelcome() {
             </section>
         </div>
 
-        <div class="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.5fr_1fr]">
+        <div class="mt-5 grid grid-cols-1 gap-stack xl:grid-cols-[1.5fr_1fr]">
             <!-- Recent invoices -->
             <section class="panel rise p-0" style="--i: 8" aria-labelledby="h-rec">
                 <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-3">

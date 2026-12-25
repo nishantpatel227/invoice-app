@@ -109,7 +109,7 @@ function destroy() {
             </div>
         </div>
 
-        <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div class="mt-5 grid grid-cols-1 gap-stack lg:grid-cols-aside-main">
             <section class="panel rise text-sm" style="--i: 5">
                 <dl class="grid gap-3">
                     <div v-if="client.email" class="flex gap-3">

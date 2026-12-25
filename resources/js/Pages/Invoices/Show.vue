@@ -197,7 +197,7 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
             </DropdownMenuRoot>
         </template>
 
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div class="grid grid-cols-1 gap-stack lg:grid-cols-main-aside">
             <div class="rise" style="--i: 1">
                 <InvoicePaper
                     :invoice="paper"
