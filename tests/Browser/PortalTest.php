@@ -232,3 +232,19 @@ it('stacks line items and contact details on a phone (#131)', function () {
     visit($invoice->publicUrl())
         ->assertScript("[...document.querySelectorAll('[data-paper] thead th')].filter((th) => th.offsetParent).length >= 4");
 });
+
+it('shows each date once on the invoice: no second due date in the amount panel', function () {
+    $invoice = Invoice::where('status', 'sent')->where('balance', '>', 0)->whereNotNull('due_date')->where('deposit', 0)->firstOrFail();
+    $due = $invoice->due_date->format('M j, Y');
+
+    visit($invoice->publicUrl())
+        ->assertScript("document.querySelector('[data-paper]').innerText.split('{$due}').length - 1", 1)
+        ->assertDontSee('Payment details:')
+        ->assertNoJavaScriptErrors();
+
+    $html = view('invoices.print', [
+        'invoice' => $invoice->load(['items', 'client', 'team', 'payments']), 'business' => $invoice->team->businessProfile(), 'logo' => null,
+        'taxLabels' => collect(config('taxes.codes'))->map(fn ($t) => $t['label']), 'link' => null, 'guest' => false,
+    ])->render();
+    expect(substr_count($html, $due))->toBe(1);
+});

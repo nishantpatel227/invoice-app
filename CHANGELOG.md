@@ -6,7 +6,52 @@ All notable changes to InvoLeaf (called InvoFlow before 1.0.0) are listed here. 
 
 Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch version.**
 
+
+
+
+## Gold, and square-cornered small controls (2026-12-25, #177)
+
+- The third colour is gold instead of teal (marigold by day, a lighter gold at night): selected tabs, filters, period, currency, ticked checkboxes, Collected in the charts, and the sign-in pages. The tokens are named for their job (--highlight), so the colour can change in one place.
+- The period switch, filter chips, status labels, counts and the Me sheet's day/night switch are rounded rectangles; buttons stay round. Keyboard focus draws inside a choice, not a second ring around it.
+- The same rules on every page (#179): switches are gold when on, the Pricing page's Monthly/Yearly switch matches the app's, and the sidebar and client-list overdue counts and the Pro badge are rounded rectangles.
+## Design pass: colour, chips, buttons (2026-12-25, #173)
+
+- A third colour, teal, beside navy and ice blue: it marks what's chosen (tabs, filters, the period, the currency, day/night) and money coming in (Collected in both charts, Top clients), so the blue is left for buttons.
+- Five or more filters on a phone (invoice and estimate status, Activity, Trash) are chips that keep their width and scroll sideways, instead of a squeezed track that clipped and ran together. The dashboard period fits as Month · 3 months · Year · Custom.
+- Buttons are 44px on phones and 40px from tablets (were 48); small buttons in rows are flat.
+- Needs attention: the whole row opens the invoice, the amount sits level with the name, and phones drop the duplicate Follow up button (Mark sent stays).
+- No footer at the end of signed-in pages: Pricing, Privacy, Terms and the version are at the foot of the account menu and the Me sheet, and the account menu has Day, Night and Match device.
+- Profile no longer scrolls sideways when sign-in history holds a long IPv6 address; panels can always shrink.
+- At night the Collected card's change is dark red or green, readable on its pale blue.
+- Sign-in pages (#175): a ticked checkbox is teal (here and across the app), the backdrop turns from blue to teal beside the title, and "Paid on time." is teal on the computer panel, deep teal on its pale blue at night.
+## No repeats on the dashboard and in emails (2026-12-25)
+
+- Dashboard (#170): Recent invoices leaves out those already under Needs attention; no overdue count beside Needs attention (the Overdue card has it); no total under Money in (the Collected card has it); no lone "Dashboard" crumb above the Dashboard title.
+- Client emails (#171): the default invoice, estimate, reminder and statement messages no longer repeat the amount and date shown in the box below them ({amount} and {due} still work in your own wording). Receipts say "Paid in full" or "Partly paid · balance due $X" in one line.
 ## [Unreleased]
+
+Launch readiness (2026-12-24, see docs/launch-checklist.md):
+
+- Server errors show a reference code on the error page and in the log, and email ALERT_EMAIL, at most once an hour for the same error (#160).
+- The scheduler writes a heartbeat each minute. `/up/background` answers 503 when it stops, an email waits over 10 minutes, or a job failed in the last hour, for an uptime monitor. On shared hosting, `SCHEDULE_QUEUE_WORKER=true` sends emails from cron (#161).
+- A nightly database backup, kept 14 days, with restore steps (#162).
+- `php artisan launch:check` lists what production still needs (#163).
+- The deploy check follows the `PRODUCTION_LIVE` repository variable at launch (#164).
+- The home page footer has no empty band on phones (#165).
+
+Phone editor feedback (2026-12-24):
+
+- Free accounts can email invoices, up to 10 a day (#158). Pro and trials stay unlimited. Estimates, statements and the rest stay Pro. Pricing, Billing, the Terms and the trial emails say so.
+- The phone top bar is one row: the page title sits beside the logo (#153).
+- One tax for the invoice, chosen under the subtotal, like the free editor; "Tax per line" opens a choice on each line (#154). A product with its own tax opens it automatically.
+- Quantity and rate have small up and down chevrons and take the arrow keys (Shift steps by 10), in both editors (#155). On phones each box is named above it like the other fields (Description, Qty or Hours, Rate, Amount), and the quantity's name is where you choose Qty, Hours or Days.
+- The products & services list stays inside the screen and above the bottom bars on phones (#156).
+- The phone bar says "Total" on one line, and the page ends just above it instead of leaving an empty band with the footer hidden behind the bar (#157).
+- Dates, terms and PO number boxes line up when "PO number (optional)" wraps.
+- The free editor's phone bar: Preview, Save and Download as three matching buttons.
+- On phones the editor has one way into the preview, the bar's Total, so the form starts higher (#167).
+- Payment terms are Due on receipt, Net 7, Net 14 and Net 30 in both editors (Net 45 and 60 removed; the home page had Net 15 instead of 14). A business default outside these still shows.
+- Each detail shows once (#169): the due date is no longer repeated under the amount due on the invoice, the PDF or the free editor, and the client's invoice page doesn't repeat the business's email and phone or the payment details.
 
 - New Privacy Policy and Terms: Alberta law, outside services and what we can't guarantee, security incidents, backups, and what happens if InvoLeaf closes. They cover deposits, late fees and attached files.
 - Paid plan receipts say InvoLeaf and who operates it, without the old IF badge.

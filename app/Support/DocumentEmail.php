@@ -13,7 +13,8 @@ class DocumentEmail
         $team = $doc->team;
         $label = $doc->label();
         $subject = $team?->email_subject ?: '{type} {number} from {business}';
-        $message = $team?->email_message ?: "Hi {client},\n\nHere is {type_lower} {number} for {amount}{due}.\n\nThank you,\n{business}";
+        // The amount and date are in the box under the message, so the default doesn't repeat them ({amount} and {due} still work)
+        $message = $team?->email_message ?: "Hi {client},\n\nHere is {type_lower} {number}.\n\nThank you,\n{business}";
         $vars = [
             '{type}' => $label,
             '{type_lower}' => strtolower($label),
@@ -33,8 +34,8 @@ class DocumentEmail
             'subject' => strtr($subject, $vars),
             'message' => strtr($message, $vars),
             'reminder_subject' => "Reminder: {$label} {$doc->invoice_number} is ".($late ? 'overdue' : ($doc->due_date ? 'due '.$doc->due_date->format('M j, Y') : 'waiting to be paid')),
-            'reminder_message' => strtr("Hi {client},\n\nA friendly reminder that {type_lower} {number} for {amount} {when}. If you’ve already paid, thank you, and please ignore this.\n\nThank you,\n{business}", [
-                ...$vars, '{when}' => $doc->due_date ? ($late ? 'was' : 'is').' due '.$doc->due_date->format('M j, Y') : 'is waiting to be paid',
+            'reminder_message' => strtr("Hi {client},\n\nA friendly reminder that {type_lower} {number} {when}. If you’ve already paid, thank you, and please ignore this.\n\nThank you,\n{business}", [
+                ...$vars, '{when}' => $late ? 'is past due' : 'is waiting to be paid',
             ]),
         ];
     }

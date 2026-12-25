@@ -134,8 +134,6 @@ const tone = (c: { key: string; delta: { up: boolean; isNew: boolean } | null; g
     return good ? 'text-paid-fg' : 'text-overdue-fg';
 };
 
-const overdueCount = computed(() => props.attention.filter((a) => a.tone === 'overdue').length);
-const chartTotal = computed(() => (props.chart ?? []).reduce((s, d) => s + d.collected, 0));
 const topMax = computed(() => Math.max(1, ...(props.topClients ?? []).map((c) => c.total)));
 
 const sending = ref<number | null>(null);
@@ -216,7 +214,7 @@ function dismissWelcome() {
 
         <!-- Period -->
         <div class="rise mb-5 flex flex-wrap items-center justify-between gap-3" style="--i: 1">
-            <div class="seg" role="tablist" aria-label="Period">
+            <div class="seg max-sm:w-full" role="tablist" aria-label="Period">
                 <button
                     v-for="p in periods"
                     :key="p.value"
@@ -226,7 +224,12 @@ function dismissWelcome() {
                     :class="{ on: (showCustom ? 'custom' : period) === p.value }"
                     @click="setPeriod(p.value)"
                 >
-                    <span v-if="p.value === 'q'"><span class="max-sm:sr-only">Last </span>3 months</span><template v-else>{{ p.label }}</template>
+                    <!-- Short on phones so the four fit without clipping: Month · 3 months · Year · Custom (#173) -->
+                    <span v-if="p.value === 'q'"><span class="max-sm:sr-only">Last </span>3 months</span
+                    ><span v-else-if="p.label.startsWith('This ')"
+                        ><span class="max-sm:sr-only">This {{ p.label.slice(5) }}</span
+                        ><span class="sm:hidden" aria-hidden="true">{{ p.label.charAt(5).toUpperCase() + p.label.slice(6) }}</span></span
+                    ><template v-else>{{ p.label }}</template>
                 </button>
             </div>
             <div v-if="showCustom" class="flex flex-wrap items-center gap-2 text-sm">
@@ -288,17 +291,10 @@ function dismissWelcome() {
             <!-- Chart -->
             <section class="panel rise" style="--i: 6" aria-labelledby="h-chart">
                 <div class="mb-1 flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <h2 id="h-chart" class="text-lg font-semibold">Money in</h2>
-                        <p class="text-sm text-muted-foreground">
-                            <Deferred data="chart"
-                                ><template #fallback><span class="skel inline-block h-4 w-32 align-middle"></span></template
-                                >{{ formatWhole(chartTotal, currency) }} collected</Deferred
-                            >
-                        </p>
-                    </div>
+                    <!-- No total here: the Collected card above has it -->
+                    <h2 id="h-chart" class="text-lg font-semibold">Money in</h2>
                     <div class="flex gap-4 text-xs text-muted-foreground">
-                        <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-primary"></i>Collected</span>
+                        <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-highlight"></i>Collected</span>
                         <span class="flex items-center gap-1.5"
                             ><i class="h-2.5 w-2.5 rounded-sm border border-accent-edge bg-accent"></i>Outstanding</span
                         >
@@ -320,24 +316,22 @@ function dismissWelcome() {
                 style="--i: 7"
                 aria-labelledby="h-att"
             >
-                <div class="mb-3 flex items-center justify-between gap-3">
-                    <h2 id="h-att" class="text-lg font-semibold">Needs attention</h2>
-                    <span v-if="overdueCount" class="rounded-full bg-overdue-bg px-2 py-0.5 text-xs font-medium text-overdue-fg"
-                        >{{ overdueCount }} overdue</span
-                    >
-                </div>
-                <ul v-if="attention.length || drafts > 1" class="-mx-2 grid gap-1">
+                <!-- No count here: the Overdue card has it, and the red rows below show it -->
+                <h2 id="h-att" class="mb-3 text-lg font-semibold">Needs attention</h2>
+                <ul v-if="attention.length || drafts > 1" class="-mx-2 grid gap-1 [&>li]:min-w-0">
                     <li v-for="(a, i) in attention" :key="a.id" class="rise" :style="{ '--i': 8 + i }">
-                        <div class="flex items-center gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-muted">
+                        <div class="relative flex min-h-14 items-center gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-muted">
                             <span class="h-2.5 w-2.5 shrink-0 rounded-full" :style="{ background: `var(--${a.tone}-fg)` }"></span>
-                            <Link :href="invoicesRoutes.show(a.id).url" class="min-w-0 flex-1">
+                            <!-- Its ::after covers the row, so the whole row is the tap target -->
+                            <Link :href="invoicesRoutes.show(a.id).url" class="min-w-0 flex-1 after:absolute after:inset-0 after:content-['']">
                                 <b class="block truncate text-sm font-medium">{{ a.client }}</b>
                                 <div class="truncate text-xs">
                                     <span class="text-muted-foreground">{{ a.number }} · </span
                                     ><span :style="{ color: `var(--${a.tone}-fg)` }">{{ a.label }}</span>
                                 </div>
                             </Link>
-                            <div class="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+                            <!-- Phones: the row opens the invoice, so no Follow up button beside the amount (#173) -->
+                            <div class="relative flex shrink-0 items-center gap-3">
                                 <span class="num text-sm font-medium">{{ formatMoney(a.total, a.currency) }}</span>
                                 <button
                                     v-if="a.action === 'send' && can.edit"
@@ -348,7 +342,7 @@ function dismissWelcome() {
                                 >
                                     Mark sent
                                 </button>
-                                <Link v-else :href="invoicesRoutes.show(a.id).url" class="btn-secondary btn-sm">{{
+                                <Link v-else :href="invoicesRoutes.show(a.id).url" class="btn-secondary btn-sm max-sm:hidden" tabindex="-1">{{
                                     a.action === 'remind' ? 'Follow up' : 'View'
                                 }}</Link>
                             </div>
@@ -455,7 +449,7 @@ function dismissWelcome() {
                                     class="h-full origin-left rounded-full"
                                     :style="{
                                         width: (c.total / topMax) * 100 + '%',
-                                        background: 'var(--button)',
+                                        background: 'var(--highlight)',
                                         animation: `growx var(--dur-long) var(--ease-out) ${0.4 + i * 0.07}s both`,
                                     }"
                                 ></div>

@@ -4,7 +4,7 @@
 
 <template>
     <span
-        class="inline-flex items-center rounded-full bg-primary/10 px-1.5 py-px text-xs leading-4 font-semibold tracking-wide text-primary uppercase"
+        class="inline-flex items-center rounded-sm bg-primary/10 px-1.5 py-px text-xs leading-4 font-semibold tracking-wide text-primary uppercase"
         title="Part of Pro"
         >Pro</span
     >

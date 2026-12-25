@@ -124,10 +124,13 @@ onUnmounted(() => clearInterval(timer));
                                 Subscribe now and you won’t be charged until the trial ends.
                             </template>
                             <template v-else-if="plan?.canStartTrial">
-                                Unlimited invoices and PDFs. Try clients, estimates, emailing, reminders and more free for {{ plan.trialDays }} days,
-                                no card needed.
+                                Unlimited invoices and PDFs, and 10 invoice emails a day. Try clients, estimates, unlimited emailing, reminders and
+                                more free for {{ plan.trialDays }} days, no card needed.
                             </template>
-                            <template v-else>Unlimited invoices and PDFs. Upgrade for clients, estimates, emailing, reminders and more.</template>
+                            <template v-else
+                                >Unlimited invoices and PDFs, and 10 invoice emails a day. Upgrade for clients, estimates, unlimited emailing,
+                                reminders and more.</template
+                            >
                         </p>
                     </div>
                     <Link :href="pricing().url" class="text-sm font-medium text-primary hover:underline">Compare plans</Link>

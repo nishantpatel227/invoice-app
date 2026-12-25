@@ -123,7 +123,7 @@ class InvoiceController extends Controller
 
     private function afterSave(InvoiceRequest $request, Invoice $invoice)
     {
-        if ($invoice->status === 'draft' && $request->boolean('compose_email') && $request->user()->currentTeam->canUse(Feature::Emailing)) {
+        if ($invoice->status === 'draft' && $request->boolean('compose_email')) {
             Inertia::flash('composeInvoice', $invoice->id);
         }
 

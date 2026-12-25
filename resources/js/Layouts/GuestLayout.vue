@@ -30,7 +30,7 @@ const draw = firstLogoDraw();
                 <footer><AppFooter center /></footer>
             </div>
             <aside class="beside band canopy max-lg:hidden">
-                <h2 class="home-title">Invoices out the door in minutes. Paid on time.</h2>
+                <h2 class="home-title">Invoices out the door in minutes. <span class="paid">Paid on time.</span></h2>
             </aside>
         </div>
     </PublicLayout>
@@ -41,6 +41,15 @@ const draw = firstLogoDraw();
 /* The backdrop never makes a short page scroll */
 .auth :deep(.hero-field) {
     max-height: 100%;
+}
+/* The third colour on the sign-in pages (#175): the backdrop's leaf turns from blue to gold, and getting paid is gold */
+/* Gold at the top right, the part beside the title that the form doesn't cover */
+.auth :deep(.hero-field)::before {
+    background: linear-gradient(215deg, var(--highlight-glow), var(--leaf-b) 42%, var(--leaf-a));
+}
+/* --highlight-on-panel: bright gold on the navy panel by day, deep gold on the pale blue panel at night */
+.paid {
+    color: var(--highlight-on-panel);
 }
 .beside {
     align-items: end;

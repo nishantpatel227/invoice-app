@@ -19,6 +19,10 @@ return [
     // APP_VERSION overrides it, e.g. to add a build number on a server.
     'version' => env('APP_VERSION', '1.0.0'),
 
+    // Who hears about server errors (#160): each gets a reference code on the page and in the log, and this
+    // address gets an email, at most once an hour for the same error. Empty: the log only.
+    'alert_email' => env('ALERT_EMAIL'),
+
     // Who runs the service and how to reach them, shown on the Privacy and Terms pages
     'legal_name' => env('LEGAL_NAME', 'InvoLeaf'),
     'contact_email' => env('CONTACT_EMAIL') ?: 'support@involeaf.com',

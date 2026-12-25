@@ -56,8 +56,11 @@ function signOutOthers() {
             >
                 <component :is="icons[d.device.type] ?? Monitor" class="ic-md text-muted-foreground" />
                 <div class="min-w-0 flex-1">
-                    <div class="font-medium">{{ d.device.label }} <span v-if="d.current" class="badge b-paid ml-1">This device</span></div>
-                    <div class="text-xs text-muted-foreground">
+                    <div class="font-medium wrap-anywhere">
+                        {{ d.device.label }} <span v-if="d.current" class="badge b-paid ml-1">This device</span>
+                    </div>
+                    <!-- wrap-anywhere: a phone network's IPv6 address is one 39-character word, and pushed the page sideways -->
+                    <div class="text-xs wrap-anywhere text-muted-foreground">
                         {{ d.ip }} · <template v-if="d.current">active now</template
                         ><time v-else :datetime="d.last_active_at ?? undefined" :title="formatDateTime(d.last_active_at)"
                             >active {{ timeAgo(d.last_active_at) }}</time

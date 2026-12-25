@@ -283,16 +283,37 @@ class PlansTest extends TestCase
         $this->assertSoftDeleted($estimate);
     }
 
-    public function test_free_teams_cannot_email_documents(): void
+    public function test_free_teams_email_ten_invoices_a_day(): void
     {
         Mail::fake();
         $user = $this->freeOwner();
-        $invoice = $this->invoice($user, ['status' => 'draft']);
+        $send = fn (Invoice $invoice) => $this->actingAs($user)->post(route('invoices.send', $invoice), ['to' => 'a@example.com', 'subject' => 'Hi', 'message' => 'Hi']);
 
-        $this->actingAs($user)->post(route('invoices.send', $invoice), ['to' => 'a@example.com', 'subject' => 'Hi', 'message' => 'Hi'])->assertRedirect();
+        $invoices = collect(range(1, 11))->map(fn () => $this->invoice($user, ['status' => 'draft']));
+        $invoices->take(10)->each(fn (Invoice $invoice) => $send($invoice)->assertSessionHasNoErrors());
 
-        Mail::assertNothingQueued();
-        $this->assertSame('draft', $invoice->fresh()->status);
+        Mail::assertQueued(DocumentMail::class, 10);
+        $this->assertSame('sent', $invoices[0]->fresh()->status);
+
+        $send($invoices[10])->assertSessionHasErrors(['to' => 'Free accounts can email 10 invoices a day, and today’s are sent. Send more after midnight, or upgrade to Pro for unlimited emailing.']);
+        Mail::assertQueued(DocumentMail::class, 10);
+        $this->assertSame('draft', $invoices[10]->fresh()->status);
+
+        $this->travelTo(now()->addDay()->startOfDay()->addHour());
+        $send($invoices[10])->assertSessionHasNoErrors();
+        Mail::assertQueued(DocumentMail::class, 11);
+    }
+
+    public function test_pro_teams_email_more_than_ten_invoices_a_day(): void
+    {
+        Mail::fake();
+        $user = $this->paidOwner();
+
+        collect(range(1, 11))->each(fn () => $this->actingAs($user)
+            ->post(route('invoices.send', $this->invoice($user, ['status' => 'draft'])), ['to' => 'a@example.com', 'subject' => 'Hi', 'message' => 'Hi'])
+            ->assertSessionHasNoErrors());
+
+        Mail::assertQueued(DocumentMail::class, 11);
     }
 
     public function test_free_teams_cannot_save_products_or_open_reports(): void

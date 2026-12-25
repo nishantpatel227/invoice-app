@@ -170,7 +170,7 @@ function destroySelected() {
                                 <td class="max-w-56 truncate px-2 py-3 text-muted-foreground">{{ c.email || '—' }}</td>
                                 <td class="num px-2 py-3 text-right">
                                     {{ c.invoices_count
-                                    }}<span v-if="c.overdue_count" class="ml-2 rounded-full bg-overdue-bg px-2 py-0.5 text-xs text-overdue-fg"
+                                    }}<span v-if="c.overdue_count" class="ml-2 rounded-sm bg-overdue-bg px-2 py-0.5 text-xs text-overdue-fg"
                                         >{{ c.overdue_count }} overdue</span
                                     >
                                 </td>

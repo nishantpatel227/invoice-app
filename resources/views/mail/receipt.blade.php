@@ -9,8 +9,7 @@
 <x-mail::panel>
 Receipt: {{ $receiptNumber }} · {{ $date }}<br>
 Invoice total: {{ \App\Support\Money::label($total, $currency) }}<br>
-Balance due: **{{ \App\Support\Money::label($balance, $currency) }}**<br>
-Status: {{ $paid ? 'Paid in full' : 'Partly paid' }}
+{!! $paid ? 'Paid in full' : 'Partly paid · balance due **'.e(\App\Support\Money::label($balance, $currency)).'**' !!}
 </x-mail::panel>
 
 @if ($invoiceUrl)
@@ -31,8 +30,7 @@ Thank you for your payment. Your PDF receipt is attached.
 **{{ $receiptNumber }}** · {{ $date }}<br>
 Paid: **{{ \App\Support\Money::label($amount, $currency) }}** on invoice {{ $number }}<br>
 Invoice total: {{ \App\Support\Money::label($total, $currency) }}<br>
-Balance due: {{ \App\Support\Money::label($balance, $currency) }}<br>
-Status: {{ $paid ? 'Paid in full' : 'Partly paid' }}
+{{ $paid ? 'Paid in full' : 'Partly paid · balance due '.\App\Support\Money::label($balance, $currency) }}
 </x-mail::panel>
 
 @if ($publicUrl)

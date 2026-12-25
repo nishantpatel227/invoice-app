@@ -7,7 +7,7 @@ import PublicFooter from '@/Components/PublicFooter.vue';
 import PublicHeader from '@/Components/PublicHeader.vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 
-const props = defineProps<{ status: number }>();
+const props = defineProps<{ status: number; reference?: string | null }>();
 
 const copy: Record<number, { title: string; text: string }> = {
     403: { title: 'You can’t open this', text: 'Your role on this team doesn’t allow it. Ask the team owner if you need access.' },
@@ -32,6 +32,10 @@ const back = () => (window.history.length > 1 ? window.history.back() : window.l
             <p class="text-lg font-semibold">Error {{ status }}</p>
             <h1 class="home-title mt-3">{{ message.title }}</h1>
             <p class="mt-5 max-w-lg text-lg text-pretty sm:text-xl">{{ message.text }}</p>
+            <!-- Matches the line in the log and the alert email (#160) -->
+            <p v-if="reference" class="mt-3 text-muted-foreground" data-test="error-reference">
+                If you contact us, mention reference <strong class="font-mono font-semibold text-foreground select-all">{{ reference }}</strong>.
+            </p>
             <div class="mt-9 flex flex-wrap gap-3">
                 <button v-if="status === 419 || status >= 500" type="button" class="btn-duo" @click="reload"><RotateCw class="ic" />Try again</button>
                 <button v-if="canGoBack" type="button" class="btn-duo" :class="(status === 419 || status >= 500) && 'quiet'" @click="back">

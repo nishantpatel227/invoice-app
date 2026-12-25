@@ -137,6 +137,9 @@ class ListsAndDashboardTest extends TestCase
                 ->where('kpis.issued.value', 3)
                 ->where('attention.0.tone', 'overdue')
                 ->where('attention.1.tone', 'draft')
+                // Recent leaves out the two already under Needs attention, so no invoice shows twice
+                ->has('recent', 2)
+                ->where('recent', fn ($recent) => collect($recent)->pluck('status')->sort()->values()->all() === ['paid', 'sent'])
                 ->where('drafts', 1)
                 ->missing('chart')
                 ->loadDeferredProps('insights', fn ($reload) => $reload->has('chart')->has('topClients', 1)));

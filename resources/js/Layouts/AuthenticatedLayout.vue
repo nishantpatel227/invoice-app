@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import AppFooter from '@/Components/AppFooter.vue';
+import AppLinks from '@/Components/AppLinks.vue';
 import { computed, onMounted, onUnmounted, ref, watch, type Component } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
@@ -276,7 +276,7 @@ function resend() {
                         <template v-if="!rail">
                             <span>{{ item.label }}</span>
                             <ProBadge v-if="isPro(item)" class="ml-auto" />
-                            <span v-if="item.badge && overdue" class="ml-auto rounded-full bg-overdue-bg px-2 text-xs font-medium text-overdue-fg"
+                            <span v-if="item.badge && overdue" class="ml-auto rounded-sm bg-overdue-bg px-2 text-xs font-medium text-overdue-fg"
                                 >{{ overdue }} overdue</span
                             >
                         </template>
@@ -312,10 +312,11 @@ function resend() {
                                 >
                                 <DropdownMenuSeparator class="my-1 h-px bg-border" />
                             </template>
-                            <DropdownMenuItem class="menu-i" @select="theme.set('system')"
-                                ><Monitor class="ic text-muted-foreground" /><span class="flex-1">Match device day/night</span
-                                ><Check v-if="theme.pref.value === 'system'" class="ic text-primary"
+                            <DropdownMenuItem v-for="o in themeOptions" :key="o.value" class="menu-i" @select.prevent="theme.set(o.value)"
+                                ><component :is="themeIcons[o.value]" class="ic text-muted-foreground" /><span class="flex-1">{{ o.label }}</span
+                                ><Check v-if="theme.pref.value === o.value" class="ic text-highlight"
                             /></DropdownMenuItem>
+                            <DropdownMenuSeparator class="my-1 h-px bg-border" />
                             <DropdownMenuItem class="menu-i" @select="shortcutsOpen = true"
                                 ><Keyboard class="ic text-muted-foreground" /><span class="flex-1">Keyboard shortcuts</span
                                 ><kbd class="text-xs text-muted-foreground">{{ keyLabel('/') }}</kbd></DropdownMenuItem
@@ -326,6 +327,7 @@ function resend() {
                                     ><LogOut class="ic text-muted-foreground" />Sign out</Link
                                 ></DropdownMenuItem
                             >
+                            <AppLinks class="px-3 pt-2 pb-1" />
                         </DropdownMenuContent>
                     </DropdownMenuPortal>
                 </DropdownMenuRoot>
@@ -335,9 +337,9 @@ function resend() {
         <!-- Main column -->
         <div class="app-sky flex h-dvh min-w-0 flex-col overflow-hidden">
             <header
-                class="relative z-sticky flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 [view-transition-name:topbar] max-md:rounded-br-xl max-md:canopy sm:px-8 md:h-16 md:flex-nowrap md:py-0"
+                class="relative z-sticky flex h-14 shrink-0 items-center gap-3 px-4 [view-transition-name:topbar] max-md:rounded-br-xl max-md:canopy sm:px-8 md:h-16"
             >
-                <Link :href="dashboard().url" class="relative h-7 w-7 md:hidden" aria-label="InvoLeaf home"
+                <Link :href="dashboard().url" class="relative h-7 w-7 shrink-0 md:hidden" aria-label="InvoLeaf home"
                     ><InvoLeafMark class="h-full w-full"
                 /></Link>
                 <button
@@ -350,7 +352,8 @@ function resend() {
                 >
                     <PanelLeft class="ic" />
                 </button>
-                <ol class="relative hidden min-w-0 items-center gap-2 text-sm text-muted-foreground md:flex">
+                <!-- Only on pages inside another: a lone crumb would repeat the title below (Dashboard / Dashboard) -->
+                <ol v-if="crumbs.length" class="relative hidden min-w-0 items-center gap-2 text-sm text-muted-foreground md:flex">
                     <template v-for="c in crumbs" :key="c.label">
                         <li>
                             <Link v-if="c.href" :href="c.href" class="hover:text-foreground">{{ c.label }}</Link><span v-else>{{ c.label }}</span>
@@ -359,8 +362,8 @@ function resend() {
                     </template>
                     <li class="truncate font-medium text-foreground" aria-current="page">{{ title }}</li>
                 </ol>
-                <!-- The phone's title shows here; the page's one h1 is below, read out but not shown on phones (#150) -->
-                <div class="app-title relative order-3 mt-1.5 basis-full truncate md:hidden" aria-hidden="true">
+                <!-- The phone's title, beside the logo on one row (#153); the page's one h1 is below, read out but not shown on phones (#150) -->
+                <div class="app-title relative min-w-0 flex-1 truncate text-2xl! md:hidden" aria-hidden="true">
                     {{ title }}
                 </div>
                 <button
@@ -374,7 +377,7 @@ function resend() {
                         keyLabel('K')
                     }}</kbd>
                 </button>
-                <button type="button" class="btn-icon relative ml-auto md:hidden" aria-label="Search" @click="palette = true">
+                <button type="button" class="btn-icon relative -mr-2 shrink-0 md:hidden" aria-label="Search" @click="palette = true">
                     <Search class="ic-md" />
                 </button>
                 <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary relative hidden md:inline-flex"
@@ -417,7 +420,7 @@ function resend() {
                 @click="showTab(($event.target as Element).closest('.seg > button'), 'smooth')"
             >
                 <div class="mx-auto px-4 pt-4 pb-28 sm:px-8 md:pt-6 md:pb-8 lg:pt-8" :class="wide ? 'max-w-7xl' : 'max-w-6xl'">
-                    <div v-if="!bare" class="rise mb-6 flex flex-wrap items-end justify-between gap-4 max-md:items-center" style="--i: 0">
+                    <div v-if="!bare" class="rise mb-6 flex flex-wrap items-end justify-between gap-4 max-md:mb-4 max-md:items-center" style="--i: 0">
                         <div class="min-w-0 max-md:flex-1 max-md:basis-32">
                             <h1 class="app-title max-md:sr-only">{{ title }}</h1>
                             <p v-if="subtitle || $slots.subtitle" class="mt-1 text-sm text-muted-foreground">
@@ -426,8 +429,8 @@ function resend() {
                         </div>
                         <div v-if="$slots.actions" class="flex flex-wrap gap-2"><slot name="actions" /></div>
                     </div>
+                    <!-- No footer in the app (#173): its links, the version and day/night are in the account menu and the Me sheet -->
                     <slot />
-                    <AppFooter class="mt-12" theme="tablet" />
                 </div>
             </main>
         </div>
@@ -535,13 +538,13 @@ function resend() {
                     </div>
                 </template>
                 <div class="mt-4 mb-2 text-xs font-medium text-muted-foreground">Appearance</div>
-                <div class="grid grid-cols-3 gap-1 rounded-full bg-pill p-1 text-sm">
+                <div class="grid grid-cols-3 gap-1 rounded-md bg-pill p-1 text-sm">
                     <button
                         v-for="o in themeOptions"
                         :key="o.value"
                         type="button"
-                        class="flex items-center justify-center gap-1.5 rounded-full py-2"
-                        :class="theme.pref.value === o.value ? 'bg-button font-medium text-button-foreground' : 'text-muted-foreground'"
+                        class="flex items-center justify-center gap-1.5 rounded-sm py-2"
+                        :class="theme.pref.value === o.value ? 'bg-highlight font-medium text-highlight-foreground' : 'text-muted-foreground'"
                         :aria-pressed="theme.pref.value === o.value"
                         @click="theme.set(o.value)"
                     >
@@ -556,6 +559,7 @@ function resend() {
                 <Link :href="logout().url" method="post" as="button" class="btn-secondary mt-4 w-full text-destructive"
                     ><LogOut class="ic" />Sign out</Link
                 >
+                <AppLinks class="mt-4 justify-center" />
             </section>
         </Transition>
 

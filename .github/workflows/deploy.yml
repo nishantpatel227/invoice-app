@@ -55,8 +55,11 @@ jobs:
       - name: Verify the site is up
         env:
           SITE_URL: ${{ github.event.workflow_run.head_branch == 'master' && 'https://involeaf.com' || 'https://uat.aagnatech.com' }}
-          # Before launch involeaf.com sits behind a password (401). At launch: 200, and noindex only on UAT
-          EXPECTED: ${{ github.event.workflow_run.head_branch == 'master' && '401' || '200' }}
+          # Before launch involeaf.com sits behind a password (401) and asks not to be indexed. At launch set the repository
+          # variable PRODUCTION_LIVE to true (Settings → Secrets and variables → Actions → Variables): the deploy then expects
+          # 200 and no noindex from involeaf.com. UAT always answers 200 with noindex (#164).
+          LIVE: ${{ github.event.workflow_run.head_branch == 'master' && vars.PRODUCTION_LIVE == 'true' }}
+          EXPECTED: ${{ github.event.workflow_run.head_branch == 'master' && vars.PRODUCTION_LIVE != 'true' && '401' || '200' }}
         run: |
           set -euo pipefail
           headers=$(mktemp)
@@ -70,7 +73,7 @@ jobs:
               printf 'Expected HTTP %s from %s, got %s\n' "$EXPECTED" "$url" "$status" >&2
               exit 1
             fi
-            if ! awk '
+            if awk '
               /^HTTP\// { noindex = 0 }
               tolower($0) ~ /^x-robots-tag:/ {
                 value = tolower($0)
@@ -80,9 +83,14 @@ jobs:
                 }
               }
               END { exit !noindex }
-            ' "$headers"; then
+            ' "$headers"; then has_noindex=yes; else has_noindex=no; fi
+            if [[ "$LIVE" == "true" && "$has_noindex" == "yes" ]]; then
+              printf 'Live site %s still says X-Robots-Tag: noindex, so search engines would skip it\n' "$url" >&2
+              exit 1
+            fi
+            if [[ "$LIVE" != "true" && "$has_noindex" == "no" ]]; then
               printf 'Missing X-Robots-Tag: noindex on %s\n' "$url" >&2
               exit 1
             fi
-            printf 'Verified HTTP %s and X-Robots-Tag: noindex on %s\n' "$EXPECTED" "$url"
+            printf 'Verified HTTP %s and noindex=%s on %s\n' "$EXPECTED" "$has_noindex" "$url"
           done

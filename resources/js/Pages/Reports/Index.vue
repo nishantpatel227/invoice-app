@@ -143,7 +143,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                     <h2 id="h-month" class="font-semibold">Invoiced and collected by month</h2>
                     <div class="flex gap-3 text-xs text-muted-foreground">
                         <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-primary/35"></i>Invoiced</span
-                        ><span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-primary"></i>Collected</span>
+                        ><span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-highlight"></i>Collected</span>
                     </div>
                 </div>
                 <div
@@ -159,7 +159,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                     >
                         <div class="flex h-40 w-full items-end justify-center gap-0.5">
                             <div class="w-1/2 max-w-4 rounded-t-sm bg-primary/35" :style="{ height: (m.invoiced / maxMonth) * 100 + '%' }"></div>
-                            <div class="w-1/2 max-w-4 rounded-t-sm bg-primary" :style="{ height: (m.collected / maxMonth) * 100 + '%' }"></div>
+                            <div class="w-1/2 max-w-4 rounded-t-sm bg-highlight" :style="{ height: (m.collected / maxMonth) * 100 + '%' }"></div>
                         </div>
                     </div>
                 </div>

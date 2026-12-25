@@ -72,9 +72,10 @@ class DashboardController extends Controller
                     'previous' => $previous->where('status', '!=', 'draft')->count(),
                 ],
             ],
-            'attention' => $this->attention($user, $drafts = $user->invoices()->where('status', 'draft')->count()),
+            'attention' => $attention = $this->attention($user, $drafts = $user->invoices()->where('status', 'draft')->count()),
             'drafts' => $drafts,
-            'recent' => $user->invoices()->with('client:id,name')->latest()->latest('id')->take(6)
+            // Not the ones already under Needs attention, so no invoice shows twice
+            'recent' => $user->invoices()->whereNotIn('id', array_column($attention, 'id'))->with('client:id,name')->latest()->latest('id')->take(6)
                 ->get(['id', 'client_id', 'to_name', 'invoice_number', 'status', 'total', 'amount_paid', 'currency', 'date', 'due_date', 'viewed_at']),
             // Loaded after the first paint; the page shows skeletons meanwhile
             'chart' => Inertia::defer(fn () => $this->chart($current, $payments, $start, $end), 'insights'),

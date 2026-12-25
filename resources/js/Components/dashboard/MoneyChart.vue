@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { formatShort, formatWhole } from '@/lib/money';
 import type { ChartBucket } from '@/types/dashboard';
 
-// Collected (primary) stacked under outstanding (accent), one bar per bucket.
+// Collected (the third colour, money in) stacked under outstanding (accent), one bar per bucket.
 const props = defineProps<{ data: ChartBucket[]; currency?: string }>();
 
 interface Bar extends ChartBucket {
@@ -81,8 +81,8 @@ function move(e: MouseEvent, bar: Bar) {
         >
             <defs>
                 <linearGradient id="collected-bar" x1="0" y1="0" x2="0" y2="1">
-                    <stop stop-color="var(--primary)" />
-                    <stop offset="1" stop-color="var(--bar-end)" />
+                    <stop stop-color="var(--highlight)" />
+                    <stop offset="1" stop-color="var(--highlight-bar-end)" />
                 </linearGradient>
             </defs>
             <g v-for="v in ticks" :key="v">

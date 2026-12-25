@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureTeamCanUse;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrackDevice;
+use App\Support\ErrorReference;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -33,6 +34,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['stripe/webhook/*', 'stripe/billing-webhook']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Every reported error gets a reference code in the log; server errors also email ALERT_EMAIL (#160)
+        $exceptions->context(fn (Throwable $e) => ['ref' => ErrorReference::for($e)]);
+        $exceptions->report(fn (Throwable $e) => ErrorReference::alert($e));
+
         // Error pages in the app's style. With APP_DEBUG on, server errors still show the stack trace.
         $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
             $status = $response->getStatusCode();
@@ -43,7 +48,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 return $response;
             }
 
-            return Inertia::render('Error', ['status' => $status, 'appVersion' => config('app.version')])
+            return Inertia::render('Error', [
+                'status' => $status,
+                'appVersion' => config('app.version'),
+                'reference' => $status === 500 ? ErrorReference::for($e) : null,
+            ])
                 ->toResponse($request)
                 ->setStatusCode($status);
         });

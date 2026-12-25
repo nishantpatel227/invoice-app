@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\Auth\SocialLoginController;
+use App\Http\Controllers\BackgroundHealthController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BillingWebhookController;
 use App\Http\Controllers\BusinessSettingsController;
@@ -61,6 +62,8 @@ Route::get('/pricing', PricingController::class)->name('pricing');
 
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
+// For an uptime monitor: 503 when the scheduler or the queue stopped (#161)
+Route::get('/up/background', BackgroundHealthController::class)->middleware('throttle:30,1')->name('up.background');
 
 // The generator moved to the home page; keep old links working
 Route::permanentRedirect('/free-invoice-generator', '/')->name('guest-invoice.show');
@@ -149,7 +152,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/invoices/{invoice}/autosave', [InvoiceController::class, 'autosave'])->name('invoices.autosave');
     Route::put('/invoices/{invoice}/status', [InvoiceController::class, 'updateStatus'])->name('invoices.updateStatus');
     Route::get('/invoices/{invoice}/download', [InvoiceController::class, 'download'])->name('invoices.download');
-    Route::post('/invoices/{invoice}/send', [SendDocumentController::class, 'invoice'])->middleware(['feature:emailing', 'throttle:20,1'])->name('invoices.send');
+    Route::post('/invoices/{invoice}/send', [SendDocumentController::class, 'invoice'])->middleware('throttle:20,1')->name('invoices.send');
     Route::post('/invoices/{invoice}/payments', [PaymentController::class, 'store'])->name('payments.store');
     Route::delete('/invoices/{invoice}/payments/{payment}', [PaymentController::class, 'destroy'])->name('payments.destroy');
     // Late fees and files: adding needs the paid plan; ones already there can still be seen and removed

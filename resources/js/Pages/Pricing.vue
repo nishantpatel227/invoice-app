@@ -34,8 +34,13 @@ const paidPrice = computed(() => formatMoney(period.value === 'monthly' ? props.
 const perMonthOnYearly = computed(() => formatMoney(props.prices.yearly / 12, props.currency));
 
 // Four short lines each; the section below the plans has the rest
-const freeFeatures = ['Unlimited invoices', 'PDF with your logo', 'Taxes and discounts', 'Just you'];
-const paidHighlights = computed(() => ['Everything in Free', 'Email and online payments', 'Reminders and recurring', `Up to ${props.seats} people`]);
+const freeFeatures = ['Unlimited invoices', 'Email 10 invoices a day', 'PDF with your logo', 'Just you'];
+const paidHighlights = computed(() => [
+    'Everything in Free',
+    'Unlimited email, online payments',
+    'Reminders and recurring',
+    `Up to ${props.seats} people`,
+]);
 
 // What the paid button does, depending on who's looking
 const paidAction = computed<{ label: string; href?: string; upgrade?: boolean; trial?: boolean }>(() => {
@@ -64,7 +69,7 @@ const faqs = computed(() => [
     },
     {
         q: 'What happens when the trial ends?',
-        a: 'Your account moves to the free plan. The end of a trial doesn’t delete your records. You keep making unlimited invoices and PDFs for free. Upgrade any time to switch the paid features back on.',
+        a: 'Your account moves to the free plan. The end of a trial doesn’t delete your records. You keep making unlimited invoices and PDFs, and emailing up to 10 invoices a day, for free. Upgrade any time to switch the paid features back on.',
     },
     {
         q: 'Is the free plan really free?',
@@ -96,13 +101,14 @@ const faqs = computed(() => [
                     <h1 class="home-title">Simple pricing</h1>
                     <p class="mt-3 text-lg text-pretty">Invoicing is free. Try everything else free for {{ trialDays }} days.</p>
                 </div>
-                <div class="grid grid-cols-2 gap-1 rounded-full bg-card p-1.5 max-sm:w-full" role="group" aria-label="Billing period">
+                <!-- The same switch as in the app: a 12px track, the choice in the third colour (#179) -->
+                <div class="grid grid-cols-2 gap-1 rounded-md bg-card p-1.5 max-sm:w-full" role="group" aria-label="Billing period">
                     <button
                         v-for="p in ['monthly', 'yearly'] as const"
                         :key="p"
                         type="button"
-                        class="min-h-11 rounded-full px-5 font-medium whitespace-nowrap transition-colors"
-                        :class="period === p ? 'bg-cta text-cta-foreground' : 'text-foreground'"
+                        class="min-h-11 rounded-sm px-5 font-medium whitespace-nowrap transition-colors"
+                        :class="period === p ? 'bg-highlight text-highlight-foreground' : 'text-foreground'"
                         :aria-pressed="period === p"
                         :data-test="`period-${p}`"
                         @click="period = p"

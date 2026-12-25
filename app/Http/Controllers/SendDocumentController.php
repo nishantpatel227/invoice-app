@@ -36,7 +36,9 @@ class SendDocumentController extends Controller
 
         $data = $this->message($request);
         $reminder = $request->boolean('reminder') && $doc::TYPE === 'invoice';
-        EmailQuota::takeOrFail($doc->team, filled($data['cc'] ?? null) ? 2 : 1);
+        $addresses = filled($data['cc'] ?? null) ? 2 : 1;
+        // Invoices: every plan, Free up to its daily cap (#158). Estimates are Pro, so the route checks the plan.
+        $doc::TYPE === 'invoice' ? EmailQuota::takeInvoiceOrFail($doc->team, $addresses) : EmailQuota::takeOrFail($doc->team, $addresses);
 
         if ($doc->status === 'draft') {
             $doc->update(['status' => 'sent', 'sent_at' => now()]);
