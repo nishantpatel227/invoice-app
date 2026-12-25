@@ -15,6 +15,9 @@ return [
 
     'default' => env('QUEUE_CONNECTION', 'database'),
 
+    // Shared hosting without a long-running worker: the scheduler starts `queue:work --stop-when-empty` each minute (#161)
+    'schedule_worker' => (bool) env('SCHEDULE_QUEUE_WORKER', false),
+
     /*
     |--------------------------------------------------------------------------
     | Queue Connections
