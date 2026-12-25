@@ -722,6 +722,23 @@
         background-image: linear-gradient(var(--button-foreground), var(--button-foreground));
         background-size: 8px 2px;
     }
+    /* Invoice paper is white day and night, so its status pill keeps the day colours (#130) */
+    [data-paper] {
+        --draft-bg: #eef2f9;
+        --draft-fg: #56607a;
+        --void-bg: #eef2f9;
+        --void-fg: #56607a;
+        --sent-bg: #e4e8f1;
+        --sent-fg: var(--navy);
+        --viewed-bg: #e3eef2;
+        --viewed-fg: #1c5468;
+        --partial-bg: #fff3d6;
+        --partial-fg: #8a4b08;
+        --paid-bg: #d3f5de;
+        --paid-fg: #14613a;
+        --overdue-bg: #fef2f2;
+        --overdue-fg: #b91c1c;
+    }
     .b-draft {
         background: var(--draft-bg);
         color: var(--draft-fg);

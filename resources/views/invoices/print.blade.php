@@ -12,8 +12,8 @@
     $billTo = $invoice->billTo();
     $isEstimate = $invoice::TYPE === 'estimate';
     $status = $invoice->display_status;
-    $statusLabel = ['draft' => 'Draft', 'sent' => 'Sent', 'viewed' => 'Sent', 'partial' => 'Partly paid', 'paid' => 'Paid', 'overdue' => 'Overdue',
-        'accepted' => 'Accepted', 'declined' => 'Declined', 'expired' => 'Expired', 'converted' => 'Accepted'][$status] ?? ucfirst($status);
+    $statusLabel = ['draft' => 'Draft', 'sent' => 'Sent', 'viewed' => 'Viewed', 'partial' => 'Partly paid', 'paid' => 'Paid', 'overdue' => 'Overdue',
+        'accepted' => 'Accepted', 'declined' => 'Declined', 'expired' => 'Expired', 'converted' => 'Invoiced', 'void' => 'Void'][$status] ?? ucfirst($status);
     $showTax = $invoice->items->contains(fn ($i) => $i->tax_code && $i->tax_code !== 'none');
     $name = $business['name'] ?: $invoice->from_name;
     $initials = collect(preg_split('/\s+/', trim((string) $name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
@@ -49,7 +49,7 @@
         </td>
         <td class="r">
             <p class="doc-title">{{ $invoice->label() }}</p>
-            <div class="doc-number">#{{ $invoice->invoice_number }}</div>
+            <div class="doc-number">{{ $invoice->invoice_number }}</div>
             @unless ($guest ?? false)<span class="pill {{ $status }}">{{ $statusLabel }}</span>@endunless
         </td>
     </tr>

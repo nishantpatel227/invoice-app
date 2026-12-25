@@ -436,3 +436,14 @@ it('shows "Paid in full" on a paid invoice, with no zero balance (#111)', functi
             ->assertNoJavaScriptErrors();
     }
 });
+
+it('shows the paper’s status pill in the day status colours, also at night (#130)', function () {
+    $invoice = sentInvoice($this->teamId);
+    $invoice->payments()->create(['team_id' => $this->teamId, 'amount' => 226, 'paid_at' => today(), 'method' => 'cash']);
+    $invoice->update(['status' => 'paid']);
+
+    visit(route('invoices.show', $invoice))->inDarkMode()
+        ->assertScript("getComputedStyle(document.querySelector('[data-paper] .badge')).backgroundColor === 'rgb(211, 245, 222)'")
+        ->assertDontSeeIn('[data-paper]', '#TST-0001')
+        ->assertNoJavaScriptErrors();
+});

@@ -87,8 +87,8 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
             </div>
             <div class="min-w-0 text-right">
                 <div class="text-3xl leading-none font-bold tracking-tight text-paper-ink">{{ isEstimate ? 'Estimate' : 'Invoice' }}</div>
-                <div class="num mt-1.5">#{{ invoice.invoice_number }}</div>
-                <span v-if="!hideStatus" class="badge mt-2 bg-paper-total text-paper-quiet">{{
+                <div class="num mt-1.5">{{ invoice.invoice_number }}</div>
+                <span v-if="!hideStatus" class="badge mt-2" :class="`b-${status ?? invoice.status ?? 'draft'}`">{{
                     statusLabels[status ?? invoice.status] ?? 'Draft'
                 }}</span>
             </div>

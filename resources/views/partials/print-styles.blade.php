@@ -23,11 +23,13 @@
         .monogram td { width: 42px; height: 34.5px; padding-bottom: 7.5px; border-radius: 10px; background: #0f1f56; color: #fff; font-size: 15px; font-weight: 700; text-align: center; vertical-align: middle; }
         .doc-title { font-size: 30px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px; line-height: 1; margin: 0; }
         .doc-number { font-size: 11px; color: #64748b; margin-top: 6px; }
-        .pill { display: inline-block; margin-top: 10px; padding: 1px 10px 5px; border-radius: 10px; font-size: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; background: #f1f5f9; color: #475569; }
-        .pill.paid, .pill.accepted { background: #dcfce7; color: #166534; }
-        .pill.overdue, .pill.declined { background: #fee2e2; color: #991b1b; }
-        .pill.sent, .pill.viewed { background: #dfe8fb; color: #2149a5; }
-        .pill.partial { background: #fef3c7; color: #92400e; }
+        .pill { display: inline-block; margin-top: 10px; padding: 1px 10px 5px; border-radius: 10px; font-size: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; background: #eef2f9; color: #56607a; }
+        /* The app's day status colours (app.css --draft-bg … --overdue-fg), so the PDF matches the screen (#130) */
+        .pill.sent { background: #e4e8f1; color: #0f1f56; }
+        .pill.viewed { background: #e3eef2; color: #1c5468; }
+        .pill.partial, .pill.expired { background: #fff3d6; color: #8a4b08; }
+        .pill.paid, .pill.accepted, .pill.converted { background: #d3f5de; color: #14613a; }
+        .pill.overdue, .pill.declined { background: #fef2f2; color: #b91c1c; }
 
         /* Summary strip */
         /* Edge to edge, with its columns on the same lines as everything else */

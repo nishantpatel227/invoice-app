@@ -64,7 +64,7 @@
         </td>
         <td class="r">
             <p class="doc-title">{{ $credit ? 'Credit note' : 'Receipt' }}</p>
-            <div class="doc-number">#{{ $r['number'] ?? $r['id'] }}</div>
+            <div class="doc-number">{{ $r['number'] ?? $r['id'] }}</div>
             <span class="pill {{ $r['status'] }}">{{ $statusLabel }}</span>
         </td>
     </tr>
