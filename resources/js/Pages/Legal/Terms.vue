@@ -48,11 +48,11 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
 
         <h2>Subscriptions, renewal and cancellation</h2>
         <p>
-            The free plan has no time limit. Each account can try Pro free once, for 30 days, with no card needed. A free plan or trial does not start
-            a paid subscription unless you subscribe. Stripe processes subscription payments. Review the price, currency, taxes, billing interval and
-            first charge date at checkout. Monthly and annual subscriptions renew automatically in advance until cancelled. A change of billing
-            interval can trigger an immediate prorated charge or account credit. We will give advance notice of price increases and obtain agreement
-            where required.
+            The free plan has no time limit and includes emailing up to 10 invoices a day. Each account can try Pro free once, for 30 days, with no
+            card needed. A free plan or trial does not start a paid subscription unless you subscribe. Stripe processes subscription payments. Review
+            the price, currency, taxes, billing interval and first charge date at checkout. Monthly and annual subscriptions renew automatically in
+            advance until cancelled. A change of billing interval can trigger an immediate prorated charge or account credit. We will give advance
+            notice of price increases and obtain agreement where required.
         </p>
         <p>
             Team owners can cancel in Billing before renewal. Normally, access continues through the paid period and the team then moves to the free

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { Link, useForm, usePage } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import axios from 'axios';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem } from 'reka-ui';
 import { Check, CircleAlert, Eye, Info, LoaderCircle, Send, Trash2 } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClientPicker from './ClientPicker.vue';
+import StepInput from './StepInput.vue';
 import InvoicePaper from './InvoicePaper.vue';
 import Modal from '@/Components/ui/Modal.vue';
 import { isShortcut } from '@/lib/keys';
@@ -95,7 +96,8 @@ const TERMS = [
     { value: 'custom', label: 'Custom date' },
 ];
 
-// ---- Tax: each line has its own; new lines get the client's province rate, else the business default ----
+// ---- Tax: one for the invoice, like the free editor (#154); "Tax per line" gives each line its own.
+// A new invoice starts with the client's province rate, else the business default ----
 const taxOptions = computed(() => Object.entries(props.taxCodes).map(([value, t]) => ({ value, label: t.label })));
 const provinceCode = (text: unknown) => {
     const t = String(text ?? '').trim();
@@ -120,7 +122,7 @@ const blankItem = (tax: string | null = null): Item => ({
     description: '',
     quantity: 1,
     rate: '',
-    tax_code: tax ?? defaultTax.value,
+    tax_code: tax ?? invoiceTax.value ?? defaultTax.value,
     product_id: null,
 });
 
@@ -200,16 +202,36 @@ async function billTo(mode: 'client' | 'typed') {
     if (mode === 'typed') document.getElementById('e-to-name')?.focus();
 }
 const hasBillTo = computed(() => (billMode.value === 'client' ? !!form.client_id : !!form.to_name.trim()));
-// A new document's first line takes the default once the client (and so the province) is known
-if (!props.invoice) form.items[0].tax_code = defaultTax.value;
+// The invoice's tax: what every line has, unless "Tax per line" is open. Null on older invoices that used one
+// rate for everything, until a tax is chosen.
+const invoiceTax = ref<string | null>(null);
+const showOverrides = ref(false);
+function syncTax() {
+    const codes = [...new Set(form.items.map((i) => i.tax_code).filter(Boolean))] as string[];
+    invoiceTax.value = codes[0] ?? null;
+    showOverrides.value = codes.length > 1 || (codes.length === 1 && form.items.some((i) => !i.tax_code));
+}
+// A new document starts with the default, once the client (and so the province) is known
+if (!props.invoice) form.items.forEach((i) => (i.tax_code = defaultTax.value));
+syncTax();
 
-// Changing the client on a new document moves lines that still have the old default to the new one
-watch(defaultTax, (now, before) => {
-    if (isEdit.value) return;
+// Choosing the invoice's tax sets it on every line, or with per-line tax open, on the lines that had the old one
+function setInvoiceTax(now: string) {
+    const before = invoiceTax.value;
+    invoiceTax.value = now;
     form.items.forEach((i) => {
-        if (!i.tax_code || i.tax_code === before) i.tax_code = now;
+        if (!showOverrides.value || !i.tax_code || i.tax_code === before) i.tax_code = now;
     });
+}
+// Changing the client on a new document moves the invoice's tax to the new default, if it was still the old one
+watch(defaultTax, (now, before) => {
+    if (!isEdit.value && invoiceTax.value === before) setInvoiceTax(now);
 });
+// Closing per-line tax puts every line back on the invoice's tax, so nothing differs out of sight
+function toggleOverrides() {
+    showOverrides.value = !showOverrides.value;
+    if (!showOverrides.value && invoiceTax.value) form.items.forEach((i) => (i.tax_code = invoiceTax.value));
+}
 
 // The invoice's own rate: for lines set to "Custom rate" (VAT, US sales tax…). Older invoices used one tax
 // for the whole invoice; they keep it until a line gets its own.
@@ -263,6 +285,8 @@ const totals = computed(() => {
     );
     return { ...t, lateFee, total: Math.round((t.total + lateFee) * 100) / 100 };
 });
+/** One tax sits beside its picker; two-part taxes and taxes per line are listed below it */
+const singleTax = computed(() => totals.value.taxes.length < 2 && !showOverrides.value);
 const deposit = computed(() =>
     form.deposit_type === 'amount' ? num(form.deposit) : Math.round((totals.value.total - lateFee) * Math.min(100, num(form.deposit))) / 100,
 );
@@ -289,15 +313,19 @@ function addProduct(product: Product) {
         description: product.description ? `${product.name}\n${product.description}` : product.name,
         quantity: 1,
         rate: product.unit_price,
-        tax_code: product.tax_code || defaultTax.value,
+        tax_code: product.tax_code || invoiceTax.value || defaultTax.value,
         product_id: product.id,
     };
+    // A product with its own tax opens per-line tax, so the difference shows
+    if (invoiceTax.value && line.tax_code !== invoiceTax.value) showOverrides.value = true;
     const last = form.items[form.items.length - 1];
     if (last && !last.description.trim() && !num(last.rate)) Object.assign(last, { ...line, id: last.id });
     else form.items.push(line);
     nextTick(regrowAll);
 }
 const productQuery = ref('');
+// Room the products list leaves at the screen's edges: phones keep it above the tab bar and the Save bar (#156)
+const menuRoom = () => ({ top: 16, right: 16, left: 16, bottom: window.matchMedia('(max-width: 47.999rem)').matches ? 170 : 96 });
 const shownProducts = computed(() => {
     const q = productQuery.value.trim().toLowerCase();
     return (q ? props.products.filter((p) => p.name.toLowerCase().includes(q) || p.description?.toLowerCase().includes(q)) : props.products).slice(
@@ -361,9 +389,9 @@ const payload = (status?: string) => ({
 const saveState = ref<SaveState>(isEdit.value ? 'saved' : 'new');
 const savedAt = ref<Date | null>(null);
 
-const page = usePage();
 const canAskDeposit = usePlanFeature('deposits');
-const canEmailInvoice = computed(() => !isEstimate.value && page.props.auth.plan?.features.emailing);
+// Every plan emails invoices; Free up to 10 a day, which the server checks (#158)
+const canEmailInvoice = computed(() => !isEstimate.value);
 function finishDraft() {
     if (canEmailInvoice.value) submit('draft', true);
     else submit('sent');
@@ -483,6 +511,7 @@ function restore() {
     });
     termsChoice.value = TERMS.find((t) => t.label === form.payment_terms)?.value ?? 'custom';
     filled().forEach((k) => opened.value.add(k));
+    syncTax();
     restorable.value = null;
     nextTick(regrowAll);
 }
@@ -738,10 +767,11 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 </div>
 
                 <div v-if="legacyTax > 0" class="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
-                    <Info class="ic mt-0.5 shrink-0" />This {{ noun }} uses one {{ legacyTax }}% tax for everything. Choose a tax on a line to switch
-                    to per-line taxes.
+                    <Info class="ic mt-0.5 shrink-0" />This {{ noun }} uses one {{ legacyTax }}% tax for everything. Choose a tax under the subtotal
+                    to use the current rates.
                 </div>
-                <div class="grid12 line head taxed">
+                <!-- Computers: column headings. Phones name the boxes on each line instead (#155) -->
+                <div class="grid12 line head wide-only" :class="{ taxed: showOverrides }">
                     <span class="what">Description</span>
                     <span class="pick">
                         {{ qtyLabel }}
@@ -749,14 +779,16 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             <option v-for="(label, value) in quantityLabels" :key="value" :value="value">{{ label }}</option>
                         </select>
                     </span>
-                    <span>Rate</span>
-                    <span class="wide-only text-left!">Tax</span>
-                    <span>Amount</span>
+                    <span class="wide-only">Rate</span>
+                    <span v-if="showOverrides" class="wide-only text-left!">Tax</span>
+                    <span class="wide-only">Amount</span>
                 </div>
                 <div ref="itemsEl">
-                    <div v-for="(item, i) in form.items" :key="i" class="grid12 line taxed">
+                    <div v-for="(item, i) in form.items" :key="i" class="grid12 line" :class="{ taxed: showOverrides }">
                         <div class="what">
+                            <label :for="`e-desc-${i}`" class="tag line-tag">Description</label>
                             <textarea
+                                :id="`e-desc-${i}`"
                                 v-model="item.description"
                                 rows="1"
                                 class="field overflow-hidden"
@@ -770,23 +802,36 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             </button>
                             <p v-if="form.errors[`items.${i}.description`]" class="err" role="alert">{{ form.errors[`items.${i}.description`] }}</p>
                         </div>
-                        <input
-                            v-model="item.quantity"
-                            inputmode="decimal"
-                            class="field num"
-                            :class="form.errors[`items.${i}.quantity`] && 'field-err'"
-                            :aria-label="`Line ${i + 1} quantity`"
-                        />
-                        <input
-                            v-model="item.rate"
-                            inputmode="decimal"
-                            class="field num"
-                            :class="form.errors[`items.${i}.rate`] && 'field-err'"
-                            placeholder="0.00"
-                            :aria-label="`Line ${i + 1} rate`"
-                            @keydown.enter.prevent="i === form.items.length - 1 ? addItem() : null"
-                        />
+                        <div class="qty">
+                            <span class="tag pick line-tag">
+                                {{ qtyLabel }}
+                                <select v-model="form.quantity_label" :aria-label="`Charge by, line ${i + 1}`">
+                                    <option v-for="(label, value) in quantityLabels" :key="value" :value="value">{{ label }}</option>
+                                </select>
+                            </span>
+                            <StepInput
+                                v-model="item.quantity"
+                                :class="form.errors[`items.${i}.quantity`] && 'field-err'"
+                                :label="`${qtyLabel.toLowerCase()}, line ${i + 1}`"
+                                :min="0"
+                                :max="100000"
+                                :aria-label="`Line ${i + 1} quantity`"
+                            />
+                        </div>
+                        <div class="rate">
+                            <label :for="`e-rate-${i}`" class="tag line-tag">Rate</label>
+                            <StepInput
+                                v-model="item.rate"
+                                :id="`e-rate-${i}`"
+                                :class="form.errors[`items.${i}.rate`] && 'field-err'"
+                                :label="`rate, line ${i + 1}`"
+                                placeholder="0.00"
+                                :aria-label="`Line ${i + 1} rate`"
+                                @keydown.enter.prevent="i === form.items.length - 1 ? addItem() : null"
+                            />
+                        </div>
                         <select
+                            v-if="showOverrides"
                             v-model="item.tax_code"
                             class="field by-line"
                             :class="form.errors[`items.${i}.tax_code`] && 'field-err'"
@@ -795,7 +840,9 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             <option :value="null" disabled>Choose tax</option>
                             <option v-for="t in taxOptions" :key="t.value" :value="t.value">{{ t.label }}</option>
                         </select>
-                        <div class="num sum">{{ formatMoney(num(item.quantity) * num(item.rate), currency) }}</div>
+                        <div class="num sum">
+                            <span class="line-tag">Amount</span>{{ formatMoney(num(item.quantity) * num(item.rate), currency) }}
+                        </div>
                         <p v-if="lineErrors(i)" class="err full" role="alert">{{ lineErrors(i) }}</p>
                     </div>
                 </div>
@@ -805,7 +852,13 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                     <DropdownMenuRoot v-if="products.length" @update:open="(o) => o && (productQuery = '')">
                         <DropdownMenuTrigger class="add plain">From products & services</DropdownMenuTrigger>
                         <DropdownMenuPortal>
-                            <DropdownMenuContent align="start" :side-offset="6" class="menu pop max-h-80 w-80 overflow-y-auto">
+                            <!-- Kept 16px inside the screen, and clear of the bars at the bottom: the tab bar and Save bar on phones (#156) -->
+                            <DropdownMenuContent
+                                align="start"
+                                :side-offset="6"
+                                :collision-padding="menuRoom()"
+                                class="menu pop max-h-[min(20rem,var(--reka-dropdown-menu-content-available-height))] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto"
+                            >
                                 <div v-if="products.length > 8" class="p-1.5">
                                     <input
                                         v-model="productQuery"
@@ -831,6 +884,10 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         </DropdownMenuPortal>
                     </DropdownMenuRoot>
                     <Link v-else :href="productsRoutes.index().url" class="add plain">Save things you sell often</Link>
+                    <!-- Last: the one used least -->
+                    <button type="button" class="add plain" :aria-expanded="showOverrides" data-test="tax-per-line" @click="toggleOverrides">
+                        {{ showOverrides ? 'Hide tax per line' : 'Tax per line' }}
+                    </button>
                 </div>
 
                 <div class="totals">
@@ -857,9 +914,25 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         </div>
                         <p v-if="form.errors.discount" class="err mt-0! text-right" role="alert">{{ form.errors.discount }}</p>
                     </template>
+                    <div class="row">
+                        <label for="e-tax">Tax</label>
+                        <select
+                            id="e-tax"
+                            :value="invoiceTax"
+                            class="field min-w-0"
+                            data-test="invoice-tax"
+                            @change="setInvoiceTax(($event.target as HTMLSelectElement).value)"
+                        >
+                            <option v-if="!invoiceTax" :value="null" disabled>
+                                {{ legacyTax > 0 ? `${legacyTax}% (older rate)` : 'Choose tax' }}
+                            </option>
+                            <option v-for="t in taxOptions" :key="t.value" :value="t.value">{{ t.label }}</option>
+                        </select>
+                        <span v-if="singleTax" class="num val">{{ formatMoney(totals.taxes[0]?.amount ?? 0, currency) }}</span>
+                    </div>
                     <template v-if="usesCustomTax">
                         <div class="row">
-                            <span>Tax</span>
+                            <span></span>
                             <input
                                 v-model="form.tax_name"
                                 class="field min-w-0 flex-1"
@@ -879,9 +952,11 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         </div>
                         <p v-if="form.errors.tax_percent" class="err mt-0! text-right" role="alert">{{ form.errors.tax_percent }}</p>
                     </template>
-                    <div v-for="t in totals.taxes" :key="t.label" class="row">
-                        <span>{{ t.label }}</span><span class="num val">{{ formatMoney(t.amount, currency) }}</span>
-                    </div>
+                    <template v-if="!singleTax">
+                        <div v-for="t in totals.taxes" :key="t.label" class="row">
+                            <span>{{ t.label }}</span><span class="num val">{{ formatMoney(t.amount, currency) }}</span>
+                        </div>
+                    </template>
                     <template v-if="shows('shipping')">
                         <div class="row">
                             <label for="e-shipping">Shipping</label>
@@ -991,13 +1066,13 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
             <button v-else type="button" class="btn-primary" :disabled="form.processing" @click="submit()"><Check class="ic" />Save changes</button>
         </div>
 
-        <div class="h-20 md:hidden" aria-hidden="true"></div>
-
-        <!-- Phone: total + save, always 12px above the tab bar (which hides its New button here), 44px buttons (#104) -->
-        <div class="floatbar fixed inset-x-3 bottom-[calc(var(--tabbar-h)+12px)] z-bar md:hidden">
-            <button type="button" class="min-w-0 flex-1 text-left" @click="preview = true">
-                <span class="block text-xs text-muted-foreground">Total · tap for details</span>
-                <span class="num block truncate text-lg font-semibold">{{ formatMoney(totals.total, currency) }}</span>
+        <!-- Phone: total + save, always 12px above the tab bar (which hides its New button here), 44px buttons (#104).
+             The page leaves just enough room under the footer for it (.phone-bar in app.css, #157) -->
+        <div class="phone-bar floatbar fixed inset-x-3 bottom-[calc(var(--tabbar-h)+12px)] z-bar md:hidden">
+            <button type="button" class="min-h-11 min-w-0 flex-1 pl-1 text-left" data-test="phone-total" @click="preview = true">
+                <span class="flex items-center gap-1 text-xs text-muted-foreground">Total<Eye class="ic-sm" aria-hidden="true" /></span>
+                <span class="num block truncate text-lg leading-tight font-semibold">{{ formatMoney(totals.total, currency) }}</span>
+                <span class="sr-only">Open the preview</span>
             </button>
             <button v-if="isDraft" type="button" class="btn-secondary btn-sm h-11" :disabled="form.processing" @click="submit('draft')">
                 Save draft

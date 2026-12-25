@@ -149,7 +149,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/invoices/{invoice}/autosave', [InvoiceController::class, 'autosave'])->name('invoices.autosave');
     Route::put('/invoices/{invoice}/status', [InvoiceController::class, 'updateStatus'])->name('invoices.updateStatus');
     Route::get('/invoices/{invoice}/download', [InvoiceController::class, 'download'])->name('invoices.download');
-    Route::post('/invoices/{invoice}/send', [SendDocumentController::class, 'invoice'])->middleware(['feature:emailing', 'throttle:20,1'])->name('invoices.send');
+    Route::post('/invoices/{invoice}/send', [SendDocumentController::class, 'invoice'])->middleware('throttle:20,1')->name('invoices.send');
     Route::post('/invoices/{invoice}/payments', [PaymentController::class, 'store'])->name('payments.store');
     Route::delete('/invoices/{invoice}/payments/{payment}', [PaymentController::class, 'destroy'])->name('payments.destroy');
     // Late fees and files: adding needs the paid plan; ones already there can still be seen and removed

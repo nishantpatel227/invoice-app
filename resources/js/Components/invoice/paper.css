@@ -65,7 +65,8 @@
     outline: 2px solid var(--paper-ring);
     outline-offset: 1px;
 }
-.paper.example .field::placeholder {
+.paper.example .field::placeholder,
+.paper.example .step :deep(input::placeholder) {
     color: var(--paper-text);
 }
 .paper .field.invite {
@@ -325,7 +326,14 @@ a.add {
     grid-column: 1 / -1;
 }
 .fact {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
     grid-column: span 6;
+}
+/* A label that wraps ("PO number (optional)" in a narrow box) keeps the boxes in a row lined up at the bottom */
+.fact > .tag + * {
+    margin-top: auto;
 }
 /* Edge to edge, so what's inside lines up with everything above and below it */
 .facts {
@@ -352,7 +360,8 @@ a.add {
     border-color: white;
 }
 
-/* Phones: the description on its own line, the numbers under their headings */
+/* Phones (#155): each box named above it, like the other fields: the description, then quantity and rate side by
+   side, then the amount on a short line. The quantity's name is also where you choose Qty, Hours, Days… */
 .line {
     position: relative;
     row-gap: 8px;
@@ -362,13 +371,45 @@ a.add {
 .line > * {
     grid-column: span 4;
 }
-/* Phones: two rows, like each item below it */
+.line > .qty {
+    grid-column: span 5;
+}
+.line > .rate {
+    grid-column: span 7;
+}
+.line > .sum {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-top: 0;
+}
+.sum .line-tag {
+    color: var(--foreground);
+    font-size: 14px;
+    font-weight: 600;
+}
+/* The quantity's name is a list: lined up with the box's edge like the other names, with a 44px tap area */
+.line-tag.pick {
+    display: flex;
+    width: fit-content;
+    height: 18px;
+    min-height: 0;
+    margin: 0 0 5px -9px;
+    padding-block: 0;
+    border: 0;
+    line-height: 18px;
+}
+.line-tag.pick select {
+    inset: -13px 0;
+}
+/* Phones: one row, the description's heading and how lines are charged */
 .line.head {
     align-items: center;
     row-gap: 2px;
     min-height: 44px;
     margin-top: 18px;
-    padding: 10px 0 6px;
+    padding: 6px 0;
     border: 0;
     border-radius: 8px;
     background: var(--navy);
@@ -382,6 +423,12 @@ a.add {
 .line.head > span:not(:first-child) {
     text-align: right;
 }
+.line.head > .what {
+    grid-column: span 7;
+}
+.line.head > .pick {
+    grid-column: span 5;
+}
 .line.head .pick {
     justify-self: end;
     margin-right: 4px;
@@ -390,11 +437,82 @@ a.add {
 .line.head .pick:focus-within {
     border-color: white;
 }
-/* Phones: under the description, above the numbers */
+/* Phones: under the numbers */
 .line > .by-line {
     grid-column: 1 / -1;
     justify-self: start;
-    order: -1;
+    order: 1;
+}
+
+/* A number with small up and down chevrons at its right edge (#155). The box is the 44px target */
+.step {
+    display: flex;
+    align-items: stretch;
+    min-height: 44px;
+    border: 1px solid var(--paper-field);
+    border-radius: 8px;
+    background-color: var(--paper);
+    color: var(--paper-text);
+    transition:
+        border-color var(--dur-fast),
+        background-color var(--dur-fast);
+}
+.step :deep(input) {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 2px 8px 8px;
+    border: 0;
+    outline: none;
+    background: none;
+    color: inherit;
+    font-size: 16px;
+    line-height: 26px;
+    text-align: right;
+}
+.step :deep(input::placeholder) {
+    color: var(--paper-quiet);
+}
+.step :deep(.spin) {
+    display: flex;
+    flex: 0 0 26px;
+    flex-direction: column;
+}
+.step :deep(button) {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    color: var(--paper-quiet);
+    cursor: pointer;
+}
+.step :deep(button:first-child) {
+    border-top-right-radius: 7px;
+}
+.step :deep(button:last-child) {
+    border-bottom-right-radius: 7px;
+}
+.step :deep(button:disabled) {
+    opacity: 0.35;
+    cursor: default;
+}
+@media (hover: hover) {
+    .step:hover {
+        border-color: var(--paper-line-hover);
+    }
+    .step :deep(button:not(:disabled):hover) {
+        background: var(--paper-soft);
+        color: var(--paper-ink);
+    }
+}
+.step:focus-within {
+    border-color: var(--paper-ring);
+    background-color: var(--paper-soft);
+    outline: 2px solid var(--paper-ring);
+    outline-offset: 1px;
+}
+.paper.tried .step:has(input:user-invalid),
+.paper .step.field-err {
+    border-color: var(--destructive);
+    background-color: var(--paper-red-soft);
 }
 /* Inside the end of the description box, so that box stays as wide as the others */
 .remove {
@@ -606,7 +724,22 @@ a.add {
     .line.head {
         padding: 0;
     }
-    .line > .what {
+    .line > .qty,
+    .line > .rate,
+    .line > .sum,
+    .line.head > .pick {
+        grid-column: span 2;
+    }
+    .line > .sum {
+        display: block;
+        padding-top: 9px;
+    }
+    .line-tag,
+    .line-tag.pick {
+        display: none;
+    }
+    .line > .what,
+    .line.head > .what {
         position: static;
         grid-column: span 6;
         order: 0;
@@ -639,6 +772,10 @@ a.add {
 @container (max-width: 59.99rem) {
     .wide-only {
         display: none;
+    }
+    /* Inside the description box, under its name */
+    .what:has(.line-tag) .remove {
+        top: 23px;
     }
     .paper .field {
         scroll-margin-bottom: 7rem;

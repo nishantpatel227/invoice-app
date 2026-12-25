@@ -4,12 +4,14 @@ use App\Models\Invoice;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 
-// On phones, every button, switch, tab, field and page link is at least 44px tall (#124)
+// On phones, every button, switch, tab, field and page link is at least 44px tall (#124).
+// A number box with chevrons (#155) counts as one target: the 44px box you type in; its chevrons are a shortcut beside it.
 
 beforeEach(fn () => $this->seed(DemoSeeder::class));
 
 const SMALL_TARGETS = <<<'JS'
-    (() => [...document.querySelectorAll('button, select, input:not([type=hidden]):not([type=checkbox]):not([type=radio]), [role=switch], [role=tab], a.btn-primary, a.btn-secondary, a.btn-ghost, a.btn-duo, a.btn-icon, a.pg, nav a')]
+    (() => [...document.querySelectorAll('button, select, input:not([type=hidden]):not([type=checkbox]):not([type=radio]), [role=switch], [role=tab], a.btn-primary, a.btn-secondary, a.btn-ghost, a.btn-duo, a.btn-icon, a.pg, nav a, .step')]
+        .filter((el) => !el.matches('[data-nudge], .step > input'))
         .filter((el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !el.closest('[aria-hidden=true], [data-paper], .sr-only'); })
         .filter((el) => el.getBoundingClientRect().height < 43.5)
         .map((el) => (el.getAttribute('aria-label') || el.textContent.trim().slice(0, 24) || el.tagName) + ' ' + Math.round(el.getBoundingClientRect().height)))()

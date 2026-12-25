@@ -48,7 +48,7 @@ it('creates an invoice, shows the live total with tax, and reviews the email bef
         ->type('[aria-label="Line 1 description"]', 'Website tune-up')
         ->type('[aria-label="Line 1 quantity"]', '2')
         ->type('[aria-label="Line 1 rate"]', '100')
-        ->assertSelected('[aria-label="Line 1 tax"]', 'hst13')
+        ->assertSelected('#e-tax', 'hst13')
         ->assertSee('226.00')
         ->assertSee('HST');
 
@@ -112,6 +112,24 @@ it('refuses to save an invoice without a client', function () {
     expect(Invoice::where('team_id', $this->teamId)->count())->toBe($before);
 });
 
+it('uses one tax for the invoice, opens tax per line, and steps quantities (#154, #155)', function () {
+    visit('/invoices/create')->on()->mobile()
+        ->click('[data-test="bill-typed"]')
+        ->type('#e-to-name', 'Step Client')
+        ->assertMissing('[aria-label="Line 1 tax"]')
+        ->type('[aria-label="Line 1 rate"]', '100')
+        ->click('[aria-label="Increase qty, line 1"]')
+        ->assertValue('[aria-label="Line 1 quantity"]', '2')
+        ->click('[aria-label="Increase rate, line 1"]')
+        ->assertValue('[aria-label="Line 1 rate"]', '101')
+        ->select('#e-tax', 'none')
+        ->assertSee('$202.00')
+        ->click('[data-test="tax-per-line"]')
+        ->assertSelected('[aria-label="Line 1 tax"]', 'none')
+        ->assertSee('Hide tax per line')
+        ->assertNoJavaScriptErrors();
+});
+
 it('saves a draft, edits a line and saves the changes', function () {
     $page = visit('/invoices/create')->on()->desktop()
         ->click('Choose a client')
@@ -119,7 +137,7 @@ it('saves a draft, edits a line and saves the changes', function () {
         ->type('[aria-label="Line 1 description"]', 'Draft job')
         ->type('[aria-label="Line 1 quantity"]', '1')
         ->type('[aria-label="Line 1 rate"]', '500')
-        ->assertSelected('[aria-label="Line 1 tax"]', 'hst14')
+        ->assertSelected('#e-tax', 'hst14')
         ->assertSee('570.00')
         ->click('Save draft')
         ->assertPathBeginsWith('/invoices/')
@@ -195,7 +213,7 @@ it('asks for a deposit typed on the invoice', function (string $device) {
         ->type('#e-to-name', 'Deposit Client')
         ->type('[aria-label="Line 1 description"]', 'Kitchen')
         ->type('[aria-label="Line 1 rate"]', '1000')
-        ->select('[aria-label="Line 1 tax"]', 'none')
+        ->select('#e-tax', 'none')
         ->click('[data-test="open-deposit"]')
         ->type('#e-deposit', '30')
         ->assertSee('$700.00')

@@ -8,6 +8,17 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 ## [Unreleased]
 
+Phone editor feedback (2026-12-24):
+
+- Free accounts can email invoices, up to 10 a day (#158). Pro and trials stay unlimited. Estimates, statements and the rest stay Pro. Pricing, Billing, the Terms and the trial emails say so.
+- The phone top bar is one row: the page title sits beside the logo (#153).
+- One tax for the invoice, chosen under the subtotal, like the free editor; "Tax per line" opens a choice on each line (#154). A product with its own tax opens it automatically.
+- Quantity and rate have small up and down chevrons and take the arrow keys (Shift steps by 10), in both editors (#155). On phones each box is named above it like the other fields (Description, Qty or Hours, Rate, Amount), and the quantity's name is where you choose Qty, Hours or Days.
+- The products & services list stays inside the screen and above the bottom bars on phones (#156).
+- The phone bar says "Total" on one line, and the page ends just above it instead of leaving an empty band with the footer hidden behind the bar (#157).
+- Dates, terms and PO number boxes line up when "PO number (optional)" wraps.
+- The free editor's phone bar: Preview, Save and Download as three matching buttons.
+
 - New Privacy Policy and Terms: Alberta law, outside services and what we can't guarantee, security incidents, backups, and what happens if InvoLeaf closes. They cover deposits, late fees and attached files.
 - Paid plan receipts say InvoLeaf and who operates it, without the old IF badge.
 - Sign-up links to the Terms and Privacy Policy before the button.

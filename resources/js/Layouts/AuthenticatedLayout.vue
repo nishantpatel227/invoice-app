@@ -335,9 +335,9 @@ function resend() {
         <!-- Main column -->
         <div class="app-sky flex h-dvh min-w-0 flex-col overflow-hidden">
             <header
-                class="relative z-sticky flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 [view-transition-name:topbar] max-md:rounded-br-xl max-md:canopy sm:px-8 md:h-16 md:flex-nowrap md:py-0"
+                class="relative z-sticky flex h-14 shrink-0 items-center gap-3 px-4 [view-transition-name:topbar] max-md:rounded-br-xl max-md:canopy sm:px-8 md:h-16"
             >
-                <Link :href="dashboard().url" class="relative h-7 w-7 md:hidden" aria-label="InvoLeaf home"
+                <Link :href="dashboard().url" class="relative h-7 w-7 shrink-0 md:hidden" aria-label="InvoLeaf home"
                     ><InvoLeafMark class="h-full w-full"
                 /></Link>
                 <button
@@ -359,8 +359,8 @@ function resend() {
                     </template>
                     <li class="truncate font-medium text-foreground" aria-current="page">{{ title }}</li>
                 </ol>
-                <!-- The phone's title shows here; the page's one h1 is below, read out but not shown on phones (#150) -->
-                <div class="app-title relative order-3 mt-1.5 basis-full truncate md:hidden" aria-hidden="true">
+                <!-- The phone's title, beside the logo on one row (#153); the page's one h1 is below, read out but not shown on phones (#150) -->
+                <div class="app-title relative min-w-0 flex-1 truncate text-2xl! md:hidden" aria-hidden="true">
                     {{ title }}
                 </div>
                 <button
@@ -374,7 +374,7 @@ function resend() {
                         keyLabel('K')
                     }}</kbd>
                 </button>
-                <button type="button" class="btn-icon relative ml-auto md:hidden" aria-label="Search" @click="palette = true">
+                <button type="button" class="btn-icon relative -mr-2 shrink-0 md:hidden" aria-label="Search" @click="palette = true">
                     <Search class="ic-md" />
                 </button>
                 <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary relative hidden md:inline-flex"

@@ -5,6 +5,9 @@ return [
     // Emails a team can send per day: invoices, estimates, reminders and invitations (each address counts)
     'daily_emails' => (int) env('DAILY_EMAIL_LIMIT', 200),
 
+    // Invoices (and reminders) a Free team can email per day; Pro and trials aren't capped beyond daily_emails (#158)
+    'free_daily_invoice_emails' => (int) env('FREE_DAILY_INVOICE_EMAILS', 10),
+
     // Until the team owner confirms their email address
     'unverified_daily_emails' => (int) env('UNVERIFIED_DAILY_EMAIL_LIMIT', 10),
 
