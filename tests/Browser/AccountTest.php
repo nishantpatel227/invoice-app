@@ -406,3 +406,24 @@ it('puts the day/night switch in the footer, and in the Me sheet on phones (#127
         ->assertSee('Appearance')
         ->assertNoJavaScriptErrors();
 });
+
+it('colours dashboard changes by one rule and keeps their context on phones (#129)', function () {
+    $this->actingAs($this->owner);
+
+    $page = visit('/dashboard?period=quarter')->on()->mobile();
+    $changes = $page->script("[...document.querySelectorAll('[data-test=change]')].map((el) => [el.closest('a').textContent.includes('Collected') ? 'collected' : el.closest('a').textContent.includes('Outstanding') ? 'outstanding' : 'issued', el.textContent.trim(), el.className, getComputedStyle(el.nextElementSibling ?? el).display])");
+
+    foreach ($changes as [$card, $text, $class, $subDisplay]) {
+        if (str_starts_with($text, 'New')) {
+            expect($text)->toBe('New this period');
+
+            continue;
+        }
+        $up = str_starts_with($text, '▲');
+        $good = $card === 'outstanding' ? ! $up : $up;
+        $expected = $card === 'collected' ? ($good ? 'text-on-navy-up' : 'text-on-navy-down') : ($good ? 'text-paid-fg' : 'text-overdue-fg');
+        expect($class)->toContain($expected)->and($subDisplay)->not->toBe('none');
+    }
+    expect($changes)->not->toBeEmpty();
+    $page->assertSee('vs last period')->assertNoJavaScriptErrors();
+});

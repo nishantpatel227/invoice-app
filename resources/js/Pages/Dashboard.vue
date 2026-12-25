@@ -70,9 +70,9 @@ const setCurrency = (currency: string) => router.get(dashboard().url, { currency
 
 function delta(k: Kpi) {
     if (k.previous === undefined) return null;
-    if (!k.previous) return k.value ? { text: 'New', up: true } : null;
+    if (!k.previous) return k.value ? { text: 'New this period', up: true, isNew: true } : null;
     const pct = Math.round(((k.value - k.previous) / k.previous) * 100);
-    return { text: `${Math.abs(pct)}%`, up: pct >= 0 };
+    return { text: `${Math.abs(pct)}%`, up: pct >= 0, isNew: false };
 }
 
 const cards = computed(() => [
@@ -85,7 +85,7 @@ const cards = computed(() => [
         money: true,
         delta: delta(props.kpis.collected),
         good: 'up',
-        sub: 'vs previous period',
+        sub: 'vs last period',
         href: invoicesRoutes.index({ query: { status: 'paid' } }).url,
     },
     {
@@ -96,8 +96,8 @@ const cards = computed(() => [
         value: props.kpis.outstanding.value,
         money: true,
         delta: delta(props.kpis.outstanding),
-        good: null,
-        sub: 'vs previous period',
+        good: 'down',
+        sub: 'vs last period',
         href: invoicesRoutes.index({ query: { status: 'sent' } }).url,
     },
     {
@@ -121,14 +121,17 @@ const cards = computed(() => [
         money: false,
         delta: delta(props.kpis.issued),
         good: 'up',
-        sub: 'vs previous period',
+        sub: 'vs last period',
         href: invoicesRoutes.index().url,
     },
 ]);
-const tone = (c: { key: string; delta: { up: boolean } | null; good?: string | null }) => {
-    if (c.key === 'collected') return ''; // white on its blue card
-    if (!c.delta || c.good === null) return 'text-muted-foreground';
-    return c.delta.up ? 'text-paid-fg' : 'text-overdue-fg';
+// One rule (#129): money coming in (collected, issued) is green when it rises and red when it falls; money still owed
+// (outstanding) the other way round. A first period with nothing to compare is neutral. Light shades on the navy card.
+const tone = (c: { key: string; delta: { up: boolean; isNew: boolean } | null; good?: string }) => {
+    if (!c.delta || c.delta.isNew) return c.key === 'collected' ? '' : 'text-muted-foreground';
+    const good = c.good === 'down' ? !c.delta.up : c.delta.up;
+    if (c.key === 'collected') return good ? 'text-on-navy-up' : 'text-on-navy-down';
+    return good ? 'text-paid-fg' : 'text-overdue-fg';
 };
 
 const overdueCount = computed(() => props.attention.filter((a) => a.tone === 'overdue').length);
@@ -273,8 +276,10 @@ function dismissWelcome() {
                     />
                 </div>
                 <div class="mt-1 truncate text-xs">
-                    <span v-if="c.delta" class="mr-1 font-medium" :class="tone(c)">{{ c.delta.up ? '▲' : '▼' }} {{ c.delta.text }}</span>
-                    <span class="text-muted-foreground" :class="c.delta && 'hidden sm:inline'">{{ c.sub }}</span>
+                    <span v-if="c.delta" class="mr-1 font-medium" :class="tone(c)" data-test="change"
+                        ><template v-if="!c.delta.isNew">{{ c.delta.up ? '▲' : '▼' }} </template>{{ c.delta.text }}</span
+                    >
+                    <span v-if="!c.delta?.isNew" class="text-muted-foreground">{{ c.sub }}</span>
                 </div>
             </Link>
         </div>

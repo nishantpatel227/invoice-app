@@ -79,6 +79,8 @@
     --paper-red-soft: #fdeeee;
     --on-navy: rgb(255 255 255 / 0.12);
     --on-navy-text: #dfe8fb;
+    --on-navy-up: #9ee6b8;
+    --on-navy-down: #ffb4ad;
 }
 
 [data-theme='dark'] {

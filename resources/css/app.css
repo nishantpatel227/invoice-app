@@ -101,6 +101,9 @@
     --paper-red-soft: #fdeeee;
     --on-navy: rgb(255 255 255 / 0.12);
     --on-navy-text: #dfe8fb;
+    /* Rises and falls on the navy card, day and night (#129) */
+    --on-navy-up: #9ee6b8;
+    --on-navy-down: #ffb4ad;
     --shadow-button: 0 2px 4px rgb(9 18 56 / 0.14), 0 9px 18px -6px rgb(9 18 56 / 0.36);
     --shadow-button-up: 0 3px 7px rgb(9 18 56 / 0.14), 0 16px 26px -8px rgb(9 18 56 / 0.44);
     --shadow-button-down: 0 1px 3px rgb(9 18 56 / 0.3);
@@ -226,6 +229,8 @@
     --color-accent-soft: var(--accent-soft);
     --color-accent-soft-foreground: var(--accent-soft-foreground);
     --color-on-navy-text: var(--on-navy-text);
+    --color-on-navy-up: var(--on-navy-up);
+    --color-on-navy-down: var(--on-navy-down);
     --color-late: var(--late);
     --color-late-soft: var(--late-soft);
     --color-draft-bg: var(--draft-bg);
