@@ -134,8 +134,6 @@ const tone = (c: { key: string; delta: { up: boolean; isNew: boolean } | null; g
     return good ? 'text-paid-fg' : 'text-overdue-fg';
 };
 
-const overdueCount = computed(() => props.attention.filter((a) => a.tone === 'overdue').length);
-const chartTotal = computed(() => (props.chart ?? []).reduce((s, d) => s + d.collected, 0));
 const topMax = computed(() => Math.max(1, ...(props.topClients ?? []).map((c) => c.total)));
 
 const sending = ref<number | null>(null);
@@ -288,15 +286,8 @@ function dismissWelcome() {
             <!-- Chart -->
             <section class="panel rise" style="--i: 6" aria-labelledby="h-chart">
                 <div class="mb-1 flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <h2 id="h-chart" class="text-lg font-semibold">Money in</h2>
-                        <p class="text-sm text-muted-foreground">
-                            <Deferred data="chart"
-                                ><template #fallback><span class="skel inline-block h-4 w-32 align-middle"></span></template
-                                >{{ formatWhole(chartTotal, currency) }} collected</Deferred
-                            >
-                        </p>
-                    </div>
+                    <!-- No total here: the Collected card above has it -->
+                    <h2 id="h-chart" class="text-lg font-semibold">Money in</h2>
                     <div class="flex gap-4 text-xs text-muted-foreground">
                         <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-primary"></i>Collected</span>
                         <span class="flex items-center gap-1.5"
@@ -320,12 +311,8 @@ function dismissWelcome() {
                 style="--i: 7"
                 aria-labelledby="h-att"
             >
-                <div class="mb-3 flex items-center justify-between gap-3">
-                    <h2 id="h-att" class="text-lg font-semibold">Needs attention</h2>
-                    <span v-if="overdueCount" class="rounded-full bg-overdue-bg px-2 py-0.5 text-xs font-medium text-overdue-fg"
-                        >{{ overdueCount }} overdue</span
-                    >
-                </div>
+                <!-- No count here: the Overdue card has it, and the red rows below show it -->
+                <h2 id="h-att" class="mb-3 text-lg font-semibold">Needs attention</h2>
                 <ul v-if="attention.length || drafts > 1" class="-mx-2 grid gap-1">
                     <li v-for="(a, i) in attention" :key="a.id" class="rise" :style="{ '--i': 8 + i }">
                         <div class="flex items-center gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-muted">
