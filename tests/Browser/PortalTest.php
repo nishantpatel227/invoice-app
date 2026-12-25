@@ -214,3 +214,21 @@ it('lines up headers and content on one 16px page edge on phones (#126)', functi
             ->assertNoJavaScriptErrors();
     }
 });
+
+it('stacks line items and contact details on a phone (#131)', function () {
+    $invoice = Invoice::where('status', 'sent')->where('balance', '>', 0)->firstOrFail();
+    $invoice->team->update(['email' => 'hello@maple.test', 'phone' => '555-0100']);
+
+    visit($invoice->publicUrl())->on()->mobile()
+        // Two columns: description (with quantity × rate under it) and amount
+        ->assertScript("[...document.querySelectorAll('[data-paper] thead th')].filter((th) => th.offsetParent).length === 2")
+        ->assertScript("getComputedStyle(document.querySelector('[data-test=line-detail]')).display !== 'none'")
+        ->assertScript("document.querySelector('[data-paper] [role=region]').scrollWidth <= document.querySelector('[data-paper] [role=region]').clientWidth")
+        // Contact details one per line, with no separators shown
+        ->assertScript("getComputedStyle(document.querySelector('[data-test=contact]')).flexDirection === 'column'")
+        ->assertScript("![...document.querySelectorAll('[data-test=contact] [aria-hidden]')].some((el) => el.offsetParent)")
+        ->assertNoJavaScriptErrors();
+
+    visit($invoice->publicUrl())
+        ->assertScript("[...document.querySelectorAll('[data-paper] thead th')].filter((th) => th.offsetParent).length >= 4");
+});
