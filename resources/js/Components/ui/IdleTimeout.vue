@@ -76,12 +76,12 @@ const countdown = computed(() => `${Math.floor(left.value / 60)}:${String(left.v
     <Modal
         :open="warning"
         title="Still there?"
-        :description="`For your security, you'll be signed out in ${countdown}.`"
+        :description="`For your security, you’ll be signed out in ${countdown}.`"
         size="max-w-sm"
         @update:open="(v) => !v && stay()"
     >
-        <div class="flex items-center gap-3 rounded-xl bg-muted p-4 text-sm text-muted-foreground">
-            <Clock class="h-5 w-5 shrink-0" />
+        <div class="flex items-center gap-3 rounded-md bg-muted p-4 text-sm text-muted-foreground">
+            <Clock class="ic-md" />
             <span>No activity for a while. Unsaved changes in the invoice editor are kept as a draft.</span>
         </div>
         <div class="mt-4 flex justify-end gap-2">

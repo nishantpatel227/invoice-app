@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import '@fontsource-variable/mona-sans/wdth.css';
 import AppFooter from '@/Components/AppFooter.vue';
 import { computed, onMounted, onUnmounted, ref, watch, type Component } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
@@ -41,7 +40,6 @@ import Avatar from '@/Components/ui/Avatar.vue';
 import Modal from '@/Components/ui/Modal.vue';
 import Toaster from '@/Components/ui/Toaster.vue';
 import CommandPalette from '@/Components/ui/CommandPalette.vue';
-import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
 import ConfirmPasswordModal from '@/Components/ui/ConfirmPasswordModal.vue';
 import TeamSwitcher from '@/Components/team/TeamSwitcher.vue';
 import IdleTimeout from '@/Components/ui/IdleTimeout.vue';
@@ -110,7 +108,7 @@ const work: { label?: string; items: NavItem[] }[] = [
         items: [
             invoices,
             { label: 'Estimates', href: estimatesRoutes.index().url, icon: FileSignature, feature: 'estimates' },
-            { label: 'Recurring', href: recurringRoutes.index().url, icon: Repeat, feature: 'recurring' },
+            { label: 'Recurring invoices', href: recurringRoutes.index().url, icon: Repeat, feature: 'recurring' },
             { label: 'Clients', href: clientsRoutes.index().url, icon: Users, feature: 'clients' },
         ],
     },
@@ -127,9 +125,9 @@ const tabs = [home, invoices, expenses];
 const plan = computed(() => page.props.auth.plan);
 // Owners manage the plan on Billing; everyone else can compare plans
 const planLink = computed(() =>
-    can.value.manageTeam ? { label: 'Plan & billing', href: planBillingRoutes.show().url } : { label: 'Plan & pricing', href: pricing().url },
+    can.value.manageTeam ? { label: 'Billing', href: planBillingRoutes.show().url } : { label: 'Pricing', href: pricing().url },
 );
-const planLabel = computed(() => (!plan.value ? '' : plan.value.onTrial ? 'Trial' : plan.value.name === 'paid' ? 'Paid' : 'Free'));
+const planLabel = computed(() => (!plan.value ? '' : plan.value.onTrial ? 'Trial' : plan.value.name === 'paid' ? 'Pro' : 'Free'));
 const account = computed<{ label: string; items: NavItem[] }[]>(() => [
     {
         label: 'Settings',
@@ -181,7 +179,7 @@ const bannerHidden = ref(false);
 const theme = useTheme();
 const themeIcons: Record<string, Component> = { light: Sun, dark: Moon, system: Monitor };
 const offDevice = theme.onDeviceChange((dark) =>
-    toast(`Switched to ${dark ? 'night' : 'day'} mode`, { type: 'info', description: 'Following your device setting.' }),
+    toast(`Switched to ${dark ? 'night' : 'day'}.`, { type: 'info', description: 'Following your device setting.' }),
 );
 
 const shortcutsOpen = ref(false);
@@ -235,7 +233,7 @@ function resend() {
         {},
         {
             preserveScroll: true,
-            onSuccess: () => toast('Verification email sent', { description: `Check ${user.value.email} for the link.` }),
+            onSuccess: () => toast('Verification email sent.', { description: `Check ${user.value.email} for the link.` }),
             onFinish: () => (resending.value = false),
         },
     );
@@ -250,7 +248,7 @@ function resend() {
     <div class="app-bg grid h-dvh grid-cols-1 md:grid-cols-[auto_minmax(0,1fr)]">
         <!-- Sidebar (tablet and desktop) -->
         <aside
-            class="hidden h-dvh flex-col rounded-br-4xl canopy transition-[width] duration-(--dur-base) ease-out [view-transition-name:sidebar] md:flex"
+            class="hidden h-dvh flex-col rounded-br-xl canopy transition-[width] duration-(--dur-base) ease-out [view-transition-name:sidebar] md:flex"
             :class="rail ? 'w-[72px]' : 'w-[248px]'"
             aria-label="Main"
         >
@@ -278,9 +276,7 @@ function resend() {
                         <template v-if="!rail">
                             <span>{{ item.label }}</span>
                             <ProBadge v-if="isPro(item)" class="ml-auto" />
-                            <span
-                                v-if="item.badge && overdue"
-                                class="ml-auto rounded-full bg-(--overdue-bg) px-2 text-xs font-medium text-(--overdue-fg)"
+                            <span v-if="item.badge && overdue" class="ml-auto rounded-full bg-overdue-bg px-2 text-xs font-medium text-overdue-fg"
                                 >{{ overdue }} overdue</span
                             >
                         </template>
@@ -291,7 +287,7 @@ function resend() {
                 <DropdownMenuRoot>
                     <DropdownMenuTrigger
                         data-test="account-menu"
-                        class="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-muted"
+                        class="flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-muted"
                         :class="rail && 'justify-center'"
                     >
                         <Avatar :name="user.name" />
@@ -339,7 +335,7 @@ function resend() {
         <!-- Main column -->
         <div class="app-sky flex h-dvh min-w-0 flex-col overflow-hidden">
             <header
-                class="relative z-10 flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 [view-transition-name:topbar] max-md:rounded-br-4xl max-md:canopy md:h-16 md:flex-nowrap md:py-0 lg:px-6"
+                class="relative z-sticky flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 [view-transition-name:topbar] max-md:rounded-br-xl max-md:canopy sm:px-8 md:h-16 md:flex-nowrap md:py-0"
             >
                 <Link :href="dashboard().url" class="relative h-7 w-7 md:hidden" aria-label="InvoLeaf home"
                     ><InvoLeafMark class="h-full w-full"
@@ -363,9 +359,10 @@ function resend() {
                     </template>
                     <li class="truncate font-medium text-foreground" aria-current="page">{{ title }}</li>
                 </ol>
-                <h1 class="app-title relative order-3 mt-1.5 basis-full truncate md:hidden">
+                <!-- The phone's title shows here; the page's one h1 is below, read out but not shown on phones (#150) -->
+                <div class="app-title relative order-3 mt-1.5 basis-full truncate md:hidden" aria-hidden="true">
                     {{ title }}
-                </h1>
+                </div>
                 <button
                     type="button"
                     class="hdr-search relative ml-auto hidden h-10 w-full max-w-xs items-center gap-2 rounded-full px-4 text-sm md:flex"
@@ -373,14 +370,13 @@ function resend() {
                     data-test="search"
                     @click="palette = true"
                 >
-                    <Search class="ic" />Search invoices, clients…<kbd class="ml-auto rounded border border-border px-1.5 text-[11px]">{{
+                    <Search class="ic" />Search invoices, clients…<kbd class="ml-auto rounded-sm border border-border px-1.5 text-xs">{{
                         keyLabel('K')
                     }}</kbd>
                 </button>
                 <button type="button" class="btn-icon relative ml-auto md:hidden" aria-label="Search" @click="palette = true">
-                    <Search class="h-5 w-5" />
+                    <Search class="ic-md" />
                 </button>
-                <ThemeSwitch />
                 <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary relative hidden md:inline-flex"
                     ><Plus class="ic" />New invoice</Link
                 >
@@ -405,7 +401,7 @@ function resend() {
             <PlanBanner />
 
             <div v-if="team && !can.edit" class="flex items-center gap-3 bg-muted px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
-                <Eye class="ic shrink-0" />
+                <Eye class="ic" />
                 <span
                     >You’re viewing <strong class="font-medium text-foreground">{{ team.name }}</strong> as a viewer. Ask the owner if you need to
                     make changes.</span
@@ -420,10 +416,10 @@ function resend() {
                 tabindex="-1"
                 @click="showTab(($event.target as Element).closest('.seg > button'), 'smooth')"
             >
-                <div class="mx-auto p-4 pb-28 md:p-6 md:pb-8 lg:p-8" :class="wide ? 'max-w-7xl' : 'max-w-6xl'">
+                <div class="mx-auto px-4 pt-4 pb-28 sm:px-8 md:pt-6 md:pb-8 lg:pt-8" :class="wide ? 'max-w-7xl' : 'max-w-6xl'">
                     <div v-if="!bare" class="rise mb-6 flex flex-wrap items-end justify-between gap-4 max-md:items-center" style="--i: 0">
                         <div class="min-w-0 max-md:flex-1 max-md:basis-32">
-                            <h1 class="app-title hidden md:block">{{ title }}</h1>
+                            <h1 class="app-title max-md:sr-only">{{ title }}</h1>
                             <p v-if="subtitle || $slots.subtitle" class="mt-1 text-sm text-muted-foreground">
                                 <slot name="subtitle">{{ subtitle }}</slot>
                             </p>
@@ -431,14 +427,14 @@ function resend() {
                         <div v-if="$slots.actions" class="flex flex-wrap gap-2"><slot name="actions" /></div>
                     </div>
                     <slot />
-                    <AppFooter class="mt-12" />
+                    <AppFooter class="mt-12" theme="tablet" />
                 </div>
             </main>
         </div>
 
         <!-- Bottom tab bar (phone) -->
         <nav
-            class="tabbar fixed inset-x-0 bottom-0 z-30 grid items-end px-2 [view-transition-name:tabbar] md:hidden"
+            class="tabbar fixed inset-x-0 bottom-0 z-nav grid items-end px-2 [view-transition-name:tabbar] md:hidden"
             :class="can.edit && !editingDocument ? 'grid-cols-5' : 'grid-cols-4'"
             aria-label="Main"
         >
@@ -450,19 +446,19 @@ function resend() {
                 :class="{ on: isOn(item) && !sheet }"
                 :aria-current="isOn(item) ? 'page' : undefined"
             >
-                <span class="pill"><component :is="item.icon" class="h-5 w-5" /></span>{{ item.short }}
+                <span class="pill"><component :is="item.icon" class="ic-md" /></span>{{ item.short }}
                 <span
                     v-if="item.badge && overdue"
-                    class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white dark:text-(--navy)"
+                    class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[11px] font-semibold text-white dark:text-navy"
                     >{{ overdue }}</span
                 >
             </Link>
             <div v-if="can.edit && !editingDocument" class="grid justify-items-center">
-                <Link :href="invoicesRoutes.create().url" class="fab" aria-label="New invoice"><Plus class="h-6 w-6" /></Link>
+                <Link :href="invoicesRoutes.create().url" class="fab" aria-label="New invoice"><Plus class="ic-lg" /></Link>
                 <span class="pt-1 pb-1 text-[11px] font-medium text-muted-foreground">New</span>
             </div>
             <Link :href="tabs[2].href" class="tab" :class="{ on: isOn(tabs[2]) && !sheet }" :aria-current="isOn(tabs[2]) ? 'page' : undefined"
-                ><span class="pill"><component :is="tabs[2].icon" class="h-5 w-5" /></span>{{ tabs[2].short }}</Link
+                ><span class="pill"><component :is="tabs[2].icon" class="ic-md" /></span>{{ tabs[2].short }}</Link
             >
             <button type="button" class="tab" :class="{ on: sheet }" aria-haspopup="dialog" :aria-expanded="sheet" @click="sheet = !sheet">
                 <span class="pill"><Avatar :name="user.name" size="h-6 w-6 text-[11px]" /></span>Me
@@ -476,7 +472,7 @@ function resend() {
             enter-active-class="transition-opacity duration-(--dur-base)"
             leave-active-class="transition-opacity duration-(--dur-base)"
         >
-            <div v-if="sheet" class="fixed inset-0 z-40 bg-black/45 md:hidden" @click="sheet = false"></div>
+            <div v-if="sheet" class="fixed inset-0 z-overlay bg-backdrop md:hidden" @click="sheet = false"></div>
         </Transition>
         <Transition
             enter-from-class="translate-y-full"
@@ -486,7 +482,7 @@ function resend() {
         >
             <section
                 v-if="sheet"
-                class="fixed inset-x-0 bottom-0 z-41 max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-card px-4 pt-2.5 pb-[max(20px,env(safe-area-inset-bottom))] md:hidden"
+                class="fixed inset-x-0 bottom-0 z-overlay max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-xl bg-card px-4 pt-2.5 pb-[max(20px,env(safe-area-inset-bottom))] md:hidden"
                 style="box-shadow: var(--shadow-lg)"
                 role="dialog"
                 aria-modal="true"
@@ -507,11 +503,11 @@ function resend() {
                             v-for="t in teams"
                             :key="t.id"
                             type="button"
-                            class="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-(--pill-hover)"
+                            class="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-pill-hover"
                             @click="switchTeam(t)"
                         >
                             <span
-                                class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-[11px] font-semibold"
+                                class="grid h-7 w-7 shrink-0 place-items-center rounded-sm text-xs font-semibold"
                                 :class="t.id === team?.id ? 'bg-primary text-primary-foreground' : 'bg-muted'"
                                 >{{ initials(t.name) }}</span
                             >
@@ -530,7 +526,7 @@ function resend() {
                             v-for="item in g.items"
                             :key="item.href"
                             :href="item.href"
-                            class="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-(--pill-hover)"
+                            class="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-pill-hover"
                             @click="onNav($event, item)"
                             ><component :is="item.icon" class="ic text-muted-foreground" /><span class="flex-1">{{ item.label }}</span
                             ><ProBadge v-if="isPro(item)" /><span v-if="item.note" class="text-xs text-muted-foreground">{{ item.note }}</span
@@ -539,13 +535,13 @@ function resend() {
                     </div>
                 </template>
                 <div class="mt-4 mb-2 text-xs font-medium text-muted-foreground">Appearance</div>
-                <div class="grid grid-cols-3 gap-1 rounded-full bg-(--pill) p-1 text-sm">
+                <div class="grid grid-cols-3 gap-1 rounded-full bg-pill p-1 text-sm">
                     <button
                         v-for="o in themeOptions"
                         :key="o.value"
                         type="button"
                         class="flex items-center justify-center gap-1.5 rounded-full py-2"
-                        :class="theme.pref.value === o.value ? 'bg-(--button) font-medium text-(--button-foreground)' : 'text-muted-foreground'"
+                        :class="theme.pref.value === o.value ? 'bg-button font-medium text-button-foreground' : 'text-muted-foreground'"
                         :aria-pressed="theme.pref.value === o.value"
                         @click="theme.set(o.value)"
                     >
@@ -568,7 +564,7 @@ function resend() {
                 <div v-for="[keys, does] in shortcuts" :key="keys" class="flex items-center justify-between gap-4">
                     <dt>{{ does }}</dt>
                     <dd>
-                        <kbd class="rounded border border-border px-2 py-0.5 text-xs">{{ keys }}</kbd>
+                        <kbd class="rounded-sm border border-border px-2 py-0.5 text-xs">{{ keys }}</kbd>
                     </dd>
                 </div>
             </dl>

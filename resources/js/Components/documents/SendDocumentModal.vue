@@ -56,7 +56,7 @@ const send = () => form.post(props.url, { preserveScroll: true, onSuccess: () =>
                 <Field label="To" for="sd-to" :error="form.errors.to"
                     ><input id="sd-to" v-model="form.to" type="email" class="field" required autocomplete="off"
                 /></Field>
-                <Field label="Cc" for="sd-cc" :error="form.errors.cc" hint="Optional"
+                <Field label="Cc" for="sd-cc" :error="form.errors.cc" optional
                     ><input id="sd-cc" v-model="form.cc" type="email" class="field" autocomplete="off"
                 /></Field>
             </div>

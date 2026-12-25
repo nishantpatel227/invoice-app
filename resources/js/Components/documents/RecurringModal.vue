@@ -53,7 +53,7 @@ function save() {
         "
     >
         <form class="grid gap-4" @submit.prevent="save">
-            <Field label="Name" for="rc-name" hint="Optional, e.g. Monthly retainer" :error="form.errors.name"
+            <Field label="Name" for="rc-name" optional hint="For example, Monthly retainer" :error="form.errors.name"
                 ><input id="rc-name" v-model="form.name" class="field"
             /></Field>
             <div class="grid gap-4 sm:grid-cols-2">
@@ -66,7 +66,7 @@ function save() {
                     ><input id="rc-next" v-model="form.next_run_on" type="date" class="field" :min="today()" required
                 /></Field>
             </div>
-            <Field label="Stop after" for="rc-end" hint="Optional. Leave empty to keep going." :error="form.errors.ends_on"
+            <Field label="Stop after" for="rc-end" optional hint="Leave empty to keep going." :error="form.errors.ends_on"
                 ><input id="rc-end" v-model="form.ends_on" type="date" class="field"
             /></Field>
             <label class="flex items-start gap-2 text-sm">
@@ -78,7 +78,7 @@ function save() {
             </label>
             <div class="flex justify-end gap-3">
                 <button type="button" class="btn-secondary" @click="open = false">Cancel</button>
-                <button type="submit" class="btn-primary" :disabled="form.processing">{{ profile ? 'Save' : 'Start schedule' }}</button>
+                <button type="submit" class="btn-primary" :disabled="form.processing">{{ profile ? 'Save changes' : 'Start schedule' }}</button>
             </div>
         </form>
     </Modal>

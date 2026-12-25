@@ -10,7 +10,7 @@ import { showBusy } from './lib/busy';
 import { setTimeZone } from './lib/dates';
 import { showFirstError } from './lib/firstError';
 import { openUpgrade } from './lib/plan';
-import { syncTheme } from './lib/theme';
+import { paintBrowserBar, syncTheme } from './lib/theme';
 import { toast } from './lib/toast';
 
 const appName = import.meta.env.VITE_APP_NAME || 'InvoLeaf';
@@ -35,7 +35,10 @@ router.on('flash', (event) => {
 router.on('beforeUpdate', (event) => setTimeZone(event.detail.page.props.timezone));
 
 // Signing in or out applies that account's day/night choice (or the device's) without a full page load
-router.on('navigate', (event) => syncTheme(event.detail.page.props.auth?.user, event.detail.page.props.auth?.theme));
+router.on('navigate', (event) => {
+    syncTheme(event.detail.page.props.auth?.user, event.detail.page.props.auth?.theme);
+    paintBrowserBar();
+});
 
 showBusy();
 aimButtons();

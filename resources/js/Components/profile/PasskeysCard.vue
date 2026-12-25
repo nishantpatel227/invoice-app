@@ -90,7 +90,7 @@ async function remove() {
 <template>
     <div class="well p-4">
         <div class="flex flex-wrap items-start gap-4">
-            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-card text-muted-foreground"><Fingerprint class="h-5 w-5" /></span>
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-card text-muted-foreground"><Fingerprint class="ic-md" /></span>
             <div class="min-w-0 flex-1 max-sm:basis-[60%]">
                 <div class="font-medium">Passkeys</div>
                 <p class="text-sm text-muted-foreground">
@@ -107,7 +107,7 @@ async function remove() {
                 <KeyRound class="ic" />Add passkey
             </button>
         </div>
-        <ul v-if="passkeys.length" class="mt-4 rounded-xl bg-card">
+        <ul v-if="passkeys.length" class="mt-4 rounded-md bg-card">
             <li v-for="p in passkeys" :key="p.id" class="flex items-center gap-3 px-4 py-3 text-sm">
                 <KeyRound class="ic text-muted-foreground" />
                 <div class="min-w-0 flex-1">
@@ -132,7 +132,7 @@ async function remove() {
         <ConfirmDialog
             :open="!!removing"
             :title="`Remove ${removing?.name}?`"
-            description="You won't be able to sign in with it any more."
+            description="You won’t be able to sign in with it any more."
             confirm-label="Remove"
             :busy="busy"
             @update:open="(v) => !v && (removing = null)"

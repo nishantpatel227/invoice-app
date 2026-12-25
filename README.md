@@ -9,6 +9,11 @@ Invoicing for freelancers and small Canadian businesses: invoices and estimates 
 - Pest 4 (unit, feature and Playwright browser tests), Larastan, Pint, ESLint, Prettier, Vitest
 - SQLite locally by default; MySQL works too
 
+## Design
+
+- [docs/brand-guideline.md](docs/brand-guideline.md): logo, colours, type, spacing, components, voice and emails. Tokens live in `resources/css/app.css`.
+- [docs/design-audit.md](docs/design-audit.md): every design audit finding and where it was fixed.
+
 ## Local setup (Laravel Herd)
 
 1. Install [Laravel Herd](https://herd.laravel.com) and Node 22. Park or link this folder in Herd; it is served at **https://invoice-app.test**.

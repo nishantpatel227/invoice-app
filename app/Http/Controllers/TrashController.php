@@ -76,7 +76,7 @@ class TrashController extends Controller
         $this->toast(match (true) {
             $count !== 1 => "{$count} {$type}s restored.",
             $type === 'client' => "{$items->first()->name} restored.",
-            $type === 'expense' => "The {$items->first()->vendor} expense restored.",
+            $type === 'expense' => "The {$items->first()->vendor} expense is restored.",
             default => "{$items->first()->invoice_number} restored.",
         });
 

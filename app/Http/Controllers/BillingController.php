@@ -59,7 +59,7 @@ class BillingController extends Controller
             return back();
         }
         if ($this->subscribed($team)) {
-            $this->toast('You’re already on the paid plan.', 'info');
+            $this->toast('You’re already on Pro.', 'info');
 
             return redirect()->route('billing.show');
         }
@@ -71,7 +71,7 @@ class BillingController extends Controller
         return $this->toStripe(fn () => $this->billing->checkoutUrl($team, $interval));
     }
 
-    /** The 30-day trial of the paid plan, no card: once per account, started when the owner asks for it. */
+    /** The 30-day trial of Pro, no card: once per account, started when the owner asks for it. */
     public function trial(Request $request)
     {
         $team = $request->user()->currentTeam;
@@ -83,7 +83,7 @@ class BillingController extends Controller
             return back();
         }
         $team->startTrial();
-        $this->toast('Your free trial has started. Every paid feature is on until '.$team->trial_ends_at->format('M j').'.');
+        $this->toast('Your free trial has started. Every paid feature is on until '.$team->trial_ends_at->format('M j, Y').'.');
 
         return back();
     }
@@ -157,7 +157,7 @@ class BillingController extends Controller
         abort_unless($this->subscribed($team), 404);
 
         return $this->attempt(fn () => $this->billing->cancelAtPeriodEnd($team, true),
-            fn () => 'Cancelled. You keep the paid plan until '.$team->fresh()->subscription_renews_at?->format('F j, Y').', then move to the free plan.');
+            fn () => 'Cancelled. You keep Pro until '.$team->fresh()->subscription_renews_at?->format('M j, Y').', then move to the free plan.');
     }
 
     public function resume(Request $request)
@@ -166,7 +166,7 @@ class BillingController extends Controller
         Gate::authorize('manage', $team);
         abort_unless($this->subscribed($team) && $team->subscription_cancels, 404);
 
-        return $this->attempt(fn () => $this->billing->cancelAtPeriodEnd($team, false), 'Your paid plan will carry on renewing.');
+        return $this->attempt(fn () => $this->billing->cancelAtPeriodEnd($team, false), 'Your Pro plan will carry on renewing.');
     }
 
     private function subscribed($team): bool

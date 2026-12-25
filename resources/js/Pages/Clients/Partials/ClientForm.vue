@@ -7,7 +7,7 @@ import SelectField from '@/Components/ui/SelectField.vue';
 
 const props = defineProps({
     form: { type: Object, required: true },
-    submitLabel: { type: String, default: 'Save client' },
+    submitLabel: { type: String, default: 'Save' },
     cancelHref: String,
 });
 const emit = defineEmits(['submit']);
@@ -31,7 +31,7 @@ const currencies = ['CAD', 'USD', 'EUR', 'GBP', 'AUD', 'INR'];
 </script>
 
 <template>
-    <form class="grid gap-5" novalidate @submit.prevent="emit('submit')">
+    <form class="grid gap-stack" novalidate @submit.prevent="emit('submit')">
         <section class="panel rise" style="--i: 1">
             <h2 class="mb-4 text-lg font-semibold">Client</h2>
             <div class="seg mb-4 w-max" role="radiogroup" aria-label="Client type">

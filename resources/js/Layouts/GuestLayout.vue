@@ -2,12 +2,14 @@
 // Sign in, sign up and password pages: the form on a sheet, a plain blue panel beside it on computers
 import AppFooter from '@/Components/AppFooter.vue';
 import InvoLeafLogo from '@/Components/InvoLeafLogo.vue';
-import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
 import Toaster from '@/Components/ui/Toaster.vue';
+import { firstLogoDraw } from '@/lib/logoDraw';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 
 defineProps<{ title: string; subtitle?: string }>();
+// The logo draws once per visit, shared with the public header (#128)
+const draw = firstLogoDraw();
 </script>
 
 <template>
@@ -15,13 +17,14 @@ defineProps<{ title: string; subtitle?: string }>();
     <PublicLayout class="auth">
         <div class="relative mx-auto grid min-h-dvh max-w-7xl gap-16 px-4 sm:px-8 lg:grid-cols-[5fr_6fr] lg:py-4">
             <div class="flex flex-col pb-6 lg:pb-0">
-                <header class="hero-ink flex items-center justify-between px-1 py-4 sm:px-0 lg:py-1">
-                    <Link href="/" class="inline-block" aria-label="InvoLeaf home"><InvoLeafLogo class="logo-draw h-7 w-auto" /></Link>
-                    <ThemeSwitch />
+                <header class="hero-ink flex items-center justify-between py-4 lg:py-1">
+                    <Link href="/" class="inline-block" aria-label="InvoLeaf home"
+                        ><InvoLeafLogo class="logo-draw h-7 w-auto" :class="!draw && 'drawn'"
+                    /></Link>
                 </header>
                 <main class="roomy mx-auto my-auto w-full max-w-md py-8 lg:py-3">
-                    <h1 class="hero-ink home-title rise px-1 lg:text-[2.25rem]!" style="--i: 1">{{ title }}</h1>
-                    <p v-if="subtitle" class="hero-ink rise mt-4 px-1 text-lg text-pretty lg:mt-1.5 lg:text-base" style="--i: 2">{{ subtitle }}</p>
+                    <h1 class="hero-ink home-title form-title rise" style="--i: 1">{{ title }}</h1>
+                    <p v-if="subtitle" class="hero-ink rise mt-4 text-lg text-pretty lg:mt-1.5 lg:text-base" style="--i: 2">{{ subtitle }}</p>
                     <div class="sheet rise mt-8 lg:mt-4" style="--i: 3"><slot /></div>
                 </main>
                 <footer><AppFooter center /></footer>

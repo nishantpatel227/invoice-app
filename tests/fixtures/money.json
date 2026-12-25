@@ -1,0 +1,95 @@
+{
+    "about": "How money is written, in the app (money.ts formatMoney) and in emails and PDFs (App\\Support\\Money::format). Both are tested against these cases (#133).",
+    "cases": [
+        {
+            "amount": 1234.5,
+            "currency": "CAD",
+            "text": "$1,234.50"
+        },
+        {
+            "amount": 0,
+            "currency": "CAD",
+            "text": "$0.00"
+        },
+        {
+            "amount": -53.02,
+            "currency": "CAD",
+            "text": "-$53.02"
+        },
+        {
+            "amount": 1234.5,
+            "currency": "USD",
+            "text": "US$1,234.50"
+        },
+        {
+            "amount": 80,
+            "currency": "EUR",
+            "text": "€80.00"
+        },
+        {
+            "amount": 19.99,
+            "currency": "GBP",
+            "text": "£19.99"
+        },
+        {
+            "amount": 1000000,
+            "currency": "AUD",
+            "text": "A$1,000,000.00"
+        },
+        {
+            "amount": 250,
+            "currency": "NZD",
+            "text": "NZ$250.00"
+        },
+        {
+            "amount": 1234.5,
+            "currency": "INR",
+            "text": "₹1,234.50"
+        },
+        {
+            "amount": 1234.5,
+            "currency": "JPY",
+            "text": "JP¥1,235"
+        },
+        {
+            "amount": 99.5,
+            "currency": "MXN",
+            "text": "MX$99.50"
+        },
+        {
+            "amount": 1234.5,
+            "currency": "CHF",
+            "text": "CHF 1,234.50"
+        },
+        {
+            "amount": 0.005,
+            "currency": "CAD",
+            "text": "$0.01"
+        },
+        {
+            "amount": 2.675,
+            "currency": "CAD",
+            "text": "$2.68"
+        },
+        {
+            "amount": -0.001,
+            "currency": "CAD",
+            "text": "$0.00"
+        },
+        {
+            "amount": 1234.5,
+            "currency": null,
+            "text": "$1,234.50"
+        },
+        {
+            "amount": 1234.5,
+            "currency": "us",
+            "text": "$1,234.50"
+        },
+        {
+            "amount": 12,
+            "currency": "usd",
+            "text": "US$12.00"
+        }
+    ]
+}

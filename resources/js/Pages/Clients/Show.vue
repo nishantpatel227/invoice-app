@@ -101,7 +101,7 @@ function destroy() {
             </div>
             <div class="panel rise" style="--i: 3">
                 <div class="text-sm text-muted-foreground">Overdue</div>
-                <div class="num mt-1 text-xl font-semibold md:text-2xl" :class="stats.overdue > 0 && 'text-(--overdue-fg)'">{{ stats.overdue }}</div>
+                <div class="num mt-1 text-xl font-semibold md:text-2xl" :class="stats.overdue > 0 && 'text-overdue-fg'">{{ stats.overdue }}</div>
             </div>
             <div class="panel rise" style="--i: 4">
                 <div class="text-sm text-muted-foreground">Invoices</div>
@@ -109,7 +109,7 @@ function destroy() {
             </div>
         </div>
 
-        <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div class="mt-5 grid grid-cols-1 gap-stack lg:grid-cols-aside-main">
             <section class="panel rise text-sm" style="--i: 5">
                 <dl class="grid gap-3">
                     <div v-if="client.email" class="flex gap-3">

@@ -117,7 +117,7 @@ class EstimateController extends Controller
         abort_if($estimate->converted_invoice_id !== null, 422, 'This estimate is already an invoice.');
 
         $estimate->update(['status' => $data['status'], 'sent_at' => $data['status'] !== 'draft' ? ($estimate->sent_at ?? now()) : $estimate->sent_at]);
-        $this->toast("{$estimate->invoice_number} marked {$data['status']}.");
+        $this->toast($data['status'] === 'draft' ? "{$estimate->invoice_number} is a draft again." : "{$estimate->invoice_number} marked {$data['status']}.");
 
         return back();
     }

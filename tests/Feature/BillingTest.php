@@ -534,7 +534,7 @@ class BillingTest extends TestCase
             ->push($this->subscription($team, 'active', 'month', ['cancel_at_period_end' => true]))
             ->push($this->subscription($team))]);
 
-        $this->actingAs($user)->post(route('billing.cancel'))->assertSessionHas('inertia.flash_data.toast.message', fn ($m) => str_starts_with($m, 'Cancelled. You keep the paid plan until'));
+        $this->actingAs($user)->post(route('billing.cancel'))->assertSessionHas('inertia.flash_data.toast.message', fn ($m) => str_starts_with($m, 'Cancelled. You keep Pro until'));
         $this->assertTrue($team->fresh()->subscription_cancels);
         $this->assertSame('paid', $team->fresh()->plan);
         Http::assertSent(fn (Request $r) => $r['cancel_at_period_end'] === 'true');

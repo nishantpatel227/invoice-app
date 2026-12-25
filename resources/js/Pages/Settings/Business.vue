@@ -141,7 +141,7 @@ const disconnecting = ref(false);
 const disconnect = () =>
     router.put(businessRoutes.stripe().url, { disconnect: true }, { preserveScroll: true, onFinish: () => (disconnecting.value = false) });
 
-const placeholders = ['{client}', '{number}', '{amount}', '{due}', '{business}', '{type}'];
+const placeholders = ['{client}', '{number}', '{amount}', '{due}', '{business}', '{type}', '{type_lower}'];
 const isCanada = computed(() => !form.country || form.country.trim().toLowerCase() === 'canada');
 </script>
 
@@ -170,18 +170,18 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
             </button>
         </div>
 
-        <form ref="formEl" class="grid max-w-4xl gap-5" novalidate @submit.prevent="save">
+        <form ref="formEl" class="grid max-w-4xl gap-stack" novalidate @submit.prevent="save">
             <fieldset :disabled="!canManage" class="contents">
                 <!-- Business -->
                 <section v-show="tab === 'business'" data-tab="business" class="panel rise" aria-labelledby="h-biz">
                     <h2 id="h-biz" class="flex items-center gap-2 text-lg font-semibold">
-                        <Building2 class="h-5 w-5 text-muted-foreground" />Your business
+                        <Building2 class="ic-md text-muted-foreground" />Your business
                     </h2>
                     <p class="mb-5 text-sm text-muted-foreground">Shown at the top of every invoice, estimate and PDF.</p>
                     <div class="mb-5 flex flex-wrap items-center gap-4">
-                        <div class="grid h-20 w-40 place-items-center overflow-hidden rounded-xl border border-dashed border-border bg-muted/40">
+                        <div class="grid h-20 w-40 place-items-center overflow-hidden rounded-md border border-dashed border-border bg-muted/40">
                             <img v-if="business.logo_url" :src="business.logo_url" alt="Your logo" class="max-h-16 max-w-36 object-contain" />
-                            <ImageUp v-else class="h-6 w-6 text-muted-foreground" />
+                            <ImageUp v-else class="ic-lg text-muted-foreground" />
                         </div>
                         <div v-if="canManage" class="grid gap-2">
                             <div class="flex gap-2">
@@ -254,11 +254,13 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                             >
                         </Field>
                         <Field
-                            label="GST/HST number"
+                            :label="isCanada ? 'GST/HST number' : 'Tax number'"
                             for="b-tax"
                             optional
                             :error="form.errors.tax_number"
-                            hint="Printed on invoices. Required in Canada once you charge GST/HST."
+                            :hint="
+                                isCanada ? 'Printed on invoices. Required in Canada once you charge GST/HST.' : 'Printed on invoices and statements.'
+                            "
                             class="sm:col-span-2"
                             ><input id="b-tax" v-model="form.tax_number" class="field num" placeholder="123456789 RT0001"
                         /></Field>
@@ -268,7 +270,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 <!-- Defaults -->
                 <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-def">
                     <h2 id="h-def" class="flex items-center gap-2 text-lg font-semibold">
-                        <Receipt class="h-5 w-5 text-muted-foreground" />New invoice defaults
+                        <Receipt class="ic-md text-muted-foreground" />New invoice defaults
                     </h2>
                     <p class="mb-5 text-sm text-muted-foreground">Filled in for you on each new invoice. You can still change them per invoice.</p>
                     <div class="grid gap-4 sm:grid-cols-3">
@@ -325,9 +327,9 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
 
                 <!-- Numbering -->
                 <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-num">
-                    <h2 id="h-num" class="flex items-center gap-2 text-lg font-semibold"><Hash class="h-5 w-5 text-muted-foreground" />Numbering</h2>
+                    <h2 id="h-num" class="flex items-center gap-2 text-lg font-semibold"><Hash class="ic-md text-muted-foreground" />Numbering</h2>
                     <p class="mb-5 text-sm text-muted-foreground">
-                        Add <code class="rounded bg-muted px-1">{YYYY}</code> to start each year’s numbers with the year.
+                        Add <code class="rounded-sm bg-muted px-1">{YYYY}</code> to start each year’s numbers with the year.
                     </p>
                     <div class="grid gap-4 sm:grid-cols-3">
                         <Field
@@ -349,11 +351,11 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 <!-- Late fees -->
                 <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-late">
                     <h2 id="h-late" class="flex items-center gap-2 text-lg font-semibold">
-                        <CircleDollarSign class="h-5 w-5 text-muted-foreground" />Late fees
+                        <CircleDollarSign class="ic-md text-muted-foreground" />Late fees
                     </h2>
                     <p class="mb-5 text-sm text-muted-foreground">
                         A one-time fee when an invoice is paid late. Put it in your terms first, so your client has agreed to it.
-                        <template v-if="!canLateFee">Part of the paid plan.</template>
+                        <template v-if="!canLateFee">Part of Pro.</template>
                     </p>
                     <div class="grid gap-4 sm:grid-cols-3">
                         <Field label="Fee" for="lf-fee" :error="form.errors.late_fee">
@@ -386,11 +388,11 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 <!-- Email -->
                 <section v-show="tab === 'emails'" data-tab="emails" class="panel rise" aria-labelledby="h-mail">
                     <h2 id="h-mail" class="flex items-center gap-2 text-lg font-semibold">
-                        <Mail class="h-5 w-5 text-muted-foreground" />Invoice email
+                        <Mail class="ic-md text-muted-foreground" />Invoice email
                     </h2>
                     <p class="mb-5 text-sm text-muted-foreground">
                         The starting text when you email an invoice or estimate. Leave empty for ours. These fill in for you:
-                        <span v-for="p in placeholders" :key="p" class="mr-1 inline-block rounded bg-muted px-1 font-mono text-xs">{{ p }}</span>
+                        <span v-for="p in placeholders" :key="p" class="mr-1 inline-block rounded-sm bg-muted px-1 font-mono text-xs">{{ p }}</span>
                     </p>
                     <div class="grid gap-4">
                         <Field label="Subject" for="m-sub" :error="form.errors.email_subject"
@@ -402,7 +404,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                                 v-model="form.email_message"
                                 rows="5"
                                 class="field"
-                                placeholder="Hi {client},&#10;&#10;Here is {type} {number} for {amount}{due}.&#10;&#10;Thank you,&#10;{business}"
+                                placeholder="Hi {client},&#10;&#10;Here is {type_lower} {number} for {amount}{due}.&#10;&#10;Thank you,&#10;{business}"
                             ></textarea>
                         </Field>
                     </div>
@@ -411,11 +413,11 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 <!-- Reminders -->
                 <section v-show="tab === 'emails'" data-tab="emails" class="panel rise" aria-labelledby="h-rem">
                     <h2 id="h-rem" class="flex items-center gap-2 text-lg font-semibold">
-                        <BellRing class="h-5 w-5 text-muted-foreground" />Payment reminders
+                        <BellRing class="ic-md text-muted-foreground" />Payment reminders
                     </h2>
                     <p class="mb-4 text-sm text-muted-foreground">
                         We email the client a polite reminder, each one once per invoice.
-                        <template v-if="!canRemind">Part of the paid plan.</template>
+                        <template v-if="!canRemind">Part of Pro.</template>
                     </p>
                     <label class="mb-4 flex items-center gap-2 text-sm font-medium"
                         ><input v-model="form.reminders_enabled" type="checkbox" class="check" />Send reminders automatically</label
@@ -431,7 +433,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                         <span
                             v-for="d in form.reminder_days"
                             :key="d"
-                            class="inline-flex items-center gap-1 rounded-full bg-(--pill) py-1 pr-1 pl-3 text-sm"
+                            class="inline-flex items-center gap-1 rounded-full bg-pill py-1 pr-1 pl-3 text-sm"
                         >
                             {{ d }} {{ d === 1 ? 'day' : 'days' }} late
                             <button
@@ -441,7 +443,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                                 :aria-label="`Remove ${d} days`"
                                 @click="form.reminder_days = form.reminder_days.filter((x) => x !== d)"
                             >
-                                <X class="h-3.5 w-3.5" />
+                                <X class="ic-sm" />
                             </button>
                         </span>
                         <span v-if="canManage && form.reminder_days.length < 5" class="inline-flex items-center gap-1">
@@ -465,7 +467,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
             <div
                 v-if="canManage"
                 v-show="tab !== 'payments' || form.isDirty"
-                class="floatbar sticky bottom-[calc(var(--tabbar-h)+12px)] z-10 md:bottom-4"
+                class="floatbar sticky bottom-[calc(var(--tabbar-h)+12px)] z-sticky md:bottom-4"
             >
                 <span class="flex-1 text-sm text-muted-foreground" role="status">{{
                     form.isDirty ? 'Changes not saved yet' : 'Everything is saved'
@@ -479,7 +481,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 id="h-stripe" class="flex items-center gap-2 text-lg font-semibold">
-                        <CreditCard class="h-5 w-5 text-muted-foreground" />Online payments
+                        <CreditCard class="ic-md text-muted-foreground" />Online payments
                     </h2>
                     <p class="text-sm text-muted-foreground">
                         Connect your own Stripe account and clients get a “Pay now” button on every invoice. Money goes straight to you.
@@ -508,9 +510,9 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                     <li>In Stripe, open Developers › API keys and copy the <b class="font-medium text-foreground">secret key</b>.</li>
                     <li>
                         Under Developers › Webhooks, add an endpoint with the address below, for the events
-                        <code class="rounded bg-muted px-1 text-xs">checkout.session.completed</code>,
-                        <code class="rounded bg-muted px-1 text-xs">checkout.session.async_payment_succeeded</code> and
-                        <code class="rounded bg-muted px-1 text-xs">checkout.session.expired</code>, and copy its
+                        <code class="rounded-sm bg-muted px-1 text-xs">checkout.session.completed</code>,
+                        <code class="rounded-sm bg-muted px-1 text-xs">checkout.session.async_payment_succeeded</code> and
+                        <code class="rounded-sm bg-muted px-1 text-xs">checkout.session.expired</code>, and copy its
                         <b class="font-medium text-foreground">signing secret</b>.
                     </li>
                 </ol>
@@ -556,7 +558,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                             class="btn-primary"
                             :disabled="stripe.processing || !(stripe.stripe_secret || stripe.stripe_webhook_secret)"
                         >
-                            {{ stripe.processing ? 'Saving…' : 'Save keys' }}
+                            {{ stripe.processing ? 'Saving…' : 'Save' }}
                         </button>
                     </div>
                 </form>

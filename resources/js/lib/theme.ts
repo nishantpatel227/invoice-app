@@ -26,6 +26,31 @@ function apply() {
     root.dataset.theme = dark ? 'dark' : 'light';
     root.dataset.themePref = pref.value;
     root.dataset.themeStore = store.value;
+    paintBrowserBar();
+}
+
+/**
+ * The phone browser's bar takes the colour at the top of the page (the navy bar in the app, the sky on public pages),
+ * day and night (#134). Runs after each theme change and page visit, once the page has painted.
+ */
+export function paintBrowserBar() {
+    if (typeof window === 'undefined') return;
+    requestAnimationFrame(() => {
+        let el = document.elementFromPoint(window.innerWidth / 2, 1);
+        let colour = '';
+        while (el && !colour) {
+            const bg = getComputedStyle(el).backgroundColor;
+            if (bg && bg !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(bg)) colour = bg;
+            el = el.parentElement;
+        }
+        let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+        if (!meta) {
+            meta = document.createElement('meta');
+            meta.name = 'theme-color';
+            document.head.appendChild(meta);
+        }
+        meta.content = colour || getComputedStyle(document.body).backgroundColor;
+    });
 }
 
 function forgetVisit() {
@@ -80,7 +105,7 @@ export function useTheme() {
             apply();
             if (store.value === 'account') {
                 axios.put(themeRoute().url, { theme: value }).catch(() =>
-                    toast('Day/night couldn’t be saved to your account', {
+                    toast('Day or night couldn’t be saved to your account.', {
                         type: 'error',
                         description: 'It’s changed on this page. Try again later to keep it on your other devices.',
                     }),

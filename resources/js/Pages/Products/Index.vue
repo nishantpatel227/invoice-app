@@ -68,18 +68,18 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
 <template>
     <AuthenticatedLayout title="Products & services" subtitle="What you sell often, ready to add.">
         <template #actions
-            ><button v-if="can.edit" type="button" class="btn-primary" @click="edit()"><Plus class="ic" />Add item</button></template
+            ><button v-if="can.edit" type="button" class="btn-primary" @click="edit()"><Plus class="ic" />New product or service</button></template
         >
 
         <EmptyState
             v-if="!products.length && !search"
             :icon="BookOpen"
-            title="Your catalogue is empty"
+            title="No products or services yet"
             description="Save your usual services and products with their price and tax, so invoices take seconds."
             class="rise"
             style="--i: 1"
         >
-            <button v-if="can.edit" type="button" class="btn-primary" @click="edit()"><Plus class="ic" />Add your first item</button>
+            <button v-if="can.edit" type="button" class="btn-primary" @click="edit()"><Plus class="ic" />New product or service</button>
         </EmptyState>
 
         <section v-else class="panel rise p-0" style="--i: 1">
@@ -90,7 +90,7 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
                         v-model="search"
                         type="search"
                         class="field pl-9"
-                        placeholder="Search the catalogue"
+                        placeholder="Search products and services"
                         aria-label="Search products and services"
                     />
                 </div>
@@ -122,7 +122,7 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
             <p v-if="!products.length" class="px-6 py-10 text-center text-sm text-muted-foreground">Nothing matches “{{ search }}”.</p>
         </section>
 
-        <Modal v-model:open="open" :title="editing?.id ? `Edit ${editing.name}` : 'Add to catalogue'">
+        <Modal v-model:open="open" :title="editing?.id ? `Edit ${editing.name}` : 'New product or service'">
             <form class="grid gap-4" @submit.prevent="save">
                 <Field label="Name" for="p-name" :error="form.errors.name"
                     ><input id="p-name" v-model="form.name" class="field" required placeholder="e.g. Website design"
@@ -158,7 +158,7 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
                 >
                 <div class="flex justify-end gap-3">
                     <button type="button" class="btn-secondary" @click="editing = null">Cancel</button
-                    ><button type="submit" class="btn-primary" :disabled="form.processing">Save</button>
+                    ><button type="submit" class="btn-primary" :disabled="form.processing">{{ editing?.id ? 'Save changes' : 'Save' }}</button>
                 </div>
             </form>
         </Modal>

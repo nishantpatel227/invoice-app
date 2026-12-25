@@ -174,6 +174,12 @@
 .pick option {
     color: var(--paper-ink);
 }
+/* Phones: the select reaches 8px above and below the label, a 44px tap area (#124) */
+@media (max-width: 47.999rem) {
+    .pick select {
+        inset: -8px 0;
+    }
+}
 /* Browsers that can style the open list get one that matches the invoice; the rest keep their own */
 @supports (appearance: base-select) {
     .paper select,
@@ -214,9 +220,10 @@
 .logo {
     display: grid;
     place-items: center;
-    min-width: 52px;
-    height: 52px;
-    border-radius: 13px;
+    /* One monogram size, 44px, on screen and in PDFs (#132); also a full tap target */
+    min-width: 44px;
+    height: 44px;
+    border-radius: 11px;
     color: var(--paper-ring);
     font-size: 18px;
     font-weight: 700;
@@ -280,12 +287,16 @@ a.add {
     display: inline-flex;
     align-items: center;
 }
+/* One link style (#147): every link on the sheet looks the same. "+" marks one that opens a box; the others say what
+   they do ("Bill someone else", "Edit client"). */
 .add:not(.plain)::before {
     content: '+ ';
 }
-.add:hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
+@media (hover: hover) {
+    .add:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
 }
 .add:focus-visible {
     outline: 2px solid var(--ring);
@@ -401,8 +412,10 @@ a.add {
 .what:has(.remove) .field {
     padding-right: 44px;
 }
-.remove:hover {
-    color: var(--destructive);
+@media (hover: hover) {
+    .remove:hover {
+        color: var(--destructive);
+    }
 }
 .remove:focus-visible {
     outline: 1px solid var(--ring);

@@ -4,12 +4,12 @@
 <x-mail::message>
 # Payment received
 
-{{ $customer }} paid **{{ $amount }} {{ $currency }}** on invoice {{ $number }}.
+{{ $customer }} paid **{{ \App\Support\Money::label($amount, $currency) }}** on invoice {{ $number }}.
 
 <x-mail::panel>
 Receipt: {{ $receiptNumber }} · {{ $date }}<br>
-Invoice total: {{ $total }} {{ $currency }}<br>
-Balance due: **{{ $balance }} {{ $currency }}**<br>
+Invoice total: {{ \App\Support\Money::label($total, $currency) }}<br>
+Balance due: **{{ \App\Support\Money::label($balance, $currency) }}**<br>
 Status: {{ $paid ? 'Paid in full' : 'Partly paid' }}
 </x-mail::panel>
 
@@ -29,9 +29,9 @@ Thank you for your payment. Your PDF receipt is attached.
 
 <x-mail::panel>
 **{{ $receiptNumber }}** · {{ $date }}<br>
-Paid: **{{ $amount }} {{ $currency }}** on invoice {{ $number }}<br>
-Invoice total: {{ $total }} {{ $currency }}<br>
-Balance due: {{ $balance }} {{ $currency }}<br>
+Paid: **{{ \App\Support\Money::label($amount, $currency) }}** on invoice {{ $number }}<br>
+Invoice total: {{ \App\Support\Money::label($total, $currency) }}<br>
+Balance due: {{ \App\Support\Money::label($balance, $currency) }}<br>
 Status: {{ $paid ? 'Paid in full' : 'Partly paid' }}
 </x-mail::panel>
 

@@ -32,7 +32,7 @@ class EstimateAnswered extends Notification implements ShouldQueue
         $mail = (new MailMessage)
             ->subject("{$client} {$this->decision} {$doc->invoice_number}")
             ->greeting($accepted ? 'Your estimate was accepted' : 'Your estimate was declined')
-            ->line(self::plain($client)." {$this->decision} {$doc->invoice_number} for ".Money::format($doc->total, $doc->currency).' '.$doc->currency.'.');
+            ->line(self::plain($client)." {$this->decision} {$doc->invoice_number} for ".Money::withCode($doc->total, $doc->currency).'.');
 
         if (filled($this->comment)) {
             $mail->line('They wrote: '.self::plain($this->comment));

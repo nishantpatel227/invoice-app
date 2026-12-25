@@ -13,8 +13,8 @@ const emit = defineEmits(['sort']);
         @click="emit('sort', column)"
     >
         <slot />
-        <ArrowUp v-if="sort === column && dir === 'asc'" class="h-3.5 w-3.5" />
-        <ArrowDown v-else-if="sort === column" class="h-3.5 w-3.5" />
-        <ArrowUpDown v-else class="h-3.5 w-3.5 opacity-40" />
+        <ArrowUp v-if="sort === column && dir === 'asc'" class="ic-sm" />
+        <ArrowDown v-else-if="sort === column" class="ic-sm" />
+        <ArrowUpDown v-else class="ic-sm opacity-40" />
     </button>
 </template>

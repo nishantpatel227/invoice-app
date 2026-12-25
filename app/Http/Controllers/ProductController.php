@@ -33,7 +33,7 @@ class ProductController extends Controller
         Gate::authorize('create', Invoice::class);
 
         $product = $request->user()->currentTeam->products()->create($this->validated($request));
-        $this->toast("{$product->name} added to your catalogue.");
+        $this->toast("{$product->name} added to Products & services.");
 
         return back();
     }
@@ -53,7 +53,7 @@ class ProductController extends Controller
         $this->authorizeProduct($request, $product);
 
         $product->delete();
-        $this->toast("{$product->name} removed from the catalogue. Invoices that used it keep their lines.");
+        $this->toast("{$product->name} removed from Products & services. Invoices that used it keep their lines.");
 
         return back();
     }

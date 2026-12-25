@@ -163,7 +163,7 @@ class InvoiceLifeTest extends TestCase
         $draft = $this->invoice(['invoice_number' => 'X-2']);
 
         $this->post(route('invoices.bulk'), ['action' => 'sent', 'ids' => [$paid->id, $draft->id]])
-            ->assertSessionHas('inertia.flash_data.toast.message', '1 invoice marked sent. 1 skipped (has payments).');
+            ->assertSessionHas('inertia.flash_data.toast.message', '1 invoice marked sent. 1 skipped because it has payments.');
 
         $this->post(route('invoices.bulk'), ['action' => 'paid', 'ids' => [$paid->id, $draft->id]]);
         $this->assertSame(['paid', 'paid'], [$paid->fresh()->status, $draft->fresh()->status]);

@@ -52,7 +52,7 @@ export interface SharedProps {
         can: { edit: boolean; manageTeam: boolean };
         plan: Plan | null;
     };
-    /** What the paid plan adds and costs, for the upgrade dialog (signed in only). */
+    /** What Pro adds and costs, for the upgrade dialog (signed in only). */
     paidPlan: {
         prices: { monthly: number; yearly: number };
         currency: string;

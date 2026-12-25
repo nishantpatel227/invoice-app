@@ -11,7 +11,7 @@ defineProps<{ items: { q: string; a: string }[] }>();
         <div class="grid content-start gap-3">
             <details v-for="(f, i) in items" :key="f.q" name="questions" :open="i === 0">
                 <summary>
-                    {{ f.q }}<span class="plus"><Plus class="h-5 w-5" aria-hidden="true" /></span>
+                    {{ f.q }}<span class="plus"><Plus class="ic-md" aria-hidden="true" /></span>
                 </summary>
                 <p>{{ f.a }}</p>
             </details>
@@ -66,8 +66,10 @@ summary::-webkit-details-marker {
         transform var(--dur-slow) var(--ease-out),
         background-color var(--dur-fast);
 }
-summary:hover .plus {
-    background: var(--pill-hover);
+@media (hover: hover) {
+    summary:hover .plus {
+        background: var(--pill-hover);
+    }
 }
 details[open] .plus {
     transform: rotate(45deg);

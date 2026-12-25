@@ -174,8 +174,15 @@ class Team extends Model
             'website' => $this->website,
             'address' => $this->addressLines(),
             'tax_number' => $this->tax_number,
+            'tax_label' => $this->taxLabel(),
             'logo_url' => $this->logoUrl(),
         ];
+    }
+
+    /** What the tax number is called on invoices and statements: GST/HST in Canada (the default), else plain "Tax no." (#112) */
+    public function taxLabel(): string
+    {
+        return ! $this->country || strcasecmp(trim($this->country), 'Canada') === 0 ? 'GST/HST' : 'Tax no.';
     }
 
     public function addressLines(): array
@@ -219,7 +226,7 @@ class Team extends Model
         return $this->acceptsOnlinePayments() && $this->canUse(Feature::OnlinePayments);
     }
 
-    /** Teams on the paid plan or a trial, for scheduled jobs (same rule as currentPlan()). */
+    /** Teams on Pro or a trial, for scheduled jobs (same rule as currentPlan()). */
     public function scopeWithPaidFeatures(Builder $query): Builder
     {
         return $query->where(fn ($q) => $q->where('plan', 'paid')->orWhere('trial_ends_at', '>', now()));

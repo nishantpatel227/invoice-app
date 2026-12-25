@@ -14,7 +14,10 @@ function tokens(string $css, string $selector): array
 it('uses #0f1f56 as the one navy for text and the logo wordmark', function () {
     $app = file_get_contents(dirname(__DIR__, 2).'/resources/css/app.css');
 
-    expect(tokens($app, ':root')['--foreground'])->toBe('#0f1f56')
+    // The navy is written once, as --navy, and text points to it (#118)
+    expect(tokens($app, ':root')['--navy'])->toBe('#0f1f56')
+        ->and(tokens($app, ':root')['--foreground'])->toBe('var(--navy)')
+        ->and(substr_count(strtolower($app), '#0f1f56'))->toBe(1)
         ->and(file_get_contents(dirname(__DIR__, 2).'/resources/js/Components/InvoLeafLogo.vue'))->toContain('fill-[#0f1f56]')
         ->and(strtolower(file_get_contents(dirname(__DIR__, 2).'/design/involeaf-logo/logo.svg')))->toContain('#0f1f56');
 });

@@ -13,7 +13,7 @@ withDefaults(defineProps<{ socialProviders?: { key: string; label: string }[]; t
     turnstileSiteKey: null,
 });
 
-// From the paid plan's "Start your free trial" (/register?trial=1): the trial starts with the account
+// From Pro's "Start your free trial" (/register?trial=1): the trial starts with the account
 const trial = new URLSearchParams(usePage().url.split('?')[1] ?? '').has('trial');
 const form = useForm({ name: '', email: '', password: '', password_confirmation: '', 'cf-turnstile-response': '', trial });
 const show = ref(false);
@@ -57,7 +57,7 @@ const submit = () =>
                         />
                         <button
                             type="button"
-                            class="absolute top-1/2 right-1 -translate-y-1/2 rounded-lg p-3 text-muted-foreground hover:text-foreground"
+                            class="absolute top-1/2 right-1 -translate-y-1/2 rounded-md p-3 text-muted-foreground hover:text-foreground max-md:grid max-md:min-h-11 max-md:min-w-11 max-md:place-items-center"
                             :aria-label="show ? 'Hide password' : 'Show password'"
                             @click="show = !show"
                         >

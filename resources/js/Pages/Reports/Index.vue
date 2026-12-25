@@ -5,7 +5,7 @@ import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenu
 import { ChevronDown, Download, FileSpreadsheet, Receipt, Users, Hourglass, Wallet } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SelectField from '@/Components/ui/SelectField.vue';
-import { formatMoney, formatShort } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 import { formatDate } from '@/lib/dates';
 import { skipEmptyStart } from '@/lib/utils';
 import reportsRoutes from '@/routes/reports';
@@ -121,7 +121,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
             </div>
             <div class="panel">
                 <div class="flex items-center gap-2 text-sm text-muted-foreground"><Wallet class="ic" />Collected</div>
-                <div class="num mt-2 text-xl font-bold [overflow-wrap:anywhere] text-(--paid-fg) md:text-2xl">{{ money(summary.collected) }}</div>
+                <div class="num mt-2 text-xl font-bold [overflow-wrap:anywhere] text-paid-fg md:text-2xl">{{ money(summary.collected) }}</div>
                 <div class="text-xs text-muted-foreground">{{ summary.payments_count }} payments received</div>
             </div>
             <div class="panel">
@@ -136,7 +136,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
             </div>
         </div>
 
-        <div class="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <div class="mt-5 grid grid-cols-1 gap-stack xl:grid-cols-2">
             <!-- By month -->
             <section class="panel rise" style="--i: 2" aria-labelledby="h-month">
                 <div class="mb-4 flex items-center justify-between gap-3">
@@ -158,15 +158,15 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                         :title="`${m.label}: invoiced ${money(m.invoiced)}, collected ${money(m.collected)}`"
                     >
                         <div class="flex h-40 w-full items-end justify-center gap-0.5">
-                            <div class="w-1/2 max-w-4 rounded-t bg-primary/35" :style="{ height: (m.invoiced / maxMonth) * 100 + '%' }"></div>
-                            <div class="w-1/2 max-w-4 rounded-t bg-primary" :style="{ height: (m.collected / maxMonth) * 100 + '%' }"></div>
+                            <div class="w-1/2 max-w-4 rounded-t-sm bg-primary/35" :style="{ height: (m.invoiced / maxMonth) * 100 + '%' }"></div>
+                            <div class="w-1/2 max-w-4 rounded-t-sm bg-primary" :style="{ height: (m.collected / maxMonth) * 100 + '%' }"></div>
                         </div>
                     </div>
                 </div>
-                <div class="mt-1.5 flex gap-1 text-[10px] text-muted-foreground sm:gap-2">
-                    <span v-for="m in months" :key="m.label" class="min-w-4 flex-1 text-center max-sm:text-[9px]">{{ m.label }}</span>
+                <div class="mt-1.5 flex gap-1 text-xs text-muted-foreground sm:gap-2">
+                    <span v-for="m in months" :key="m.label" class="min-w-4 flex-1 text-center max-sm:text-xs">{{ m.label }}</span>
                 </div>
-                <p class="mt-2 text-xs text-muted-foreground">Highest month {{ formatShort(maxMonth, currency) }}.</p>
+                <p class="mt-2 text-xs text-muted-foreground">Highest month {{ formatMoney(maxMonth, currency) }}.</p>
             </section>
 
             <!-- Tax -->
@@ -238,7 +238,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                 <ul class="text-sm">
                     <li v-for="c in aging.clients.slice(0, 6)" :key="c.id" class="flex items-center justify-between gap-3 px-5 py-2.5">
                         <span class="truncate">{{ c.name }}</span>
-                        <span class="num shrink-0 font-medium" :class="c.total - c.buckets.current > 0 && 'text-(--overdue-fg)'">{{
+                        <span class="num shrink-0 font-medium" :class="c.total - c.buckets.current > 0 && 'text-overdue-fg'">{{
                             money(c.total)
                         }}</span>
                     </li>
@@ -249,9 +249,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
             <!-- Clients -->
             <section class="panel rise p-0" style="--i: 5" aria-labelledby="h-clients">
                 <div class="flex items-center justify-between gap-3 p-5 pb-3">
-                    <h2 id="h-clients" class="flex items-center gap-2 font-semibold">
-                        <Users class="h-4 w-4 text-muted-foreground" />Sales by client
-                    </h2>
+                    <h2 id="h-clients" class="flex items-center gap-2 font-semibold"><Users class="ic text-muted-foreground" />Sales by client</h2>
                     <a :href="csv('clients')" class="btn-secondary btn-sm"><Download class="ic" />CSV</a>
                 </div>
                 <table class="w-full text-sm">

@@ -28,7 +28,7 @@ it('creates a client with an address and shows it in the list and on its page', 
         ->type('#b-city', 'Victoria')
         ->type('#b-state', 'BC')
         ->type('#b-zip', 'V8W 1P6')
-        ->press('Save client')
+        ->press('Save')
         ->assertPathBeginsWith('/clients/')
         ->assertSee('Zenith Landscaping')
         ->assertSee('accounts@zenith.test')
@@ -59,7 +59,7 @@ it('shows validation errors instead of saving an empty client', function () {
     $before = Client::count();
 
     visit('/clients/create')
-        ->press('Save client')
+        ->press('Save')
         ->assertPathIs('/clients/create')
         ->assertNoJavaScriptErrors();
 
@@ -80,7 +80,7 @@ it('saves a different shipping address when it is not the same as billing', func
         ->type('#s-city', 'Moncton')
         ->type('#s-state', 'NB')
         ->type('#s-zip', 'E1C 1A1')
-        ->press('Save client')
+        ->press('Save')
         ->assertPathBeginsWith('/clients/')
         ->assertSee('Ships to')
         ->assertSee('9 Shipping Lane')
@@ -210,8 +210,8 @@ it('adds a product to the catalogue', function () {
     visit('/products')
         ->assertSee('Products & services')
         ->assertSee('Design hours')
-        ->click('Add item')
-        ->assertSee('Add to catalogue')
+        ->click('New product or service')
+        ->assertPresent('[role=dialog]')
         ->type('#p-name', 'Brand workshop')
         ->type('#p-desc', 'Half-day strategy workshop')
         ->type('#p-price', '1250')
@@ -219,7 +219,7 @@ it('adds a product to the catalogue', function () {
         ->press('Save')
         ->assertSee('Brand workshop')
         ->assertSee('Half-day strategy workshop')
-        ->assertDontSee('Add to catalogue')
+        ->assertMissing('[role=dialog]')
         ->assertNoJavaScriptErrors();
 
     $product = Product::where('name', 'Brand workshop')->first();
@@ -234,10 +234,10 @@ it('rejects a product with no price', function () {
     $before = Product::count();
 
     visit('/products')
-        ->click('Add item')
+        ->click('New product or service')
         ->type('#p-name', 'Free thing')
         ->press('Save')
-        ->assertSee('Add to catalogue')
+        ->assertPresent('[role=dialog]')
         ->assertNoJavaScriptErrors();
 
     expect(Product::count())->toBe($before);
@@ -253,7 +253,7 @@ it('edits a product', function () {
         ->type('#p-name', 'Logo refresh deluxe')
         ->type('#p-price', '975')
         ->type('#p-desc', 'Three concepts, two rounds')
-        ->press('Save')
+        ->press('Save changes')
         ->assertSee('Logo refresh deluxe')
         ->assertSee('Three concepts, two rounds')
         ->assertNoJavaScriptErrors();
@@ -270,7 +270,7 @@ it('hides a product from the invoice editor with the visibility checkbox', funct
     visit('/products')
         ->click('[aria-label="Edit Photo editing"]')
         ->uncheck('Show in the invoice editor')
-        ->press('Save')
+        ->press('Save changes')
         ->assertSee('Hidden')
         ->assertNoJavaScriptErrors();
 
@@ -330,7 +330,7 @@ it('adds a catalogue product as an invoice line with its description and rate', 
     ]);
 
     visit('/invoices/create')
-        ->click('From catalogue')
+        ->click('From products & services')
         ->assertSee('Zebra audit')
         ->click('Zebra audit')
         ->assertValue('[aria-label="Line 1 rate"]', '480')
@@ -338,7 +338,7 @@ it('adds a catalogue product as an invoice line with its description and rate', 
         ->assertNoJavaScriptErrors();
 
     // description lives in a textarea; read it directly
-    $page = visit('/invoices/create')->click('From catalogue')->click('Zebra audit');
+    $page = visit('/invoices/create')->click('From products & services')->click('Zebra audit');
     $page->assertScript("document.querySelector('[aria-label=\"Line 1 description\"]').value.includes('Zebra audit')");
     // and the line takes the product's price
     $page->assertScript("[...document.querySelectorAll('input')].some((i) => i.value === '480' || i.value === '480.00')");

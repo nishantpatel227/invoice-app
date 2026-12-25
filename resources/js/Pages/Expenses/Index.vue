@@ -193,7 +193,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
     <AuthenticatedLayout title="Expenses" subtitle="What you spent, with receipts.">
         <template #actions
             ><button v-if="can.edit" type="button" class="btn-primary" data-test="add-expense" @click="edit()">
-                <Plus class="ic" />Add expense
+                <Plus class="ic" />New expense
             </button></template
         >
 
@@ -205,7 +205,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
             class="rise"
             style="--i: 1"
         >
-            <button v-if="can.edit" type="button" class="btn-primary" @click="edit()"><Plus class="ic" />Add your first expense</button>
+            <button v-if="can.edit" type="button" class="btn-primary" @click="edit()"><Plus class="ic" />New expense</button>
         </EmptyState>
 
         <template v-else>
@@ -254,7 +254,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
 
                 <div v-if="can.edit && sel.count.value" class="flex flex-wrap items-center gap-3 bg-muted/50 px-4 py-2.5 text-sm">
                     <span>{{ plural(sel.count.value, 'expense') }} selected</span>
-                    <span v-if="mixed" class="text-(--overdue-fg)">Pick expenses for one client and currency at a time.</span>
+                    <span v-if="mixed" class="text-overdue-fg">Pick expenses for one client and currency at a time.</span>
                     <button type="button" class="btn-primary btn-sm ml-auto" :disabled="mixed" data-test="bill-selected" @click="billSelected">
                         <FilePlus2 class="ic" />Bill selected
                     </button>
@@ -310,7 +310,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                                 <Link v-if="e.invoice" :href="invoicesRoutes.show(e.invoice.id).url" class="text-xs text-primary hover:underline"
                                     >Billed on {{ e.invoice.invoice_number }}</Link
                                 >
-                                <span v-else class="shrink-0 text-xs text-(--overdue-fg)">Unbilled</span>
+                                <span v-else class="shrink-0 text-xs text-overdue-fg">Unbilled</span>
                             </template>
                             <span v-else class="text-xs text-muted-foreground max-sm:hidden">Not billable</span>
                         </div>
@@ -326,7 +326,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
             </section>
         </template>
 
-        <Modal v-model:open="formOpen" :title="current ? `Edit the ${current.vendor} expense` : 'Add an expense'">
+        <Modal v-model:open="formOpen" :title="current ? `Edit the ${current.vendor} expense` : 'New expense'">
             <form class="grid gap-4" @submit.prevent="save">
                 <div class="grid gap-4 sm:grid-cols-2">
                     <Field label="Vendor" for="x-vendor" :error="form.errors.vendor"
@@ -377,7 +377,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                     :error="form.errors.client_id || form.errors.billable"
                 >
                     <SelectField id="x-client" v-model="form.client_id">
-                        <option :value="null" disabled>Pick a client</option>
+                        <option :value="null" disabled>Choose a client</option>
                         <option v-for="c in clients" :key="c.id" :value="c.id">{{ c.name }}</option>
                     </SelectField>
                 </Field>
@@ -405,7 +405,9 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                 </p>
                 <div class="flex justify-end gap-3">
                     <button type="button" class="btn-secondary" @click="editing = null">Cancel</button
-                    ><button type="submit" class="btn-primary" :disabled="form.processing" data-test="save-expense">Save</button>
+                    ><button type="submit" class="btn-primary" :disabled="form.processing" data-test="save-expense">
+                        {{ current ? 'Save changes' : 'Save' }}
+                    </button>
                 </div>
             </form>
         </Modal>
@@ -430,7 +432,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                 <div class="flex justify-end gap-3">
                     <button type="button" class="btn-secondary" @click="billing = null">Cancel</button
                     ><button type="submit" class="btn-primary" :disabled="billBusy" data-test="bill-confirm">
-                        {{ billTo ? 'Add to draft' : 'Create invoice' }}
+                        {{ billTo ? 'Add to draft' : 'New invoice' }}
                     </button>
                 </div>
             </form>
@@ -446,7 +448,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                       ? `It stays in the trash for 30 days. ${removing.invoice.invoice_number} keeps its line.`
                       : 'It stays in the trash for 30 days, with its receipt.'
             "
-            confirm-label="Delete"
+            confirm-label="Move to trash"
             @confirm="remove"
         />
     </AuthenticatedLayout>

@@ -178,7 +178,7 @@ it('keeps a ship to address, a chosen due date and a discount typed on the invoi
         ->click('[data-test="open-discount"]')
         ->type('#e-discount', '10')
         ->assertSee('101.70')
-        ->click($device === 'mobile' ? 'button:visible:text-is("Save")' : 'Save draft')
+        ->click($device === 'mobile' ? 'button:visible:text-is("Save draft")' : 'Save draft')
         ->assertSee('Timeline')
         ->assertSee('12 Dock Road, Halifax')
         ->assertNoJavaScriptErrors();
@@ -199,7 +199,7 @@ it('asks for a deposit typed on the invoice', function (string $device) {
         ->click('[data-test="open-deposit"]')
         ->type('#e-deposit', '30')
         ->assertSee('$700.00')
-        ->click($device === 'mobile' ? 'button:visible:text-is("Save")' : 'Save draft')
+        ->click($device === 'mobile' ? 'button:visible:text-is("Save draft")' : 'Save draft')
         ->assertSee('deposit comes first')
         ->assertNoJavaScriptErrors();
 
@@ -421,4 +421,29 @@ it('keeps the phone save bar clear of the tab bar, with 44px buttons and no New 
 it('shows the New button on other phone pages (#104)', function () {
 
     visit('/invoices')->on()->mobile()->assertPresent('nav[aria-label="Main"] .fab')->assertNoJavaScriptErrors();
+});
+
+it('shows "Paid in full" on a paid invoice, with no zero balance (#111)', function () {
+    $invoice = sentInvoice($this->teamId);
+    $invoice->payments()->create(['team_id' => $this->teamId, 'amount' => 226, 'paid_at' => today(), 'method' => 'cash']);
+    $invoice->update(['status' => 'paid']);
+
+    foreach ([route('invoices.show', $invoice), $invoice->fresh()->publicUrl()] as $url) {
+        visit($url)
+            ->assertSeeIn('[data-paper]', 'Paid in full')
+            ->assertDontSeeIn('[data-paper]', 'Amount due')
+            ->assertDontSeeIn('[data-paper]', 'Balance due')
+            ->assertNoJavaScriptErrors();
+    }
+});
+
+it('shows the paper’s status pill in the day status colours, also at night (#130)', function () {
+    $invoice = sentInvoice($this->teamId);
+    $invoice->payments()->create(['team_id' => $this->teamId, 'amount' => 226, 'paid_at' => today(), 'method' => 'cash']);
+    $invoice->update(['status' => 'paid']);
+
+    visit(route('invoices.show', $invoice))->inDarkMode()
+        ->assertScript("getComputedStyle(document.querySelector('[data-paper] .badge')).backgroundColor === 'rgb(211, 245, 222)'")
+        ->assertDontSeeIn('[data-paper]', '#TST-0001')
+        ->assertNoJavaScriptErrors();
 });

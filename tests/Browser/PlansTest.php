@@ -31,7 +31,7 @@ it('marks paid features Pro on the free plan and opens the upgrade prompt from R
     visit('/dashboard')
         ->assertSee('Pro')
         ->click('aside nav a:has-text("Reports")')
-        ->assertSee('Reports: part of the paid plan')
+        ->assertSee('Reports: part of Pro')
         ->assertSee('Also included')
         ->assertPathIs('/dashboard')
         ->click('See plans')
@@ -45,7 +45,7 @@ it('starts the free trial from the upgrade prompt, without a card', function () 
 
     $page = visit('/dashboard')
         ->click('aside nav a:has-text("Reports")')
-        ->assertSee('Reports: part of the paid plan')
+        ->assertSee('Reports: part of Pro')
         ->assertSee('no card needed')
         ->click('@start-trial')
         ->assertSee('Your free trial has started')
@@ -60,10 +60,10 @@ it('opens the upgrade prompt when the server turns down a paid feature', functio
 
     visit('/clients')
         ->click('New client')
-        ->assertSee('Saved clients: part of the paid plan')
+        ->assertSee('Saved clients: part of Pro')
         ->assertPathIs('/clients')
         ->click('@upgrade-not-now')
-        ->assertDontSee('Saved clients: part of the paid plan')
+        ->assertDontSee('Saved clients: part of Pro')
         ->assertNoJavaScriptErrors();
 });
 
@@ -97,7 +97,7 @@ it('shows the billing page with the trial and no checkout until Stripe is set up
     config(['services.stripe.secret' => null]);
 
     visit('/settings/billing')
-        ->assertSee('Free trial of the paid plan')
+        ->assertSee('Free trial of Pro')
         ->assertSee('10 days left')
         ->assertSee('Upgrading opens soon')
         ->assertNoJavaScriptErrors();
@@ -110,11 +110,14 @@ it('shows a subscribed team its renewal and the cancel confirmation', function (
     ])->save();
 
     visit('/settings/billing')
-        ->assertSee('Paid · monthly')
+        ->assertSee('Pro · monthly')
         ->assertSee('Renews on')
         ->assertSee('Switch to yearly')
-        ->click('Cancel plan')
-        ->assertSee('Cancel the paid plan?')
+        ->click('Cancel Pro')
+        ->assertSee('Cancel Pro?')
+        // The way out says what it keeps, not a second "Cancel" (#140)
+        ->assertSeeIn('[role=alertdialog]', 'Keep Pro')
+        ->assertDontSeeIn('[role=alertdialog]', 'Cancel plan')
         ->assertNoJavaScriptErrors();
 });
 
@@ -125,7 +128,7 @@ it('warns every page when a subscription payment failed', function () {
     ])->save();
 
     visit('/invoices')
-        ->assertSee('Your last payment for the paid plan didn’t go through')
+        ->assertSee('Your last payment for Pro didn’t go through')
         ->click('Update your card')
         ->assertPathIs('/settings/billing')
         ->assertSee('Update card')

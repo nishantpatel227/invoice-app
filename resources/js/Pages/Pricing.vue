@@ -40,8 +40,7 @@ const paidHighlights = computed(() => ['Everything in Free', 'Email and online p
 // What the paid button does, depending on who's looking
 const paidAction = computed<{ label: string; href?: string; upgrade?: boolean; trial?: boolean }>(() => {
     if (!user.value) return { label: `Start your ${props.trialDays}-day free trial`, href: register({ query: { trial: 1 } }).url };
-    if (plan.value?.subscribed)
-        return props.canManage ? { label: 'Manage billing', href: billingRoutes.show().url } : { label: 'You’re on the paid plan' };
+    if (plan.value?.subscribed) return props.canManage ? { label: 'Manage billing', href: billingRoutes.show().url } : { label: 'You’re on Pro' };
     if (plan.value?.canStartTrial && props.canManage) return { label: `Start your ${props.trialDays}-day free trial`, trial: true };
     if (!props.checkoutEnabled) return { label: 'Upgrading opens soon' };
     if (!props.canManage) return { label: 'Ask the team owner to upgrade' };
@@ -61,11 +60,11 @@ const currentLabel = computed(() => {
 const faqs = computed(() => [
     {
         q: 'Do I need a card for the trial?',
-        a: `No. Start your ${props.trialDays}-day free trial of the paid plan whenever you like: from this page, or from Billing once you have an account. Nothing is charged, and you don’t have to cancel anything. Each account gets one trial.`,
+        a: `No. Start your ${props.trialDays}-day free trial of Pro whenever you like: from this page, or from Billing once you have an account. Nothing is charged, and you don’t have to cancel anything. Each account gets one trial.`,
     },
     {
         q: 'What happens when the trial ends?',
-        a: 'Your account moves to the free plan. The end of a trial does not delete your records. You keep making unlimited invoices and PDFs for free. Upgrade any time to switch the paid features back on.',
+        a: 'Your account moves to the free plan. The end of a trial doesn’t delete your records. You keep making unlimited invoices and PDFs for free. Upgrade any time to switch the paid features back on.',
     },
     {
         q: 'Is the free plan really free?',
@@ -91,19 +90,19 @@ const faqs = computed(() => [
     <PublicLayout>
         <PublicHeader />
 
-        <main class="relative mx-auto max-w-7xl px-3 pt-6 sm:px-8 sm:pt-5">
-            <div class="hero-ink flex flex-wrap items-end justify-between gap-6 px-2 sm:px-0">
+        <main class="relative mx-auto max-w-7xl px-4 pt-6 sm:px-8 sm:pt-5">
+            <div class="hero-ink flex flex-wrap items-end justify-between gap-6">
                 <div class="max-w-2xl">
                     <h1 class="home-title">Simple pricing</h1>
                     <p class="mt-3 text-lg text-pretty">Invoicing is free. Try everything else free for {{ trialDays }} days.</p>
                 </div>
-                <div class="grid grid-cols-2 gap-1 rounded-full bg-(--card) p-1.5 max-sm:w-full" role="group" aria-label="Billing period">
+                <div class="grid grid-cols-2 gap-1 rounded-full bg-card p-1.5 max-sm:w-full" role="group" aria-label="Billing period">
                     <button
                         v-for="p in ['monthly', 'yearly'] as const"
                         :key="p"
                         type="button"
                         class="min-h-11 rounded-full px-5 font-medium whitespace-nowrap transition-colors"
-                        :class="period === p ? 'bg-(--cta) text-(--cta-foreground)' : 'text-foreground'"
+                        :class="period === p ? 'bg-cta text-cta-foreground' : 'text-foreground'"
                         :aria-pressed="period === p"
                         :data-test="`period-${p}`"
                         @click="period = p"
@@ -124,7 +123,7 @@ const faqs = computed(() => [
                     <p class="mt-4"><span class="price">$0</span></p>
                     <p class="mt-1 text-muted-foreground">No subscription required</p>
                     <ul class="ticks">
-                        <li v-for="f in freeFeatures" :key="f"><Check class="h-5 w-5 shrink-0 text-primary" />{{ f }}</li>
+                        <li v-for="f in freeFeatures" :key="f"><Check class="ic-md text-primary" />{{ f }}</li>
                     </ul>
                     <div class="mt-auto pt-6">
                         <Link v-if="!user" :href="register().url" class="btn-duo quiet w-full">Create a free account</Link>
@@ -136,7 +135,7 @@ const faqs = computed(() => [
                 <!-- Paid -->
                 <section class="plan canopy" aria-labelledby="plan-paid">
                     <div class="flex items-center justify-between gap-2">
-                        <h2 id="plan-paid" class="text-2xl font-semibold">Paid</h2>
+                        <h2 id="plan-paid" class="text-2xl font-semibold">Pro</h2>
                         <span
                             v-if="currentLabel === 'paid' || currentLabel === 'paid-trial'"
                             class="rounded-full bg-primary-soft px-3 py-1 text-sm font-medium text-primary-soft-foreground"
@@ -153,7 +152,7 @@ const faqs = computed(() => [
                         where it applies
                     </p>
                     <ul class="ticks">
-                        <li v-for="f in paidHighlights" :key="f"><Check class="h-5 w-5 shrink-0 text-primary" />{{ f }}</li>
+                        <li v-for="f in paidHighlights" :key="f"><Check class="ic-md text-primary" />{{ f }}</li>
                     </ul>
                     <div class="mt-auto pt-6">
                         <Link v-if="paidAction.href" :href="paidAction.href" class="btn-duo w-full">{{ paidAction.label }}</Link>
@@ -200,20 +199,20 @@ const faqs = computed(() => [
                 </section>
             </div>
 
-            <section class="mt-16 px-1 sm:mt-24 sm:px-0" aria-labelledby="h-features">
-                <h2 id="h-features" class="home-title">What the paid plan adds</h2>
+            <section class="mt-16 sm:mt-24" aria-labelledby="h-features">
+                <h2 id="h-features" class="home-title">What Pro adds</h2>
                 <ul class="mt-8 grid gap-x-12 gap-y-4 sm:mt-12 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-3">
                     <li v-for="f in paidFeatures" :key="f.key" class="flex gap-3">
-                        <Check class="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                        <Check class="ic-md mt-0.5 text-primary" />
                         <div>
                             <h3 class="font-semibold">{{ f.label }}</h3>
-                            <p class="mt-1 text-[15px] text-pretty text-muted-foreground max-sm:hidden">{{ f.description }}</p>
+                            <p class="mt-1 text-base text-pretty text-muted-foreground max-sm:hidden">{{ f.description }}</p>
                         </div>
                     </li>
                 </ul>
             </section>
 
-            <QuestionList class="mt-16 px-1 sm:mt-24 sm:px-0" :items="faqs" />
+            <QuestionList class="mt-16 sm:mt-24" :items="faqs" />
         </main>
 
         <PublicFooter />

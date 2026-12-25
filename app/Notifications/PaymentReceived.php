@@ -10,7 +10,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Carbon;
 
-/** To the owner when a paid plan payment went through (BillingWebhookController, invoice.paid with money taken). */
+/** To the owner when a Pro plan payment went through (BillingWebhookController, invoice.paid with money taken). */
 class PaymentReceived extends Notification implements ShouldQueue
 {
     use Queueable;
@@ -33,7 +33,7 @@ class PaymentReceived extends Notification implements ShouldQueue
         $mail = (new MailMessage)
             ->subject("Payment received: {$amount} for InvoLeaf")
             ->greeting('Thanks, your payment went through')
-            ->line("We received {$amount} {$r['currency']} for {$this->team->name}’s paid plan (".($r['interval'] === 'year' ? 'yearly' : 'monthly').').');
+            ->line('We received '.Money::label($amount, $r['currency'])." for {$this->team->name}’s Pro plan (".($r['interval'] === 'year' ? 'yearly' : 'monthly').').');
 
         if ($r['periodStart'] && $r['periodEnd']) {
             $mail->line('It covers '.$date($r['periodStart']).' to '.$date($r['periodEnd']).'.');

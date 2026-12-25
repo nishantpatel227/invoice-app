@@ -182,3 +182,53 @@ it('shows the invoice with a note when the business does not take card payments'
         ->assertSee('Online payment isn’t available for this invoice')
         ->assertNoJavaScriptErrors();
 });
+
+it('keeps the business monogram, raised buttons and browser bar right at night (#134)', function () {
+    $invoice = Invoice::where('status', 'sent')->where('balance', '>', 0)->firstOrFail();
+    $invoice->team->update(['logo_path' => null]);
+
+    // The monogram tile stands out from the dark page (ice on dark, not navy on dark)
+    $contrast = <<<'JS'
+        (() => {
+            const lum = (c) => { const [r, g, b] = c.match(/\d+/g).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+            const tile = document.querySelector('header span.rounded-md');
+            const a = lum(getComputedStyle(tile).backgroundColor), b = lum(getComputedStyle(document.body).backgroundColor);
+            return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 3;
+        })()
+        JS;
+
+    visit($invoice->publicUrl())->inDarkMode()
+        ->assertScript($contrast)
+        ->assertScript("getComputedStyle(document.querySelector('.btn-secondary, .btn-duo.quiet') ?? document.body).boxShadow.includes('inset') || !document.querySelector('.btn-secondary, .btn-duo.quiet')")
+        ->assertScript("new Promise((r) => setTimeout(() => r(document.querySelector('meta[name=\"theme-color\"]')?.content.startsWith('rgb')), 300))")
+        ->assertNoJavaScriptErrors();
+});
+
+it('lines up headers and content on one 16px page edge on phones (#126)', function () {
+    $invoice = Invoice::where('status', 'sent')->where('balance', '>', 0)->firstOrFail();
+    $edge = "(() => { const l = (s) => Math.round(document.querySelector(s).getBoundingClientRect().left); return [l('header > *'), l('main h1, main [data-paper], main > *')]; })()";
+
+    foreach (['/', '/pricing', '/privacy', $invoice->publicUrl()] as $url) {
+        visit($url)->on()->mobile()
+            ->assertScript("JSON.stringify($edge) === '[16,16]'")
+            ->assertNoJavaScriptErrors();
+    }
+});
+
+it('stacks line items and contact details on a phone (#131)', function () {
+    $invoice = Invoice::where('status', 'sent')->where('balance', '>', 0)->firstOrFail();
+    $invoice->team->update(['email' => 'hello@maple.test', 'phone' => '555-0100']);
+
+    visit($invoice->publicUrl())->on()->mobile()
+        // Two columns: description (with quantity × rate under it) and amount
+        ->assertScript("[...document.querySelectorAll('[data-paper] thead th')].filter((th) => th.offsetParent).length === 2")
+        ->assertScript("getComputedStyle(document.querySelector('[data-test=line-detail]')).display !== 'none'")
+        ->assertScript("document.querySelector('[data-paper] [role=region]').scrollWidth <= document.querySelector('[data-paper] [role=region]').clientWidth")
+        // Contact details one per line, with no separators shown
+        ->assertScript("getComputedStyle(document.querySelector('[data-test=contact]')).flexDirection === 'column'")
+        ->assertScript("![...document.querySelectorAll('[data-test=contact] [aria-hidden]')].some((el) => el.offsetParent)")
+        ->assertNoJavaScriptErrors();
+
+    visit($invoice->publicUrl())
+        ->assertScript("[...document.querySelectorAll('[data-paper] thead th')].filter((th) => th.offsetParent).length >= 4");
+});

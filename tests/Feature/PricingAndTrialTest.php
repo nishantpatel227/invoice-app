@@ -58,7 +58,7 @@ class PricingAndTrialTest extends TestCase
 
         $this->actingAs($user)->from(route('dashboard'))->get(route('reports.index'))
             ->assertRedirect(route('dashboard'))
-            ->assertSessionHas('inertia.flash_data.upgrade', ['feature' => 'reports', 'message' => 'Reports are part of the paid plan.']);
+            ->assertSessionHas('inertia.flash_data.upgrade', ['feature' => 'reports', 'message' => 'Reports are part of Pro.']);
 
         $this->actingAs($user)->put(route('business.stripe'), ['stripe_secret' => 'sk_test_abc'])
             ->assertSessionHas('inertia.flash_data.upgrade.feature', 'online_payments');
@@ -124,7 +124,7 @@ class PricingAndTrialTest extends TestCase
 
         $soon = (new TrialEndingSoon($team))->toMail($user);
         $this->assertSame('Your InvoLeaf trial ends in 3 days', $soon->subject);
-        $this->assertSame('Your trial ends on January 11', $soon->greeting);
+        $this->assertSame('Your trial ends on Jan 11, 2027', $soon->greeting);
 
         // Later the same day it's still 3 calendar days (rounding up the hours would have said 4)
         $this->travelTo(now()->setTime(23, 0));

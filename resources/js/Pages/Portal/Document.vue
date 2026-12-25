@@ -95,17 +95,14 @@ function sendAnswer() {
 
 <template>
     <PortalLayout :title="`${label} ${doc.invoice_number} from ${business.name}`" :business="business">
-        <div
-            v-if="justPaid && status !== 'paid'"
-            class="rise mb-5 flex items-start gap-3 rounded-2xl bg-(--pill) p-5 text-(--pill-foreground)"
-            role="status"
-        >
-            <PartyPopper class="mt-0.5 h-5 w-5 shrink-0" /><span>Thank you, your payment went through. It can take a minute to show here.</span>
+        <div v-if="justPaid && status !== 'paid'" class="rise mb-5 flex items-start gap-3 rounded-lg bg-pill p-5 text-pill-foreground" role="status">
+            <PartyPopper class="ic-md mt-0.5" /><span>Thank you, your payment went through. It can take a minute to show here.</span>
         </div>
 
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div class="grid grid-cols-1 gap-stack lg:grid-cols-main-aside">
             <div class="rise order-2 lg:order-1" style="--i: 2">
                 <InvoicePaper
+                    page-title
                     :invoice="doc"
                     :client="client"
                     :totals="totals"
@@ -125,7 +122,7 @@ function sendAnswer() {
                         ><StatusBadge :status="status" />
                     </div>
                     <div class="mt-7 text-muted-foreground">
-                        {{ isEstimate || status === 'paid' ? 'Total' : deposit ? 'Deposit due now' : 'Amount due' }}
+                        {{ isEstimate ? 'Total' : status === 'paid' ? 'Paid in full' : deposit ? 'Deposit due now' : 'Amount due' }}
                     </div>
                     <div class="num mt-1 text-[clamp(2rem,9.5vw,2.625rem)] leading-tight font-bold tracking-tight">
                         {{ formatMoney(isEstimate || status === 'paid' ? doc.total : deposit || doc.balance, doc.currency) }}
@@ -149,11 +146,11 @@ function sendAnswer() {
                     <p v-if="canPay" class="mt-4 text-center text-sm text-muted-foreground">Secure card payment by Stripe</p>
                     <p
                         v-else-if="!isEstimate && status !== 'paid' && doc.terms"
-                        class="mt-6 text-[15px] wrap-anywhere whitespace-pre-line text-muted-foreground"
+                        class="mt-6 text-base wrap-anywhere whitespace-pre-line text-muted-foreground"
                     >
                         {{ doc.terms }}
                     </p>
-                    <p v-if="isEstimate && ['accepted', 'converted'].includes(status)" class="mt-6 text-[15px]">
+                    <p v-if="isEstimate && ['accepted', 'converted'].includes(status)" class="mt-6 text-base">
                         You accepted this estimate. {{ business.name }} will be in touch.
                     </p>
                 </section>
@@ -162,7 +159,7 @@ function sendAnswer() {
                     <h3 class="mb-2 font-semibold">Files</h3>
                     <ul>
                         <li v-for="f in attachments" :key="f.url" class="flex items-center gap-3 py-2">
-                            <Paperclip class="ic shrink-0 text-muted-foreground" />
+                            <Paperclip class="ic text-muted-foreground" />
                             <a :href="f.url" class="min-w-0 flex-1 truncate font-medium text-primary hover:underline">{{ f.name }}</a>
                             <span class="shrink-0 text-sm text-muted-foreground">{{ fileSize(f.size) }}</span>
                         </li>

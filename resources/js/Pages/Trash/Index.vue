@@ -71,7 +71,7 @@ const askAll = () => (forever.value = { ids: rows.value.map((r) => r.id), label:
 <template>
     <AuthenticatedLayout
         title="Trash"
-        :subtitle="`Deleted invoices, estimates, clients and expenses stay here for ${trashDays} days, then they're gone for good.`"
+        :subtitle="`Deleted invoices, estimates, clients and expenses stay here for ${trashDays} days, then they’re gone for good.`"
     >
         <template v-if="can.edit && rows.length" #actions>
             <button type="button" class="btn-secondary text-destructive" :disabled="busy" @click="askAll">
@@ -112,7 +112,7 @@ const askAll = () => (forever.value = { ids: rows.value.map((r) => r.id), label:
                             <time :datetime="r.deleted_at" :title="formatDateTime(r.deleted_at)">{{ timeAgo(r.deleted_at) }}</time>
                         </div>
                     </div>
-                    <span class="text-xs" :class="r.days_left <= 3 ? 'text-(--overdue-fg)' : 'text-muted-foreground'">{{
+                    <span class="text-xs" :class="r.days_left <= 3 ? 'text-overdue-fg' : 'text-muted-foreground'">{{
                         r.days_left === 0 ? 'Goes today' : `${r.days_left} ${r.days_left === 1 ? 'day' : 'days'} left`
                     }}</span>
                     <template v-if="can.edit">
@@ -143,7 +143,7 @@ const askAll = () => (forever.value = { ids: rows.value.map((r) => r.id), label:
         <ConfirmDialog
             v-model:open="foreverOpen"
             :title="`Delete ${forever?.label} for good?`"
-            description="This can't be undone. They won't come back from the trash."
+            description="This can’t be undone. They won’t come back from the trash."
             confirm-label="Delete for good"
             :busy="busy"
             @confirm="destroy"

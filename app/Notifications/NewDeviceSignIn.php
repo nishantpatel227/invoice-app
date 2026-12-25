@@ -39,6 +39,6 @@ class NewDeviceSignIn extends Notification implements ShouldQueue
             ->line("**{$device}** · IP {$this->ip} · ".now()->timezone(config('app.timezone'))->format('M j, Y g:i A T'))
             ->line('If this was you, there’s nothing to do.')
             ->action('Review your devices', route('profile.edit').'#devices')
-            ->line('If it wasn’t you, change your password and sign out the devices you don’t recognise.');
+            ->line('If it wasn’t you, change your password and sign out the devices you don’t recognize.');
     }
 }
