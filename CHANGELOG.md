@@ -8,6 +8,15 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 ## [Unreleased]
 
+Launch readiness (2026-12-24, see docs/launch-checklist.md):
+
+- Server errors show a reference code on the error page and in the log, and email ALERT_EMAIL, at most once an hour for the same error (#160).
+- The scheduler writes a heartbeat each minute. `/up/background` answers 503 when it stops, an email waits over 10 minutes, or a job failed in the last hour, for an uptime monitor. On shared hosting, `SCHEDULE_QUEUE_WORKER=true` sends emails from cron (#161).
+- A nightly database backup, kept 14 days, with restore steps (#162).
+- `php artisan launch:check` lists what production still needs (#163).
+- The deploy check follows the `PRODUCTION_LIVE` repository variable at launch (#164).
+- The home page footer has no empty band on phones (#165).
+
 Phone editor feedback (2026-12-24):
 
 - Free accounts can email invoices, up to 10 a day (#158). Pro and trials stay unlimited. Estimates, statements and the rest stay Pro. Pricing, Billing, the Terms and the trial emails say so.
