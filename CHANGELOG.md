@@ -43,6 +43,13 @@ Also:
 - Invoice, statement and receipt PDFs use the screen's paper colours; plan receipts have readable labels and match the invoice PDF; the business monogram is one size (#132).
 - Money is written the same way in the app, emails and PDFs ("JP¥1,500", not "JPY 1,500.00"), and receipt emails no longer repeat the currency, as in "US$100.00 USD" (#133).
 - Night mode: business monograms stay visible, buttons keep their edge, and the phone's browser bar matches the page (#134).
+- The paid plan is called Pro everywhere (#137). Menu labels match the pages they open: Billing, Pricing, Recurring invoices, Products & services (#138).
+- Optional fields say "(optional)" after the label (#139). Sign-in, the cancel-plan dialog ("Keep Pro" / "Cancel Pro"), expense trash and the email message example say what they do (#140).
+- Buttons follow one rule: Save for something new, Save changes when editing (#141); New for records, Add line for lines, Choose for picks (#142).
+- Wording polish: curly apostrophes (#143), Canadian -ize and contractions (#144), a full stop on every toast and clearer bulk and restore messages (#145).
+- Dates read "Dec 24, 2026" everywhere, payment email subjects follow "Label: details", and chart amounts never show one decimal (#146).
+- The phone editor's total says "Total · tap for details", and bill-to links say what they do (#147).
+- Under the hood: four icon size classes (#148), every animation timing from the motion tokens (#149), and one h1 per page, including the client's invoice (#150).
 - Day and night (#95): every page starts on the device's setting and changes with it. When signed in, tapping the switch saves Day or Night on the account, so it's the same on every phone and computer until "Match device" is picked again. Signed out, a tap only lasts for that visit and nothing is kept. Signing in uses the account's choice right away; signing out goes back to the device.
 - The invoices report has a Late fee column.
 - The "Your plan" label on Pricing is readable at night, and a wide invoice table can be scrolled with the keyboard.

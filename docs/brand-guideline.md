@@ -127,15 +127,20 @@ Design for a 390px phone first, then widen. No page scrolls sideways at any widt
 
 **Layers.** `z-raised` 1 · `z-sticky` 10 · `z-bar` 20 · `z-nav` 30 · `z-overlay` 40 · `z-modal` 50 · `z-toast` 60. One backdrop colour, `bg-backdrop`, behind every modal and sheet.
 
-**Motion.** Three speeds: `--dur-fast` 150ms (colour changes), `--dur-base` 250ms (moves), `--dur-slow` 450ms (entrances), with `--ease-out`. Everything respects reduced motion.
+**Motion.** Speeds: `--dur-fast` 150ms (colour changes), `--dur-base` 250ms (moves), `--dur-slow` 450ms (entrances), `--dur-long` 800ms (charts, counters, the logo drawing), `--stagger` 60ms between items, all with `--ease-out`. Things that repeat while you wait: `--dur-spin` 700ms, `--dur-sway` 900ms, `--dur-shimmer` 1.5s, `--dur-loop` 1.8s (the loading logo). No raw timings in CSS. Everything respects reduced motion.
+
+**Icons.** Lucide, sized with `ic-sm` 14px, `ic` 16px (beside text), `ic-md` 20px, `ic-lg` 24px. Never written-out sizes.
+
+**Breakpoints.** Tailwind's sm 640, md 768, lg 1024, xl 1280. Phones are below md.
 
 ## 6. Components and patterns
 
 - **Day/night switch:** in the footer on every page; on phones, inside the menu (the app's "Me" sheet). It follows the device until someone picks; signed-in choices are saved.
 - **Fields:** label above, "(optional)" after the label for optional fields, hint below, error below in 14px red. Required fields carry no mark.
 - **Status:** always a pill with the status colours above. A paid invoice says "Paid in full".
-- **Money:** the currency's symbol and two decimals ("$1,234.50"); add the code where currencies mix ("$1,234.50 CAD").
-- **Dates:** "Dec 24, 2026". Short forms ("Dec 24") only where the year is obvious.
+- **Money:** as Intl writes it in English (Canada): "$1,234.50", "US$1,234.50", "€1,234.50", "JP¥1,500". Add the code only after a bare "$" where currencies mix or the reader is outside the app ("$1,234.50 CAD"), never twice. Chart axes may round ("$533", "$2.5k"), never one decimal.
+- **Dates:** "Dec 24, 2026", in lists, messages and emails alike. Short forms ("Dec 24") only on chart labels and in date ranges.
+- **Headings:** one h1 per page. In the app it's the page title; on the client's invoice it's the sheet's "Invoice".
 
 ## 7. Voice and wording
 
@@ -144,9 +149,11 @@ InvoLeaf talks like a capable friend who does the books: plain, warm, short.
 - **Sentence case** everywhere: buttons, titles, tabs, emails, page titles ("Free invoice generator"). Document names (Privacy Policy, Terms of Service) keep capitals.
 - **Canadian spelling with -ize:** "recognize", "colour", "cheque".
 - **Contractions and curly apostrophes:** "it's", "can't", "you're".
-- **Full stops** end sentences, including toasts ("Invoice sent."). Labels and buttons have none.
+- **Full stops** end sentences, including every toast ("Invoice sent."). Labels and buttons have none.
+- **Checked in code:** `tests/Unit/WordingTest.php` fails on "paid plan", old page names, "Optional" placeholders, straight apostrophes, British -ise, uncontracted errors, toasts without a full stop, and written-out icon sizes.
 - **One name per thing:** the paid plan is **Pro**. A menu label, the page title it opens, search and toasts use the same words.
-- **One verb per action:** "New invoice" to create, "Add line item" to add to something, "Save" on forms and "Save changes" when editing, "Move to trash" when it can be restored.
+- **One verb per action:** "New …" to create a record (New invoice, New client, New expense, New product or service); "Add line" for lines; "Choose" to pick; "Save" for something new and "Save changes" when editing; "Move to trash" when it can be restored, "Delete for good" when it can't. A dialog's way out says what it keeps when "Cancel" would be confusing ("Keep Pro" next to "Cancel Pro").
+- **Email subjects:** "Label: details" ("Reminder: Invoice INV-00041 is overdue", "Payment receipt: $500.00 CAD for INV-00041"), or "Invoice INV-00041 from Alex Martin Design".
 - **Say what happened and what to do next**, without blame: "That link has expired. Ask for a new one."
 
 ## 8. Emails
