@@ -50,6 +50,7 @@ it('keeps the app version off public pages and shows it inside the app (#115)', 
 
     visit('/')->assertTitle('Free invoice generator · InvoLeaf')->assertDontSee('v9.9.9');
     visit('/pricing')->assertDontSee('v9.9.9');
+    visit('/login')->assertDontSee('v9.9.9');
 
     $this->actingAs(User::factory()->create());
     visit('/dashboard')->assertSee('InvoLeaf v9.9.9');
