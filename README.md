@@ -49,7 +49,9 @@ Scheduled entries repeat the saved amount and tax. Check them against actual cha
 Use the Recurring filter on Expenses to change or stop a schedule.
 A due schedule pauses if the plan no longer includes expenses or the billable client is gone. Edit and save the expense to resume it.
 
-In production, run a queue worker and add the scheduler to cron: `* * * * * php /path/to/artisan schedule:run`.
+In production, add the scheduler to cron: `* * * * * php /path/to/artisan schedule:run`. Where nothing keeps `queue:work` running (Hostinger shared hosting), set `SCHEDULE_QUEUE_WORKER=true` and the scheduler starts a short worker each minute. `/up/background` answers 503 when the scheduler or the queue stopped, for an uptime monitor. The scheduler also saves a nightly database backup (`php artisan db:backup`, 14 days in `storage/app/backups`).
+
+Before launch, run `php artisan launch:check` on the server and follow [docs/launch-checklist.md](docs/launch-checklist.md).
 
 ### Open it on your phone
 

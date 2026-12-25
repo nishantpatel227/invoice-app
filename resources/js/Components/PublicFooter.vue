@@ -6,9 +6,6 @@ import { login, pricing, privacy, terms } from '@/routes';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-// The home page leaves room under the footer for the free invoice's Download bar on phones
-defineProps<{ home?: boolean }>();
-
 const page = usePage();
 const links = computed(() => [
     { label: 'Pricing', href: pricing().url },
@@ -19,7 +16,8 @@ const links = computed(() => [
 </script>
 
 <template>
-    <footer class="mt-16 canopy sm:mt-24" :class="home && 'max-lg:pb-20'">
+    <!-- No room kept for the home page's Download bar: it only shows while the invoice is on screen, never down here -->
+    <footer class="mt-16 canopy sm:mt-24">
         <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 px-4 py-4 text-sm sm:px-8">
             <Link href="/" class="mr-auto" aria-label="InvoLeaf home"><InvoLeafLogo class="h-7 w-auto" /></Link>
             <nav class="flex gap-x-6 font-medium max-sm:order-last max-sm:w-full max-sm:justify-between max-sm:gap-0" aria-label="Footer">

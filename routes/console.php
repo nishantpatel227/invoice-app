@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\BackgroundHealth;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -7,6 +8,18 @@ use Illuminate\Support\Facades\Schedule;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// A heartbeat each minute, so /up/background and launch:check can tell cron is running (#161)
+Schedule::call(fn () => BackgroundHealth::beat())->everyMinute()->name('heartbeat');
+
+// Shared hosting (Hostinger) has no long-running worker: the scheduler starts a short one each minute instead (#161).
+// Leave off where Supervisor or similar keeps `queue:work` running.
+if (config('queue.schedule_worker')) {
+    Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping(5)->runInBackground();
+}
+
+// A gzipped copy of the database each night, kept 14 days (#162). Before model:prune, so it still has yesterday's trash
+Schedule::command('db:backup')->dailyAt('02:30')->withoutOverlapping();
 
 // Empty the trash after 30 days and drop old sign-in history (see each model's prunable())
 Schedule::command('model:prune')->daily()->at('03:00');

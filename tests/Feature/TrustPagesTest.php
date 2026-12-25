@@ -1,9 +1,12 @@
 <?php
 
+use App\Mail\ServerErrorAlert;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Team;
 use App\Models\User;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 
 // Error pages, Privacy and Terms, the home page and "Download my data"
@@ -101,4 +104,46 @@ it('downloads the account and the teams it owns as JSON', function () {
 
 it('needs a signed-in user to download data', function () {
     $this->get('/profile/export')->assertRedirect('/login');
+});
+
+it('gives server errors a reference code on the page and in the log (#160)', function () {
+    config(['app.debug' => false]);
+    Route::get('/boom', fn () => throw new RuntimeException('boom'))->middleware('web');
+    $logged = null;
+    Log::listen(function ($event) use (&$logged) {
+        $logged = $event->context['ref'] ?? $logged;
+    });
+
+    $this->get('/boom')->assertStatus(500)
+        ->assertInertia(fn ($page) => $page->component('Error')->where('reference', fn ($ref) => is_string($ref) && strlen($ref) === 8 && $ref === $logged));
+});
+
+it('shows no reference on pages that are not server errors', function () {
+    $this->get('/no-such-page')->assertNotFound()->assertInertia(fn ($page) => $page->where('reference', null));
+});
+
+it('emails the alert address once an hour for the same server error (#160)', function () {
+    Mail::fake();
+    config(['app.debug' => false, 'app.alert_email' => 'alerts@example.com']);
+    Route::get('/boom', fn () => throw new RuntimeException('boom'))->middleware('web');
+
+    $this->get('/boom')->assertStatus(500);
+    $this->get('/boom')->assertStatus(500);
+
+    Mail::assertSent(ServerErrorAlert::class, 1);
+    Mail::assertSent(ServerErrorAlert::class, fn ($mail) => $mail->hasTo('alerts@example.com')
+        && collect($mail->lines)->contains(fn ($line) => str_contains($line, 'RuntimeException: boom'))
+        && collect($mail->lines)->contains('Reference: '.$mail->reference));
+});
+
+it('sends no alert without an alert address, or for a missing page', function () {
+    Mail::fake();
+    config(['app.debug' => false]);
+    Route::get('/boom', fn () => throw new RuntimeException('boom'))->middleware('web');
+    $this->get('/boom')->assertStatus(500);
+
+    config(['app.alert_email' => 'alerts@example.com']);
+    $this->get('/no-such-page')->assertNotFound();
+
+    Mail::assertNothingSent();
 });
