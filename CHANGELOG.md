@@ -32,6 +32,8 @@ Also:
 - A paid invoice says "Paid in full" on screen and on the client's page, as the PDF already did, instead of "Amount due $0.00" (#111).
 - Statements and invoices call the tax number GST/HST only for Canadian businesses, and "Tax no." elsewhere (#112).
 - The link preview picture shows the final navy logo (#110). The free invoice page's title is in sentence case (#114), and the app version no longer shows on public pages (#115).
+- The app's fonts ship with it instead of loading from Google, so pages paint sooner and visitors' details aren't sent to Google (#117).
+- One design system underneath every screen: named colours usable as classes, each written once (#118); one type scale with nothing under 12px and larger field errors (#119); one side column width and card spacing, tighter on phones (#120); and five corner radii, three button sizes, one modal backdrop and named layers (#121).
 - Day and night (#95): every page starts on the device's setting and changes with it. When signed in, tapping the switch saves Day or Night on the account, so it's the same on every phone and computer until "Match device" is picked again. Signed out, a tap only lasts for that visit and nothing is kept. Signing in uses the account's choice right away; signing out goes back to the device.
 - The invoices report has a Late fee column.
 - The "Your plan" label on Pricing is readable at night, and a wide invoice table can be scrolled with the keyboard.
