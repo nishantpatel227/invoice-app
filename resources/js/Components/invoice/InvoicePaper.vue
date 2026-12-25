@@ -20,6 +20,8 @@ const props = withDefaults(
         payments?: { id?: number; amount: number | string; paid_at?: string | null }[];
         status?: string | null;
         hideStatus?: boolean;
+        /** The sheet is the page (the client's view): its "Invoice" title is the page's h1 (#150) */
+        pageTitle?: boolean;
     }>(),
     {
         client: null,
@@ -93,7 +95,9 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                 </div>
             </div>
             <div class="min-w-0 text-right">
-                <div class="text-3xl leading-none font-bold tracking-tight text-paper-ink">{{ isEstimate ? 'Estimate' : 'Invoice' }}</div>
+                <component :is="pageTitle ? 'h1' : 'div'" class="text-3xl leading-none font-bold tracking-tight text-paper-ink">{{
+                    isEstimate ? 'Estimate' : 'Invoice'
+                }}</component>
                 <div class="num mt-1.5">{{ invoice.invoice_number }}</div>
                 <span v-if="!hideStatus" class="badge mt-2" :class="`b-${status ?? invoice.status ?? 'draft'}`">{{
                     statusLabels[status ?? invoice.status] ?? 'Draft'

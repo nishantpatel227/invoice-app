@@ -359,9 +359,10 @@ function resend() {
                     </template>
                     <li class="truncate font-medium text-foreground" aria-current="page">{{ title }}</li>
                 </ol>
-                <h1 class="app-title relative order-3 mt-1.5 basis-full truncate md:hidden">
+                <!-- The phone's title shows here; the page's one h1 is below, read out but not shown on phones (#150) -->
+                <div class="app-title relative order-3 mt-1.5 basis-full truncate md:hidden" aria-hidden="true">
                     {{ title }}
-                </h1>
+                </div>
                 <button
                     type="button"
                     class="hdr-search relative ml-auto hidden h-10 w-full max-w-xs items-center gap-2 rounded-full px-4 text-sm md:flex"
@@ -418,7 +419,7 @@ function resend() {
                 <div class="mx-auto px-4 pt-4 pb-28 sm:px-8 md:pt-6 md:pb-8 lg:pt-8" :class="wide ? 'max-w-7xl' : 'max-w-6xl'">
                     <div v-if="!bare" class="rise mb-6 flex flex-wrap items-end justify-between gap-4 max-md:items-center" style="--i: 0">
                         <div class="min-w-0 max-md:flex-1 max-md:basis-32">
-                            <h1 class="app-title hidden md:block">{{ title }}</h1>
+                            <h1 class="app-title max-md:sr-only">{{ title }}</h1>
                             <p v-if="subtitle || $slots.subtitle" class="mt-1 text-sm text-muted-foreground">
                                 <slot name="subtitle">{{ subtitle }}</slot>
                             </p>

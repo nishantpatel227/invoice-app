@@ -102,6 +102,7 @@ function sendAnswer() {
         <div class="grid grid-cols-1 gap-stack lg:grid-cols-main-aside">
             <div class="rise order-2 lg:order-1" style="--i: 2">
                 <InvoicePaper
+                    page-title
                     :invoice="doc"
                     :client="client"
                     :totals="totals"
