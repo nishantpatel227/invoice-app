@@ -54,7 +54,8 @@ class InvoicePaymentMail extends Mailable implements ShouldQueue
         $r = $this->receipt;
         $label = $this->forOwner ? 'Payment received' : 'Payment receipt';
 
-        $subject = $label.' · '.$r['number'].' · '.$r['amount'].' '.$r['currency'];
+        // One subject style (#146): "Label: details", as reminders and other emails
+        $subject = "{$label}: ".Money::label($r['amount'], $r['currency'])." for {$r['number']}";
         if ($this->forOwner) {
             return new Envelope(subject: $subject); // InvoLeaf telling the owner
         }

@@ -405,7 +405,7 @@ function dismissWelcome() {
                                 <td class="max-w-48 truncate px-2 py-3">{{ r.client?.name ?? r.to_name ?? '—' }}</td>
                                 <td class="px-2 py-3"><StatusBadge :status="r.display_status" /></td>
                                 <td class="px-2 py-3 whitespace-nowrap text-muted-foreground">
-                                    {{ formatDate(r.due_date, { month: 'short', day: 'numeric' }) }}
+                                    {{ formatDate(r.due_date) }}
                                 </td>
                                 <td class="num px-5 py-3 text-right font-medium whitespace-nowrap">{{ formatMoney(r.total, r.currency) }}</td>
                             </tr>
@@ -420,9 +420,7 @@ function dismissWelcome() {
                         >
                             <div class="min-w-0">
                                 <div class="truncate text-sm font-medium">{{ r.client?.name ?? r.to_name ?? '—' }}</div>
-                                <div class="text-xs text-muted-foreground">
-                                    {{ r.invoice_number }} · due {{ formatDate(r.due_date, { month: 'short', day: 'numeric' }) }}
-                                </div>
+                                <div class="text-xs text-muted-foreground">{{ r.invoice_number }} · due {{ formatDate(r.due_date) }}</div>
                             </div>
                             <div class="grid shrink-0 justify-items-end gap-1">
                                 <span class="num text-sm font-medium">{{ formatMoney(r.total, r.currency) }}</span><StatusBadge

@@ -59,7 +59,7 @@ function hideEnded() {
         <span class="flex-1">
             <template v-if="left > 0">
                 <strong class="font-semibold">{{ plural(left, 'day') }} left</strong> in your free trial of Pro (ends
-                {{ formatDate(plan.trialEndsAt, { month: 'short', day: 'numeric' }) }}).
+                {{ formatDate(plan.trialEndsAt) }}).
             </template>
             <template v-else><strong class="font-semibold">Your free trial of Pro ends today.</strong></template>
             <Link v-if="can.manageTeam" :href="billingRoutes.show().url" class="font-medium underline underline-offset-2">Upgrade</Link>

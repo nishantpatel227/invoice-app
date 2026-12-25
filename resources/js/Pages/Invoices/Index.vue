@@ -300,9 +300,7 @@ function clearFilters() {
                             >
                                 <div class="min-w-0">
                                     <div class="truncate text-sm font-medium">{{ inv.client?.name ?? inv.to_name ?? '—' }}</div>
-                                    <div class="text-xs text-muted-foreground">
-                                        {{ inv.invoice_number }} · due {{ formatDate(inv.due_date, { month: 'short', day: 'numeric' }) }}
-                                    </div>
+                                    <div class="text-xs text-muted-foreground">{{ inv.invoice_number }} · due {{ formatDate(inv.due_date) }}</div>
                                 </div>
                                 <div class="grid shrink-0 justify-items-end gap-1">
                                     <span class="num text-sm font-medium">{{ formatMoney(inv.total, inv.currency) }}</span><StatusBadge

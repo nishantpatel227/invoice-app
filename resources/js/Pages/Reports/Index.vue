@@ -5,7 +5,7 @@ import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenu
 import { ChevronDown, Download, FileSpreadsheet, Receipt, Users, Hourglass, Wallet } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SelectField from '@/Components/ui/SelectField.vue';
-import { formatMoney, formatShort } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 import { formatDate } from '@/lib/dates';
 import { skipEmptyStart } from '@/lib/utils';
 import reportsRoutes from '@/routes/reports';
@@ -166,7 +166,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                 <div class="mt-1.5 flex gap-1 text-xs text-muted-foreground sm:gap-2">
                     <span v-for="m in months" :key="m.label" class="min-w-4 flex-1 text-center max-sm:text-xs">{{ m.label }}</span>
                 </div>
-                <p class="mt-2 text-xs text-muted-foreground">Highest month {{ formatShort(maxMonth, currency) }}.</p>
+                <p class="mt-2 text-xs text-muted-foreground">Highest month {{ formatMoney(maxMonth, currency) }}.</p>
             </section>
 
             <!-- Tax -->

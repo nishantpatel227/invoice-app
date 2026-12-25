@@ -28,7 +28,7 @@ class TrialEndingSoon extends Notification implements ShouldQueue
         // Calendar days to the end date, so the count agrees with the date in the email
         $ends = $this->team->trial_ends_at->timezone(config('app.timezone'));
         $days = (int) now()->startOfDay()->diffInDays($ends->copy()->startOfDay());
-        $date = $ends->format('F j');
+        $date = $ends->format('M j, Y');
 
         return (new MailMessage)
             ->subject($days > 0 ? "Your InvoLeaf trial ends in {$days} ".str('day')->plural($days) : 'Your InvoLeaf trial ends today')

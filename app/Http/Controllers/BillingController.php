@@ -83,7 +83,7 @@ class BillingController extends Controller
             return back();
         }
         $team->startTrial();
-        $this->toast('Your free trial has started. Every paid feature is on until '.$team->trial_ends_at->format('M j').'.');
+        $this->toast('Your free trial has started. Every paid feature is on until '.$team->trial_ends_at->format('M j, Y').'.');
 
         return back();
     }
@@ -157,7 +157,7 @@ class BillingController extends Controller
         abort_unless($this->subscribed($team), 404);
 
         return $this->attempt(fn () => $this->billing->cancelAtPeriodEnd($team, true),
-            fn () => 'Cancelled. You keep Pro until '.$team->fresh()->subscription_renews_at?->format('F j, Y').', then move to the free plan.');
+            fn () => 'Cancelled. You keep Pro until '.$team->fresh()->subscription_renews_at?->format('M j, Y').', then move to the free plan.');
     }
 
     public function resume(Request $request)
