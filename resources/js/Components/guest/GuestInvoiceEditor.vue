@@ -422,8 +422,9 @@ const money = (amount: number | string) => formatMoney(amount, form.value.curren
 const hint = (field: keyof DemoText, yours: string) => (mode.value === 'yours' ? yours : demo.value[field] || ' ');
 /** One tax for the whole invoice sits beside its picker; two-part taxes and taxes per line are listed below it. */
 const singleTax = computed(() => totals.value.taxes.length < 2 && !showOverrides.value);
-const hasTax = computed(() => mode.value === 'yours' && items.value.some((item) => item.tax_code !== 'none'));
-/** A Tax column: to read once something is taxed, to choose from while tax per line is open. */
+/** Lines taxed differently: only then does each line read its tax, as on the paper and the PDF. One tax shows once, in the totals. */
+const hasTax = computed(() => mode.value === 'yours' && new Set(items.value.map((item) => item.tax_code)).size > 1);
+/** A Tax column: to read when the lines' taxes differ, to choose from while tax per line is open. */
 const taxColumn = computed(() => showOverrides.value || hasTax.value);
 const taxName = (code: string) => (code === 'none' ? '—' : props.taxCodes[code]?.label.split(' (')[0]);
 
@@ -881,7 +882,7 @@ async function downloadPdf() {
                         <option :value="null">Invoice tax</option>
                         <option v-for="(tax, code) in availableTaxes" :key="code" :value="code">{{ tax.label }}</option>
                     </select>
-                    <div v-else-if="hasTax" class="sum tax max-lg:hidden">{{ taxName(items[index].tax_code) }}</div>
+                    <div v-else-if="hasTax" class="sum tax">{{ taxName(items[index].tax_code) }}</div>
                     <div class="num sum"><span class="line-tag">Amount</span>{{ money(totals.lines[index] ?? 0) }}</div>
                 </div>
                 <div class="adds mt-2">

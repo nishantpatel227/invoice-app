@@ -554,6 +554,10 @@ a.add {
 .sum.tax {
     word-break: normal;
 }
+/* The tax a line reads in the wide form's Tax column; stacked on a phone it would repeat the invoice's one tax on every line */
+.line > .sum.tax {
+    display: none;
+}
 
 .totals {
     display: grid;
@@ -733,6 +737,9 @@ a.add {
     .line > .sum {
         display: block;
         padding-top: 9px;
+    }
+    .line > .sum.tax {
+        display: block;
     }
     .line-tag,
     .line-tag.pick {
