@@ -2,7 +2,6 @@
 // Sign in, sign up and password pages: the form on a sheet, a plain blue panel beside it on computers
 import AppFooter from '@/Components/AppFooter.vue';
 import InvoLeafLogo from '@/Components/InvoLeafLogo.vue';
-import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
 import Toaster from '@/Components/ui/Toaster.vue';
 import { firstLogoDraw } from '@/lib/logoDraw';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
@@ -22,7 +21,6 @@ const draw = firstLogoDraw();
                     <Link href="/" class="inline-block" aria-label="InvoLeaf home"
                         ><InvoLeafLogo class="logo-draw h-7 w-auto" :class="!draw && 'drawn'"
                     /></Link>
-                    <ThemeSwitch />
                 </header>
                 <main class="roomy mx-auto my-auto w-full max-w-md py-8 lg:py-3">
                     <h1 class="hero-ink home-title form-title rise px-1" style="--i: 1">{{ title }}</h1>

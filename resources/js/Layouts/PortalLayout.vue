@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import AppFooter from '@/Components/AppFooter.vue';
 import { Head } from '@inertiajs/vue3';
-import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
 import Toaster from '@/Components/ui/Toaster.vue';
 import InvoLeafMark from '@/Components/InvoLeafMark.vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
@@ -25,7 +24,6 @@ defineProps<{ title: string; business: Business }>();
                     {{ [business.email, business.phone].filter(Boolean).join(' · ') }}
                 </div>
             </div>
-            <ThemeSwitch class="ml-auto shrink-0" />
         </header>
         <main class="relative mx-auto max-w-6xl px-3 pt-4 pb-20 sm:px-8 sm:pt-8 sm:pb-28"><slot /></main>
         <footer class="relative px-4 pb-10 text-center text-sm text-muted-foreground">

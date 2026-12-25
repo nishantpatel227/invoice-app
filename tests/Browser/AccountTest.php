@@ -391,3 +391,18 @@ it('keeps a visitor’s tap for this visit only and saves nothing', function () 
         ->assertScript("document.documentElement.dataset.theme === 'dark'")
         ->assertNoJavaScriptErrors();
 });
+
+it('puts the day/night switch in the footer, and in the Me sheet on phones (#127)', function () {
+    $inFooter = "document.querySelectorAll('[data-test=\"theme-switch\"]').length === 1 && !!document.querySelector('footer [data-test=\"theme-switch\"], [data-test=\"theme-switch\"]:not(header *)') && !document.querySelector('header [data-test=\"theme-switch\"]')";
+
+    visit('/login')->assertScript($inFooter)->assertNoJavaScriptErrors();
+
+    $this->actingAs($this->owner);
+    visit('/dashboard')->assertScript($inFooter)->assertNoJavaScriptErrors();
+
+    visit('/dashboard')->on()->mobile()
+        ->assertScript("!document.querySelector('[data-test=\"theme-switch\"]') || getComputedStyle(document.querySelector('[data-test=\"theme-switch\"]')).display === 'none'")
+        ->click('nav.tabbar button:has-text("Me")')
+        ->assertSee('Appearance')
+        ->assertNoJavaScriptErrors();
+});

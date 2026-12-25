@@ -40,7 +40,6 @@ import Avatar from '@/Components/ui/Avatar.vue';
 import Modal from '@/Components/ui/Modal.vue';
 import Toaster from '@/Components/ui/Toaster.vue';
 import CommandPalette from '@/Components/ui/CommandPalette.vue';
-import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
 import ConfirmPasswordModal from '@/Components/ui/ConfirmPasswordModal.vue';
 import TeamSwitcher from '@/Components/team/TeamSwitcher.vue';
 import IdleTimeout from '@/Components/ui/IdleTimeout.vue';
@@ -377,7 +376,6 @@ function resend() {
                 <button type="button" class="btn-icon relative ml-auto md:hidden" aria-label="Search" @click="palette = true">
                     <Search class="h-5 w-5" />
                 </button>
-                <ThemeSwitch />
                 <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary relative hidden md:inline-flex"
                     ><Plus class="ic" />New invoice</Link
                 >
@@ -428,7 +426,7 @@ function resend() {
                         <div v-if="$slots.actions" class="flex flex-wrap gap-2"><slot name="actions" /></div>
                     </div>
                     <slot />
-                    <AppFooter class="mt-12" />
+                    <AppFooter class="mt-12" theme="tablet" />
                 </div>
             </main>
         </div>
