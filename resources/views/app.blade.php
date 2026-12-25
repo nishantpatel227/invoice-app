@@ -40,6 +40,11 @@
                 root.dataset.theme = dark ? 'dark' : 'light';
                 root.dataset.themePref = pref;
                 root.dataset.themeStore = saved ? 'account' : 'visit';
+                // The phone browser bar starts as the page's sky; the app refines it once the page paints (#134)
+                var bar = document.createElement('meta');
+                bar.name = 'theme-color';
+                bar.content = dark ? '#1a2138' : '#d3eaff';
+                document.head.appendChild(bar);
             })();
         </script>
 
