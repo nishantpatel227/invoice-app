@@ -787,8 +787,8 @@ async function downloadPdf() {
                         <span v-if="dueBeforeIssue" class="err block" role="alert">Can't be before the issue date.</span>
                     </div>
                     <div class="fact">
-                        <label for="guest-po" class="tag">PO number</label>
-                        <input id="guest-po" v-model="form.po_number" class="field" maxlength="60" placeholder="Optional" />
+                        <label for="guest-po" class="tag">PO number <span class="font-normal opacity-80">(optional)</span></label>
+                        <input id="guest-po" v-model="form.po_number" class="field" maxlength="60" />
                     </div>
                     <div class="due">
                         <div class="flex items-center justify-between gap-2">

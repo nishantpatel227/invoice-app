@@ -42,3 +42,7 @@ it('calls the paid plan Pro (#137)', function () {
 it('names pages the same in the menu, the page title and messages (#138)', function () {
     expect(linesMatching('/\b[Cc]atalogue\b|Plan & (billing|pricing)|label: \'Waiting\'/'))->toBe([]);
 });
+
+it('marks optional fields one way: "(optional)" after the label (#139)', function () {
+    expect(linesMatching('/(placeholder|hint)="Optional/'))->toBe([]);
+});

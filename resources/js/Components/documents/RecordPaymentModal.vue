@@ -55,10 +55,10 @@ const manualMethods = computed(() => Object.entries(props.methods).filter(([k]) 
                     ><option v-for="[k, label] in manualMethods" :key="k" :value="k">{{ label }}</option></SelectField
                 >
             </Field>
-            <Field label="Reference" for="rp-ref" hint="Optional: cheque number, e-Transfer reference…" :error="form.errors.reference"
+            <Field label="Reference" for="rp-ref" optional hint="Cheque number, e-Transfer reference…" :error="form.errors.reference"
                 ><input id="rp-ref" v-model="form.reference" class="field"
             /></Field>
-            <Field label="Note" for="rp-notes" hint="Optional, only your team sees it" :error="form.errors.notes">
+            <Field label="Note" for="rp-notes" optional hint="Only your team sees it" :error="form.errors.notes">
                 <textarea id="rp-notes" v-model="form.notes" rows="2" class="field"></textarea>
             </Field>
             <p class="text-sm text-muted-foreground">

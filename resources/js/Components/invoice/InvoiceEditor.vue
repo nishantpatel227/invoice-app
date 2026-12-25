@@ -720,14 +720,8 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         <p v-else-if="form.errors.due_date" class="err" role="alert">{{ form.errors.due_date }}</p>
                     </div>
                     <div class="fact">
-                        <label for="e-po" class="tag">PO number</label>
-                        <input
-                            id="e-po"
-                            v-model="form.po_number"
-                            class="field"
-                            :class="form.errors.po_number && 'field-err'"
-                            placeholder="Optional"
-                        />
+                        <label for="e-po" class="tag">PO number <span class="font-normal opacity-80">(optional)</span></label>
+                        <input id="e-po" v-model="form.po_number" class="field" :class="form.errors.po_number && 'field-err'" />
                         <p v-if="form.errors.po_number" class="err" role="alert">{{ form.errors.po_number }}</p>
                     </div>
                     <div class="due">

@@ -197,7 +197,7 @@ function dismissWelcome() {
                         >
                             <Check v-if="s.done" class="h-4 w-4 text-paid-fg" aria-hidden="true" />
                             <component :is="s.icon" v-else class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                            {{ s.title }}<span v-if="s.optional" class="text-muted-foreground">(optional)</span>
+                            {{ s.title }}<span v-if="s.optional" class="ml-1 text-muted-foreground">(optional)</span>
                         </Link>
                     </li>
                 </ul>
