@@ -28,7 +28,7 @@ it('creates a client with an address and shows it in the list and on its page', 
         ->type('#b-city', 'Victoria')
         ->type('#b-state', 'BC')
         ->type('#b-zip', 'V8W 1P6')
-        ->press('Save client')
+        ->press('Save')
         ->assertPathBeginsWith('/clients/')
         ->assertSee('Zenith Landscaping')
         ->assertSee('accounts@zenith.test')
@@ -59,7 +59,7 @@ it('shows validation errors instead of saving an empty client', function () {
     $before = Client::count();
 
     visit('/clients/create')
-        ->press('Save client')
+        ->press('Save')
         ->assertPathIs('/clients/create')
         ->assertNoJavaScriptErrors();
 
@@ -80,7 +80,7 @@ it('saves a different shipping address when it is not the same as billing', func
         ->type('#s-city', 'Moncton')
         ->type('#s-state', 'NB')
         ->type('#s-zip', 'E1C 1A1')
-        ->press('Save client')
+        ->press('Save')
         ->assertPathBeginsWith('/clients/')
         ->assertSee('Ships to')
         ->assertSee('9 Shipping Lane')
@@ -253,7 +253,7 @@ it('edits a product', function () {
         ->type('#p-name', 'Logo refresh deluxe')
         ->type('#p-price', '975')
         ->type('#p-desc', 'Three concepts, two rounds')
-        ->press('Save')
+        ->press('Save changes')
         ->assertSee('Logo refresh deluxe')
         ->assertSee('Three concepts, two rounds')
         ->assertNoJavaScriptErrors();
@@ -270,7 +270,7 @@ it('hides a product from the invoice editor with the visibility checkbox', funct
     visit('/products')
         ->click('[aria-label="Edit Photo editing"]')
         ->uncheck('Show in the invoice editor')
-        ->press('Save')
+        ->press('Save changes')
         ->assertSee('Hidden')
         ->assertNoJavaScriptErrors();
 

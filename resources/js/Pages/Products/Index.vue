@@ -158,7 +158,7 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
                 >
                 <div class="flex justify-end gap-3">
                     <button type="button" class="btn-secondary" @click="editing = null">Cancel</button
-                    ><button type="submit" class="btn-primary" :disabled="form.processing">Save</button>
+                    ><button type="submit" class="btn-primary" :disabled="form.processing">{{ editing?.id ? 'Save changes' : 'Save' }}</button>
                 </div>
             </form>
         </Modal>

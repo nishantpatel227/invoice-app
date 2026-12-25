@@ -999,9 +999,11 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 <span class="block text-xs text-muted-foreground">Total, tap to see</span>
                 <span class="num block truncate text-lg font-semibold">{{ formatMoney(totals.total, currency) }}</span>
             </button>
-            <button v-if="isDraft" type="button" class="btn-secondary btn-sm h-11" :disabled="form.processing" @click="submit('draft')">Save</button>
+            <button v-if="isDraft" type="button" class="btn-secondary btn-sm h-11" :disabled="form.processing" @click="submit('draft')">
+                Save draft
+            </button>
             <button type="button" class="btn-primary btn-sm h-11" :disabled="form.processing" @click="isDraft ? finishDraft() : submit()">
-                <Send v-if="isDraft" class="ic" />{{ isDraft ? (canEmailInvoice ? 'Review email' : 'Mark sent (no email)') : 'Save' }}
+                <Send v-if="isDraft" class="ic" />{{ isDraft ? (canEmailInvoice ? 'Review email' : 'Mark sent (no email)') : 'Save changes' }}
             </button>
         </div>
 

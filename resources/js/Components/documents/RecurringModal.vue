@@ -78,7 +78,7 @@ function save() {
             </label>
             <div class="flex justify-end gap-3">
                 <button type="button" class="btn-secondary" @click="open = false">Cancel</button>
-                <button type="submit" class="btn-primary" :disabled="form.processing">{{ profile ? 'Save' : 'Start schedule' }}</button>
+                <button type="submit" class="btn-primary" :disabled="form.processing">{{ profile ? 'Save changes' : 'Start schedule' }}</button>
             </div>
         </form>
     </Modal>

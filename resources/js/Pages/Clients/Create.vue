@@ -46,7 +46,7 @@ const form = useForm({
         <div class="max-w-3xl">
             <ClientForm
                 :form="form"
-                :submit-label="returnTo ? 'Save and use on invoice' : 'Save client'"
+                :submit-label="returnTo ? 'Save and use on invoice' : 'Save'"
                 :cancel-href="returnTo ? invoicesRoutes.create().url : clientsRoutes.index().url"
                 @submit="form.post(clientsRoutes.store().url)"
             />

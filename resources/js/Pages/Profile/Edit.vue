@@ -82,7 +82,7 @@ function deleteAccount() {
                         ><input id="p-email" v-model="profile.email" type="email" class="field" required autocomplete="username"
                     /></Field>
                     <div class="sm:col-span-2">
-                        <button type="submit" class="btn-primary" :disabled="profile.processing || !profile.isDirty">Save profile</button>
+                        <button type="submit" class="btn-primary" :disabled="profile.processing || !profile.isDirty">Save changes</button>
                     </div>
                 </form>
             </section>
@@ -107,7 +107,7 @@ function deleteAccount() {
                         ><input id="pw-conf" v-model="password.password_confirmation" type="password" class="field" autocomplete="new-password"
                     /></Field>
                     <div class="flex gap-3 sm:col-span-2">
-                        <button type="submit" class="btn-primary" :disabled="password.processing">Save password</button>
+                        <button type="submit" class="btn-primary" :disabled="password.processing">Change password</button>
                         <button type="button" class="btn-secondary" @click="closePassword">Cancel</button>
                     </div>
                 </form>

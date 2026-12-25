@@ -405,7 +405,9 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                 </p>
                 <div class="flex justify-end gap-3">
                     <button type="button" class="btn-secondary" @click="editing = null">Cancel</button
-                    ><button type="submit" class="btn-primary" :disabled="form.processing" data-test="save-expense">Save</button>
+                    ><button type="submit" class="btn-primary" :disabled="form.processing" data-test="save-expense">
+                        {{ current ? 'Save changes' : 'Save' }}
+                    </button>
                 </div>
             </form>
         </Modal>

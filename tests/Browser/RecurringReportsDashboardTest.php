@@ -60,7 +60,7 @@ it('edits a schedule in the modal', function () {
         ->select('#rc-freq', 'quarter')
         ->type('#rc-next', $next)
         ->uncheck('Email it to the client automatically')
-        ->press('Save')
+        ->press('Save changes')
         ->assertSee('Recurring schedule updated.')
         ->assertSee('Maple quarterly retainer')
         ->assertNoJavaScriptErrors();

@@ -178,7 +178,7 @@ it('keeps a ship to address, a chosen due date and a discount typed on the invoi
         ->click('[data-test="open-discount"]')
         ->type('#e-discount', '10')
         ->assertSee('101.70')
-        ->click($device === 'mobile' ? 'button:visible:text-is("Save")' : 'Save draft')
+        ->click($device === 'mobile' ? 'button:visible:text-is("Save draft")' : 'Save draft')
         ->assertSee('Timeline')
         ->assertSee('12 Dock Road, Halifax')
         ->assertNoJavaScriptErrors();
@@ -199,7 +199,7 @@ it('asks for a deposit typed on the invoice', function (string $device) {
         ->click('[data-test="open-deposit"]')
         ->type('#e-deposit', '30')
         ->assertSee('$700.00')
-        ->click($device === 'mobile' ? 'button:visible:text-is("Save")' : 'Save draft')
+        ->click($device === 'mobile' ? 'button:visible:text-is("Save draft")' : 'Save draft')
         ->assertSee('deposit comes first')
         ->assertNoJavaScriptErrors();
 

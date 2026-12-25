@@ -558,7 +558,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                             class="btn-primary"
                             :disabled="stripe.processing || !(stripe.stripe_secret || stripe.stripe_webhook_secret)"
                         >
-                            {{ stripe.processing ? 'Saving…' : 'Save keys' }}
+                            {{ stripe.processing ? 'Saving…' : 'Save' }}
                         </button>
                     </div>
                 </form>

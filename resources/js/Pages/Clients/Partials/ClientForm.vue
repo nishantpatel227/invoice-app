@@ -7,7 +7,7 @@ import SelectField from '@/Components/ui/SelectField.vue';
 
 const props = defineProps({
     form: { type: Object, required: true },
-    submitLabel: { type: String, default: 'Save client' },
+    submitLabel: { type: String, default: 'Save' },
     cancelHref: String,
 });
 const emit = defineEmits(['submit']);

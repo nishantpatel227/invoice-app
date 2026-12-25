@@ -208,7 +208,7 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
                         <Field :error="nameForm.errors.name" class="min-w-0 flex-1 basis-60"
                             ><input v-model="nameForm.name" class="field" aria-label="Team name" required autocomplete="organization"
                         /></Field>
-                        <button type="submit" class="btn-primary" :disabled="nameForm.processing || !nameForm.isDirty">Save</button>
+                        <button type="submit" class="btn-primary" :disabled="nameForm.processing || !nameForm.isDirty">Save changes</button>
                     </form>
                 </section>
 

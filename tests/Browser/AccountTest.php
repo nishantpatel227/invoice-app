@@ -85,9 +85,9 @@ it('updates the profile name', function () {
     $this->actingAs($this->owner);
 
     visit('/profile')
-        ->assertButtonDisabled('Save profile')
+        ->assertButtonDisabled('Save changes')
         ->fill('p-name', 'Alex Martin Studio')
-        ->press('Save profile')
+        ->press('Save changes')
         ->assertValue('#p-name', 'Alex Martin Studio')
         ->assertNoJavaScriptErrors();
 
@@ -102,7 +102,7 @@ it('changes the password only with the right current password', function () {
         ->fill('pw-cur', 'wrong-current')
         ->fill('pw-new', 'brand-new-secret-2026')
         ->fill('pw-conf', 'brand-new-secret-2026')
-        ->press('Save password')
+        ->press('Change password')
         ->assertSee('does not match your current password')
         ->assertNoJavaScriptErrors();
 
@@ -113,7 +113,7 @@ it('changes the password only with the right current password', function () {
         ->fill('pw-cur', 'password')
         ->fill('pw-new', 'brand-new-secret-2026')
         ->fill('pw-conf', 'brand-new-secret-2026')
-        ->press('Save password')
+        ->press('Change password')
         ->assertSee('Password changed')
         ->assertNoJavaScriptErrors();
 
