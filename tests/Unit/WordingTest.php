@@ -65,3 +65,12 @@ it('ends every toast with a full stop (#145)', function () {
     // A whole message in one string; messages built from parts are checked in their tests
     expect(linesMatching("/\\btoast\\((['\"`])[^'\"`]*[^.!?…'\"`]\\1\\s*[,)]/"))->toBe([]);
 });
+
+it('sizes icons with the icon classes, not written-out sizes (#148)', function () {
+    // An icon component (lucide, <component :is>) with h-N w-N or size-N
+    $hits = collect(linesMatching('/<(?:[A-Z][A-Za-z0-9]*|component)\b[^>]*class="[^"]*(?<![\w:-])(h-(3\.5|4|5|6) w-(3\.5|4|5|6)|size-(4|5|6))(?![\w-])/'))
+        ->reject(fn ($at) => str_contains(shownLines()[$at], 'InvoLeafMark') || str_contains(shownLines()[$at], '<Link') || str_contains(shownLines()[$at], '<Modal'))
+        ->values()->all();
+
+    expect($hits)->toBe([]);
+});

@@ -374,7 +374,7 @@ function resend() {
                     }}</kbd>
                 </button>
                 <button type="button" class="btn-icon relative ml-auto md:hidden" aria-label="Search" @click="palette = true">
-                    <Search class="h-5 w-5" />
+                    <Search class="ic-md" />
                 </button>
                 <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary relative hidden md:inline-flex"
                     ><Plus class="ic" />New invoice</Link
@@ -400,7 +400,7 @@ function resend() {
             <PlanBanner />
 
             <div v-if="team && !can.edit" class="flex items-center gap-3 bg-muted px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
-                <Eye class="ic shrink-0" />
+                <Eye class="ic" />
                 <span
                     >You’re viewing <strong class="font-medium text-foreground">{{ team.name }}</strong> as a viewer. Ask the owner if you need to
                     make changes.</span
@@ -445,7 +445,7 @@ function resend() {
                 :class="{ on: isOn(item) && !sheet }"
                 :aria-current="isOn(item) ? 'page' : undefined"
             >
-                <span class="pill"><component :is="item.icon" class="h-5 w-5" /></span>{{ item.short }}
+                <span class="pill"><component :is="item.icon" class="ic-md" /></span>{{ item.short }}
                 <span
                     v-if="item.badge && overdue"
                     class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[11px] font-semibold text-white dark:text-navy"
@@ -453,11 +453,11 @@ function resend() {
                 >
             </Link>
             <div v-if="can.edit && !editingDocument" class="grid justify-items-center">
-                <Link :href="invoicesRoutes.create().url" class="fab" aria-label="New invoice"><Plus class="h-6 w-6" /></Link>
+                <Link :href="invoicesRoutes.create().url" class="fab" aria-label="New invoice"><Plus class="ic-lg" /></Link>
                 <span class="pt-1 pb-1 text-[11px] font-medium text-muted-foreground">New</span>
             </div>
             <Link :href="tabs[2].href" class="tab" :class="{ on: isOn(tabs[2]) && !sheet }" :aria-current="isOn(tabs[2]) ? 'page' : undefined"
-                ><span class="pill"><component :is="tabs[2].icon" class="h-5 w-5" /></span>{{ tabs[2].short }}</Link
+                ><span class="pill"><component :is="tabs[2].icon" class="ic-md" /></span>{{ tabs[2].short }}</Link
             >
             <button type="button" class="tab" :class="{ on: sheet }" aria-haspopup="dialog" :aria-expanded="sheet" @click="sheet = !sheet">
                 <span class="pill"><Avatar :name="user.name" size="h-6 w-6 text-[11px]" /></span>Me

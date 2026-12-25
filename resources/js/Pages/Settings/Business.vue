@@ -175,13 +175,13 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 <!-- Business -->
                 <section v-show="tab === 'business'" data-tab="business" class="panel rise" aria-labelledby="h-biz">
                     <h2 id="h-biz" class="flex items-center gap-2 text-lg font-semibold">
-                        <Building2 class="h-5 w-5 text-muted-foreground" />Your business
+                        <Building2 class="ic-md text-muted-foreground" />Your business
                     </h2>
                     <p class="mb-5 text-sm text-muted-foreground">Shown at the top of every invoice, estimate and PDF.</p>
                     <div class="mb-5 flex flex-wrap items-center gap-4">
                         <div class="grid h-20 w-40 place-items-center overflow-hidden rounded-md border border-dashed border-border bg-muted/40">
                             <img v-if="business.logo_url" :src="business.logo_url" alt="Your logo" class="max-h-16 max-w-36 object-contain" />
-                            <ImageUp v-else class="h-6 w-6 text-muted-foreground" />
+                            <ImageUp v-else class="ic-lg text-muted-foreground" />
                         </div>
                         <div v-if="canManage" class="grid gap-2">
                             <div class="flex gap-2">
@@ -270,7 +270,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 <!-- Defaults -->
                 <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-def">
                     <h2 id="h-def" class="flex items-center gap-2 text-lg font-semibold">
-                        <Receipt class="h-5 w-5 text-muted-foreground" />New invoice defaults
+                        <Receipt class="ic-md text-muted-foreground" />New invoice defaults
                     </h2>
                     <p class="mb-5 text-sm text-muted-foreground">Filled in for you on each new invoice. You can still change them per invoice.</p>
                     <div class="grid gap-4 sm:grid-cols-3">
@@ -327,7 +327,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
 
                 <!-- Numbering -->
                 <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-num">
-                    <h2 id="h-num" class="flex items-center gap-2 text-lg font-semibold"><Hash class="h-5 w-5 text-muted-foreground" />Numbering</h2>
+                    <h2 id="h-num" class="flex items-center gap-2 text-lg font-semibold"><Hash class="ic-md text-muted-foreground" />Numbering</h2>
                     <p class="mb-5 text-sm text-muted-foreground">
                         Add <code class="rounded-sm bg-muted px-1">{YYYY}</code> to start each year’s numbers with the year.
                     </p>
@@ -351,7 +351,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 <!-- Late fees -->
                 <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-late">
                     <h2 id="h-late" class="flex items-center gap-2 text-lg font-semibold">
-                        <CircleDollarSign class="h-5 w-5 text-muted-foreground" />Late fees
+                        <CircleDollarSign class="ic-md text-muted-foreground" />Late fees
                     </h2>
                     <p class="mb-5 text-sm text-muted-foreground">
                         A one-time fee when an invoice is paid late. Put it in your terms first, so your client has agreed to it.
@@ -388,7 +388,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 <!-- Email -->
                 <section v-show="tab === 'emails'" data-tab="emails" class="panel rise" aria-labelledby="h-mail">
                     <h2 id="h-mail" class="flex items-center gap-2 text-lg font-semibold">
-                        <Mail class="h-5 w-5 text-muted-foreground" />Invoice email
+                        <Mail class="ic-md text-muted-foreground" />Invoice email
                     </h2>
                     <p class="mb-5 text-sm text-muted-foreground">
                         The starting text when you email an invoice or estimate. Leave empty for ours. These fill in for you:
@@ -413,7 +413,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 <!-- Reminders -->
                 <section v-show="tab === 'emails'" data-tab="emails" class="panel rise" aria-labelledby="h-rem">
                     <h2 id="h-rem" class="flex items-center gap-2 text-lg font-semibold">
-                        <BellRing class="h-5 w-5 text-muted-foreground" />Payment reminders
+                        <BellRing class="ic-md text-muted-foreground" />Payment reminders
                     </h2>
                     <p class="mb-4 text-sm text-muted-foreground">
                         We email the client a polite reminder, each one once per invoice.
@@ -443,7 +443,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                                 :aria-label="`Remove ${d} days`"
                                 @click="form.reminder_days = form.reminder_days.filter((x) => x !== d)"
                             >
-                                <X class="h-3.5 w-3.5" />
+                                <X class="ic-sm" />
                             </button>
                         </span>
                         <span v-if="canManage && form.reminder_days.length < 5" class="inline-flex items-center gap-1">
@@ -481,7 +481,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 id="h-stripe" class="flex items-center gap-2 text-lg font-semibold">
-                        <CreditCard class="h-5 w-5 text-muted-foreground" />Online payments
+                        <CreditCard class="ic-md text-muted-foreground" />Online payments
                     </h2>
                     <p class="text-sm text-muted-foreground">
                         Connect your own Stripe account and clients get a “Pay now” button on every invoice. Money goes straight to you.

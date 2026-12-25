@@ -878,8 +878,18 @@
     .num {
         font-variant-numeric: tabular-nums;
     }
+    /* Icon sizes (#148): sm 14 · 16 (the default, beside text) · md 20 · lg 24 */
+    .ic-sm {
+        @apply h-3.5 w-3.5 shrink-0;
+    }
     .ic {
         @apply h-4 w-4 shrink-0;
+    }
+    .ic-md {
+        @apply h-5 w-5 shrink-0;
+    }
+    .ic-lg {
+        @apply h-6 w-6 shrink-0;
     }
     .skel {
         @apply rounded-md;

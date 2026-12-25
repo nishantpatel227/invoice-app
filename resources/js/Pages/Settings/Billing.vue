@@ -88,13 +88,13 @@ onUnmounted(() => clearInterval(timer));
                 style="--i: 1"
                 role="status"
             >
-                <Sparkles class="ic shrink-0" />
+                <Sparkles class="ic" />
                 <span v-if="active">Thank you! You’re on Pro.</span>
                 <span v-else>Thank you! Your payment went through. Your plan updates in a moment.</span>
             </div>
 
             <div v-if="pastDue" class="flex items-center gap-3 rounded-lg bg-overdue-bg px-4 py-3 text-sm" role="alert">
-                <CircleAlert class="ic shrink-0 text-destructive" />
+                <CircleAlert class="ic text-destructive" />
                 <span class="flex-1">Your last payment didn’t go through. Update your card so Pro carries on. Stripe tries again for you.</span>
                 <button type="button" class="btn-primary btn-sm" :disabled="busy" @click="openPortal">Update card</button>
             </div>
@@ -103,7 +103,7 @@ onUnmounted(() => clearInterval(timer));
             <section class="panel rise" style="--i: 2" aria-labelledby="h-plan">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h2 id="h-plan" class="flex items-center gap-2 font-semibold"><Sparkles class="h-4 w-4 text-muted-foreground" />Your plan</h2>
+                        <h2 id="h-plan" class="flex items-center gap-2 font-semibold"><Sparkles class="ic text-muted-foreground" />Your plan</h2>
                         <p class="app-title mt-2 text-2xl!" data-test="plan-name">
                             <template v-if="active">Pro · {{ subscription?.interval === 'year' ? 'yearly' : 'monthly' }}</template>
                             <template v-else-if="plan?.subscribed">Pro</template>
@@ -210,7 +210,7 @@ onUnmounted(() => clearInterval(timer));
 
             <!-- Receipts -->
             <section v-if="hasCustomer" class="panel rise" style="--i: 3" aria-labelledby="h-receipts">
-                <h2 id="h-receipts" class="mb-4 flex items-center gap-2 font-semibold"><Receipt class="h-4 w-4 text-muted-foreground" />Receipts</h2>
+                <h2 id="h-receipts" class="mb-4 flex items-center gap-2 font-semibold"><Receipt class="ic text-muted-foreground" />Receipts</h2>
                 <Deferred data="receipts">
                     <template #fallback>
                         <div class="grid gap-2">
@@ -255,7 +255,7 @@ onUnmounted(() => clearInterval(timer));
                                             :aria-label="`Download ${r.total < 0 ? 'credit note' : 'receipt'} ${r.number ?? ''} as PDF`"
                                             :title="'Download PDF'"
                                             data-test="receipt-download"
-                                            ><Download class="h-4 w-4"
+                                            ><Download class="ic"
                                         /></a>
                                     </td>
                                 </tr>

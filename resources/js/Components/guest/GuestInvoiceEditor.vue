@@ -634,7 +634,7 @@ async function downloadPdf() {
                         <label class="logo" :class="{ empty: !logoUrl && !initials }" title="PNG or JPEG, up to 500 KB">
                             <img v-if="logoUrl" :src="logoUrl" alt="Your logo" class="max-h-14 max-w-40 object-contain" />
                             <template v-else-if="initials">{{ initials }}</template>
-                            <ImagePlus v-else class="h-5 w-5" aria-hidden="true" />
+                            <ImagePlus v-else class="ic-md" aria-hidden="true" />
                             <span class="sr-only">{{ logoUrl ? 'Change logo' : 'Add logo' }}</span>
                             <input ref="logoInput" type="file" accept="image/png,image/jpeg" class="sr-only" @change="selectLogo" />
                         </label>
@@ -1115,7 +1115,7 @@ async function downloadPdf() {
         aria-describedby="guest-signup-description"
         class="panel fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md p-6 text-foreground backdrop:bg-backdrop sm:p-8"
     >
-        <CircleCheck class="mb-4 size-6 text-primary" aria-hidden="true" />
+        <CircleCheck class="ic-lg mb-4 text-primary" aria-hidden="true" />
         <h2 id="guest-signup-heading" class="text-xl font-semibold outline-none" tabindex="-1" autofocus>
             {{ promptFor === 'save' ? 'Save it now, send it later' : 'Your PDF is ready' }}
         </h2>

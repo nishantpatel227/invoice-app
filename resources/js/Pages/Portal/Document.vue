@@ -96,7 +96,7 @@ function sendAnswer() {
 <template>
     <PortalLayout :title="`${label} ${doc.invoice_number} from ${business.name}`" :business="business">
         <div v-if="justPaid && status !== 'paid'" class="rise mb-5 flex items-start gap-3 rounded-lg bg-pill p-5 text-pill-foreground" role="status">
-            <PartyPopper class="mt-0.5 h-5 w-5 shrink-0" /><span>Thank you, your payment went through. It can take a minute to show here.</span>
+            <PartyPopper class="ic-md mt-0.5" /><span>Thank you, your payment went through. It can take a minute to show here.</span>
         </div>
 
         <div class="grid grid-cols-1 gap-stack lg:grid-cols-main-aside">
@@ -158,7 +158,7 @@ function sendAnswer() {
                     <h3 class="mb-2 font-semibold">Files</h3>
                     <ul>
                         <li v-for="f in attachments" :key="f.url" class="flex items-center gap-3 py-2">
-                            <Paperclip class="ic shrink-0 text-muted-foreground" />
+                            <Paperclip class="ic text-muted-foreground" />
                             <a :href="f.url" class="min-w-0 flex-1 truncate font-medium text-primary hover:underline">{{ f.name }}</a>
                             <span class="shrink-0 text-sm text-muted-foreground">{{ fileSize(f.size) }}</span>
                         </li>

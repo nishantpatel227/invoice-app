@@ -43,7 +43,7 @@ function hideEnded() {
 
 <template>
     <div v-if="plan?.pastDue" class="flex items-center gap-3 bg-destructive/10 px-4 py-2.5 text-sm lg:px-6" role="alert" data-test="payment-failed">
-        <CircleAlert class="ic shrink-0 text-destructive" />
+        <CircleAlert class="ic text-destructive" />
         <span class="flex-1">
             Your last payment for Pro didn’t go through.
             <Link v-if="can.manageTeam" :href="billingRoutes.show().url" class="font-medium underline underline-offset-2">Update your card</Link>
@@ -55,7 +55,7 @@ function hideEnded() {
         class="flex items-center gap-3 bg-primary-soft px-4 py-2.5 text-sm text-primary-soft-foreground lg:px-6"
         data-test="trial-banner"
     >
-        <Clock class="ic shrink-0" />
+        <Clock class="ic" />
         <span class="flex-1">
             <template v-if="left > 0">
                 <strong class="font-semibold">{{ plural(left, 'day') }} left</strong> in your free trial of Pro (ends
@@ -69,7 +69,7 @@ function hideEnded() {
         </button>
     </div>
     <div v-else-if="showEnded && plan" class="flex items-center gap-3 bg-muted px-4 py-2.5 text-sm lg:px-6" role="status" data-test="trial-ended">
-        <Info class="ic shrink-0 text-muted-foreground" />
+        <Info class="ic text-muted-foreground" />
         <span class="flex-1">
             Your trial ended on {{ formatDate(plan.trialEndedAt) }}. You’re on the free plan: unlimited invoices and PDFs, and everything you made is
             still here.

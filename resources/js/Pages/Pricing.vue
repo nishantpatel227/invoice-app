@@ -123,7 +123,7 @@ const faqs = computed(() => [
                     <p class="mt-4"><span class="price">$0</span></p>
                     <p class="mt-1 text-muted-foreground">No subscription required</p>
                     <ul class="ticks">
-                        <li v-for="f in freeFeatures" :key="f"><Check class="h-5 w-5 shrink-0 text-primary" />{{ f }}</li>
+                        <li v-for="f in freeFeatures" :key="f"><Check class="ic-md text-primary" />{{ f }}</li>
                     </ul>
                     <div class="mt-auto pt-6">
                         <Link v-if="!user" :href="register().url" class="btn-duo quiet w-full">Create a free account</Link>
@@ -152,7 +152,7 @@ const faqs = computed(() => [
                         where it applies
                     </p>
                     <ul class="ticks">
-                        <li v-for="f in paidHighlights" :key="f"><Check class="h-5 w-5 shrink-0 text-primary" />{{ f }}</li>
+                        <li v-for="f in paidHighlights" :key="f"><Check class="ic-md text-primary" />{{ f }}</li>
                     </ul>
                     <div class="mt-auto pt-6">
                         <Link v-if="paidAction.href" :href="paidAction.href" class="btn-duo w-full">{{ paidAction.label }}</Link>
@@ -203,7 +203,7 @@ const faqs = computed(() => [
                 <h2 id="h-features" class="home-title">What Pro adds</h2>
                 <ul class="mt-8 grid gap-x-12 gap-y-4 sm:mt-12 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-3">
                     <li v-for="f in paidFeatures" :key="f.key" class="flex gap-3">
-                        <Check class="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                        <Check class="ic-md mt-0.5 text-primary" />
                         <div>
                             <h3 class="font-semibold">{{ f.label }}</h3>
                             <p class="mt-1 text-base text-pretty text-muted-foreground max-sm:hidden">{{ f.description }}</p>

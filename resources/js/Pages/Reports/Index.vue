@@ -249,9 +249,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
             <!-- Clients -->
             <section class="panel rise p-0" style="--i: 5" aria-labelledby="h-clients">
                 <div class="flex items-center justify-between gap-3 p-5 pb-3">
-                    <h2 id="h-clients" class="flex items-center gap-2 font-semibold">
-                        <Users class="h-4 w-4 text-muted-foreground" />Sales by client
-                    </h2>
+                    <h2 id="h-clients" class="flex items-center gap-2 font-semibold"><Users class="ic text-muted-foreground" />Sales by client</h2>
                     <a :href="csv('clients')" class="btn-secondary btn-sm"><Download class="ic" />CSV</a>
                 </div>
                 <table class="w-full text-sm">

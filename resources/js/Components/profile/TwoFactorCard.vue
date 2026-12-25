@@ -108,7 +108,7 @@ function downloadCodes() {
             <span
                 class="grid h-10 w-10 shrink-0 place-items-center rounded-md"
                 :class="enabled ? 'bg-paid-bg text-paid-fg' : 'bg-card text-muted-foreground'"
-                ><ShieldCheck v-if="enabled" class="h-5 w-5" /><Smartphone v-else class="h-5 w-5"
+                ><ShieldCheck v-if="enabled" class="ic-md" /><Smartphone v-else class="ic-md"
             /></span>
             <div class="min-w-0 flex-1 max-sm:basis-[60%]">
                 <div class="flex items-center gap-2 font-medium">Two-factor sign-in <span v-if="enabled" class="badge b-paid">On</span></div>

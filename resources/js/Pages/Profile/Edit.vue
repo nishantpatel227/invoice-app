@@ -88,7 +88,7 @@ function deleteAccount() {
             </section>
 
             <section class="panel rise" style="--i: 2" aria-labelledby="h-pw">
-                <h2 id="h-pw" class="flex items-center gap-2 text-lg font-semibold"><KeyRound class="h-5 w-5 text-muted-foreground" />Password</h2>
+                <h2 id="h-pw" class="flex items-center gap-2 text-lg font-semibold"><KeyRound class="ic-md text-muted-foreground" />Password</h2>
                 <p class="mb-4 text-sm text-muted-foreground">Use a long password you don’t use anywhere else.</p>
                 <button v-if="!changing" type="button" class="btn-secondary" @click="openPassword">Change password</button>
                 <form v-else class="grid gap-4 sm:grid-cols-2" @submit.prevent="savePassword">
@@ -115,7 +115,7 @@ function deleteAccount() {
 
             <section id="security" class="panel rise scroll-mt-6" style="--i: 3" aria-labelledby="h-sec">
                 <h2 id="h-sec" class="flex items-center gap-2 text-lg font-semibold">
-                    <Shield class="h-5 w-5 text-muted-foreground" />Security &amp; sessions
+                    <Shield class="ic-md text-muted-foreground" />Security &amp; sessions
                 </h2>
                 <p class="mt-1 mb-4 text-sm text-muted-foreground">Extra protection for your account and your clients' details.</p>
                 <div class="grid gap-3">
@@ -124,7 +124,7 @@ function deleteAccount() {
                     <div v-if="socialProviders.length || socialAccounts.length" class="well p-4">
                         <div class="flex items-start gap-4">
                             <span class="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-card text-muted-foreground"
-                                ><Link2 class="h-5 w-5"
+                                ><Link2 class="ic-md"
                             /></span>
                             <div class="min-w-0 flex-1">
                                 <div class="font-medium">Connected accounts</div>
@@ -161,7 +161,7 @@ function deleteAccount() {
             </section>
 
             <section class="panel rise" style="--i: 4" aria-labelledby="h-data">
-                <h2 id="h-data" class="flex items-center gap-2 text-lg font-semibold"><Download class="h-5 w-5 text-muted-foreground" />Your data</h2>
+                <h2 id="h-data" class="flex items-center gap-2 text-lg font-semibold"><Download class="ic-md text-muted-foreground" />Your data</h2>
                 <p class="mt-1 mb-4 text-sm text-muted-foreground">
                     The JSON export covers your account, sign-in history and records from teams you own, including clients, invoices, expenses and
                     payments. Save PDFs and uploaded receipts separately. The export excludes passwords and secret keys.
@@ -170,7 +170,7 @@ function deleteAccount() {
             </section>
 
             <section class="panel rise border-destructive/30" style="--i: 5" aria-labelledby="h-del">
-                <h2 id="h-del" class="flex items-center gap-2 text-lg font-semibold text-destructive"><Trash2 class="h-5 w-5" />Delete account</h2>
+                <h2 id="h-del" class="flex items-center gap-2 text-lg font-semibold text-destructive"><Trash2 class="ic-md" />Delete account</h2>
                 <p class="mt-1 mb-4 text-sm text-muted-foreground">
                     Removes your account and the teams you own, with their clients and invoices. Teams you were invited to keep their invoices. Export
                     records, save attachments and confirm subscription cancellation in Billing before deleting.

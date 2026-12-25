@@ -195,8 +195,8 @@ function dismissWelcome() {
                             class="inline-flex items-center gap-1.5 hover:underline"
                             :class="s.done ? 'text-muted-foreground line-through' : 'text-foreground'"
                         >
-                            <Check v-if="s.done" class="h-4 w-4 text-paid-fg" aria-hidden="true" />
-                            <component :is="s.icon" v-else class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                            <Check v-if="s.done" class="ic text-paid-fg" aria-hidden="true" />
+                            <component :is="s.icon" v-else class="ic text-muted-foreground" aria-hidden="true" />
                             {{ s.title }}<span v-if="s.optional" class="ml-1 text-muted-foreground">(optional)</span>
                         </Link>
                     </li>
@@ -210,7 +210,7 @@ function dismissWelcome() {
                 data-test="dismiss-welcome"
                 @click="dismissWelcome"
             >
-                <X class="h-4 w-4" />
+                <X class="ic" />
             </button>
         </section>
 

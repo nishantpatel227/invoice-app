@@ -71,7 +71,7 @@ const remove = () =>
                         <span
                             class="grid h-10 w-10 shrink-0 place-items-center rounded-md"
                             :class="p.is_active ? 'bg-primary-soft text-primary' : 'bg-muted text-muted-foreground'"
-                            ><Repeat class="h-5 w-5"
+                            ><Repeat class="ic-md"
                         /></span>
                         <div class="min-w-0 flex-1 basis-1/2 sm:basis-48">
                             <div class="font-medium">{{ p.name || p.client }}</div>
