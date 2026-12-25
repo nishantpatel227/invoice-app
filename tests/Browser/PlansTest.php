@@ -113,8 +113,11 @@ it('shows a subscribed team its renewal and the cancel confirmation', function (
         ->assertSee('Pro · monthly')
         ->assertSee('Renews on')
         ->assertSee('Switch to yearly')
-        ->click('Cancel plan')
+        ->click('Cancel Pro')
         ->assertSee('Cancel Pro?')
+        // The way out says what it keeps, not a second "Cancel" (#140)
+        ->assertSeeIn('[role=alertdialog]', 'Keep Pro')
+        ->assertDontSeeIn('[role=alertdialog]', 'Cancel plan')
         ->assertNoJavaScriptErrors();
 });
 

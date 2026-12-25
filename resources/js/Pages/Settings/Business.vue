@@ -141,7 +141,7 @@ const disconnecting = ref(false);
 const disconnect = () =>
     router.put(businessRoutes.stripe().url, { disconnect: true }, { preserveScroll: true, onFinish: () => (disconnecting.value = false) });
 
-const placeholders = ['{client}', '{number}', '{amount}', '{due}', '{business}', '{type}'];
+const placeholders = ['{client}', '{number}', '{amount}', '{due}', '{business}', '{type}', '{type_lower}'];
 const isCanada = computed(() => !form.country || form.country.trim().toLowerCase() === 'canada');
 </script>
 
@@ -404,7 +404,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                                 v-model="form.email_message"
                                 rows="5"
                                 class="field"
-                                placeholder="Hi {client},&#10;&#10;Here is {type} {number} for {amount}{due}.&#10;&#10;Thank you,&#10;{business}"
+                                placeholder="Hi {client},&#10;&#10;Here is {type_lower} {number} for {amount}{due}.&#10;&#10;Thank you,&#10;{business}"
                             ></textarea>
                         </Field>
                     </div>

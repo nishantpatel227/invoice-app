@@ -149,7 +149,7 @@ onUnmounted(() => clearInterval(timer));
                             Switch to yearly (save {{ saving }}%)
                         </button>
                         <button v-else type="button" class="btn-secondary" :disabled="busy" @click="switchTo('monthly')">Switch to monthly</button>
-                        <button type="button" class="btn-ghost text-destructive sm:ml-auto" @click="cancelling = true">Cancel plan</button>
+                        <button type="button" class="btn-ghost text-destructive sm:ml-auto" @click="cancelling = true">Cancel Pro</button>
                     </template>
                     <button v-else type="button" class="btn-primary sm:ml-auto" @click="resume">Keep Pro</button>
                 </div>
@@ -270,7 +270,8 @@ onUnmounted(() => clearInterval(timer));
             v-model:open="cancelling"
             title="Cancel Pro?"
             :description="`You keep every paid feature until ${formatDate(subscription?.renewsAt)}. After that the team moves to the free plan; nothing is deleted, and you can upgrade again any time.`"
-            confirm-label="Cancel plan"
+            confirm-label="Cancel Pro"
+            cancel-label="Keep Pro"
             @confirm="cancel"
         />
     </AuthenticatedLayout>

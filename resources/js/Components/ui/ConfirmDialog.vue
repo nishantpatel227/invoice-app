@@ -15,6 +15,8 @@ defineProps({
     title: { type: String, required: true },
     description: String,
     confirmLabel: { type: String, default: 'Delete' },
+    /** The way out, when "Cancel" would be confusing, as next to "Cancel Pro" */
+    cancelLabel: { type: String, default: 'Cancel' },
     danger: { type: Boolean, default: true },
     busy: Boolean,
 });
@@ -40,7 +42,7 @@ function confirm() {
                 <AlertDialogDescription v-if="description" class="mt-2 text-sm text-muted-foreground">{{ description }}</AlertDialogDescription>
                 <slot />
                 <div class="mt-6 flex justify-end gap-3">
-                    <AlertDialogCancel class="btn-secondary">Cancel</AlertDialogCancel>
+                    <AlertDialogCancel class="btn-secondary">{{ cancelLabel }}</AlertDialogCancel>
                     <button type="button" :class="danger ? 'btn-danger' : 'btn-primary'" :disabled="busy" @click="confirm">{{ confirmLabel }}</button>
                 </div>
             </AlertDialogContent>

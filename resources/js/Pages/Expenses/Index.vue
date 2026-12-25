@@ -446,7 +446,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                       ? `It stays in the trash for 30 days. ${removing.invoice.invoice_number} keeps its line.`
                       : 'It stays in the trash for 30 days, with its receipt.'
             "
-            confirm-label="Delete"
+            confirm-label="Move to trash"
             @confirm="remove"
         />
     </AuthenticatedLayout>
