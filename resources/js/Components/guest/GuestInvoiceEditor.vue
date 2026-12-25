@@ -130,7 +130,8 @@ function nextField(event: KeyboardEvent) {
 }
 
 /** Payment terms the visitor can pick; picking one sets the due date from the issue date. */
-const paymentTerms: Record<string, number> = { 'Due on receipt': 0, 'Net 7': 7, 'Net 15': 15, 'Net 30': 30, 'Net 60': 60 };
+// The same choices as the signed-in editor; anything else saved earlier (Net 15, Net 60) shows as custom terms
+const paymentTerms: Record<string, number> = { 'Due on receipt': 0, 'Net 7': 7, 'Net 14': 14, 'Net 30': 30 };
 function addDays(date: string, days: number): string {
     const [y, m, d] = date.split('-').map(Number);
     if (!y || !m || !d) return '';
@@ -808,9 +809,6 @@ async function downloadPdf() {
                             locales="en-CA"
                             :format="{ style: 'currency', currency: currencyCode(form.currency) }"
                         />
-                        <span v-if="mode === 'yours' && form.due_date" class="block pt-1 text-sm text-on-navy-text max-lg:hidden"
-                            >Due {{ formatDate(form.due_date) }}</span
-                        >
                     </div>
                 </div>
 
