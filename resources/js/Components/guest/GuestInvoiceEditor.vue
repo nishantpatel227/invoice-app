@@ -520,7 +520,7 @@ async function downloadPdf() {
         );
 
         if (response.data.type !== 'application/pdf') {
-            error.value = 'The server did not return a PDF. Please try again.';
+            error.value = 'The PDF didn’t come through. Please try again.';
             return;
         }
 
@@ -533,7 +533,7 @@ async function downloadPdf() {
 
         if (!page.props.auth.user) askToSignUp('download');
     } catch (failure) {
-        error.value = 'The PDF could not be downloaded. Please try again.';
+        error.value = 'The PDF couldn’t be downloaded. Please try again.';
         if (axios.isAxiosError(failure) && failure.response?.status === 429) {
             error.value = 'Too many downloads. Wait a minute and try again.';
         } else if (axios.isAxiosError<Blob>(failure) && failure.response?.status === 422) {

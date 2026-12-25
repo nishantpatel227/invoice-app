@@ -27,7 +27,7 @@ class SetUpBilling extends Command
     {
         $key = trim((string) $this->secret('Stripe secret key for '.config('app.url').' (hidden while you paste)'));
         if (! preg_match('/^(sk|rk)_(test|live)_\w+$/', $key, $match)) {
-            $this->error('That is not a Stripe secret key. It starts with sk_test_ or sk_live_.');
+            $this->error('That isn’t a Stripe secret key. It starts with sk_test_ or sk_live_.');
 
             return self::FAILURE;
         }

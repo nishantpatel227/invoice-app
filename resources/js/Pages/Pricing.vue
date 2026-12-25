@@ -64,7 +64,7 @@ const faqs = computed(() => [
     },
     {
         q: 'What happens when the trial ends?',
-        a: 'Your account moves to the free plan. The end of a trial does not delete your records. You keep making unlimited invoices and PDFs for free. Upgrade any time to switch the paid features back on.',
+        a: 'Your account moves to the free plan. The end of a trial doesn’t delete your records. You keep making unlimited invoices and PDFs for free. Upgrade any time to switch the paid features back on.',
     },
     {
         q: 'Is the free plan really free?',

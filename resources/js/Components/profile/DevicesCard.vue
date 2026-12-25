@@ -41,7 +41,7 @@ function signOutOthers() {
             /></span>
             <div class="min-w-0 flex-1 max-sm:basis-[60%]">
                 <div class="font-medium">Signed-in devices</div>
-                <p class="text-sm text-muted-foreground">Browsers used in the last 30 days. Sign out any you don’t recognise.</p>
+                <p class="text-sm text-muted-foreground">Browsers used in the last 30 days. Sign out any you don’t recognize.</p>
             </div>
             <button v-if="devices.length > 1" type="button" class="btn-secondary btn-sm max-sm:ml-14" @click="asking = true">
                 <LogOut class="ic" />Sign out others

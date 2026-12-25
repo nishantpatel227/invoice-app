@@ -55,3 +55,8 @@ it('uses curly apostrophes in shown text (#143)', function () {
     $straight = "[A-Za-z]'(s|t|re|ll|ve|d|m)\\b";
     expect(linesMatching("/\"[^\"]*{$straight}[^\"]*\"|`[^`]*{$straight}[^`]*`|>[^<>{}]*{$straight}[^<>{}]*</"))->toBe([]);
 });
+
+it('spells the Canadian way and contracts, as the rest of the app does (#144)', function () {
+    expect(linesMatching('/\b(recognis|organis|authoris|customis|summaris|finalis|prioritis|categoris|apologis|realis|minimis|maximis|optimis|utilis)(e|ed|es|ing|ation)\b/i'))->toBe([])
+        ->and(linesMatching("/['\"`>][^'\"`<]*\\b(did not|could not|does not|do not|is not|was not|are not|will not|has not|have not)\\b/"))->toBe([]);
+});

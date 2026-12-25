@@ -103,7 +103,7 @@ it('changes the password only with the right current password', function () {
         ->fill('pw-new', 'brand-new-secret-2026')
         ->fill('pw-conf', 'brand-new-secret-2026')
         ->press('Change password')
-        ->assertSee('does not match your current password')
+        ->assertSee('That isn’t your current password')
         ->assertNoJavaScriptErrors();
 
     expect(Hash::check('password', $this->owner->fresh()->password))->toBeTrue();
