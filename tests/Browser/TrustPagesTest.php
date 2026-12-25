@@ -63,3 +63,12 @@ it('uses the bundled fonts on every kind of page (#117)', function (string $path
         ->assertScript("performance.getEntriesByType('resource').every(r => !r.name.includes('fonts.g'))")
         ->assertNoJavaScriptErrors();
 })->with(['/', '/login', '/pricing']);
+
+it('draws the header logo once per visit, not on every page change (#128)', function () {
+    visit('/')
+        ->assertScript("!document.querySelector('header .logo-draw').classList.contains('drawn')")
+        ->click('header a:has-text("Pricing")')
+        ->assertPathIs('/pricing')
+        ->assertScript("document.querySelector('header .logo-draw').classList.contains('drawn')")
+        ->assertNoJavaScriptErrors();
+});

@@ -927,6 +927,18 @@
             logo-leaf var(--dur-long) var(--ease-out) 0.66s backwards,
             sway 0.9s ease-in-out infinite;
     }
+    /* Already drawn this visit (#128): no drawing, but the leaf still sways on hover and while loading */
+    .logo-draw.drawn :is(.ink, .leaf) {
+        animation: none;
+    }
+    @media (hover: hover) {
+        a:hover > .logo-draw.drawn .leaf {
+            animation: sway 0.9s ease-in-out;
+        }
+    }
+    [data-loading] .logo-draw.drawn .leaf {
+        animation: sway 0.9s ease-in-out infinite;
+    }
     /* A saved message draws its check mark */
     .draw {
         stroke-dasharray: 24;
