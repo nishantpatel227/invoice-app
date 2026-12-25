@@ -10,6 +10,10 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+
+## Free generator form: one tax shows once (2026-12-25, #186)
+
+- The free generator's form no longer repeats the invoice's one tax on every line: on phones "GST 5%" showed under each line, and on desktop a Tax column held the same tax on every row. A line shows its tax only when the lines' taxes differ, as on the invoice, the preview and the PDF. Checked on a phone: both PDFs download (one tax, and mixed taxes with a Tax column), and the preview matches.
 ## One tax shows once (2026-12-25, #183)
 
 - On the client's invoice page, the invoice preview and the PDF, a tax for each line (and the Tax column) appears only when the lines' taxes differ: GST on some and none on others, or two rates. An invoice with one tax shows it once, in the totals. Checked: all 36 demo invoices and estimates render to PDF without error.
