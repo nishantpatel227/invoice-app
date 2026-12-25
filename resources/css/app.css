@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap');
+/* Fonts ship with the app, so no page asks Google for them (#117). Work Sans for all text; Mona Sans (wide) only for display headings */
+@import '@fontsource-variable/work-sans';
+@import '@fontsource-variable/mona-sans/wdth.css';
 @import 'tailwindcss';
 
 @plugin '@tailwindcss/forms' {
@@ -105,7 +107,8 @@
     --shadow-button-down: 0 1px 3px rgb(9 18 56 / 0.3);
     --shadow-panel: 0 16px 38px -20px rgb(9 18 56 / 0.3);
     --shadow-bar: 0 -10px 28px -14px rgb(15 23 42 / 0.22);
-    --font-display: 'Mona Sans Variable', 'Work Sans', ui-sans-serif, system-ui, sans-serif;
+    /* Display headings only: the home page hero, page titles and big numbers. Everything else is --font-sans */
+    --font-display: 'Mona Sans Variable', 'Work Sans Variable', ui-sans-serif, system-ui, sans-serif;
     /* One set of speeds for the whole site: colour changes, moves, entrances, and charts or counters */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-fast: 150ms;
@@ -186,7 +189,7 @@
 }
 
 @theme inline {
-    --font-sans: 'Work Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Work Sans Variable', 'Work Sans', ui-sans-serif, system-ui, sans-serif;
     --color-background: var(--background);
     --color-foreground: var(--foreground);
     --color-card: var(--card);

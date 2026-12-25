@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import '@fontsource-variable/mona-sans/wdth.css';
 import AppFooter from '@/Components/AppFooter.vue';
 import { computed, onMounted, onUnmounted, ref, watch, type Component } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';

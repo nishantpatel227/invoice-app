@@ -54,3 +54,11 @@ it('keeps the app version off public pages and shows it inside the app (#115)', 
     $this->actingAs(User::factory()->create());
     visit('/dashboard')->assertSee('InvoLeaf v9.9.9');
 });
+
+it('uses the bundled fonts on every kind of page (#117)', function (string $path) {
+    visit($path)
+        ->assertScript("document.fonts.ready.then(() => document.fonts.check('16px \"Work Sans Variable\"'))")
+        ->assertScript("getComputedStyle(document.body).fontFamily.startsWith('\"Work Sans Variable\"')")
+        ->assertScript("performance.getEntriesByType('resource').every(r => !r.name.includes('fonts.g'))")
+        ->assertNoJavaScriptErrors();
+})->with(['/', '/login', '/pricing']);

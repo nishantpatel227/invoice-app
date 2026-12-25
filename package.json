@@ -15,6 +15,7 @@
     "devDependencies": {
         "@eslint/js": "^10.0.1",
         "@fontsource-variable/mona-sans": "^5.3.1",
+        "@fontsource-variable/work-sans": "^5.3.1",
         "@inertiajs/vue3": "^3.11.0",
         "@laravel/vite-plugin-wayfinder": "^0.1.11",
         "@number-flow/vue": "^0.5.2",
