@@ -40,7 +40,7 @@ function remove() {
 <template>
     <section class="panel rise" aria-labelledby="h-files">
         <div class="mb-3 flex items-center justify-between">
-            <h2 id="h-files" class="flex items-center gap-2 font-semibold"><Paperclip class="h-4 w-4 text-muted-foreground" />Files</h2>
+            <h2 id="h-files" class="flex items-center gap-2 font-semibold"><Paperclip class="ic text-muted-foreground" />Files</h2>
             <button v-if="can.edit && files.length < 5" type="button" class="btn-ghost btn-sm text-primary" :disabled="form.processing" @click="add">
                 <LoaderCircle v-if="form.processing" class="ic animate-spin" /><Plus v-else class="ic" />{{
                     form.processing ? 'Adding…' : 'Add file'

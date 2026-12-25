@@ -27,7 +27,7 @@ export function formatShort(amount: number | string | null | undefined, currency
     const n = Number(amount) || 0;
     const symbol = currencySymbol(currency);
     if (n >= 1000) return symbol + (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'k';
-    return symbol + n;
+    return symbol + Math.round(n); // "$533", never "$532.5" (#146)
 }
 
 /** The symbol for a currency code, e.g. "$" for CAD, "€" for EUR. Falls back to "$". */

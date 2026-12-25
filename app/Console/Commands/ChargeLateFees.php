@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 /**
  * Adds the late fee for teams that turned on automatic fees, once per invoice. Runs before the reminders, so they
  * ask for the new amount. Never reaches back: an invoice already that late when fees were turned on, or one more than
- * a week past the day (the team was off the paid plan), is left for the owner to decide.
+ * a week past the day (the team was off Pro), is left for the owner to decide.
  */
 class ChargeLateFees extends Command
 {

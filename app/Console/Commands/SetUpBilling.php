@@ -21,13 +21,13 @@ class SetUpBilling extends Command
 
     protected $signature = 'billing:setup';
 
-    protected $description = 'Create the paid plan prices and webhook in Stripe and save the STRIPE_* settings in .env';
+    protected $description = 'Create Pro prices and webhook in Stripe and save the STRIPE_* settings in .env';
 
     public function handle(): int
     {
         $key = trim((string) $this->secret('Stripe secret key for '.config('app.url').' (hidden while you paste)'));
         if (! preg_match('/^(sk|rk)_(test|live)_\w+$/', $key, $match)) {
-            $this->error('That is not a Stripe secret key. It starts with sk_test_ or sk_live_.');
+            $this->error('That isn’t a Stripe secret key. It starts with sk_test_ or sk_live_.');
 
             return self::FAILURE;
         }
@@ -44,7 +44,7 @@ class SetUpBilling extends Command
 
         $url = route('billing.webhook');
         if (preg_match('/(\.test|\.localhost|^localhost|^127\.0\.0\.1)$/', (string) parse_url($url, PHP_URL_HOST))) {
-            $this->line("Stripe can't reach this computer. Run: stripe listen --forward-to {$url}");
+            $this->line("Stripe can’t reach this computer. Run: stripe listen --forward-to {$url}");
             $this->line('and put the whsec_ value it prints in STRIPE_WEBHOOK_SECRET.');
         } elseif (collect($stripe->get(self::API.'/webhook_endpoints', ['limit' => 100])->json('data'))->contains('url', $url)) {
             $this->warn('The webhook already exists, so STRIPE_WEBHOOK_SECRET was left as it is.');
@@ -82,7 +82,7 @@ class SetUpBilling extends Command
             'recurring' => ['interval' => $interval === 'monthly' ? 'month' : 'year'],
             'lookup_key' => $lookup,
             'transfer_lookup_key' => 'true',
-            ...($product ? ['product' => $product] : ['product_data' => ['name' => config('app.name').' paid plan']]),
+            ...($product ? ['product' => $product] : ['product_data' => ['name' => config('app.name').' Pro plan']]),
         ])->json('id');
     }
 

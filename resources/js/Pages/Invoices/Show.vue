@@ -254,7 +254,7 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                 <!-- Payments -->
                 <section v-if="inv.status !== 'draft'" class="panel rise" style="--i: 3" aria-labelledby="h-pay">
                     <div class="mb-3 flex items-center justify-between">
-                        <h2 id="h-pay" class="flex items-center gap-2 font-semibold"><Wallet class="h-4 w-4 text-muted-foreground" />Payments</h2>
+                        <h2 id="h-pay" class="flex items-center gap-2 font-semibold"><Wallet class="ic text-muted-foreground" />Payments</h2>
                         <button v-if="can.edit && isOpen" type="button" class="btn-ghost btn-sm text-primary" @click="paying = true">
                             <Plus class="ic" />Add
                         </button>
@@ -327,7 +327,7 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                                 <Link
                                     :href="estimatesRoutes.show(inv.estimate.id).url"
                                     class="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-                                    ><FileText class="h-3.5 w-3.5" />{{ inv.estimate.invoice_number }}</Link
+                                    ><FileText class="ic-sm" />{{ inv.estimate.invoice_number }}</Link
                                 >
                             </dd>
                         </div>
@@ -346,9 +346,7 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
 
                 <!-- History -->
                 <section class="panel rise" style="--i: 5" aria-labelledby="h-history">
-                    <h2 id="h-history" class="mb-4 flex items-center gap-2 font-semibold">
-                        <History class="h-4 w-4 text-muted-foreground" />Timeline
-                    </h2>
+                    <h2 id="h-history" class="mb-4 flex items-center gap-2 font-semibold"><History class="ic text-muted-foreground" />Timeline</h2>
                     <Deferred data="history">
                         <template #fallback>
                             <div class="grid gap-4">

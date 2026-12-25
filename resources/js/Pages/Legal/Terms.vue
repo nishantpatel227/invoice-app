@@ -11,7 +11,7 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
         <p>
             InvoLeaf is an invoicing service for freelancers and small businesses<template v-if="company !== 'InvoLeaf'"
                 >, operated by {{ company }}</template
-            >. These terms cover our invoicing tools, including the free generator and paid plans. By creating an account you agree to these terms.
+            >. These terms cover our invoicing tools, including the free generator and the Pro plan. By creating an account you agree to these terms.
             You must be of legal age and authorized to bind any business you represent. If you simply receive an invoice, viewing or paying it does
             not make you a subscriber or change your agreement with the seller.
         </p>
@@ -48,11 +48,11 @@ defineProps<{ company: string; contactEmail: string; updated: string }>();
 
         <h2>Subscriptions, renewal and cancellation</h2>
         <p>
-            The free plan has no time limit. Each account can try the paid plan free once, for 30 days, with no card needed. A free plan or trial does
-            not start a paid subscription unless you subscribe. Stripe processes subscription payments. Review the price, currency, taxes, billing
-            interval and first charge date at checkout. Monthly and annual subscriptions renew automatically in advance until cancelled. A change of
-            billing interval can trigger an immediate prorated charge or account credit. We will give advance notice of price increases and obtain
-            agreement where required.
+            The free plan has no time limit. Each account can try Pro free once, for 30 days, with no card needed. A free plan or trial does not start
+            a paid subscription unless you subscribe. Stripe processes subscription payments. Review the price, currency, taxes, billing interval and
+            first charge date at checkout. Monthly and annual subscriptions renew automatically in advance until cancelled. A change of billing
+            interval can trigger an immediate prorated charge or account credit. We will give advance notice of price increases and obtain agreement
+            where required.
         </p>
         <p>
             Team owners can cancel in Billing before renewal. Normally, access continues through the paid period and the team then moves to the free

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currencyCode, currencySymbol, formatMoney, usesCanadianTax } from '../money';
+import { currencyCode, currencySymbol, formatMoney, formatShort, usesCanadianTax } from '../money';
 
 describe('currencySymbol', () => {
     it('gives the narrow symbol for known currencies', () => {
@@ -41,5 +41,13 @@ import moneyFixture from '../../../../tests/fixtures/money.json';
 describe('formatMoney matches emails and PDFs', () => {
     it.each(moneyFixture.cases)('$amount $currency → $text', ({ amount, currency, text }) => {
         expect(formatMoney(amount, currency)).toBe(text);
+    });
+});
+
+describe('formatShort', () => {
+    it('never shows one decimal on a short amount (#146)', () => {
+        expect(formatShort(532.5)).toBe('$533');
+        expect(formatShort(2500)).toBe('$2.5k');
+        expect(formatShort(3000)).toBe('$3k');
     });
 });

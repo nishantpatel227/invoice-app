@@ -46,7 +46,7 @@ const passkeyMessage = computed(() =>
         <SocialButtons :providers="socialProviders" />
         <!-- A first sign-in with Google or Microsoft creates the account -->
         <p v-if="socialProviders.length" class="mb-4 text-sm text-muted-foreground">
-            By creating an account, you agree to the
+            Signing in with Google or Microsoft for the first time creates an account. By doing so, you agree to the
             <a :href="terms().url" target="_blank" class="text-primary underline">Terms</a> and
             <a :href="privacy().url" target="_blank" class="text-primary underline">Privacy Policy</a>.
         </p>

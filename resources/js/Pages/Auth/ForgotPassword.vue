@@ -10,7 +10,7 @@ const form = useForm({ email: '' });
 </script>
 
 <template>
-    <GuestLayout title="Reset your password" subtitle="Enter your email and we'll send you a link to choose a new password.">
+    <GuestLayout title="Reset your password" subtitle="Enter your email and we’ll send you a link to choose a new password.">
         <div v-if="status" class="mb-5 rounded-md bg-pill px-4 py-3 text-pill-foreground">{{ status }}</div>
         <form class="grid gap-4" @submit.prevent="form.post(passwordRoutes.email().url)">
             <Field label="Email" for="email" :error="form.errors.email">

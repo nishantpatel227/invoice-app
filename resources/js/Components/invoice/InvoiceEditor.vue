@@ -308,7 +308,7 @@ const shownProducts = computed(() => {
 function removeItem(index: number) {
     const [removed] = form.items.splice(index, 1);
     if (!form.items.length) form.items.push(blankItem());
-    toast('Line removed', {
+    toast('Line removed.', {
         type: 'info',
         description: removed.description ? `“${removed.description.slice(0, 40)}”` : '',
         action: { label: 'Undo', run: () => form.items.splice(index, 0, removed) },
@@ -409,7 +409,7 @@ function submit(status?: string, composeEmail = false) {
         preserveScroll: true,
         onSuccess: () => localStorage.removeItem(LOCAL_KEY.value),
         onError: () => {
-            toast('Check the highlighted fields', { type: 'error' });
+            toast('Check the highlighted fields.', { type: 'error' });
         },
     };
     if (isEdit.value) form.put(docRoutes.value.update(props.invoice!.id).url, opts);
@@ -675,10 +675,10 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             </button>
                             <Link v-if="client" :href="clientsRoutes.edit(client.id).url" class="add plain">Edit client</Link>
                             <button v-if="billMode === 'client'" type="button" class="add plain" data-test="bill-typed" @click="billTo('typed')">
-                                Someone else
+                                Bill someone else
                             </button>
                             <button v-else-if="clients.length" type="button" class="add plain" data-test="bill-client" @click="billTo('client')">
-                                Saved client
+                                Choose a saved client
                             </button>
                             <Link v-else :href="clientsRoutes.create({ query: { return: 'invoice' } }).url" class="add plain">Save a client</Link>
                         </div>
@@ -703,7 +703,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             class="field"
                             :class="{ 'field-err': dueBeforeIssue || form.errors.valid_until, blank: !form.valid_until }"
                         />
-                        <p v-if="dueBeforeIssue" class="err" role="alert">Can't be before the issue date.</p>
+                        <p v-if="dueBeforeIssue" class="err" role="alert">Can’t be before the issue date.</p>
                         <p v-else-if="form.errors.valid_until" class="err" role="alert">{{ form.errors.valid_until }}</p>
                     </div>
                     <div v-else class="fact">
@@ -716,18 +716,12 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             :class="{ 'field-err': dueBeforeIssue || form.errors.due_date, blank: !form.due_date }"
                             @input="termsChoice = 'custom'"
                         />
-                        <p v-if="dueBeforeIssue" class="err" role="alert">Due date can't be before the issue date.</p>
+                        <p v-if="dueBeforeIssue" class="err" role="alert">Due date can’t be before the issue date.</p>
                         <p v-else-if="form.errors.due_date" class="err" role="alert">{{ form.errors.due_date }}</p>
                     </div>
                     <div class="fact">
-                        <label for="e-po" class="tag">PO number</label>
-                        <input
-                            id="e-po"
-                            v-model="form.po_number"
-                            class="field"
-                            :class="form.errors.po_number && 'field-err'"
-                            placeholder="Optional"
-                        />
+                        <label for="e-po" class="tag">PO number <span class="font-normal opacity-80">(optional)</span></label>
+                        <input id="e-po" v-model="form.po_number" class="field" :class="form.errors.po_number && 'field-err'" />
                         <p v-if="form.errors.po_number" class="err" role="alert">{{ form.errors.po_number }}</p>
                     </div>
                     <div class="due">
@@ -809,7 +803,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 <div class="adds mt-2">
                     <button type="button" class="add" @click="addItem()">Add line</button>
                     <DropdownMenuRoot v-if="products.length" @update:open="(o) => o && (productQuery = '')">
-                        <DropdownMenuTrigger class="add plain">From catalogue</DropdownMenuTrigger>
+                        <DropdownMenuTrigger class="add plain">From products & services</DropdownMenuTrigger>
                         <DropdownMenuPortal>
                             <DropdownMenuContent align="start" :side-offset="6" class="menu pop max-h-80 w-80 overflow-y-auto">
                                 <div v-if="products.length > 8" class="p-1.5">
@@ -817,7 +811,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                                         v-model="productQuery"
                                         class="field h-9"
                                         placeholder="Search products and services"
-                                        aria-label="Search catalogue"
+                                        aria-label="Search products and services"
                                         @keydown.stop
                                     />
                                 </div>
@@ -1002,12 +996,14 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
         <!-- Phone: total + save, always 12px above the tab bar (which hides its New button here), 44px buttons (#104) -->
         <div class="floatbar fixed inset-x-3 bottom-[calc(var(--tabbar-h)+12px)] z-bar md:hidden">
             <button type="button" class="min-w-0 flex-1 text-left" @click="preview = true">
-                <span class="block text-xs text-muted-foreground">Total, tap to see</span>
+                <span class="block text-xs text-muted-foreground">Total · tap for details</span>
                 <span class="num block truncate text-lg font-semibold">{{ formatMoney(totals.total, currency) }}</span>
             </button>
-            <button v-if="isDraft" type="button" class="btn-secondary btn-sm h-11" :disabled="form.processing" @click="submit('draft')">Save</button>
+            <button v-if="isDraft" type="button" class="btn-secondary btn-sm h-11" :disabled="form.processing" @click="submit('draft')">
+                Save draft
+            </button>
             <button type="button" class="btn-primary btn-sm h-11" :disabled="form.processing" @click="isDraft ? finishDraft() : submit()">
-                <Send v-if="isDraft" class="ic" />{{ isDraft ? (canEmailInvoice ? 'Review email' : 'Mark sent (no email)') : 'Save' }}
+                <Send v-if="isDraft" class="ic" />{{ isDraft ? (canEmailInvoice ? 'Review email' : 'Mark sent (no email)') : 'Save changes' }}
             </button>
         </div>
 

@@ -520,7 +520,7 @@ async function downloadPdf() {
         );
 
         if (response.data.type !== 'application/pdf') {
-            error.value = 'The server did not return a PDF. Please try again.';
+            error.value = 'The PDF didn’t come through. Please try again.';
             return;
         }
 
@@ -533,7 +533,7 @@ async function downloadPdf() {
 
         if (!page.props.auth.user) askToSignUp('download');
     } catch (failure) {
-        error.value = 'The PDF could not be downloaded. Please try again.';
+        error.value = 'The PDF couldn’t be downloaded. Please try again.';
         if (axios.isAxiosError(failure) && failure.response?.status === 429) {
             error.value = 'Too many downloads. Wait a minute and try again.';
         } else if (axios.isAxiosError<Blob>(failure) && failure.response?.status === 422) {
@@ -634,7 +634,7 @@ async function downloadPdf() {
                         <label class="logo" :class="{ empty: !logoUrl && !initials }" title="PNG or JPEG, up to 500 KB">
                             <img v-if="logoUrl" :src="logoUrl" alt="Your logo" class="max-h-14 max-w-40 object-contain" />
                             <template v-else-if="initials">{{ initials }}</template>
-                            <ImagePlus v-else class="h-5 w-5" aria-hidden="true" />
+                            <ImagePlus v-else class="ic-md" aria-hidden="true" />
                             <span class="sr-only">{{ logoUrl ? 'Change logo' : 'Add logo' }}</span>
                             <input ref="logoInput" type="file" accept="image/png,image/jpeg" class="sr-only" @change="selectLogo" />
                         </label>
@@ -784,11 +784,11 @@ async function downloadPdf() {
                             :min="form.date"
                             @change="dueChanged(($event.target as HTMLInputElement).value)"
                         />
-                        <span v-if="dueBeforeIssue" class="err block" role="alert">Can't be before the issue date.</span>
+                        <span v-if="dueBeforeIssue" class="err block" role="alert">Can’t be before the issue date.</span>
                     </div>
                     <div class="fact">
-                        <label for="guest-po" class="tag">PO number</label>
-                        <input id="guest-po" v-model="form.po_number" class="field" maxlength="60" placeholder="Optional" />
+                        <label for="guest-po" class="tag">PO number <span class="font-normal opacity-80">(optional)</span></label>
+                        <input id="guest-po" v-model="form.po_number" class="field" maxlength="60" />
                     </div>
                     <div class="due">
                         <div class="flex items-center justify-between gap-2">
@@ -880,7 +880,7 @@ async function downloadPdf() {
                     <div class="num sum">{{ money(totals.lines[index] ?? 0) }}</div>
                 </div>
                 <div class="adds mt-2">
-                    <button class="add" type="button" :disabled="form.items.length >= 30" @click="addItem">Add line item</button>
+                    <button class="add" type="button" :disabled="form.items.length >= 30" @click="addItem">Add line</button>
                     <button type="button" class="add plain" :aria-expanded="showOverrides" @click="showOverrides = !showOverrides">
                         {{ showOverrides ? 'Hide tax per line' : 'Tax per line' }}
                     </button>
@@ -1115,7 +1115,7 @@ async function downloadPdf() {
         aria-describedby="guest-signup-description"
         class="panel fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md p-6 text-foreground backdrop:bg-backdrop sm:p-8"
     >
-        <CircleCheck class="mb-4 size-6 text-primary" aria-hidden="true" />
+        <CircleCheck class="ic-lg mb-4 text-primary" aria-hidden="true" />
         <h2 id="guest-signup-heading" class="text-xl font-semibold outline-none" tabindex="-1" autofocus>
             {{ promptFor === 'save' ? 'Save it now, send it later' : 'Your PDF is ready' }}
         </h2>
@@ -1162,7 +1162,7 @@ async function downloadPdf() {
     white-space: nowrap;
 }
 .cursor.invite {
-    animation: nudge 1.6s ease-in-out 6;
+    animation: nudge calc(var(--dur-long) * 2) ease-in-out 6;
 }
 @keyframes nudge {
     50% {

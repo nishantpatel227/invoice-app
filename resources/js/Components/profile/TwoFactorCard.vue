@@ -90,7 +90,7 @@ const disable = () =>
 
 function copyCodes() {
     navigator.clipboard?.writeText(recovery.value.join('\n'));
-    toast('Recovery codes copied');
+    toast('Recovery codes copied.');
 }
 function downloadCodes() {
     const a = document.createElement('a');
@@ -108,7 +108,7 @@ function downloadCodes() {
             <span
                 class="grid h-10 w-10 shrink-0 place-items-center rounded-md"
                 :class="enabled ? 'bg-paid-bg text-paid-fg' : 'bg-card text-muted-foreground'"
-                ><ShieldCheck v-if="enabled" class="h-5 w-5" /><Smartphone v-else class="h-5 w-5"
+                ><ShieldCheck v-if="enabled" class="ic-md" /><Smartphone v-else class="ic-md"
             /></span>
             <div class="min-w-0 flex-1 max-sm:basis-[60%]">
                 <div class="flex items-center gap-2 font-medium">Two-factor sign-in <span v-if="enabled" class="badge b-paid">On</span></div>
@@ -134,7 +134,7 @@ function downloadCodes() {
             <div class="grid content-start gap-3 text-sm">
                 <p><b class="font-medium">1.</b> Scan the QR code with your authenticator app.</p>
                 <p class="text-muted-foreground">
-                    Can't scan? Enter this key:
+                    Can’t scan? Enter this key:
                     <code class="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs break-all text-foreground">{{ secret }}</code>
                 </p>
                 <p><b class="font-medium">2.</b> Enter the 6-digit code it shows.</p>

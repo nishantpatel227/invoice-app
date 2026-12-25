@@ -65,7 +65,7 @@ function save() {
         class="panel fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md p-6 text-foreground backdrop:bg-backdrop sm:p-8"
         @cancel.prevent="notNow"
     >
-        <FileDown class="mb-4 size-6 text-primary" aria-hidden="true" />
+        <FileDown class="ic-lg mb-4 text-primary" aria-hidden="true" />
         <h2 id="guest-import-heading" class="text-xl font-semibold">
             Save {{ count === 1 ? 'your invoice' : `your ${count} invoices` }} to your account?
         </h2>

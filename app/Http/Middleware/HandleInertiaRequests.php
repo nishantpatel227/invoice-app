@@ -65,7 +65,7 @@ class HandleInertiaRequests extends Middleware
                 // The open team's plan: which paid features are on, the trial and seats (config/plans.php)
                 'plan' => $user?->currentTeam?->planSummary(),
             ],
-            // For the upgrade dialog: what the paid plan adds and what it costs (config/plans.php)
+            // For the upgrade dialog: what Pro adds and what it costs (config/plans.php)
             'paidPlan' => fn () => $user ? [
                 'prices' => config('plans.prices'),
                 'currency' => config('plans.currency'),

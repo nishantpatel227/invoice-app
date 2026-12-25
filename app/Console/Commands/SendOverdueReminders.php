@@ -84,14 +84,14 @@ class SendOverdueReminders extends Command
 
         // Owner hasn't confirmed their email address yet: nothing goes out until they do
         if (! $invoice->team->owner?->hasVerifiedEmail()) {
-            $this->warn("  skipped: {$invoice->team->name}'s owner hasn't confirmed their email address");
+            $this->warn("  skipped: {$invoice->team->name}'s owner hasn’t confirmed their email address");
 
             return false;
         }
 
         // Over the team's daily email limit: try again tomorrow
         if (! EmailQuota::take($invoice->team)) {
-            $this->warn("  skipped: {$invoice->team->name} reached today's email limit");
+            $this->warn("  skipped: {$invoice->team->name} reached today’s email limit");
 
             return false;
         }

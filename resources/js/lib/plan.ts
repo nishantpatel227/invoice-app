@@ -5,7 +5,7 @@ import type { Feature } from '@/types';
 import { router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
-/** Start the no-card trial of the paid plan (owners, once per account: BillingController::trial). */
+/** Start the no-card trial of Pro (owners, once per account: BillingController::trial). */
 export const startingTrial = ref(false);
 export function startTrial(): void {
     startingTrial.value = true;

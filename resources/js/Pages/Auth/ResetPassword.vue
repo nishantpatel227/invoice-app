@@ -35,7 +35,7 @@ const submit = () => form.post(passwordRoutes.update().url, { onFinish: () => fo
                     required
                     autocomplete="new-password"
             /></Field>
-            <button type="submit" class="btn-duo mt-2 w-full" :disabled="form.processing">Save new password</button>
+            <button type="submit" class="btn-duo mt-2 w-full" :disabled="form.processing">Reset password</button>
         </form>
     </GuestLayout>
 </template>

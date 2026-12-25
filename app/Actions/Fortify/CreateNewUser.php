@@ -45,7 +45,7 @@ class CreateNewUser implements CreatesNewUsers
             'password' => Hash::make($input['password']),
         ]);
 
-        // Signed up from the paid plan's "Start your free trial" (pricing page, /register?trial=1)
+        // Signed up from Pro's "Start your free trial" (pricing page, /register?trial=1)
         if (filter_var($input['trial'] ?? false, FILTER_VALIDATE_BOOL) && $user->currentTeam()->first()?->canStartTrial()) {
             $user->currentTeam()->first()->startTrial();
         }

@@ -9,7 +9,7 @@ const submit = () => form.post(passwordRoutes.confirm.store().url, { onFinish: (
 </script>
 
 <template>
-    <GuestLayout title="Confirm it's you" subtitle="This is a secure area. Enter your password to continue.">
+    <GuestLayout title="Confirm it’s you" subtitle="This is a secure area. Enter your password to continue.">
         <form class="grid gap-4" @submit.prevent="submit">
             <Field label="Password" for="password" :error="form.errors.password"
                 ><input

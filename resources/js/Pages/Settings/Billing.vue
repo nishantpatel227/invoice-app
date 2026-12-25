@@ -88,16 +88,14 @@ onUnmounted(() => clearInterval(timer));
                 style="--i: 1"
                 role="status"
             >
-                <Sparkles class="ic shrink-0" />
-                <span v-if="active">Thank you! You’re on the paid plan.</span>
+                <Sparkles class="ic" />
+                <span v-if="active">Thank you! You’re on Pro.</span>
                 <span v-else>Thank you! Your payment went through. Your plan updates in a moment.</span>
             </div>
 
             <div v-if="pastDue" class="flex items-center gap-3 rounded-lg bg-overdue-bg px-4 py-3 text-sm" role="alert">
-                <CircleAlert class="ic shrink-0 text-destructive" />
-                <span class="flex-1"
-                    >Your last payment didn’t go through. Update your card so the paid plan carries on. Stripe tries again for you.</span
-                >
+                <CircleAlert class="ic text-destructive" />
+                <span class="flex-1">Your last payment didn’t go through. Update your card so Pro carries on. Stripe tries again for you.</span>
                 <button type="button" class="btn-primary btn-sm" :disabled="busy" @click="openPortal">Update card</button>
             </div>
 
@@ -105,16 +103,16 @@ onUnmounted(() => clearInterval(timer));
             <section class="panel rise" style="--i: 2" aria-labelledby="h-plan">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h2 id="h-plan" class="flex items-center gap-2 font-semibold"><Sparkles class="h-4 w-4 text-muted-foreground" />Your plan</h2>
+                        <h2 id="h-plan" class="flex items-center gap-2 font-semibold"><Sparkles class="ic text-muted-foreground" />Your plan</h2>
                         <p class="app-title mt-2 text-2xl!" data-test="plan-name">
-                            <template v-if="active">Paid · {{ subscription?.interval === 'year' ? 'yearly' : 'monthly' }}</template>
-                            <template v-else-if="plan?.subscribed">Paid</template>
-                            <template v-else-if="plan?.onTrial">Free trial of the paid plan</template>
+                            <template v-if="active">Pro · {{ subscription?.interval === 'year' ? 'yearly' : 'monthly' }}</template>
+                            <template v-else-if="plan?.subscribed">Pro</template>
+                            <template v-else-if="plan?.onTrial">Free trial of Pro</template>
                             <template v-else>Free</template>
                         </p>
                         <p class="mt-1 text-sm text-muted-foreground">
                             <template v-if="active && subscription?.cancels">
-                                Cancelled. You keep the paid plan until {{ formatDate(subscription.renewsAt) }}, then move to the free plan.
+                                Cancelled. You keep Pro until {{ formatDate(subscription.renewsAt) }}, then move to the free plan.
                             </template>
                             <template v-else-if="active && subscription?.status === 'trialing'">
                                 Your first payment of {{ intervalPrice }} is on {{ formatDate(subscription.renewsAt) }}, when your trial ends.
@@ -151,9 +149,9 @@ onUnmounted(() => clearInterval(timer));
                             Switch to yearly (save {{ saving }}%)
                         </button>
                         <button v-else type="button" class="btn-secondary" :disabled="busy" @click="switchTo('monthly')">Switch to monthly</button>
-                        <button type="button" class="btn-ghost text-destructive sm:ml-auto" @click="cancelling = true">Cancel plan</button>
+                        <button type="button" class="btn-ghost text-destructive sm:ml-auto" @click="cancelling = true">Cancel Pro</button>
                     </template>
-                    <button v-else type="button" class="btn-primary sm:ml-auto" @click="resume">Keep the paid plan</button>
+                    <button v-else type="button" class="btn-primary sm:ml-auto" @click="resume">Keep Pro</button>
                 </div>
 
                 <!-- Never tried it: the no-card trial first -->
@@ -212,7 +210,7 @@ onUnmounted(() => clearInterval(timer));
 
             <!-- Receipts -->
             <section v-if="hasCustomer" class="panel rise" style="--i: 3" aria-labelledby="h-receipts">
-                <h2 id="h-receipts" class="mb-4 flex items-center gap-2 font-semibold"><Receipt class="h-4 w-4 text-muted-foreground" />Receipts</h2>
+                <h2 id="h-receipts" class="mb-4 flex items-center gap-2 font-semibold"><Receipt class="ic text-muted-foreground" />Receipts</h2>
                 <Deferred data="receipts">
                     <template #fallback>
                         <div class="grid gap-2">
@@ -257,7 +255,7 @@ onUnmounted(() => clearInterval(timer));
                                             :aria-label="`Download ${r.total < 0 ? 'credit note' : 'receipt'} ${r.number ?? ''} as PDF`"
                                             :title="'Download PDF'"
                                             data-test="receipt-download"
-                                            ><Download class="h-4 w-4"
+                                            ><Download class="ic"
                                         /></a>
                                     </td>
                                 </tr>
@@ -270,9 +268,10 @@ onUnmounted(() => clearInterval(timer));
 
         <ConfirmDialog
             v-model:open="cancelling"
-            title="Cancel the paid plan?"
+            title="Cancel Pro?"
             :description="`You keep every paid feature until ${formatDate(subscription?.renewsAt)}. After that the team moves to the free plan; nothing is deleted, and you can upgrade again any time.`"
-            confirm-label="Cancel plan"
+            confirm-label="Cancel Pro"
+            cancel-label="Keep Pro"
             @confirm="cancel"
         />
     </AuthenticatedLayout>

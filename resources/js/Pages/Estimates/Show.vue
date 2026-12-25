@@ -191,9 +191,7 @@ function destroy() {
                     </dl>
                 </section>
                 <section class="panel rise" style="--i: 4" aria-labelledby="h-history">
-                    <h2 id="h-history" class="mb-4 flex items-center gap-2 font-semibold">
-                        <History class="h-4 w-4 text-muted-foreground" />Timeline
-                    </h2>
+                    <h2 id="h-history" class="mb-4 flex items-center gap-2 font-semibold"><History class="ic text-muted-foreground" />Timeline</h2>
                     <Deferred data="history">
                         <template #fallback
                             ><div class="grid gap-4">

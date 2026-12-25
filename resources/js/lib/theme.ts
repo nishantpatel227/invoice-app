@@ -105,7 +105,7 @@ export function useTheme() {
             apply();
             if (store.value === 'account') {
                 axios.put(themeRoute().url, { theme: value }).catch(() =>
-                    toast('Day/night couldn’t be saved to your account', {
+                    toast('Day or night couldn’t be saved to your account.', {
                         type: 'error',
                         description: 'It’s changed on this page. Try again later to keep it on your other devices.',
                     }),

@@ -13,7 +13,7 @@ Status: **Done** (merged into `uat`), **In progress**, **To do**. Everything rea
 | B. Foundations | M13–M17 | #117–#121 | #122 | Done |
 | C. Brand guideline | Guideline and this file | #123 | #135 | Done |
 | D. Mobile and screens | M1–M7, M9, M10, M12, M18 | #124–#134 | #136 | Done |
-| E. Wording sweep | M19–M22, L1–L6, L8, L10–L13 | — | — | To do |
+| E. Wording sweep | M19–M22, L1–L6, L8, L11–L13 | #137–#150 | #151 | Done |
 
 ## Critical
 
@@ -49,33 +49,34 @@ Status: **Done** (merged into `uat`), **In progress**, **To do**. Everything rea
 | M16 | 13 radii, 4 button heights, 3 backdrops, no z-index scale | #121 | Done |
 | M17 | Colour tokens not usable as classes; navy with 7 names | #118 | Done |
 | M18 | Night mode: monograms vanish, buttons lose shadow, browser bar colour | #134 | Done |
-| M19 | Paid plan called Pro, Paid and "the paid plan" (decision: Pro) | — | To do |
-| M20 | Menu labels don't match page titles | — | To do |
-| M21 | Optional fields marked three ways | — | To do |
-| M22 | Individual wording mistakes | — | To do |
+| M19 | Paid plan called Pro, Paid and "the paid plan" (decision: Pro) | #137 | Done |
+| M20 | Menu labels don't match page titles | #138 | Done |
+| M21 | Optional fields marked three ways | #139 | Done |
+| M22 | Individual wording mistakes | #140 | Done |
 
 ## Low
 
 | ID | Finding | Ticket | Status |
 |---|---|---|---|
-| L1 | Five kinds of Save button | — | To do |
-| L2 | Different verbs for the same action | — | To do |
-| L3 | Straight apostrophes | — | To do |
-| L4 | British -ise; uncontracted errors | — | To do |
-| L5 | Toast full stops and grammar | — | To do |
-| L6 | Three date formats; "$532.5" | — | To do |
+| L1 | Five kinds of Save button | #141 | Done |
+| L2 | Different verbs for the same action | #142 | Done |
+| L3 | Straight apostrophes | #143 | Done |
+| L4 | British -ise; uncontracted errors | #144 | Done |
+| L5 | Toast full stops and grammar | #145 | Done |
+| L6 | Three date formats; "$532.5" | #146 | Done |
 | L7 | Title Case browser tab | #114 | Done |
-| L8 | "Total, tap to see"; two link styles | — | To do |
+| L8 | "Total, tap to see"; two link styles | #147 | Done |
 | L9 | Version shown to visitors | #115 | Done |
 | L10 | Phone tab labels 11px (kept as the floor) | #119 | Done |
-| L11 | Icon sizes written out | — | To do |
-| L12 | Motion timings outside tokens; unused breakpoint | — | To do |
-| L13 | Missing and duplicate h1s | — | To do |
+| L11 | Icon sizes written out | #148 | Done |
+| L12 | Motion timings outside tokens; unused breakpoint | #149 | Done |
+| L13 | Missing and duplicate h1s | #150 | Done |
 | L14 | App name fell back to "Laravel" | #113 | Done |
 | L15 | Plain-text emails messy | #103 | Done |
 
 ## Also needed before launch
 
 - Production sends from a verified involeaf.com address, not the test sandbox.
+- Rename the plan's product in Stripe to "InvoLeaf Pro": receipt lines show Stripe's product name.
 - While involeaf.com is password-protected, the email logo can't load in inboxes. Allow `/images/email/` without the password, or wait for launch.
 - Check every email in real Gmail and Outlook, on a phone and a computer.

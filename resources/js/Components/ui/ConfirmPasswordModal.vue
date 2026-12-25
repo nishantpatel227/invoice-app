@@ -43,7 +43,7 @@ async function submit() {
 </script>
 
 <template>
-    <Modal v-model:open="confirmState.open" title="Confirm it's you" description="Enter your password to change your security settings.">
+    <Modal v-model:open="confirmState.open" title="Confirm it’s you" description="Enter your password to change your security settings.">
         <form class="grid gap-4" @submit.prevent="submit">
             <Field label="Password" for="cp-pw" :error="error"
                 ><input

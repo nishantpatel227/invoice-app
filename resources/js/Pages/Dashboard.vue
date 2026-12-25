@@ -195,9 +195,9 @@ function dismissWelcome() {
                             class="inline-flex items-center gap-1.5 hover:underline"
                             :class="s.done ? 'text-muted-foreground line-through' : 'text-foreground'"
                         >
-                            <Check v-if="s.done" class="h-4 w-4 text-paid-fg" aria-hidden="true" />
-                            <component :is="s.icon" v-else class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                            {{ s.title }}<span v-if="s.optional" class="text-muted-foreground">(optional)</span>
+                            <Check v-if="s.done" class="ic text-paid-fg" aria-hidden="true" />
+                            <component :is="s.icon" v-else class="ic text-muted-foreground" aria-hidden="true" />
+                            {{ s.title }}<span v-if="s.optional" class="ml-1 text-muted-foreground">(optional)</span>
                         </Link>
                     </li>
                 </ul>
@@ -210,7 +210,7 @@ function dismissWelcome() {
                 data-test="dismiss-welcome"
                 @click="dismissWelcome"
             >
-                <X class="h-4 w-4" />
+                <X class="ic" />
             </button>
         </section>
 
@@ -405,7 +405,7 @@ function dismissWelcome() {
                                 <td class="max-w-48 truncate px-2 py-3">{{ r.client?.name ?? r.to_name ?? '—' }}</td>
                                 <td class="px-2 py-3"><StatusBadge :status="r.display_status" /></td>
                                 <td class="px-2 py-3 whitespace-nowrap text-muted-foreground">
-                                    {{ formatDate(r.due_date, { month: 'short', day: 'numeric' }) }}
+                                    {{ formatDate(r.due_date) }}
                                 </td>
                                 <td class="num px-5 py-3 text-right font-medium whitespace-nowrap">{{ formatMoney(r.total, r.currency) }}</td>
                             </tr>
@@ -420,9 +420,7 @@ function dismissWelcome() {
                         >
                             <div class="min-w-0">
                                 <div class="truncate text-sm font-medium">{{ r.client?.name ?? r.to_name ?? '—' }}</div>
-                                <div class="text-xs text-muted-foreground">
-                                    {{ r.invoice_number }} · due {{ formatDate(r.due_date, { month: 'short', day: 'numeric' }) }}
-                                </div>
+                                <div class="text-xs text-muted-foreground">{{ r.invoice_number }} · due {{ formatDate(r.due_date) }}</div>
                             </div>
                             <div class="grid shrink-0 justify-items-end gap-1">
                                 <span class="num text-sm font-medium">{{ formatMoney(r.total, r.currency) }}</span><StatusBadge

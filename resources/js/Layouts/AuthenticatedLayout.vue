@@ -108,7 +108,7 @@ const work: { label?: string; items: NavItem[] }[] = [
         items: [
             invoices,
             { label: 'Estimates', href: estimatesRoutes.index().url, icon: FileSignature, feature: 'estimates' },
-            { label: 'Recurring', href: recurringRoutes.index().url, icon: Repeat, feature: 'recurring' },
+            { label: 'Recurring invoices', href: recurringRoutes.index().url, icon: Repeat, feature: 'recurring' },
             { label: 'Clients', href: clientsRoutes.index().url, icon: Users, feature: 'clients' },
         ],
     },
@@ -125,9 +125,9 @@ const tabs = [home, invoices, expenses];
 const plan = computed(() => page.props.auth.plan);
 // Owners manage the plan on Billing; everyone else can compare plans
 const planLink = computed(() =>
-    can.value.manageTeam ? { label: 'Plan & billing', href: planBillingRoutes.show().url } : { label: 'Plan & pricing', href: pricing().url },
+    can.value.manageTeam ? { label: 'Billing', href: planBillingRoutes.show().url } : { label: 'Pricing', href: pricing().url },
 );
-const planLabel = computed(() => (!plan.value ? '' : plan.value.onTrial ? 'Trial' : plan.value.name === 'paid' ? 'Paid' : 'Free'));
+const planLabel = computed(() => (!plan.value ? '' : plan.value.onTrial ? 'Trial' : plan.value.name === 'paid' ? 'Pro' : 'Free'));
 const account = computed<{ label: string; items: NavItem[] }[]>(() => [
     {
         label: 'Settings',
@@ -179,7 +179,7 @@ const bannerHidden = ref(false);
 const theme = useTheme();
 const themeIcons: Record<string, Component> = { light: Sun, dark: Moon, system: Monitor };
 const offDevice = theme.onDeviceChange((dark) =>
-    toast(`Switched to ${dark ? 'night' : 'day'} mode`, { type: 'info', description: 'Following your device setting.' }),
+    toast(`Switched to ${dark ? 'night' : 'day'}.`, { type: 'info', description: 'Following your device setting.' }),
 );
 
 const shortcutsOpen = ref(false);
@@ -233,7 +233,7 @@ function resend() {
         {},
         {
             preserveScroll: true,
-            onSuccess: () => toast('Verification email sent', { description: `Check ${user.value.email} for the link.` }),
+            onSuccess: () => toast('Verification email sent.', { description: `Check ${user.value.email} for the link.` }),
             onFinish: () => (resending.value = false),
         },
     );
@@ -359,9 +359,10 @@ function resend() {
                     </template>
                     <li class="truncate font-medium text-foreground" aria-current="page">{{ title }}</li>
                 </ol>
-                <h1 class="app-title relative order-3 mt-1.5 basis-full truncate md:hidden">
+                <!-- The phone's title shows here; the page's one h1 is below, read out but not shown on phones (#150) -->
+                <div class="app-title relative order-3 mt-1.5 basis-full truncate md:hidden" aria-hidden="true">
                     {{ title }}
-                </h1>
+                </div>
                 <button
                     type="button"
                     class="hdr-search relative ml-auto hidden h-10 w-full max-w-xs items-center gap-2 rounded-full px-4 text-sm md:flex"
@@ -374,7 +375,7 @@ function resend() {
                     }}</kbd>
                 </button>
                 <button type="button" class="btn-icon relative ml-auto md:hidden" aria-label="Search" @click="palette = true">
-                    <Search class="h-5 w-5" />
+                    <Search class="ic-md" />
                 </button>
                 <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary relative hidden md:inline-flex"
                     ><Plus class="ic" />New invoice</Link
@@ -400,7 +401,7 @@ function resend() {
             <PlanBanner />
 
             <div v-if="team && !can.edit" class="flex items-center gap-3 bg-muted px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
-                <Eye class="ic shrink-0" />
+                <Eye class="ic" />
                 <span
                     >You’re viewing <strong class="font-medium text-foreground">{{ team.name }}</strong> as a viewer. Ask the owner if you need to
                     make changes.</span
@@ -418,7 +419,7 @@ function resend() {
                 <div class="mx-auto px-4 pt-4 pb-28 sm:px-8 md:pt-6 md:pb-8 lg:pt-8" :class="wide ? 'max-w-7xl' : 'max-w-6xl'">
                     <div v-if="!bare" class="rise mb-6 flex flex-wrap items-end justify-between gap-4 max-md:items-center" style="--i: 0">
                         <div class="min-w-0 max-md:flex-1 max-md:basis-32">
-                            <h1 class="app-title hidden md:block">{{ title }}</h1>
+                            <h1 class="app-title max-md:sr-only">{{ title }}</h1>
                             <p v-if="subtitle || $slots.subtitle" class="mt-1 text-sm text-muted-foreground">
                                 <slot name="subtitle">{{ subtitle }}</slot>
                             </p>
@@ -445,7 +446,7 @@ function resend() {
                 :class="{ on: isOn(item) && !sheet }"
                 :aria-current="isOn(item) ? 'page' : undefined"
             >
-                <span class="pill"><component :is="item.icon" class="h-5 w-5" /></span>{{ item.short }}
+                <span class="pill"><component :is="item.icon" class="ic-md" /></span>{{ item.short }}
                 <span
                     v-if="item.badge && overdue"
                     class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[11px] font-semibold text-white dark:text-navy"
@@ -453,11 +454,11 @@ function resend() {
                 >
             </Link>
             <div v-if="can.edit && !editingDocument" class="grid justify-items-center">
-                <Link :href="invoicesRoutes.create().url" class="fab" aria-label="New invoice"><Plus class="h-6 w-6" /></Link>
+                <Link :href="invoicesRoutes.create().url" class="fab" aria-label="New invoice"><Plus class="ic-lg" /></Link>
                 <span class="pt-1 pb-1 text-[11px] font-medium text-muted-foreground">New</span>
             </div>
             <Link :href="tabs[2].href" class="tab" :class="{ on: isOn(tabs[2]) && !sheet }" :aria-current="isOn(tabs[2]) ? 'page' : undefined"
-                ><span class="pill"><component :is="tabs[2].icon" class="h-5 w-5" /></span>{{ tabs[2].short }}</Link
+                ><span class="pill"><component :is="tabs[2].icon" class="ic-md" /></span>{{ tabs[2].short }}</Link
             >
             <button type="button" class="tab" :class="{ on: sheet }" aria-haspopup="dialog" :aria-expanded="sheet" @click="sheet = !sheet">
                 <span class="pill"><Avatar :name="user.name" size="h-6 w-6 text-[11px]" /></span>Me

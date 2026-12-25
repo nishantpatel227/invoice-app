@@ -236,7 +236,7 @@ class PlansTest extends TestCase
         $user = $this->freeOwner();
         $client = $this->client($user);
 
-        $this->actingAs($user)->get(route('clients.create'))->assertRedirect()->assertSessionHas('inertia.flash_data.upgrade', ['feature' => 'clients', 'message' => 'Saved clients are part of the paid plan.']);
+        $this->actingAs($user)->get(route('clients.create'))->assertRedirect()->assertSessionHas('inertia.flash_data.upgrade', ['feature' => 'clients', 'message' => 'Saved clients are part of Pro.']);
         $this->actingAs($user)->post(route('clients.store'), ['name' => 'New', 'type' => 'individual'])->assertRedirect();
         $this->actingAs($user)->put(route('clients.update', $client), ['name' => 'Renamed', 'type' => 'individual'])->assertRedirect();
 
@@ -392,7 +392,7 @@ class PlansTest extends TestCase
         $this->assertSame(0, Invoice::where('recurring_profile_id', $freeProfile->id)->count());
         $this->assertSame(1, $paidProfile->fresh()->invoices_created);
         $this->assertTrue($notDue->fresh()->is_active);
-        $this->assertDatabaseHas('activity_log', ['team_id' => $free->current_team_id, 'description' => 'paused the recurring schedule Monthly retainer (recurring invoices need the paid plan)']);
+        $this->assertDatabaseHas('activity_log', ['team_id' => $free->current_team_id, 'description' => 'paused the recurring schedule Monthly retainer (recurring invoices need Pro)']);
     }
 
     // ---- Seats ----

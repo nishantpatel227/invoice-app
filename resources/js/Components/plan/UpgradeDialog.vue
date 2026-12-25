@@ -34,10 +34,10 @@ onUnmounted(off);
 </script>
 
 <template>
-    <Modal v-model:open="open" :title="feature ? `${feature.label}: part of the paid plan` : ''" :description="feature?.description">
+    <Modal v-model:open="open" :title="feature ? `${feature.label}: part of Pro` : ''" :description="feature?.description">
         <div v-if="paid && feature" class="grid gap-4">
             <div class="rounded-md bg-primary-soft p-4 text-primary-soft-foreground">
-                <div class="flex items-center gap-2 font-semibold"><Sparkles class="ic" />Paid plan</div>
+                <div class="flex items-center gap-2 font-semibold"><Sparkles class="ic" />Pro</div>
                 <p class="mt-1 text-sm">
                     <span class="text-lg font-semibold">{{ price }}</span> a month, or {{ formatMoney(paid.prices.yearly, paid.currency) }} a year
                     (save {{ saving }}%). Up to {{ paid.seats }} people.
@@ -46,9 +46,7 @@ onUnmounted(off);
             <div>
                 <p class="text-sm font-medium">Also included</p>
                 <ul class="mt-2 grid gap-1.5 text-sm text-muted-foreground sm:grid-cols-2">
-                    <li v-for="[key, f] in others" :key="key" class="flex items-center gap-2">
-                        <Check class="h-4 w-4 shrink-0 text-primary" />{{ f.label }}
-                    </li>
+                    <li v-for="[key, f] in others" :key="key" class="flex items-center gap-2"><Check class="ic text-primary" />{{ f.label }}</li>
                 </ul>
             </div>
             <p class="text-sm text-muted-foreground">

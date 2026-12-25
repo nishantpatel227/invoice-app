@@ -25,7 +25,7 @@ const { filters, loading } = useFilters(estimatesRoutes.index().url, { q: props.
 const tabs = [
     { value: 'all', label: 'All' },
     { value: 'draft', label: 'Drafts' },
-    { value: 'sent', label: 'Waiting' },
+    { value: 'sent', label: 'Sent' },
     { value: 'accepted', label: 'Accepted' },
     { value: 'declined', label: 'Declined' },
 ];
@@ -125,9 +125,7 @@ const filtered = computed(() => filters.q || filters.status !== 'all');
                             >
                                 <div class="min-w-0">
                                     <div class="truncate text-sm font-medium">{{ e.client?.name ?? e.to_name ?? '—' }}</div>
-                                    <div class="text-xs text-muted-foreground">
-                                        {{ e.invoice_number }} · valid to {{ formatDate(e.valid_until, { month: 'short', day: 'numeric' }) }}
-                                    </div>
+                                    <div class="text-xs text-muted-foreground">{{ e.invoice_number }} · valid to {{ formatDate(e.valid_until) }}</div>
                                 </div>
                                 <div class="grid shrink-0 justify-items-end gap-1">
                                     <span class="num text-sm font-medium">{{ formatMoney(e.total, e.currency) }}</span><StatusBadge

@@ -24,7 +24,7 @@ class PricingController extends Controller
             'canManage' => (bool) $request->user()?->ownsTeam($request->user()->currentTeam),
         ])->withViewData(['meta' => PageMeta::page(
             'Pricing',
-            'Free invoicing forever, or every feature for $'.number_format((float) config('plans.prices.monthly'), 2).' a month. Try the paid plan free for '.config('plans.trial_days').' days, no card needed.',
+            'Free invoicing forever, or every feature for $'.number_format((float) config('plans.prices.monthly'), 2).' a month. Try Pro free for '.config('plans.trial_days').' days, no card needed.',
             '/pricing',
         )]);
     }

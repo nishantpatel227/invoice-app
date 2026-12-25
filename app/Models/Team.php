@@ -226,7 +226,7 @@ class Team extends Model
         return $this->acceptsOnlinePayments() && $this->canUse(Feature::OnlinePayments);
     }
 
-    /** Teams on the paid plan or a trial, for scheduled jobs (same rule as currentPlan()). */
+    /** Teams on Pro or a trial, for scheduled jobs (same rule as currentPlan()). */
     public function scopeWithPaidFeatures(Builder $query): Builder
     {
         return $query->where(fn ($q) => $q->where('plan', 'paid')->orWhere('trial_ends_at', '>', now()));
