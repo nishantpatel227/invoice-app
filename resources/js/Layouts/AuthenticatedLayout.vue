@@ -276,7 +276,7 @@ function resend() {
                         <template v-if="!rail">
                             <span>{{ item.label }}</span>
                             <ProBadge v-if="isPro(item)" class="ml-auto" />
-                            <span v-if="item.badge && overdue" class="ml-auto rounded-full bg-overdue-bg px-2 text-xs font-medium text-overdue-fg"
+                            <span v-if="item.badge && overdue" class="ml-auto rounded-sm bg-overdue-bg px-2 text-xs font-medium text-overdue-fg"
                                 >{{ overdue }} overdue</span
                             >
                         </template>
