@@ -3,6 +3,7 @@
 // Laid out like InvoicePaper.vue and the PDF, so keep the three in step.
 // Used on the home page.
 import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
+import StepInput from '@/Components/invoice/StepInput.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import {
     dataUrlToFile,
@@ -821,9 +822,9 @@ async function downloadPdf() {
                             <option v-for="(label, value) in quantityLabels" :key="value" :value="value">{{ label }}</option>
                         </select>
                     </span>
-                    <span>Rate</span>
-                    <span v-if="taxColumn" class="max-lg:hidden" :style="showOverrides ? { textAlign: 'left' } : {}">Tax</span>
-                    <span>Amount</span>
+                    <span class="wide-only">Rate</span>
+                    <span v-if="taxColumn" class="wide-only" :style="showOverrides ? { textAlign: 'left' } : {}">Tax</span>
+                    <span class="wide-only">Amount</span>
                 </div>
                 <div v-for="(item, index) in form.items" :key="item.key" class="grid12 line" :class="{ taxed: taxColumn }">
                     <div class="what">
@@ -847,26 +848,20 @@ async function downloadPdf() {
                             <Trash2 class="ic" aria-hidden="true" />
                         </button>
                     </div>
-                    <input
+                    <StepInput
                         v-model.number="item.quantity"
-                        type="number"
-                        inputmode="decimal"
-                        min=".01"
-                        max="100000"
-                        step=".01"
-                        class="field num"
+                        class="qty"
+                        :label="`${(quantityLabels[form.quantity_label] ?? 'Qty').toLowerCase()}, line ${index + 1}`"
+                        :min="0"
+                        :max="100000"
                         placeholder="1"
                         :aria-label="`${quantityLabels[form.quantity_label] ?? 'Qty'}, line ${index + 1}`"
                         required
                     />
-                    <input
+                    <StepInput
                         v-model.number="item.rate"
-                        type="number"
-                        inputmode="decimal"
-                        min="0"
-                        max="1000000"
-                        step=".01"
-                        class="field num"
+                        class="rate"
+                        :label="`rate, line ${index + 1}`"
                         :data-demo="index ? undefined : 'rate'"
                         :placeholder="index ? '0.00' : hint('rate', '0.00')"
                         :aria-label="`Rate, line ${index + 1}`"

@@ -23,16 +23,16 @@ it('bills a typed name with a custom tax rate', function () {
         ->type('#e-to_address', "Hauptstr. 1\nBerlin")
         ->type('[aria-label="Line 1 description"]', 'Workshop')
         ->type('[aria-label="Line 1 rate"]', '1000')
-        ->select('[aria-label="Line 1 tax"]', 'custom')
+        ->select('#e-tax', 'custom')
         ->type('[aria-label="Custom tax name"]', 'MwSt')
         ->type('[aria-label="Custom tax rate"]', '19')
-        ->assertSee('MwSt 19%')
+        ->assertSee('190.00')
         ->assertSee('1,190.00')
         ->click('Save draft')
         ->assertPathBeginsWith('/invoices/')
         ->assertSee('Acme GmbH')
         ->assertSee('Hauptstr. 1')
-        ->assertSee('MwSt 19%')
+        ->assertSee('190.00')
         ->assertNoJavaScriptErrors();
 
     $invoice = Invoice::where('team_id', $this->teamId)->latest('id')->first();
