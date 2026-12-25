@@ -14,8 +14,8 @@ defineProps<{ title: string; updated: string }>();
     <PublicLayout>
         <PublicHeader />
         <main class="relative mx-auto max-w-4xl px-4 pt-10 sm:px-8 sm:pt-20">
-            <h1 class="hero-ink home-title px-1">{{ title }}</h1>
-            <p class="hero-ink mt-5 px-1 text-lg">Last updated {{ formatDate(updated) }}</p>
+            <h1 class="hero-ink home-title">{{ title }}</h1>
+            <p class="hero-ink mt-5 text-lg">Last updated {{ formatDate(updated) }}</p>
             <article class="sheet mt-10 sm:mt-14"><slot /></article>
         </main>
         <PublicFooter />

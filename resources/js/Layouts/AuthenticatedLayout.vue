@@ -335,7 +335,7 @@ function resend() {
         <!-- Main column -->
         <div class="app-sky flex h-dvh min-w-0 flex-col overflow-hidden">
             <header
-                class="relative z-sticky flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 [view-transition-name:topbar] max-md:rounded-br-xl max-md:canopy md:h-16 md:flex-nowrap md:py-0 lg:px-6"
+                class="relative z-sticky flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 [view-transition-name:topbar] max-md:rounded-br-xl max-md:canopy sm:px-8 md:h-16 md:flex-nowrap md:py-0"
             >
                 <Link :href="dashboard().url" class="relative h-7 w-7 md:hidden" aria-label="InvoLeaf home"
                     ><InvoLeafMark class="h-full w-full"
@@ -415,7 +415,7 @@ function resend() {
                 tabindex="-1"
                 @click="showTab(($event.target as Element).closest('.seg > button'), 'smooth')"
             >
-                <div class="mx-auto p-4 pb-28 md:p-6 md:pb-8 lg:p-8" :class="wide ? 'max-w-7xl' : 'max-w-6xl'">
+                <div class="mx-auto px-4 pt-4 pb-28 sm:px-8 md:pt-6 md:pb-8 lg:pt-8" :class="wide ? 'max-w-7xl' : 'max-w-6xl'">
                     <div v-if="!bare" class="rise mb-6 flex flex-wrap items-end justify-between gap-4 max-md:items-center" style="--i: 0">
                         <div class="min-w-0 max-md:flex-1 max-md:basis-32">
                             <h1 class="app-title hidden md:block">{{ title }}</h1>

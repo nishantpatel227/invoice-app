@@ -203,3 +203,14 @@ it('keeps the business monogram, raised buttons and browser bar right at night (
         ->assertScript("new Promise((r) => setTimeout(() => r(document.querySelector('meta[name=\"theme-color\"]')?.content.startsWith('rgb')), 300))")
         ->assertNoJavaScriptErrors();
 });
+
+it('lines up headers and content on one 16px page edge on phones (#126)', function () {
+    $invoice = Invoice::where('status', 'sent')->where('balance', '>', 0)->firstOrFail();
+    $edge = "(() => { const l = (s) => Math.round(document.querySelector(s).getBoundingClientRect().left); return [l('header > *'), l('main h1, main [data-paper], main > *')]; })()";
+
+    foreach (['/', '/pricing', '/privacy', $invoice->publicUrl()] as $url) {
+        visit($url)->on()->mobile()
+            ->assertScript("JSON.stringify($edge) === '[16,16]'")
+            ->assertNoJavaScriptErrors();
+    }
+});
