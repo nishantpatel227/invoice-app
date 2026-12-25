@@ -35,10 +35,11 @@ it('shows the app error page for a missing page', function () {
         ->assertNoJavaScriptErrors();
 });
 
-it('shows the version and legal links in the signed-in footer, and offers the data download', function () {
+it('shows the version and legal links in the account menu, and offers the data download', function () {
     $this->actingAs(User::factory()->create());
 
     visit('/profile')
+        ->click('[data-test="account-menu"]')
         ->assertSee('InvoLeaf v'.config('app.version'))
         ->assertSee('Your data')
         ->assertAttribute('a:has-text("Download my data")', 'href', '/profile/export')
@@ -53,7 +54,7 @@ it('keeps the app version off public pages and shows it inside the app (#115)', 
     visit('/login')->assertDontSee('v9.9.9');
 
     $this->actingAs(User::factory()->create());
-    visit('/dashboard')->assertSee('InvoLeaf v9.9.9');
+    visit('/dashboard')->click('[data-test="account-menu"]')->assertSee('InvoLeaf v9.9.9');
 });
 
 it('uses the bundled fonts on every kind of page (#117)', function (string $path) {

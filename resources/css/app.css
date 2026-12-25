@@ -84,6 +84,13 @@
     --raised: #ffffff;
     --raised-hover: #e0f2fd;
     --raised-mark: var(--blue);
+    /* The third colour (#173): teal, beside navy and ice blue. It marks what is chosen (tabs, filters, the period) and
+       money coming in (charts), so the blue is left for buttons. One place to change it. */
+    --leaf: #0f766e;
+    --leaf-foreground: #ffffff;
+    --leaf-soft: #d5f5ef;
+    --leaf-soft-foreground: #115e59;
+    --leaf-bar-end: #0b5c56;
     /* Invoices are white paper day and night, like the PDF */
     --paper: #ffffff;
     --paper-ink: #0f172a;
@@ -193,6 +200,14 @@
     --raised: #3a4560;
     --raised-hover: #455172;
     --raised-mark: var(--ice);
+    /* At night the Collected card is pale blue, not navy, so its change needs dark ink to read (#173) */
+    --on-navy-up: #0b6b3a;
+    --on-navy-down: #b42318;
+    --leaf: #5eead4;
+    --leaf-foreground: #0f1f56;
+    --leaf-soft: #1c4a4a;
+    --leaf-soft-foreground: #ccfbf1;
+    --leaf-bar-end: #2bb3a0;
     color-scheme: dark;
 }
 
@@ -212,6 +227,10 @@
     --color-primary-soft: var(--primary-soft);
     --color-primary-soft-foreground: var(--primary-soft-foreground);
     --color-accent: var(--accent);
+    --color-leaf: var(--leaf);
+    --color-leaf-foreground: var(--leaf-foreground);
+    --color-leaf-soft: var(--leaf-soft);
+    --color-leaf-soft-foreground: var(--leaf-soft-foreground);
     --color-destructive: var(--destructive);
     --color-destructive-soft: var(--destructive-soft);
     /* p-card inside cards, gap-stack between them (#120) */
@@ -457,8 +476,9 @@
         color: var(--button-foreground);
         background: var(--face);
     }
+    /* 44px on phones (the tap size), 40px from tablets, like Material 3 and iOS; 48px only with .btn-lg (#173) */
     .btn-duo {
-        @apply inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-base font-semibold whitespace-nowrap;
+        @apply inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap md:h-10 md:text-sm;
     }
     .btn-duo.quiet {
         --face: var(--raised);
@@ -549,6 +569,8 @@
     }
     .panel {
         @apply rounded-lg bg-card p-card;
+        /* A panel in a grid or flex row may shrink: one long unbroken word (an IPv6 address) never widens the page */
+        min-width: 0;
         box-shadow: var(--shadow-panel);
     }
     /* A group inside a panel: a soft fill instead of an outline */
@@ -647,9 +669,10 @@
     .btn-icon {
         @apply h-9 w-9 px-0 text-muted-foreground hover:bg-muted hover:text-foreground;
     }
-    /* Three button sizes (#121): sm 32 · md 40 (the default, except .btn-duo) · lg 48 (the default for .btn-duo) */
+    /* Three button sizes (#121, #173): sm 32 · md 40 · lg 48. Small ones sit in rows and cards: flat, no lift */
     .btn-sm {
         @apply h-8 px-3 text-sm;
+        box-shadow: none !important;
     }
     .btn-md {
         @apply h-10 px-5;
@@ -1017,8 +1040,8 @@
     }
     .seg > button.on {
         @apply font-medium;
-        color: var(--button-foreground);
-        background: var(--button);
+        color: var(--leaf-foreground);
+        background: var(--leaf);
     }
     .tab {
         display: grid;
@@ -1317,5 +1340,47 @@
 @media (max-width: 47.999rem) {
     main:has(.phone-bar) > div {
         padding-bottom: calc(var(--tabbar-h) + 92px);
+    }
+}
+
+/* Five or more filters (status tabs, Activity, Trash) on a phone (#173): squeezed into one track they clipped and ran
+   together, so they become chips that keep their own width and scroll sideways from edge to edge, each one outlined so
+   it reads as something to tap. Unlayered, to win over the w-max utility. Up to four stay a track (the period). */
+@media (max-width: 39.999rem) {
+    .seg:has(> :nth-child(5)) {
+        width: auto;
+        margin-inline: -16px;
+        padding: 0 16px;
+        gap: 8px;
+        border-radius: 0;
+        background: none;
+        scroll-padding-inline: 16px;
+    }
+    /* A 44px tap target that looks like a 36px chip: the chip is drawn by ::after */
+    .seg:has(> :nth-child(5)) > button {
+        position: relative;
+        isolation: isolate;
+        flex: none;
+        min-height: 44px;
+        padding-inline: 14px;
+        background: none;
+        color: var(--foreground);
+    }
+    .seg:has(> :nth-child(5)) > button::after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: 4px 0;
+        border: 1px solid var(--input);
+        border-radius: 999px;
+        background: var(--card);
+    }
+    .seg:has(> :nth-child(5)) > button.on {
+        background: none;
+        color: var(--leaf-foreground);
+    }
+    .seg:has(> :nth-child(5)) > button.on::after {
+        border-color: transparent;
+        background: var(--leaf);
     }
 }

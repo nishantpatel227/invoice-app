@@ -62,7 +62,7 @@ function deleteAccount() {
 
 <template>
     <AuthenticatedLayout title="Profile" :crumbs="[{ label: 'Account' }]" subtitle="Your name, email, password and security.">
-        <div class="grid max-w-3xl gap-stack">
+        <div class="grid max-w-3xl gap-stack [&>*]:min-w-0">
             <section class="panel rise" style="--i: 1" aria-labelledby="h-prof">
                 <h2 id="h-prof" class="text-lg font-semibold">Profile</h2>
                 <p class="mb-4 text-sm text-muted-foreground">Your name appears as “From” on new invoices.</p>
@@ -118,7 +118,7 @@ function deleteAccount() {
                     <Shield class="ic-md text-muted-foreground" />Security &amp; sessions
                 </h2>
                 <p class="mt-1 mb-4 text-sm text-muted-foreground">Extra protection for your account and your clients' details.</p>
-                <div class="grid gap-3">
+                <div class="grid gap-3 [&>*]:min-w-0">
                     <TwoFactorCard :enabled="twoFactor.enabled" :pending="twoFactor.pending" />
                     <PasskeysCard :passkeys="passkeys" />
                     <div v-if="socialProviders.length || socialAccounts.length" class="well p-4">
