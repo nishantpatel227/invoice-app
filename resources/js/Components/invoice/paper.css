@@ -360,7 +360,8 @@ a.add {
     border-color: white;
 }
 
-/* Phones (#155): the description on its own line, then quantity, rate and amount on one row */
+/* Phones (#155): each box named above it, like the other fields: the description, then quantity and rate side by
+   side, then the amount on a short line. The quantity's name is also where you choose Qty, Hours, Days… */
 .line {
     position: relative;
     row-gap: 8px;
@@ -371,13 +372,36 @@ a.add {
     grid-column: span 4;
 }
 .line > .qty {
-    grid-column: span 3;
-}
-.line > .rate {
     grid-column: span 5;
 }
+.line > .rate {
+    grid-column: span 7;
+}
 .line > .sum {
-    grid-column: span 4;
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-top: 0;
+}
+.sum .line-tag {
+    color: var(--foreground);
+    font-size: 14px;
+    font-weight: 600;
+}
+/* The quantity's name is a list: lined up with the box's edge like the other names, with a 44px tap area */
+.line-tag.pick {
+    display: flex;
+    width: fit-content;
+    height: 18px;
+    min-height: 0;
+    margin: 0 0 5px -9px;
+    padding-block: 0;
+    border: 0;
+    line-height: 18px;
+}
+.line-tag.pick select {
+    inset: -13px 0;
 }
 /* Phones: one row, the description's heading and how lines are charged */
 .line.head {
@@ -706,6 +730,14 @@ a.add {
     .line.head > .pick {
         grid-column: span 2;
     }
+    .line > .sum {
+        display: block;
+        padding-top: 9px;
+    }
+    .line-tag,
+    .line-tag.pick {
+        display: none;
+    }
     .line > .what,
     .line.head > .what {
         position: static;
@@ -740,6 +772,10 @@ a.add {
 @container (max-width: 59.99rem) {
     .wide-only {
         display: none;
+    }
+    /* Inside the description box, under its name */
+    .what:has(.line-tag) .remove {
+        top: 23px;
     }
     .paper .field {
         scroll-margin-bottom: 7rem;

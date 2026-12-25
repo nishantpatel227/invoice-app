@@ -770,7 +770,8 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                     <Info class="ic mt-0.5 shrink-0" />This {{ noun }} uses one {{ legacyTax }}% tax for everything. Choose a tax under the subtotal
                     to use the current rates.
                 </div>
-                <div class="grid12 line head" :class="{ taxed: showOverrides }">
+                <!-- Computers: column headings. Phones name the boxes on each line instead (#155) -->
+                <div class="grid12 line head wide-only" :class="{ taxed: showOverrides }">
                     <span class="what">Description</span>
                     <span class="pick">
                         {{ qtyLabel }}
@@ -785,7 +786,9 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 <div ref="itemsEl">
                     <div v-for="(item, i) in form.items" :key="i" class="grid12 line" :class="{ taxed: showOverrides }">
                         <div class="what">
+                            <label :for="`e-desc-${i}`" class="tag line-tag">Description</label>
                             <textarea
+                                :id="`e-desc-${i}`"
                                 v-model="item.description"
                                 rows="1"
                                 class="field overflow-hidden"
@@ -799,24 +802,34 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             </button>
                             <p v-if="form.errors[`items.${i}.description`]" class="err" role="alert">{{ form.errors[`items.${i}.description`] }}</p>
                         </div>
-                        <StepInput
-                            v-model="item.quantity"
-                            class="qty"
-                            :class="form.errors[`items.${i}.quantity`] && 'field-err'"
-                            :label="`${qtyLabel.toLowerCase()}, line ${i + 1}`"
-                            :min="0"
-                            :max="100000"
-                            :aria-label="`Line ${i + 1} quantity`"
-                        />
-                        <StepInput
-                            v-model="item.rate"
-                            class="rate"
-                            :class="form.errors[`items.${i}.rate`] && 'field-err'"
-                            :label="`rate, line ${i + 1}`"
-                            placeholder="0.00"
-                            :aria-label="`Line ${i + 1} rate`"
-                            @keydown.enter.prevent="i === form.items.length - 1 ? addItem() : null"
-                        />
+                        <div class="qty">
+                            <span class="tag pick line-tag">
+                                {{ qtyLabel }}
+                                <select v-model="form.quantity_label" :aria-label="`Charge by, line ${i + 1}`">
+                                    <option v-for="(label, value) in quantityLabels" :key="value" :value="value">{{ label }}</option>
+                                </select>
+                            </span>
+                            <StepInput
+                                v-model="item.quantity"
+                                :class="form.errors[`items.${i}.quantity`] && 'field-err'"
+                                :label="`${qtyLabel.toLowerCase()}, line ${i + 1}`"
+                                :min="0"
+                                :max="100000"
+                                :aria-label="`Line ${i + 1} quantity`"
+                            />
+                        </div>
+                        <div class="rate">
+                            <label :for="`e-rate-${i}`" class="tag line-tag">Rate</label>
+                            <StepInput
+                                v-model="item.rate"
+                                :id="`e-rate-${i}`"
+                                :class="form.errors[`items.${i}.rate`] && 'field-err'"
+                                :label="`rate, line ${i + 1}`"
+                                placeholder="0.00"
+                                :aria-label="`Line ${i + 1} rate`"
+                                @keydown.enter.prevent="i === form.items.length - 1 ? addItem() : null"
+                            />
+                        </div>
                         <select
                             v-if="showOverrides"
                             v-model="item.tax_code"
@@ -827,7 +840,9 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             <option :value="null" disabled>Choose tax</option>
                             <option v-for="t in taxOptions" :key="t.value" :value="t.value">{{ t.label }}</option>
                         </select>
-                        <div class="num sum">{{ formatMoney(num(item.quantity) * num(item.rate), currency) }}</div>
+                        <div class="num sum">
+                            <span class="line-tag">Amount</span>{{ formatMoney(num(item.quantity) * num(item.rate), currency) }}
+                        </div>
                         <p v-if="lineErrors(i)" class="err full" role="alert">{{ lineErrors(i) }}</p>
                     </div>
                 </div>

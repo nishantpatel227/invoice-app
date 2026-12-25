@@ -814,7 +814,8 @@ async function downloadPdf() {
                     </div>
                 </div>
 
-                <div class="grid12 line head" :class="{ taxed: taxColumn }">
+                <!-- Computers: column headings. Phones name the boxes on each line instead (#155) -->
+                <div class="grid12 line head wide-only" :class="{ taxed: taxColumn }">
                     <span class="what">Description</span>
                     <span class="pick">
                         {{ quantityLabels[form.quantity_label] ?? 'Qty' }}
@@ -828,6 +829,7 @@ async function downloadPdf() {
                 </div>
                 <div v-for="(item, index) in form.items" :key="item.key" class="grid12 line" :class="{ taxed: taxColumn }">
                     <div class="what">
+                        <label :for="`guest-item-${item.key}`" class="tag line-tag">Description</label>
                         <input
                             :id="`guest-item-${item.key}`"
                             v-model="item.description"
@@ -848,31 +850,41 @@ async function downloadPdf() {
                             <Trash2 class="ic" aria-hidden="true" />
                         </button>
                     </div>
-                    <StepInput
-                        v-model.number="item.quantity"
-                        class="qty"
-                        :label="`${(quantityLabels[form.quantity_label] ?? 'Qty').toLowerCase()}, line ${index + 1}`"
-                        :min="0"
-                        :max="100000"
-                        placeholder="1"
-                        :aria-label="`${quantityLabels[form.quantity_label] ?? 'Qty'}, line ${index + 1}`"
-                        required
-                    />
-                    <StepInput
-                        v-model.number="item.rate"
-                        class="rate"
-                        :label="`rate, line ${index + 1}`"
-                        :data-demo="index ? undefined : 'rate'"
-                        :placeholder="index ? '0.00' : hint('rate', '0.00')"
-                        :aria-label="`Rate, line ${index + 1}`"
-                        required
-                    />
+                    <div class="qty">
+                        <span class="tag pick line-tag">
+                            {{ quantityLabels[form.quantity_label] ?? 'Qty' }}
+                            <select v-model="form.quantity_label" :aria-label="`Charge by, line ${index + 1}`">
+                                <option v-for="(label, value) in quantityLabels" :key="value" :value="value">{{ label }}</option>
+                            </select>
+                        </span>
+                        <StepInput
+                            v-model.number="item.quantity"
+                            :label="`${(quantityLabels[form.quantity_label] ?? 'Qty').toLowerCase()}, line ${index + 1}`"
+                            :min="0"
+                            :max="100000"
+                            placeholder="1"
+                            :aria-label="`${quantityLabels[form.quantity_label] ?? 'Qty'}, line ${index + 1}`"
+                            required
+                        />
+                    </div>
+                    <div class="rate">
+                        <label :for="`guest-rate-${item.key}`" class="tag line-tag">Rate</label>
+                        <StepInput
+                            v-model.number="item.rate"
+                            :id="`guest-rate-${item.key}`"
+                            :label="`rate, line ${index + 1}`"
+                            :data-demo="index ? undefined : 'rate'"
+                            :placeholder="index ? '0.00' : hint('rate', '0.00')"
+                            :aria-label="`Rate, line ${index + 1}`"
+                            required
+                        />
+                    </div>
                     <select v-if="showOverrides" v-model="item.tax_code" class="field by-line" :aria-label="`Tax for line ${index + 1}`">
                         <option :value="null">Invoice tax</option>
                         <option v-for="(tax, code) in availableTaxes" :key="code" :value="code">{{ tax.label }}</option>
                     </select>
                     <div v-else-if="hasTax" class="sum tax max-lg:hidden">{{ taxName(items[index].tax_code) }}</div>
-                    <div class="num sum">{{ money(totals.lines[index] ?? 0) }}</div>
+                    <div class="num sum"><span class="line-tag">Amount</span>{{ money(totals.lines[index] ?? 0) }}</div>
                 </div>
                 <div class="adds mt-2">
                     <button class="add" type="button" :disabled="form.items.length >= 30" @click="addItem">Add line</button>
@@ -1073,7 +1085,8 @@ async function downloadPdf() {
                     <Bookmark class="ic" aria-hidden="true" />Save<span class="-ml-1 max-sm:hidden">for later</span>
                 </button>
                 <button class="btn-duo max-sm:flex-1" type="submit" form="guest-invoice-form" :disabled="busy" :aria-busy="busy" data-test="download">
-                    <Download class="ic" aria-hidden="true" />{{ busy ? 'Preparing…' : 'Download PDF' }}
+                    <Download class="ic" aria-hidden="true" /><template v-if="busy">Preparing…</template
+                    ><template v-else>Download<span class="-ml-1 max-sm:hidden"> PDF</span></template>
                 </button>
             </div>
         </div>
@@ -1088,7 +1101,8 @@ async function downloadPdf() {
                         <X class="ic" aria-hidden="true" />Keep editing
                     </button>
                     <button type="button" class="btn-duo max-sm:flex-1" :disabled="busy" :aria-busy="busy" @click="downloadIfComplete">
-                        <Download class="ic" aria-hidden="true" />{{ busy ? 'Preparing…' : 'Download PDF' }}
+                        <Download class="ic" aria-hidden="true" /><template v-if="busy">Preparing…</template
+                        ><template v-else>Download<span class="-ml-1 max-sm:hidden"> PDF</span></template>
                     </button>
                 </div>
             </div>
@@ -1226,21 +1240,16 @@ async function downloadPdf() {
     }
 }
 @media (max-width: 39.999rem) {
-    /* Phones: small labels under the icons leave Download the room it needs */
-    .dock .quiet {
-        flex-direction: column;
-        gap: 3px;
-        width: 62px;
-        padding-inline: 0;
-        border-radius: 18px;
-        font-size: 12.5px;
+    /* Phones: three pills of one height and shape, side by side; Download a little wider as the main one */
+    .dock .btn-duo {
+        flex: 1 1 0;
+        min-width: 0;
+        gap: 6px;
+        padding-inline: 10px;
+        font-size: 15px;
     }
     .dock .btn-duo:not(.quiet) {
-        padding-inline: 10px;
-    }
-    .dock .quiet .ic {
-        width: 19px;
-        height: 19px;
+        flex-grow: 1.35;
     }
 }
 </style>
