@@ -52,7 +52,7 @@
     --void-bg: var(--draft-bg);
     --void-fg: var(--draft-fg);
     --button: var(--navy);
-    --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 7.5 2.7 2.7L11 4.5'/%3E%3C/svg%3E");
+    --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%230f1f56' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 7.5 2.7 2.7L11 4.5'/%3E%3C/svg%3E");
     --ink-blue: var(--navy);
     --sky: #d3eaff;
     --leaf-a: #a9d6ff;
@@ -84,15 +84,15 @@
     --raised: #ffffff;
     --raised-hover: #e0f2fd;
     --raised-mark: var(--blue);
-    /* The third colour (#173): teal, beside navy and ice blue. It marks what is chosen (tabs, filters, the period) and
+    /* The third colour (#173, gold since #177): beside navy and ice blue, the classic finance pairing. It marks what is chosen (tabs, filters, the period) and
        money coming in (charts), so the blue is left for buttons. One place to change it. */
-    --leaf: #0f766e;
-    --leaf-foreground: #ffffff;
-    --leaf-soft: #d5f5ef;
-    --leaf-soft-foreground: #115e59;
-    --leaf-bar-end: #0b5c56;
-    --leaf-on-panel: #5eead4; /* on the sign-in page's panel: navy by day */
-    --leaf-glow: #6fd6c8; /* where the sign-in page's backdrop turns teal */
+    --highlight: #f2b230;
+    --highlight-foreground: var(--navy);
+    --highlight-soft: #fdf1d4;
+    --highlight-soft-foreground: #7a4a05;
+    --highlight-bar-end: #c98a0e;
+    --highlight-on-panel: #fbc54a; /* on the sign-in page's panel: navy by day */
+    --highlight-glow: #f6d27e; /* where the sign-in page's backdrop turns gold */
     /* Invoices are white paper day and night, like the PDF */
     --paper: #ffffff;
     --paper-ink: #0f172a;
@@ -205,13 +205,13 @@
     /* At night the Collected card is pale blue, not navy, so its change needs dark ink to read (#173) */
     --on-navy-up: #0b6b3a;
     --on-navy-down: #b42318;
-    --leaf: #5eead4;
-    --leaf-foreground: var(--navy);
-    --leaf-soft: #1c4a4a;
-    --leaf-soft-foreground: #ccfbf1;
-    --leaf-bar-end: #2bb3a0;
-    --leaf-glow: #1a8a80;
-    --leaf-on-panel: #0f766e; /* the panel is pale blue at night */
+    --highlight: #fbc54a;
+    --highlight-foreground: var(--navy);
+    --highlight-soft: #4d3a12;
+    --highlight-soft-foreground: #fde9b0;
+    --highlight-bar-end: #d99a1c;
+    --highlight-glow: #8a6a1e;
+    --highlight-on-panel: #7a4a05; /* the panel is pale blue at night */
     color-scheme: dark;
 }
 
@@ -231,10 +231,10 @@
     --color-primary-soft: var(--primary-soft);
     --color-primary-soft-foreground: var(--primary-soft-foreground);
     --color-accent: var(--accent);
-    --color-leaf: var(--leaf);
-    --color-leaf-foreground: var(--leaf-foreground);
-    --color-leaf-soft: var(--leaf-soft);
-    --color-leaf-soft-foreground: var(--leaf-soft-foreground);
+    --color-highlight: var(--highlight);
+    --color-highlight-foreground: var(--highlight-foreground);
+    --color-highlight-soft: var(--highlight-soft);
+    --color-highlight-soft-foreground: var(--highlight-soft-foreground);
     --color-destructive: var(--destructive);
     --color-destructive-soft: var(--destructive-soft);
     /* p-card inside cards, gap-stack between them (#120) */
@@ -735,7 +735,7 @@
     }
 
     .badge {
-        @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap;
+        @apply inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium whitespace-nowrap;
     }
     .badge::before {
         content: '';
@@ -744,14 +744,14 @@
     .check {
         @apply h-[18px] w-[18px] shrink-0 cursor-pointer appearance-none rounded-sm border border-input bg-card;
     }
-    /* Ticked is chosen, so it takes the third colour (#173); the tick is white by day, navy at night, like --leaf-foreground */
+    /* Ticked is chosen, so it takes the third colour (#173); the tick is navy on gold, like --highlight-foreground */
     .check:checked,
     .check:indeterminate {
-        border-color: var(--leaf);
-        background: var(--leaf) var(--tick) center / 14px no-repeat;
+        border-color: var(--highlight);
+        background: var(--highlight) var(--tick) center / 14px no-repeat;
     }
     .check:indeterminate {
-        background-image: linear-gradient(var(--leaf-foreground), var(--leaf-foreground));
+        background-image: linear-gradient(var(--highlight-foreground), var(--highlight-foreground));
         background-size: 8px 2px;
     }
     /* Invoice paper is white day and night, so its status pill keeps the day colours (#130) */
@@ -1024,8 +1024,10 @@
         }
     }
     /* Two or three choices side by side, like the dashboard's period switch */
+    /* Small controls are rounded rectangles (#177), like iOS segmented controls: the track 12px (md), the choice 6px (sm).
+       Buttons stay round, so a control never reads as a button */
     .seg {
-        @apply flex max-w-full gap-1 overflow-x-auto rounded-full bg-card p-1 text-sm;
+        @apply flex max-w-full gap-1 overflow-x-auto rounded-md bg-card p-1 text-sm;
         scrollbar-width: none;
     }
     /* More tabs than fit: the side that hides some fades out. No overflow, no fade. */
@@ -1040,13 +1042,17 @@
     .panel .seg {
         background: var(--pill);
     }
+    /* The focus ring sits inside the choice, so it never draws a second outline around it */
+    .seg > button:focus-visible {
+        outline-offset: -2px;
+    }
     .seg > button {
-        @apply min-h-9 rounded-full px-4 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground max-sm:flex-1 max-sm:px-2;
+        @apply min-h-9 rounded-sm px-4 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground max-sm:flex-1 max-sm:px-2;
     }
     .seg > button.on {
         @apply font-medium;
-        color: var(--leaf-foreground);
-        background: var(--leaf);
+        color: var(--highlight-foreground);
+        background: var(--highlight);
     }
     .tab {
         display: grid;
@@ -1377,15 +1383,15 @@
         z-index: -1;
         inset: 4px 0;
         border: 1px solid var(--input);
-        border-radius: 999px;
+        border-radius: var(--radius-sm);
         background: var(--card);
     }
     .seg:has(> :nth-child(5)) > button.on {
         background: none;
-        color: var(--leaf-foreground);
+        color: var(--highlight-foreground);
     }
     .seg:has(> :nth-child(5)) > button.on::after {
         border-color: transparent;
-        background: var(--leaf);
+        background: var(--highlight);
     }
 }

@@ -8,6 +8,11 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+
+## Gold, and square-cornered small controls (2026-12-25, #177)
+
+- The third colour is gold instead of teal (marigold by day, a lighter gold at night): selected tabs, filters, period, currency, ticked checkboxes, Collected in the charts, and the sign-in pages. The tokens are named for their job (--highlight), so the colour can change in one place.
+- The period switch, filter chips, status labels, counts and the Me sheet's day/night switch are rounded rectangles; buttons stay round. Keyboard focus draws inside a choice, not a second ring around it.
 ## Design pass: colour, chips, buttons (2026-12-25, #173)
 
 - A third colour, teal, beside navy and ice blue: it marks what's chosen (tabs, filters, the period, the currency, day/night) and money coming in (Collected in both charts, Top clients), so the blue is left for buttons.

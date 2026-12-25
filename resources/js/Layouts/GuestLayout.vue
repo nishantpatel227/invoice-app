@@ -42,14 +42,14 @@ const draw = firstLogoDraw();
 .auth :deep(.hero-field) {
     max-height: 100%;
 }
-/* The third colour on the sign-in pages (#175): the backdrop's leaf turns from blue to teal, and getting paid is teal */
-/* Teal at the top right, the part beside the title that the form doesn't cover */
+/* The third colour on the sign-in pages (#175): the backdrop's leaf turns from blue to gold, and getting paid is gold */
+/* Gold at the top right, the part beside the title that the form doesn't cover */
 .auth :deep(.hero-field)::before {
-    background: linear-gradient(215deg, var(--leaf-glow), var(--leaf-b) 42%, var(--leaf-a));
+    background: linear-gradient(215deg, var(--highlight-glow), var(--leaf-b) 42%, var(--leaf-a));
 }
-/* --leaf-on-panel: light teal on the navy panel by day, deep teal on the pale blue panel at night */
+/* --highlight-on-panel: bright gold on the navy panel by day, deep gold on the pale blue panel at night */
 .paid {
-    color: var(--leaf-on-panel);
+    color: var(--highlight-on-panel);
 }
 .beside {
     align-items: end;

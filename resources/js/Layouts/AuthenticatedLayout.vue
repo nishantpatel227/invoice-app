@@ -314,7 +314,7 @@ function resend() {
                             </template>
                             <DropdownMenuItem v-for="o in themeOptions" :key="o.value" class="menu-i" @select.prevent="theme.set(o.value)"
                                 ><component :is="themeIcons[o.value]" class="ic text-muted-foreground" /><span class="flex-1">{{ o.label }}</span
-                                ><Check v-if="theme.pref.value === o.value" class="ic text-leaf"
+                                ><Check v-if="theme.pref.value === o.value" class="ic text-highlight"
                             /></DropdownMenuItem>
                             <DropdownMenuSeparator class="my-1 h-px bg-border" />
                             <DropdownMenuItem class="menu-i" @select="shortcutsOpen = true"
@@ -538,13 +538,13 @@ function resend() {
                     </div>
                 </template>
                 <div class="mt-4 mb-2 text-xs font-medium text-muted-foreground">Appearance</div>
-                <div class="grid grid-cols-3 gap-1 rounded-full bg-pill p-1 text-sm">
+                <div class="grid grid-cols-3 gap-1 rounded-md bg-pill p-1 text-sm">
                     <button
                         v-for="o in themeOptions"
                         :key="o.value"
                         type="button"
-                        class="flex items-center justify-center gap-1.5 rounded-full py-2"
-                        :class="theme.pref.value === o.value ? 'bg-leaf font-medium text-leaf-foreground' : 'text-muted-foreground'"
+                        class="flex items-center justify-center gap-1.5 rounded-sm py-2"
+                        :class="theme.pref.value === o.value ? 'bg-highlight font-medium text-highlight-foreground' : 'text-muted-foreground'"
                         :aria-pressed="theme.pref.value === o.value"
                         @click="theme.set(o.value)"
                     >

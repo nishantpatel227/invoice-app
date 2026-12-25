@@ -294,7 +294,7 @@ function dismissWelcome() {
                     <!-- No total here: the Collected card above has it -->
                     <h2 id="h-chart" class="text-lg font-semibold">Money in</h2>
                     <div class="flex gap-4 text-xs text-muted-foreground">
-                        <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-leaf"></i>Collected</span>
+                        <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-highlight"></i>Collected</span>
                         <span class="flex items-center gap-1.5"
                             ><i class="h-2.5 w-2.5 rounded-sm border border-accent-edge bg-accent"></i>Outstanding</span
                         >
@@ -449,7 +449,7 @@ function dismissWelcome() {
                                     class="h-full origin-left rounded-full"
                                     :style="{
                                         width: (c.total / topMax) * 100 + '%',
-                                        background: 'var(--leaf)',
+                                        background: 'var(--highlight)',
                                         animation: `growx var(--dur-long) var(--ease-out) ${0.4 + i * 0.07}s both`,
                                     }"
                                 ></div>
