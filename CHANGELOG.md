@@ -6,6 +6,11 @@ All notable changes to InvoLeaf (called InvoFlow before 1.0.0) are listed here. 
 
 Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch version.**
 
+
+## No repeats on the dashboard and in emails (2026-12-25)
+
+- Dashboard (#170): Recent invoices leaves out those already under Needs attention; no overdue count beside Needs attention (the Overdue card has it); no total under Money in (the Collected card has it); no lone "Dashboard" crumb above the Dashboard title.
+- Client emails (#171): the default invoice, estimate, reminder and statement messages no longer repeat the amount and date shown in the box below them ({amount} and {due} still work in your own wording). Receipts say "Paid in full" or "Partly paid · balance due $X" in one line.
 ## [Unreleased]
 
 Launch readiness (2026-12-24, see docs/launch-checklist.md):

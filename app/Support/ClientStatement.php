@@ -52,7 +52,7 @@ class ClientStatement
     public static function emailDefaults(Client $client): array
     {
         $subject = "Statement from {$client->team->name}";
-        $message = 'Hi '.($client->contact_person ?: $client->name).",\n\nHere is your statement. You owe ".self::total($client)." in total.\n\nIf you’ve already paid, thank you, and please ignore this.\n\nThank you,\n{$client->team->name}";
+        $message = 'Hi '.($client->contact_person ?: $client->name).",\n\nHere is your statement of what’s still open.\n\nIf you’ve already paid, thank you, and please ignore this.\n\nThank you,\n{$client->team->name}";
 
         return ['to' => $client->email, 'subject' => $subject, 'message' => $message, 'reminder_subject' => $subject, 'reminder_message' => $message];
     }

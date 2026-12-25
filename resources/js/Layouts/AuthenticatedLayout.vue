@@ -350,7 +350,8 @@ function resend() {
                 >
                     <PanelLeft class="ic" />
                 </button>
-                <ol class="relative hidden min-w-0 items-center gap-2 text-sm text-muted-foreground md:flex">
+                <!-- Only on pages inside another: a lone crumb would repeat the title below (Dashboard / Dashboard) -->
+                <ol v-if="crumbs.length" class="relative hidden min-w-0 items-center gap-2 text-sm text-muted-foreground md:flex">
                     <template v-for="c in crumbs" :key="c.label">
                         <li>
                             <Link v-if="c.href" :href="c.href" class="hover:text-foreground">{{ c.label }}</Link><span v-else>{{ c.label }}</span>
