@@ -430,6 +430,7 @@
             font-size: min(8vw, 6.75rem);
         }
     }
+    /* Hover effects only where there's a pointer that hovers, so they never stick after a tap (#125) */
     /* The main button everywhere: it lifts, and a second colour spreads from the pointer (--x/--y, lib/aim.ts) */
     .btn-duo,
     .btn-primary {
@@ -546,9 +547,11 @@
             transform var(--dur-base) var(--ease-out),
             box-shadow var(--dur-base) var(--ease-out);
     }
-    .lift:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--shadow-button-up);
+    @media (hover: hover) {
+        .lift:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-button-up);
+        }
     }
     .app-bg {
         background: var(--page);
@@ -607,16 +610,20 @@
             background-color var(--dur-fast),
             color var(--dur-fast);
     }
-    .btn-ghost:hover,
-    .btn-icon:hover {
-        transform: translateY(-1px);
+    @media (hover: hover) {
+        .btn-ghost:hover,
+        .btn-icon:hover {
+            transform: translateY(-1px);
+        }
     }
     .btn-secondary {
         color: var(--foreground);
         background: var(--raised);
     }
-    .btn-secondary:hover {
-        background: var(--raised-hover);
+    @media (hover: hover) {
+        .btn-secondary:hover {
+            background: var(--raised-hover);
+        }
     }
     .btn-ghost {
         @apply text-foreground hover:bg-muted;
@@ -759,8 +766,10 @@
     .nav-i svg {
         transition: transform var(--dur-base) var(--ease-out);
     }
-    .nav-i:hover svg {
-        transform: translateX(2px);
+    @media (hover: hover) {
+        .nav-i:hover svg {
+            transform: translateX(2px);
+        }
     }
     .nav-i.on {
         @apply font-medium text-primary-soft-foreground;
@@ -902,10 +911,12 @@
     .logo-draw .leaf {
         animation: logo-leaf var(--dur-long) var(--ease-out) 0.66s backwards;
     }
-    a:hover > .logo-draw .leaf {
-        animation:
-            logo-leaf var(--dur-long) var(--ease-out) 0.66s backwards,
-            sway 0.9s ease-in-out;
+    @media (hover: hover) {
+        a:hover > .logo-draw .leaf {
+            animation:
+                logo-leaf var(--dur-long) var(--ease-out) 0.66s backwards,
+                sway 0.9s ease-in-out;
+        }
     }
     [data-loading] .logo-draw .leaf {
         animation:
@@ -927,8 +938,10 @@
             background-color var(--dur-fast),
             color var(--dur-fast);
     }
-    .hdr-search:hover {
-        color: var(--foreground);
+    @media (hover: hover) {
+        .hdr-search:hover {
+            color: var(--foreground);
+        }
     }
     /* Two or three choices side by side, like the dashboard's period switch */
     .seg {
@@ -999,8 +1012,10 @@
             0 0 0 5px var(--card);
         transition: transform var(--dur-fast) var(--ease-out);
     }
-    .fab:hover {
-        transform: translateY(-2px) rotate(90deg);
+    @media (hover: hover) {
+        .fab:hover {
+            transform: translateY(-2px) rotate(90deg);
+        }
     }
     .fab:active {
         transform: scale(0.94);

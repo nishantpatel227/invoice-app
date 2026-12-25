@@ -283,9 +283,11 @@ a.add {
 .add:not(.plain)::before {
     content: '+ ';
 }
-.add:hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
+@media (hover: hover) {
+    .add:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
 }
 .add:focus-visible {
     outline: 2px solid var(--ring);
@@ -401,8 +403,10 @@ a.add {
 .what:has(.remove) .field {
     padding-right: 44px;
 }
-.remove:hover {
-    color: var(--destructive);
+@media (hover: hover) {
+    .remove:hover {
+        color: var(--destructive);
+    }
 }
 .remove:focus-visible {
     outline: 1px solid var(--ring);
