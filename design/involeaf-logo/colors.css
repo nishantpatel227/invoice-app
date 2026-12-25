@@ -68,6 +68,8 @@
     --leaf-soft: #d5f5ef;
     --leaf-soft-foreground: #115e59;
     --leaf-bar-end: #0b5c56;
+    --leaf-on-panel: #5eead4; /* on the sign-in page's panel: navy by day */
+    --leaf-glow: #6fd6c8; /* where the sign-in page's backdrop turns teal */
     --paper: #ffffff;
     --paper-ink: #0f172a;
     --paper-text: #334155;
@@ -139,4 +141,6 @@
     --leaf-soft: #1c4a4a;
     --leaf-soft-foreground: #ccfbf1;
     --leaf-bar-end: #2bb3a0;
+    --leaf-glow: #1a8a80;
+    --leaf-on-panel: #0f766e; /* the panel is pale blue at night */
 }
