@@ -11,12 +11,12 @@ defineProps<{ canRegister?: boolean }>();
     <section class="account band canopy" aria-labelledby="h-account">
         <div class="words">
             <h2 id="h-account" class="home-title">Billing clients every month?</h2>
-            <p>A free account keeps every invoice in one place. The paid plan sends them, chases them and gets you paid.</p>
+            <p>A free account keeps every invoice in one place. Pro sends them, chases them and gets you paid.</p>
         </div>
         <div class="act">
             <Link v-if="canRegister" :href="register().url" class="btn-duo">Create a free account</Link>
             <Link :href="pricing().url" class="btn-duo quiet">See pricing</Link>
-            <p>Try the paid plan free for 30 days, no card needed.</p>
+            <p>Try Pro free for 30 days, no card needed.</p>
         </div>
         <LiveDashboard class="app" />
     </section>

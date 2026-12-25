@@ -34,8 +34,8 @@ class TrialEndingSoon extends Notification implements ShouldQueue
             ->subject($days > 0 ? "Your InvoLeaf trial ends in {$days} ".str('day')->plural($days) : 'Your InvoLeaf trial ends today')
             ->greeting("Your trial ends on {$date}")
             ->line("{$this->team->name} has had every paid feature for free. On {$date} it moves to the free plan.")
-            ->line('**Nothing is deleted.** You can keep making unlimited invoices and PDFs for free. Saved clients, estimates, emailing, online payments, recurring invoices, reminders, reports and teammates need the paid plan.')
-            ->line('The paid plan is '.self::price().', for up to '.config('plans.plans.paid.seats').' people.')
+            ->line('**Nothing is deleted.** You can keep making unlimited invoices and PDFs for free. Saved clients, estimates, emailing, online payments, recurring invoices, reminders, reports and teammates need Pro.')
+            ->line('Pro is '.self::price().', for up to '.config('plans.plans.paid.seats').' people.')
             ->action('See plans', route('pricing'));
     }
 

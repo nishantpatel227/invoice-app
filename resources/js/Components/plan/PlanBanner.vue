@@ -45,7 +45,7 @@ function hideEnded() {
     <div v-if="plan?.pastDue" class="flex items-center gap-3 bg-destructive/10 px-4 py-2.5 text-sm lg:px-6" role="alert" data-test="payment-failed">
         <CircleAlert class="ic shrink-0 text-destructive" />
         <span class="flex-1">
-            Your last payment for the paid plan didn’t go through.
+            Your last payment for Pro didn’t go through.
             <Link v-if="can.manageTeam" :href="billingRoutes.show().url" class="font-medium underline underline-offset-2">Update your card</Link>
             <template v-else>Ask the team owner to update the card.</template>
         </span>
@@ -58,10 +58,10 @@ function hideEnded() {
         <Clock class="ic shrink-0" />
         <span class="flex-1">
             <template v-if="left > 0">
-                <strong class="font-semibold">{{ plural(left, 'day') }} left</strong> in your free trial of the paid plan (ends
+                <strong class="font-semibold">{{ plural(left, 'day') }} left</strong> in your free trial of Pro (ends
                 {{ formatDate(plan.trialEndsAt, { month: 'short', day: 'numeric' }) }}).
             </template>
-            <template v-else><strong class="font-semibold">Your free trial of the paid plan ends today.</strong></template>
+            <template v-else><strong class="font-semibold">Your free trial of Pro ends today.</strong></template>
             <Link v-if="can.manageTeam" :href="billingRoutes.show().url" class="font-medium underline underline-offset-2">Upgrade</Link>
         </span>
         <button type="button" class="btn-icon h-7 w-7 text-current" aria-label="Hide until tomorrow" @click="hideCountdown">

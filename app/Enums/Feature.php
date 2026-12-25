@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** Features only the paid plan (or a trial) includes. Everything not listed here is free. */
+/** Features only Pro (or a trial) includes. Everything not listed here is free. */
 enum Feature: string
 {
     case Clients = 'clients';
@@ -21,7 +21,7 @@ enum Feature: string
     case Expenses = 'expenses';
     case Teams = 'teams';
 
-    /** For messages: "Saved clients are part of the paid plan." */
+    /** For messages: "Saved clients are part of Pro." */
     public function label(): string
     {
         return match ($this) {
@@ -67,6 +67,6 @@ enum Feature: string
 
     public function upgradeMessage(): string
     {
-        return $this->label().(in_array($this, [self::Emailing, self::Expenses], true) ? ' is' : ' are').' part of the paid plan.';
+        return $this->label().(in_array($this, [self::Emailing, self::Expenses], true) ? ' is' : ' are').' part of Pro.';
     }
 }

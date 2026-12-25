@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>{{ $receipt['status'] === 'credit' ? 'Credit note' : 'Receipt' }} {{ $receipt['number'] }}</title>
-    {{-- InvoLeaf's receipt for its paid plan: the invoice PDF's look (invoices/print.blade.php), none of its data --}}
+    {{-- InvoLeaf's receipt for its Pro plan: the invoice PDF's look (invoices/print.blade.php), none of its data --}}
     <style>
         @font-face { font-family: 'Work Sans'; font-weight: 400; font-style: normal; src: url('{{ resource_path('fonts/WorkSans-Regular.ttf') }}') format('truetype'); }
         @font-face { font-family: 'Work Sans'; font-weight: 600; font-style: normal; src: url('{{ resource_path('fonts/WorkSans-SemiBold.ttf') }}') format('truetype'); }
@@ -50,7 +50,7 @@
 @endphp
 <div class="accent"></div>
 <footer>
-    <table><tr><td>InvoLeaf{{ $seller === 'InvoLeaf' ? '' : ", operated by {$seller}" }} &middot; Paid plan</td><td class="r">{{ $credit ? 'Credit note' : 'Receipt' }} {{ $r['number'] }}</td></tr></table>
+    <table><tr><td>InvoLeaf{{ $seller === 'InvoLeaf' ? '' : ", operated by {$seller}" }} &middot; Pro</td><td class="r">{{ $credit ? 'Credit note' : 'Receipt' }} {{ $r['number'] }}</td></tr></table>
 </footer>
 
 <table>
@@ -84,7 +84,7 @@
             <div class="label">{{ $credit ? 'Issued' : ($r['paidAt'] ? 'Paid' : 'Issued') }}</div>
             <div class="dark">{{ $date($credit ? $r['date'] : ($r['paidAt'] ?? $r['date'])) }}</div>
             <div class="label gap">Plan</div>
-            <div class="dark">Paid · {{ $r['interval'] === 'year' ? 'yearly' : 'monthly' }}</div>
+            <div class="dark">Pro · {{ $r['interval'] === 'year' ? 'yearly' : 'monthly' }}</div>
         </td>
         <td class="cell" style="width: 18%;">
             <div class="label">Period</div>

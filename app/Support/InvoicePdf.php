@@ -37,7 +37,7 @@ class InvoicePdf
 
     /**
      * The link at the foot of a sent invoice with something owed: the stable pay link when the business takes
-     * card payments, otherwise the invoice's page (both need the paid plan's client portal). None on drafts,
+     * card payments, otherwise the invoice's page (both need Pro's client portal). None on drafts,
      * paid invoices and estimates.
      *
      * @return array{url: string, pay: bool}|null

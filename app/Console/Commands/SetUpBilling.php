@@ -21,7 +21,7 @@ class SetUpBilling extends Command
 
     protected $signature = 'billing:setup';
 
-    protected $description = 'Create the paid plan prices and webhook in Stripe and save the STRIPE_* settings in .env';
+    protected $description = 'Create Pro prices and webhook in Stripe and save the STRIPE_* settings in .env';
 
     public function handle(): int
     {
@@ -82,7 +82,7 @@ class SetUpBilling extends Command
             'recurring' => ['interval' => $interval === 'monthly' ? 'month' : 'year'],
             'lookup_key' => $lookup,
             'transfer_lookup_key' => 'true',
-            ...($product ? ['product' => $product] : ['product_data' => ['name' => config('app.name').' paid plan']]),
+            ...($product ? ['product' => $product] : ['product_data' => ['name' => config('app.name').' Pro plan']]),
         ])->json('id');
     }
 

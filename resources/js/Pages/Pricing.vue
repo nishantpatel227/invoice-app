@@ -40,8 +40,7 @@ const paidHighlights = computed(() => ['Everything in Free', 'Email and online p
 // What the paid button does, depending on who's looking
 const paidAction = computed<{ label: string; href?: string; upgrade?: boolean; trial?: boolean }>(() => {
     if (!user.value) return { label: `Start your ${props.trialDays}-day free trial`, href: register({ query: { trial: 1 } }).url };
-    if (plan.value?.subscribed)
-        return props.canManage ? { label: 'Manage billing', href: billingRoutes.show().url } : { label: 'You’re on the paid plan' };
+    if (plan.value?.subscribed) return props.canManage ? { label: 'Manage billing', href: billingRoutes.show().url } : { label: 'You’re on Pro' };
     if (plan.value?.canStartTrial && props.canManage) return { label: `Start your ${props.trialDays}-day free trial`, trial: true };
     if (!props.checkoutEnabled) return { label: 'Upgrading opens soon' };
     if (!props.canManage) return { label: 'Ask the team owner to upgrade' };
@@ -61,7 +60,7 @@ const currentLabel = computed(() => {
 const faqs = computed(() => [
     {
         q: 'Do I need a card for the trial?',
-        a: `No. Start your ${props.trialDays}-day free trial of the paid plan whenever you like: from this page, or from Billing once you have an account. Nothing is charged, and you don’t have to cancel anything. Each account gets one trial.`,
+        a: `No. Start your ${props.trialDays}-day free trial of Pro whenever you like: from this page, or from Billing once you have an account. Nothing is charged, and you don’t have to cancel anything. Each account gets one trial.`,
     },
     {
         q: 'What happens when the trial ends?',
@@ -136,7 +135,7 @@ const faqs = computed(() => [
                 <!-- Paid -->
                 <section class="plan canopy" aria-labelledby="plan-paid">
                     <div class="flex items-center justify-between gap-2">
-                        <h2 id="plan-paid" class="text-2xl font-semibold">Paid</h2>
+                        <h2 id="plan-paid" class="text-2xl font-semibold">Pro</h2>
                         <span
                             v-if="currentLabel === 'paid' || currentLabel === 'paid-trial'"
                             class="rounded-full bg-primary-soft px-3 py-1 text-sm font-medium text-primary-soft-foreground"
@@ -201,7 +200,7 @@ const faqs = computed(() => [
             </div>
 
             <section class="mt-16 sm:mt-24" aria-labelledby="h-features">
-                <h2 id="h-features" class="home-title">What the paid plan adds</h2>
+                <h2 id="h-features" class="home-title">What Pro adds</h2>
                 <ul class="mt-8 grid gap-x-12 gap-y-4 sm:mt-12 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-3">
                     <li v-for="f in paidFeatures" :key="f.key" class="flex gap-3">
                         <Check class="mt-0.5 h-5 w-5 shrink-0 text-primary" />

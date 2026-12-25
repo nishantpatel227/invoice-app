@@ -1,0 +1,40 @@
+<?php
+
+use Symfony\Component\Finder\Finder;
+
+// Wording rules from docs/brand-guideline.md (Voice), checked in the text people see: Vue templates and strings,
+// Blade views and PHP strings. Comments are left out.
+
+/** Every non-comment line of the app's own Vue, TS, Blade and PHP files: [file:line => text] */
+function shownLines(): array
+{
+    static $lines;
+    if ($lines !== null) {
+        return $lines;
+    }
+    $lines = [];
+    $finder = Finder::create()->files()->in([resource_path('js'), resource_path('views'), app_path()])
+        ->name(['*.vue', '*.ts', '*.php'])->notPath(['__tests__', 'actions', 'routes', 'wayfinder']);
+    foreach ($finder as $file) {
+        $text = $file->getContents();
+        // Drop block comments (/* */, <!-- -->, {{-- --}}) but keep line numbers
+        $text = preg_replace_callback('#/\*.*?\*/|<!--.*?-->|\{\{--.*?--\}\}#s', fn ($m) => str_repeat("\n", substr_count($m[0], "\n")), $text);
+        foreach (explode("\n", $text) as $i => $line) {
+            if (preg_match('#^\s*(//|\*|\#)#', $line)) {
+                continue;
+            }
+            $lines[$file->getRelativePathname().':'.($i + 1)] = preg_replace('#\s//\s.*$#', '', $line);
+        }
+    }
+
+    return $lines;
+}
+
+function linesMatching(string $pattern): array
+{
+    return array_keys(array_filter(shownLines(), fn ($line) => preg_match($pattern, $line)));
+}
+
+it('calls the paid plan Pro (#137)', function () {
+    expect(linesMatching('/\b[Pp]aid plan\b/'))->toBe([]);
+});

@@ -18,7 +18,7 @@ abstract class Controller
         Inertia::flash('toast', array_filter(['type' => $type, 'message' => $message, 'action' => $action]));
     }
 
-    /** Open the upgrade dialog on the next page: what the paid plan adds, and how to get it. */
+    /** Open the upgrade dialog on the next page: what Pro adds, and how to get it. */
     protected function upgradePrompt(Feature $feature): void
     {
         Inertia::flash('upgrade', ['feature' => $feature->value, 'message' => $feature->upgradeMessage()]);

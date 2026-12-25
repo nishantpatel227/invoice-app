@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One receipt for InvoLeaf's paid plan (owners). Built from Stripe's invoice on demand; not one of the team's client invoices.
+// One receipt for InvoLeaf Pro (owners). Built from Stripe's invoice on demand; not one of the team's client invoices.
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
@@ -18,7 +18,7 @@ const credit = computed(() => props.receipt.status === 'credit');
     <AuthenticatedLayout
         :title="`${credit ? 'Credit note' : 'Receipt'} ${receipt.number ?? ''}`"
         :crumbs="[{ label: 'Billing', href: billingRoutes.show().url }]"
-        subtitle="Your InvoLeaf paid plan"
+        subtitle="Your InvoLeaf Pro plan"
     >
         <template #actions>
             <a :href="billingRoutes.receipt.pdf(receipt.id).url" class="btn-secondary" data-test="receipt-pdf"><Download class="ic" />Download PDF</a>
@@ -46,7 +46,7 @@ const credit = computed(() => props.receipt.status === 'credit');
                 </div>
                 <div>
                     <dt class="text-muted-foreground">Plan</dt>
-                    <dd class="font-medium">Paid · {{ receipt.interval === 'year' ? 'yearly' : 'monthly' }}</dd>
+                    <dd class="font-medium">Pro · {{ receipt.interval === 'year' ? 'yearly' : 'monthly' }}</dd>
                 </div>
                 <div>
                     <dt class="text-muted-foreground">Period</dt>

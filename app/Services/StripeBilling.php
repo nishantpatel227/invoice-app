@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 
 /**
- * The paid plan subscription, on InvoLeaf's own Stripe account (config/services.php `stripe`).
+ * Pro subscription, on InvoLeaf's own Stripe account (config/services.php `stripe`).
  * Talks to Stripe's REST API directly, like StripeCheckout does for clients' Pay now links.
  * Stripe Checkout takes the first payment; the billing portal updates the card; the webhook
  * (BillingWebhookController) keeps the team in step through sync().
@@ -17,10 +17,10 @@ class StripeBilling
 {
     private const API = 'https://api.stripe.com/v1';
 
-    /** Statuses that keep the paid plan. past_due is the grace period while Stripe retries a failed payment. */
+    /** Statuses that keep Pro. past_due is the grace period while Stripe retries a failed payment. */
     public const PAID_STATUSES = ['trialing', 'active', 'past_due'];
 
-    /** Keys and both prices are set, so the paid plan can be bought. */
+    /** Keys and both prices are set, so Pro can be bought. */
     public static function enabled(): bool
     {
         return filled(config('services.stripe.secret'))
@@ -46,7 +46,7 @@ class StripeBilling
         return $customer['id'];
     }
 
-    /** A Checkout page for the paid plan; returns its URL. On a trial, the first charge waits until the trial ends. */
+    /** A Checkout page for Pro; returns its URL. On a trial, the first charge waits until the trial ends. */
     public function checkoutUrl(Team $team, string $interval): string
     {
         $params = [

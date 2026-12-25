@@ -127,7 +127,7 @@ const plan = computed(() => page.props.auth.plan);
 const planLink = computed(() =>
     can.value.manageTeam ? { label: 'Plan & billing', href: planBillingRoutes.show().url } : { label: 'Plan & pricing', href: pricing().url },
 );
-const planLabel = computed(() => (!plan.value ? '' : plan.value.onTrial ? 'Trial' : plan.value.name === 'paid' ? 'Paid' : 'Free'));
+const planLabel = computed(() => (!plan.value ? '' : plan.value.onTrial ? 'Trial' : plan.value.name === 'paid' ? 'Pro' : 'Free'));
 const account = computed<{ label: string; items: NavItem[] }[]>(() => [
     {
         label: 'Settings',

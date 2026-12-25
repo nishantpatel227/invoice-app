@@ -27,7 +27,7 @@ class RunRecurringInvoices extends Command
                 $profile->update(['is_active' => false]);
                 activity('team')->performedOn($profile->team)->tap(fn ($a) => $a->team_id = $profile->team_id)
                     ->withProperties(['actor' => config('app.name')])
-                    ->log('paused the recurring schedule '.($profile->name ?: "#{$profile->id}").' (recurring invoices need the paid plan)');
+                    ->log('paused the recurring schedule '.($profile->name ?: "#{$profile->id}").' (recurring invoices need Pro)');
                 $this->line("Paused schedule {$profile->id} ({$profile->team->name}): free plan");
             });
 

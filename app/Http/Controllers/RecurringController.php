@@ -90,7 +90,7 @@ class RecurringController extends Controller
     public function toggle(Request $request, RecurringProfile $recurring)
     {
         $this->authorizeProfile($request, $recurring);
-        // Pausing is always allowed; resuming needs the paid plan
+        // Pausing is always allowed; resuming needs Pro
         if (! $recurring->is_active && ! $request->user()->currentTeam->canUse(Feature::Recurring)) {
             $this->upgradePrompt(Feature::Recurring);
 

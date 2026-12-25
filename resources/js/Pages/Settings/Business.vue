@@ -355,7 +355,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                     </h2>
                     <p class="mb-5 text-sm text-muted-foreground">
                         A one-time fee when an invoice is paid late. Put it in your terms first, so your client has agreed to it.
-                        <template v-if="!canLateFee">Part of the paid plan.</template>
+                        <template v-if="!canLateFee">Part of Pro.</template>
                     </p>
                     <div class="grid gap-4 sm:grid-cols-3">
                         <Field label="Fee" for="lf-fee" :error="form.errors.late_fee">
@@ -417,7 +417,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                     </h2>
                     <p class="mb-4 text-sm text-muted-foreground">
                         We email the client a polite reminder, each one once per invoice.
-                        <template v-if="!canRemind">Part of the paid plan.</template>
+                        <template v-if="!canRemind">Part of Pro.</template>
                     </p>
                     <label class="mb-4 flex items-center gap-2 text-sm font-medium"
                         ><input v-model="form.reminders_enabled" type="checkbox" class="check" />Send reminders automatically</label
