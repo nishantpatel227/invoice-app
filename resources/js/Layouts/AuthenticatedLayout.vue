@@ -249,7 +249,7 @@ function resend() {
     <div class="app-bg grid h-dvh grid-cols-1 md:grid-cols-[auto_minmax(0,1fr)]">
         <!-- Sidebar (tablet and desktop) -->
         <aside
-            class="hidden h-dvh flex-col rounded-br-4xl canopy transition-[width] duration-(--dur-base) ease-out [view-transition-name:sidebar] md:flex"
+            class="hidden h-dvh flex-col rounded-br-xl canopy transition-[width] duration-(--dur-base) ease-out [view-transition-name:sidebar] md:flex"
             :class="rail ? 'w-[72px]' : 'w-[248px]'"
             aria-label="Main"
         >
@@ -288,7 +288,7 @@ function resend() {
                 <DropdownMenuRoot>
                     <DropdownMenuTrigger
                         data-test="account-menu"
-                        class="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-muted"
+                        class="flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-muted"
                         :class="rail && 'justify-center'"
                     >
                         <Avatar :name="user.name" />
@@ -336,7 +336,7 @@ function resend() {
         <!-- Main column -->
         <div class="app-sky flex h-dvh min-w-0 flex-col overflow-hidden">
             <header
-                class="relative z-10 flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 [view-transition-name:topbar] max-md:rounded-br-4xl max-md:canopy md:h-16 md:flex-nowrap md:py-0 lg:px-6"
+                class="relative z-sticky flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-4 [view-transition-name:topbar] max-md:rounded-br-xl max-md:canopy md:h-16 md:flex-nowrap md:py-0 lg:px-6"
             >
                 <Link :href="dashboard().url" class="relative h-7 w-7 md:hidden" aria-label="InvoLeaf home"
                     ><InvoLeafMark class="h-full w-full"
@@ -370,7 +370,7 @@ function resend() {
                     data-test="search"
                     @click="palette = true"
                 >
-                    <Search class="ic" />Search invoices, clients…<kbd class="ml-auto rounded border border-border px-1.5 text-xs">{{
+                    <Search class="ic" />Search invoices, clients…<kbd class="ml-auto rounded-sm border border-border px-1.5 text-xs">{{
                         keyLabel('K')
                     }}</kbd>
                 </button>
@@ -435,7 +435,7 @@ function resend() {
 
         <!-- Bottom tab bar (phone) -->
         <nav
-            class="tabbar fixed inset-x-0 bottom-0 z-30 grid items-end px-2 [view-transition-name:tabbar] md:hidden"
+            class="tabbar fixed inset-x-0 bottom-0 z-nav grid items-end px-2 [view-transition-name:tabbar] md:hidden"
             :class="can.edit && !editingDocument ? 'grid-cols-5' : 'grid-cols-4'"
             aria-label="Main"
         >
@@ -473,7 +473,7 @@ function resend() {
             enter-active-class="transition-opacity duration-(--dur-base)"
             leave-active-class="transition-opacity duration-(--dur-base)"
         >
-            <div v-if="sheet" class="fixed inset-0 z-40 bg-black/45 md:hidden" @click="sheet = false"></div>
+            <div v-if="sheet" class="fixed inset-0 z-overlay bg-backdrop md:hidden" @click="sheet = false"></div>
         </Transition>
         <Transition
             enter-from-class="translate-y-full"
@@ -483,7 +483,7 @@ function resend() {
         >
             <section
                 v-if="sheet"
-                class="fixed inset-x-0 bottom-0 z-41 max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-card px-4 pt-2.5 pb-[max(20px,env(safe-area-inset-bottom))] md:hidden"
+                class="fixed inset-x-0 bottom-0 z-overlay max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-xl bg-card px-4 pt-2.5 pb-[max(20px,env(safe-area-inset-bottom))] md:hidden"
                 style="box-shadow: var(--shadow-lg)"
                 role="dialog"
                 aria-modal="true"
@@ -508,7 +508,7 @@ function resend() {
                             @click="switchTeam(t)"
                         >
                             <span
-                                class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-xs font-semibold"
+                                class="grid h-7 w-7 shrink-0 place-items-center rounded-sm text-xs font-semibold"
                                 :class="t.id === team?.id ? 'bg-primary text-primary-foreground' : 'bg-muted'"
                                 >{{ initials(t.name) }}</span
                             >
@@ -565,7 +565,7 @@ function resend() {
                 <div v-for="[keys, does] in shortcuts" :key="keys" class="flex items-center justify-between gap-4">
                     <dt>{{ does }}</dt>
                     <dd>
-                        <kbd class="rounded border border-border px-2 py-0.5 text-xs">{{ keys }}</kbd>
+                        <kbd class="rounded-sm border border-border px-2 py-0.5 text-xs">{{ keys }}</kbd>
                     </dd>
                 </div>
             </dl>

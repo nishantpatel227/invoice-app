@@ -86,14 +86,14 @@ function value(change: HistoryEntry['changes'][number], v: unknown) {
             <h2 v-if="g.label" class="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">{{ g.label }}</h2>
             <ol class="relative grid gap-4 before:absolute before:top-2 before:bottom-2 before:left-[15px] before:w-px before:bg-border">
                 <li v-for="e in g.items" :key="e.id" class="relative flex gap-3">
-                    <span class="relative z-1 grid h-8 w-8 shrink-0 place-items-center rounded-full ring-4 ring-card" :class="tones[e.kind]"
+                    <span class="relative z-raised grid h-8 w-8 shrink-0 place-items-center rounded-full ring-4 ring-card" :class="tones[e.kind]"
                         ><component :is="icons[e.kind]" class="h-4 w-4"
                     /></span>
                     <div class="min-w-0 flex-1 pt-1 text-sm">
                         <p class="leading-snug">
                             <span class="font-medium">{{ e.is_you ? 'You' : e.who }}</span><span
                                 v-if="e.external"
-                                class="ml-1 rounded bg-muted px-1 py-px text-xs font-medium text-muted-foreground"
+                                class="ml-1 rounded-sm bg-muted px-1 py-px text-xs font-medium text-muted-foreground"
                                 >{{ e.external }}</span
                             >
                             {{ ' ' }}

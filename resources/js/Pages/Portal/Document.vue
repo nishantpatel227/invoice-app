@@ -95,7 +95,7 @@ function sendAnswer() {
 
 <template>
     <PortalLayout :title="`${label} ${doc.invoice_number} from ${business.name}`" :business="business">
-        <div v-if="justPaid && status !== 'paid'" class="rise mb-5 flex items-start gap-3 rounded-2xl bg-pill p-5 text-pill-foreground" role="status">
+        <div v-if="justPaid && status !== 'paid'" class="rise mb-5 flex items-start gap-3 rounded-lg bg-pill p-5 text-pill-foreground" role="status">
             <PartyPopper class="mt-0.5 h-5 w-5 shrink-0" /><span>Thank you, your payment went through. It can take a minute to show here.</span>
         </div>
 

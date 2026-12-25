@@ -36,7 +36,7 @@ onUnmounted(off);
 <template>
     <Modal v-model:open="open" :title="feature ? `${feature.label}: part of the paid plan` : ''" :description="feature?.description">
         <div v-if="paid && feature" class="grid gap-4">
-            <div class="rounded-xl bg-primary-soft p-4 text-primary-soft-foreground">
+            <div class="rounded-md bg-primary-soft p-4 text-primary-soft-foreground">
                 <div class="flex items-center gap-2 font-semibold"><Sparkles class="ic" />Paid plan</div>
                 <p class="mt-1 text-sm">
                     <span class="text-lg font-semibold">{{ price }}</span> a month, or {{ formatMoney(paid.prices.yearly, paid.currency) }} a year

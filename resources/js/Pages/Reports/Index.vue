@@ -158,8 +158,8 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                         :title="`${m.label}: invoiced ${money(m.invoiced)}, collected ${money(m.collected)}`"
                     >
                         <div class="flex h-40 w-full items-end justify-center gap-0.5">
-                            <div class="w-1/2 max-w-4 rounded-t bg-primary/35" :style="{ height: (m.invoiced / maxMonth) * 100 + '%' }"></div>
-                            <div class="w-1/2 max-w-4 rounded-t bg-primary" :style="{ height: (m.collected / maxMonth) * 100 + '%' }"></div>
+                            <div class="w-1/2 max-w-4 rounded-t-sm bg-primary/35" :style="{ height: (m.invoiced / maxMonth) * 100 + '%' }"></div>
+                            <div class="w-1/2 max-w-4 rounded-t-sm bg-primary" :style="{ height: (m.collected / maxMonth) * 100 + '%' }"></div>
                         </div>
                     </div>
                 </div>

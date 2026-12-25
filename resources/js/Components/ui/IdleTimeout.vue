@@ -80,7 +80,7 @@ const countdown = computed(() => `${Math.floor(left.value / 60)}:${String(left.v
         size="max-w-sm"
         @update:open="(v) => !v && stay()"
     >
-        <div class="flex items-center gap-3 rounded-xl bg-muted p-4 text-sm text-muted-foreground">
+        <div class="flex items-center gap-3 rounded-md bg-muted p-4 text-sm text-muted-foreground">
             <Clock class="h-5 w-5 shrink-0" />
             <span>No activity for a while. Unsaved changes in the invoice editor are kept as a draft.</span>
         </div>

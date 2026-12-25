@@ -67,7 +67,7 @@ function onKey(e: KeyboardEvent) {
             <PopoverContent
                 align="start"
                 :side-offset="8"
-                class="pop menu z-50 w-(--reka-popover-trigger-width) p-2 text-foreground"
+                class="pop menu z-modal w-(--reka-popover-trigger-width) p-2 text-foreground"
                 style="box-shadow: var(--shadow-lg)"
             >
                 <div class="relative mb-2">
@@ -89,7 +89,7 @@ function onKey(e: KeyboardEvent) {
                         :key="c.id"
                         role="option"
                         :aria-selected="c.id === model"
-                        class="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm"
+                        class="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm"
                         :class="i === active ? 'bg-muted' : ''"
                         @mousemove="active = i"
                         @click="choose(c)"

@@ -125,7 +125,7 @@ function clearFilters() {
                 <!-- Toolbar / bulk bar -->
                 <div
                     v-if="sel.count.value"
-                    class="flex flex-wrap items-center gap-2 rounded-t-[20px] bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
+                    class="flex flex-wrap items-center gap-2 rounded-t-lg bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
                 >
                     <b class="mr-2 font-medium">{{ sel.count.value }} selected</b>
                     <button type="button" class="btn-secondary btn-sm" :disabled="busy" @click="bulk('sent')"><Send class="ic" />Mark sent</button>

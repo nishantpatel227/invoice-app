@@ -69,13 +69,13 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
 <template>
     <div
         data-paper
-        class="@container relative overflow-hidden rounded-xl border border-paper-line bg-white p-(--pad) text-xs leading-relaxed text-paper-text [--pad:1rem] sm:[--pad:1.5rem]"
+        class="@container relative overflow-hidden rounded-md border border-paper-line bg-white p-(--pad) text-xs leading-relaxed text-paper-text [--pad:1rem] sm:[--pad:1.5rem]"
         style="box-shadow: var(--shadow-md); color-scheme: light"
     >
         <div class="grid grid-cols-2 items-start gap-3 @lg:grid-cols-3">
             <div class="min-w-0 @lg:col-span-2">
                 <img v-if="business?.logo_url" :src="business.logo_url" :alt="businessName" class="mb-3 max-h-12 max-w-40 object-contain" />
-                <div v-else class="mb-3 grid h-10 w-10 place-items-center rounded-[10px] bg-navy text-sm font-bold text-white" aria-hidden="true">
+                <div v-else class="mb-3 grid h-10 w-10 place-items-center rounded-md bg-navy text-sm font-bold text-white" aria-hidden="true">
                     {{ initials }}
                 </div>
                 <div class="text-sm font-bold text-paper-ink">{{ businessName }}</div>
@@ -122,7 +122,7 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                     <div class="break-words">{{ invoice.po_number }}</div></template
                 >
             </div>
-            <div class="rounded-lg bg-navy px-3 py-2.5 text-white @max-lg:col-span-2">
+            <div class="rounded-md bg-navy px-3 py-2.5 text-white @max-lg:col-span-2">
                 <div class="flex justify-between gap-2 font-semibold">
                     <span>{{ isEstimate ? 'Estimate total' : paidInFull ? 'Paid in full' : deposit ? 'Deposit due now' : 'Amount due' }}</span><span
                         class="font-semibold"
@@ -147,11 +147,11 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                 <thead>
                     <!-- The shadow covers the pale seams between cells when the sheet is scaled -->
                     <tr class="bg-navy text-left text-white [&>th:not(:last-child)]:shadow-[1px_0_var(--navy)]">
-                        <th class="rounded-l-md py-2 pl-2 font-semibold @sm:pl-3">Description</th>
+                        <th class="rounded-l-sm py-2 pl-2 font-semibold @sm:pl-3">Description</th>
                         <th class="py-2 text-right font-semibold">{{ quantityLabels[invoice.quantity_label ?? 'qty'] ?? 'Qty' }}</th>
                         <th class="py-2 text-right font-semibold">Rate</th>
                         <th v-if="hasLineTax" class="py-2 pl-3 text-right font-semibold">Tax</th>
-                        <th class="rounded-r-md py-2 pr-2 text-right font-semibold @sm:pr-3">Amount</th>
+                        <th class="rounded-r-sm py-2 pr-2 text-right font-semibold @sm:pr-3">Amount</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-paper-total">
@@ -206,12 +206,12 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                 </div>
                 <div
                     v-if="!deposit && !paidInFull"
-                    class="mt-1.5 -mr-3 flex justify-between rounded-lg bg-paper-total px-3 py-2 text-sm font-bold text-paper-ink"
+                    class="mt-1.5 -mr-3 flex justify-between rounded-md bg-paper-total px-3 py-2 text-sm font-bold text-paper-ink"
                 >
                     <span>Balance due</span><span>{{ formatMoney(balance, currency) }}</span>
                 </div>
             </template>
-            <div v-if="deposit && !paidInFull" class="mt-1.5 -mr-3 rounded-lg bg-paper-total px-3 py-2 text-paper-ink">
+            <div v-if="deposit && !paidInFull" class="mt-1.5 -mr-3 rounded-md bg-paper-total px-3 py-2 text-paper-ink">
                 <div class="flex justify-between text-sm font-bold">
                     <span>Deposit due now</span><span>{{ formatMoney(deposit, currency) }}</span>
                 </div>

@@ -42,7 +42,7 @@ const passkeyMessage = computed(() =>
 
 <template>
     <GuestLayout title="Welcome back" subtitle="Sign in to see where your money stands.">
-        <div v-if="status" class="mb-5 rounded-xl bg-pill px-4 py-3 text-pill-foreground">{{ status }}</div>
+        <div v-if="status" class="mb-5 rounded-md bg-pill px-4 py-3 text-pill-foreground">{{ status }}</div>
         <SocialButtons :providers="socialProviders" />
         <!-- A first sign-in with Google or Microsoft creates the account -->
         <p v-if="socialProviders.length" class="mb-4 text-sm text-muted-foreground">
@@ -80,7 +80,7 @@ const passkeyMessage = computed(() =>
                     />
                     <button
                         type="button"
-                        class="absolute top-1/2 right-1 -translate-y-1/2 rounded-lg p-3 text-muted-foreground hover:text-foreground"
+                        class="absolute top-1/2 right-1 -translate-y-1/2 rounded-md p-3 text-muted-foreground hover:text-foreground"
                         :aria-label="show ? 'Hide password' : 'Show password'"
                         @click="show = !show"
                     >

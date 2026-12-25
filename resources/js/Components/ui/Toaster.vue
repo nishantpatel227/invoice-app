@@ -12,7 +12,7 @@ const tones = {
 
 <template>
     <div
-        class="pointer-events-none fixed inset-x-4 bottom-24 z-[60] flex flex-col items-center gap-2 md:inset-x-auto md:right-6 md:bottom-6 md:items-end"
+        class="pointer-events-none fixed inset-x-4 bottom-24 z-toast flex flex-col items-center gap-2 md:inset-x-auto md:right-6 md:bottom-6 md:items-end"
         aria-live="polite"
         role="status"
     >
@@ -25,7 +25,7 @@ const tones = {
             <div
                 v-for="t in toasts"
                 :key="t.id"
-                class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl bg-menu p-4 text-sm"
+                class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg bg-menu p-4 text-sm"
                 style="box-shadow: var(--shadow-lg)"
             >
                 <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full" :class="tones[t.type]"
@@ -48,7 +48,7 @@ const tones = {
                 </button>
                 <button
                     type="button"
-                    class="shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                    class="shrink-0 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
                     aria-label="Dismiss"
                     @click="dismiss(t.id)"
                 >

@@ -68,7 +68,7 @@ const closed = computed(() => props.invoices.filter((i) => !open.value.includes(
                 <h2 class="px-3 pb-2 text-2xl font-semibold">{{ group.title }}</h2>
                 <ul>
                     <li v-for="d in group.rows" :key="d.url">
-                        <a :href="d.url" class="flex items-center gap-3 rounded-2xl px-3 py-3.5 transition-colors hover:bg-pill">
+                        <a :href="d.url" class="flex items-center gap-3 rounded-lg px-3 py-3.5 transition-colors hover:bg-pill">
                             <div class="min-w-0 flex-1">
                                 <div class="text-lg font-semibold">{{ d.number }}</div>
                                 <div class="text-sm text-muted-foreground">

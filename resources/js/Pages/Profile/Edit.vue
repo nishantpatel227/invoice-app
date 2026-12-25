@@ -123,7 +123,7 @@ function deleteAccount() {
                     <PasskeysCard :passkeys="passkeys" />
                     <div v-if="socialProviders.length || socialAccounts.length" class="well p-4">
                         <div class="flex items-start gap-4">
-                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-card text-muted-foreground"
+                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-card text-muted-foreground"
                                 ><Link2 class="h-5 w-5"
                             /></span>
                             <div class="min-w-0 flex-1">
@@ -131,7 +131,7 @@ function deleteAccount() {
                                 <p class="text-sm text-muted-foreground">Sign in with Google or Microsoft.</p>
                             </div>
                         </div>
-                        <ul class="mt-4 rounded-xl bg-card text-sm">
+                        <ul class="mt-4 rounded-md bg-card text-sm">
                             <li v-for="p in socialProviders" :key="p.key" class="flex items-center justify-between gap-3 px-4 py-3">
                                 <span
                                     ><b class="font-medium">{{ p.label }}</b>

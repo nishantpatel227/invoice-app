@@ -16,7 +16,7 @@ defineProps<{ title: string; business: Business }>();
     <PublicLayout>
         <header class="hero-ink relative mx-auto flex max-w-6xl items-center gap-3 px-5 py-5 sm:px-8 sm:py-7">
             <img v-if="business.logo_url" :src="business.logo_url" :alt="business.name" class="h-11 max-w-40 object-contain" />
-            <span v-else class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-navy text-lg font-semibold text-white">{{
+            <span v-else class="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-navy text-lg font-semibold text-white">{{
                 business.name?.charAt(0)
             }}</span>
             <div class="min-w-0">
