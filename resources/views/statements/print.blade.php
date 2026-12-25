@@ -63,9 +63,9 @@
         <tbody>
             @foreach ($group['invoices'] as $invoice)
                 <tr>
-                    <td><a href="{{ $invoice->publicUrl() }}" style="color: #2b59c3; text-decoration: none;">{{ $invoice->invoice_number }}</a></td>
+                    <td><a href="{{ $invoice->publicUrl() }}" style="color: #2149a5; text-decoration: none;">{{ $invoice->invoice_number }}</a></td>
                     <td>{{ $invoice->date?->format('M j, Y') ?? '—' }}</td>
-                    <td>{{ $invoice->due_date?->format('M j, Y') ?? '—' }}@if ($invoice->display_status === 'overdue')<div style="color: #991b1b;">Overdue</div>@endif</td>
+                    <td>{{ $invoice->due_date?->format('M j, Y') ?? '—' }}@if ($invoice->display_status === 'overdue')<div style="color: #b91c1c;">Overdue</div>@endif</td>
                     <td class="r">{{ $money($invoice->total) }}</td>
                     <td class="r">{{ $money($invoice->amount_paid) }}</td>
                     <td class="r">{{ $money($invoice->balance) }}</td>

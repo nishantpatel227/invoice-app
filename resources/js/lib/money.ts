@@ -2,20 +2,14 @@ const formatters = new Map<string, Intl.NumberFormat>();
 
 /**
  * Format an amount in a currency, e.g. formatMoney(1234.5, 'CAD') -> "$1,234.50".
- * Falls back to CAD when the currency code is missing or invalid.
+ * Falls back to CAD when the currency code is missing or invalid. App\Support\Money::format writes emails and PDFs
+ * the same way; both are tested against tests/fixtures/money.json (#133).
  */
 export function formatMoney(amount: number | string | null | undefined, currency: string | null | undefined = 'CAD'): string {
-    let code = String(currency || 'CAD').toUpperCase();
-
+    const code = currencyCode(currency);
     if (!formatters.has(code)) {
-        try {
-            formatters.set(code, new Intl.NumberFormat('en-CA', { style: 'currency', currency: code }));
-        } catch {
-            code = 'CAD';
-            if (!formatters.has(code)) {
-                formatters.set(code, new Intl.NumberFormat('en-CA', { style: 'currency', currency: code }));
-            }
-        }
+        // signDisplay 'negative': no "-$0.00" for an amount that rounds to nothing
+        formatters.set(code, new Intl.NumberFormat('en-CA', { style: 'currency', currency: code, signDisplay: 'negative' }));
     }
 
     return formatters.get(code)!.format(Number(amount) || 0);

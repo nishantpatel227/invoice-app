@@ -11,8 +11,8 @@ Status: **Done** (merged into `uat`), **In progress**, **To do**. Everything rea
 | Critical fixes | C1–C7 | #98–#104 | #105–#108, released in #109 | Done, on production |
 | A. Quick wins | Link image, M8, M11, L7, L9, L14 | #110–#115 | #116 | Done |
 | B. Foundations | M13–M17 | #117–#121 | #122 | Done |
-| C. Brand guideline | Guideline and this file | #123 | — | In progress |
-| D. Mobile and screens | M1–M7, M9, M10, M12, M18 | — | — | To do |
+| C. Brand guideline | Guideline and this file | #123 | #135 | Done |
+| D. Mobile and screens | M1–M7, M9, M10, M12, M18 | #124–#134 | #136 | Done |
 | E. Wording sweep | M19–M22, L1–L6, L8, L10–L13 | — | — | To do |
 
 ## Critical
@@ -31,24 +31,24 @@ Status: **Done** (merged into `uat`), **In progress**, **To do**. Everything rea
 
 | ID | Finding | Ticket | Status |
 |---|---|---|---|
-| M1 | Phone controls under 44px | — | To do |
-| M2 | Hover effects stick after a tap | — | To do |
-| M3 | Phone side padding 12, 16 or 20px | — | To do |
-| M4 | Day/night switch in four places (decision: footer; inside the menu on phones) | — | To do |
-| M5 | Logo draws itself on every public page change | — | To do |
-| M6 | Dashboard change arrows: unclear colour and wording | — | To do |
-| M7 | Status shown three ways; "#INV-" prefix | — | To do |
+| M1 | Phone controls under 44px | #124 | Done |
+| M2 | Hover effects stick after a tap | #125 | Done |
+| M3 | Phone side padding 12, 16 or 20px | #126 | Done |
+| M4 | Day/night switch in four places (decision: footer; inside the menu on phones) | #127 | Done |
+| M5 | Logo draws itself on every public page change | #128 | Done |
+| M6 | Dashboard change arrows: unclear colour and wording | #129 | Done |
+| M7 | Status shown three ways; "#INV-" prefix | #130 | Done |
 | M8 | Paid invoice led with "Amount due $0.00" | #111 | Done |
-| M9 | Client's invoice squeezed on phones | — | To do |
-| M10 | PDF palette and monogram sizes differ from screen | — | To do |
+| M9 | Client's invoice squeezed on phones | #131 | Done |
+| M10 | PDF palette and monogram sizes differ from screen | #132 | Done |
 | M11 | Statement always said GST/HST | #112 | Done |
-| M12 | Three money formats | — | To do |
+| M12 | Three money formats | #133 | Done |
 | M13 | Work Sans loaded from Google; fonts undocumented | #117 | Done |
 | M14 | 24 one-off font sizes; 12px errors | #119 | Done |
 | M15 | Side columns 300/320/360px; uneven card gaps | #120 | Done |
 | M16 | 13 radii, 4 button heights, 3 backdrops, no z-index scale | #121 | Done |
 | M17 | Colour tokens not usable as classes; navy with 7 names | #118 | Done |
-| M18 | Night mode: monograms vanish, buttons lose shadow, browser bar colour | — | To do |
+| M18 | Night mode: monograms vanish, buttons lose shadow, browser bar colour | #134 | Done |
 | M19 | Paid plan called Pro, Paid and "the paid plan" (decision: Pro) | — | To do |
 | M20 | Menu labels don't match page titles | — | To do |
 | M21 | Optional fields marked three ways | — | To do |

@@ -63,6 +63,8 @@ const address = (c?: Client | null) =>
     ]
         .filter(Boolean)
         .join('\n');
+// "2 hours × $150.00" under each line on a narrow sheet; plain "2 × $150.00" for quantities
+const unitWord = computed(() => ({ hours: 'hrs', days: 'days' })[props.invoice.quantity_label as string] ?? '');
 const contact = computed(() => [props.business?.email, props.business?.phone, props.business?.website].filter(Boolean));
 </script>
 
@@ -75,20 +77,25 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
         <div class="grid grid-cols-2 items-start gap-3 @lg:grid-cols-3">
             <div class="min-w-0 @lg:col-span-2">
                 <img v-if="business?.logo_url" :src="business.logo_url" :alt="businessName" class="mb-3 max-h-12 max-w-40 object-contain" />
-                <div v-else class="mb-3 grid h-10 w-10 place-items-center rounded-md bg-navy text-sm font-bold text-white" aria-hidden="true">
+                <div v-else class="mb-3 grid h-11 w-11 place-items-center rounded-md bg-navy text-sm font-bold text-white" aria-hidden="true">
                     {{ initials }}
                 </div>
                 <div class="text-sm font-bold text-paper-ink">{{ businessName }}</div>
                 <div v-if="business" class="text-xs">
                     <div v-for="line in business.address" :key="line">{{ line }}</div>
-                    <div v-if="contact.length">{{ contact.join(' · ') }}</div>
+                    <!-- One per line on a narrow sheet; one line with separators when there's room (#131) -->
+                    <div v-if="contact.length" class="flex flex-col @md:flex-row @md:flex-wrap" data-test="contact">
+                        <span v-for="(c, i) in contact" :key="i"
+                            >{{ c }}<span v-if="i < contact.length - 1" class="hidden @md:inline" aria-hidden="true">&nbsp;·&nbsp;</span></span
+                        >
+                    </div>
                     <div v-if="business.tax_number">{{ business.tax_label || 'GST/HST' }} {{ business.tax_number }}</div>
                 </div>
             </div>
             <div class="min-w-0 text-right">
                 <div class="text-3xl leading-none font-bold tracking-tight text-paper-ink">{{ isEstimate ? 'Estimate' : 'Invoice' }}</div>
-                <div class="num mt-1.5">#{{ invoice.invoice_number }}</div>
-                <span v-if="!hideStatus" class="badge mt-2 bg-paper-total text-paper-quiet">{{
+                <div class="num mt-1.5">{{ invoice.invoice_number }}</div>
+                <span v-if="!hideStatus" class="badge mt-2" :class="`b-${status ?? invoice.status ?? 'draft'}`">{{
                     statusLabels[status ?? invoice.status] ?? 'Draft'
                 }}</span>
             </div>
@@ -148,9 +155,10 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                     <!-- The shadow covers the pale seams between cells when the sheet is scaled -->
                     <tr class="bg-navy text-left text-white [&>th:not(:last-child)]:shadow-[1px_0_var(--navy)]">
                         <th class="rounded-l-sm py-2 pl-2 font-semibold @sm:pl-3">Description</th>
-                        <th class="py-2 text-right font-semibold">{{ quantityLabels[invoice.quantity_label ?? 'qty'] ?? 'Qty' }}</th>
-                        <th class="py-2 text-right font-semibold">Rate</th>
-                        <th v-if="hasLineTax" class="py-2 pl-3 text-right font-semibold">Tax</th>
+                        <!-- A narrow sheet (a phone) shows two columns; quantity, rate and tax move under the description (#131) -->
+                        <th class="py-2 text-right font-semibold @max-md:hidden">{{ quantityLabels[invoice.quantity_label ?? 'qty'] ?? 'Qty' }}</th>
+                        <th class="py-2 text-right font-semibold @max-md:hidden">Rate</th>
+                        <th v-if="hasLineTax" class="py-2 pl-3 text-right font-semibold @max-md:hidden">Tax</th>
                         <th class="rounded-r-sm py-2 pr-2 text-right font-semibold @sm:pr-3">Amount</th>
                     </tr>
                 </thead>
@@ -161,10 +169,14 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
                             <div v-if="lines(item.description).length > 1" class="text-xs whitespace-pre-line">
                                 {{ lines(item.description).slice(1).join('\n') }}
                             </div>
+                            <div class="num mt-0.5 text-paper-quiet @md:hidden" data-test="line-detail">
+                                {{ item.quantity }}{{ unitWord && ` ${unitWord}` }} × {{ formatMoney(item.rate, currency)
+                                }}<template v-if="hasLineTax && taxShort(item.tax_code)"> · {{ taxShort(item.tax_code) }}</template>
+                            </div>
                         </td>
-                        <td class="num py-2.5 pl-2 text-right @sm:pl-3">{{ item.quantity }}</td>
-                        <td class="num py-2.5 pl-2 text-right whitespace-nowrap @sm:pl-3">{{ formatMoney(item.rate, currency) }}</td>
-                        <td v-if="hasLineTax" class="py-2.5 pl-2 text-right whitespace-nowrap @sm:pl-3">
+                        <td class="num py-2.5 pl-2 text-right @max-md:hidden @sm:pl-3">{{ item.quantity }}</td>
+                        <td class="num py-2.5 pl-2 text-right whitespace-nowrap @max-md:hidden @sm:pl-3">{{ formatMoney(item.rate, currency) }}</td>
+                        <td v-if="hasLineTax" class="py-2.5 pl-2 text-right whitespace-nowrap @max-md:hidden @sm:pl-3">
                             {{ taxShort(item.tax_code) }}
                         </td>
                         <td class="num py-2.5 pr-2 pl-2 text-right whitespace-nowrap @sm:pr-3 @sm:pl-3">

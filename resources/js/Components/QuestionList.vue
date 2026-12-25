@@ -66,8 +66,10 @@ summary::-webkit-details-marker {
         transform var(--dur-slow) var(--ease-out),
         background-color var(--dur-fast);
 }
-summary:hover .plus {
-    background: var(--pill-hover);
+@media (hover: hover) {
+    summary:hover .plus {
+        background: var(--pill-hover);
+    }
 }
 details[open] .plus {
     transform: rotate(45deg);

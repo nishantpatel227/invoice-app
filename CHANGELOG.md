@@ -34,6 +34,15 @@ Also:
 - The link preview picture shows the final navy logo (#110). The free invoice page's title is in sentence case (#114), and the app version no longer shows on public pages (#115).
 - The app's fonts ship with it instead of loading from Google, so pages paint sooner and visitors' details aren't sent to Google (#117).
 - One design system underneath every screen: named colours usable as classes, each written once (#118); one type scale with nothing under 12px and larger field errors (#119); one side column width and card spacing, tighter on phones (#120); and five corner radii, three button sizes, one modal backdrop and named layers (#121).
+- A written brand guideline and a progress file for the design audit, in `docs/` (#123).
+- Phones: everything you tap is at least 44px (#124); hover effects no longer stick after a tap (#125); every page shares one 16px edge, 32px from tablets up (#126).
+- The day/night switch lives in the footer on every page, and in the Me menu on phones (#127). The logo draws itself once per visit, not on every page change (#128).
+- Dashboard changes follow one colour rule: green when money in rises or money owed falls, red the other way; a first period says "New this period", and phones keep "vs last period" (#129).
+- An invoice's status looks the same on screen, on the client's page and in the PDF, with the same names, and invoice numbers have no "#" in front (#130).
+- The client's invoice fits a phone: line items stack, with quantity and rate under each description, and contact details are one per line (#131).
+- Invoice, statement and receipt PDFs use the screen's paper colours; plan receipts have readable labels and match the invoice PDF; the business monogram is one size (#132).
+- Money is written the same way in the app, emails and PDFs ("JP¥1,500", not "JPY 1,500.00"), and receipt emails no longer repeat the currency, as in "US$100.00 USD" (#133).
+- Night mode: business monograms stay visible, buttons keep their edge, and the phone's browser bar matches the page (#134).
 - Day and night (#95): every page starts on the device's setting and changes with it. When signed in, tapping the switch saves Day or Night on the account, so it's the same on every phone and computer until "Match device" is picked again. Signed out, a tap only lasts for that visit and nothing is kept. Signing in uses the account's choice right away; signing out goes back to the device.
 - The invoices report has a Late fee column.
 - The "Your plan" label on Pricing is readable at night, and a wide invoice table can be scrolled with the keyboard.

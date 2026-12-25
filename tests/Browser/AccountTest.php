@@ -391,3 +391,39 @@ it('keeps a visitor’s tap for this visit only and saves nothing', function () 
         ->assertScript("document.documentElement.dataset.theme === 'dark'")
         ->assertNoJavaScriptErrors();
 });
+
+it('puts the day/night switch in the footer, and in the Me sheet on phones (#127)', function () {
+    $inFooter = "document.querySelectorAll('[data-test=\"theme-switch\"]').length === 1 && !!document.querySelector('footer [data-test=\"theme-switch\"], [data-test=\"theme-switch\"]:not(header *)') && !document.querySelector('header [data-test=\"theme-switch\"]')";
+
+    visit('/login')->assertScript($inFooter)->assertNoJavaScriptErrors();
+
+    $this->actingAs($this->owner);
+    visit('/dashboard')->assertScript($inFooter)->assertNoJavaScriptErrors();
+
+    visit('/dashboard')->on()->mobile()
+        ->assertScript("!document.querySelector('[data-test=\"theme-switch\"]') || getComputedStyle(document.querySelector('[data-test=\"theme-switch\"]')).display === 'none'")
+        ->click('nav.tabbar button:has-text("Me")')
+        ->assertSee('Appearance')
+        ->assertNoJavaScriptErrors();
+});
+
+it('colours dashboard changes by one rule and keeps their context on phones (#129)', function () {
+    $this->actingAs($this->owner);
+
+    $page = visit('/dashboard?period=quarter')->on()->mobile();
+    $changes = $page->script("[...document.querySelectorAll('[data-test=change]')].map((el) => [el.closest('a').textContent.includes('Collected') ? 'collected' : el.closest('a').textContent.includes('Outstanding') ? 'outstanding' : 'issued', el.textContent.trim(), el.className, getComputedStyle(el.nextElementSibling ?? el).display])");
+
+    foreach ($changes as [$card, $text, $class, $subDisplay]) {
+        if (str_starts_with($text, 'New')) {
+            expect($text)->toBe('New this period');
+
+            continue;
+        }
+        $up = str_starts_with($text, '▲');
+        $good = $card === 'outstanding' ? ! $up : $up;
+        $expected = $card === 'collected' ? ($good ? 'text-on-navy-up' : 'text-on-navy-down') : ($good ? 'text-paid-fg' : 'text-overdue-fg');
+        expect($class)->toContain($expected)->and($subDisplay)->not->toBe('none');
+    }
+    expect($changes)->not->toBeEmpty();
+    $page->assertSee('vs last period')->assertNoJavaScriptErrors();
+});

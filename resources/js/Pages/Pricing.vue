@@ -91,8 +91,8 @@ const faqs = computed(() => [
     <PublicLayout>
         <PublicHeader />
 
-        <main class="relative mx-auto max-w-7xl px-3 pt-6 sm:px-8 sm:pt-5">
-            <div class="hero-ink flex flex-wrap items-end justify-between gap-6 px-2 sm:px-0">
+        <main class="relative mx-auto max-w-7xl px-4 pt-6 sm:px-8 sm:pt-5">
+            <div class="hero-ink flex flex-wrap items-end justify-between gap-6">
                 <div class="max-w-2xl">
                     <h1 class="home-title">Simple pricing</h1>
                     <p class="mt-3 text-lg text-pretty">Invoicing is free. Try everything else free for {{ trialDays }} days.</p>
@@ -200,7 +200,7 @@ const faqs = computed(() => [
                 </section>
             </div>
 
-            <section class="mt-16 px-1 sm:mt-24 sm:px-0" aria-labelledby="h-features">
+            <section class="mt-16 sm:mt-24" aria-labelledby="h-features">
                 <h2 id="h-features" class="home-title">What the paid plan adds</h2>
                 <ul class="mt-8 grid gap-x-12 gap-y-4 sm:mt-12 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-3">
                     <li v-for="f in paidFeatures" :key="f.key" class="flex gap-3">
@@ -213,7 +213,7 @@ const faqs = computed(() => [
                 </ul>
             </section>
 
-            <QuestionList class="mt-16 px-1 sm:mt-24 sm:px-0" :items="faqs" />
+            <QuestionList class="mt-16 sm:mt-24" :items="faqs" />
         </main>
 
         <PublicFooter />

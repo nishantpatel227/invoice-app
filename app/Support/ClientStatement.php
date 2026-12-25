@@ -28,7 +28,7 @@ class ClientStatement
     /** "$500.00 CAD and $40.00 USD" */
     public static function total(Client $client): string
     {
-        return self::owed($client)->map(fn ($g, $currency) => Money::format($g['owed'], $currency)." {$currency}")->join(', ', ' and ') ?: 'Nothing';
+        return self::owed($client)->map(fn ($g, $currency) => Money::withCode($g['owed'], $currency))->join(', ', ' and ') ?: 'Nothing';
     }
 
     public static function pdf(Client $client)
