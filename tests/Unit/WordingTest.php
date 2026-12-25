@@ -38,3 +38,7 @@ function linesMatching(string $pattern): array
 it('calls the paid plan Pro (#137)', function () {
     expect(linesMatching('/\b[Pp]aid plan\b/'))->toBe([]);
 });
+
+it('names pages the same in the menu, the page title and messages (#138)', function () {
+    expect(linesMatching('/\b[Cc]atalogue\b|Plan & (billing|pricing)|label: \'Waiting\'/'))->toBe([]);
+});

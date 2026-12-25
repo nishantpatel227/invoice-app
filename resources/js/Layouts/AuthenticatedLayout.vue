@@ -108,7 +108,7 @@ const work: { label?: string; items: NavItem[] }[] = [
         items: [
             invoices,
             { label: 'Estimates', href: estimatesRoutes.index().url, icon: FileSignature, feature: 'estimates' },
-            { label: 'Recurring', href: recurringRoutes.index().url, icon: Repeat, feature: 'recurring' },
+            { label: 'Recurring invoices', href: recurringRoutes.index().url, icon: Repeat, feature: 'recurring' },
             { label: 'Clients', href: clientsRoutes.index().url, icon: Users, feature: 'clients' },
         ],
     },
@@ -125,7 +125,7 @@ const tabs = [home, invoices, expenses];
 const plan = computed(() => page.props.auth.plan);
 // Owners manage the plan on Billing; everyone else can compare plans
 const planLink = computed(() =>
-    can.value.manageTeam ? { label: 'Plan & billing', href: planBillingRoutes.show().url } : { label: 'Plan & pricing', href: pricing().url },
+    can.value.manageTeam ? { label: 'Billing', href: planBillingRoutes.show().url } : { label: 'Pricing', href: pricing().url },
 );
 const planLabel = computed(() => (!plan.value ? '' : plan.value.onTrial ? 'Trial' : plan.value.name === 'paid' ? 'Pro' : 'Free'));
 const account = computed<{ label: string; items: NavItem[] }[]>(() => [

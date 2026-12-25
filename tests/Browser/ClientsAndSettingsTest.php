@@ -211,7 +211,7 @@ it('adds a product to the catalogue', function () {
         ->assertSee('Products & services')
         ->assertSee('Design hours')
         ->click('Add item')
-        ->assertSee('Add to catalogue')
+        ->assertSee('Add a product or service')
         ->type('#p-name', 'Brand workshop')
         ->type('#p-desc', 'Half-day strategy workshop')
         ->type('#p-price', '1250')
@@ -219,7 +219,7 @@ it('adds a product to the catalogue', function () {
         ->press('Save')
         ->assertSee('Brand workshop')
         ->assertSee('Half-day strategy workshop')
-        ->assertDontSee('Add to catalogue')
+        ->assertDontSee('Add a product or service')
         ->assertNoJavaScriptErrors();
 
     $product = Product::where('name', 'Brand workshop')->first();
@@ -237,7 +237,7 @@ it('rejects a product with no price', function () {
         ->click('Add item')
         ->type('#p-name', 'Free thing')
         ->press('Save')
-        ->assertSee('Add to catalogue')
+        ->assertSee('Add a product or service')
         ->assertNoJavaScriptErrors();
 
     expect(Product::count())->toBe($before);
@@ -330,7 +330,7 @@ it('adds a catalogue product as an invoice line with its description and rate', 
     ]);
 
     visit('/invoices/create')
-        ->click('From catalogue')
+        ->click('From products & services')
         ->assertSee('Zebra audit')
         ->click('Zebra audit')
         ->assertValue('[aria-label="Line 1 rate"]', '480')
@@ -338,7 +338,7 @@ it('adds a catalogue product as an invoice line with its description and rate', 
         ->assertNoJavaScriptErrors();
 
     // description lives in a textarea; read it directly
-    $page = visit('/invoices/create')->click('From catalogue')->click('Zebra audit');
+    $page = visit('/invoices/create')->click('From products & services')->click('Zebra audit');
     $page->assertScript("document.querySelector('[aria-label=\"Line 1 description\"]').value.includes('Zebra audit')");
     // and the line takes the product's price
     $page->assertScript("[...document.querySelectorAll('input')].some((i) => i.value === '480' || i.value === '480.00')");

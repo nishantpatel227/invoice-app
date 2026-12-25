@@ -48,7 +48,7 @@ enum Feature: string
     {
         return match ($this) {
             self::Clients => 'Save clients once and pick them on every invoice.',
-            self::Products => 'A catalogue of what you sell, ready to add to a line.',
+            self::Products => 'What you sell often, ready to add to a line.',
             self::Estimates => 'Send quotes your clients accept online, then turn them into invoices.',
             self::Emailing => 'Email invoices and estimates with the PDF attached.',
             self::Portal => 'A private page where each client sees everything you’ve sent them.',

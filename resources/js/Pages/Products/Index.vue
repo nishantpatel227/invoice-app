@@ -74,7 +74,7 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
         <EmptyState
             v-if="!products.length && !search"
             :icon="BookOpen"
-            title="Your catalogue is empty"
+            title="No products or services yet"
             description="Save your usual services and products with their price and tax, so invoices take seconds."
             class="rise"
             style="--i: 1"
@@ -90,7 +90,7 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
                         v-model="search"
                         type="search"
                         class="field pl-9"
-                        placeholder="Search the catalogue"
+                        placeholder="Search products and services"
                         aria-label="Search products and services"
                     />
                 </div>
@@ -122,7 +122,7 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
             <p v-if="!products.length" class="px-6 py-10 text-center text-sm text-muted-foreground">Nothing matches “{{ search }}”.</p>
         </section>
 
-        <Modal v-model:open="open" :title="editing?.id ? `Edit ${editing.name}` : 'Add to catalogue'">
+        <Modal v-model:open="open" :title="editing?.id ? `Edit ${editing.name}` : 'Add a product or service'">
             <form class="grid gap-4" @submit.prevent="save">
                 <Field label="Name" for="p-name" :error="form.errors.name"
                     ><input id="p-name" v-model="form.name" class="field" required placeholder="e.g. Website design"

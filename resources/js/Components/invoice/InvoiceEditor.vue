@@ -809,7 +809,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 <div class="adds mt-2">
                     <button type="button" class="add" @click="addItem()">Add line</button>
                     <DropdownMenuRoot v-if="products.length" @update:open="(o) => o && (productQuery = '')">
-                        <DropdownMenuTrigger class="add plain">From catalogue</DropdownMenuTrigger>
+                        <DropdownMenuTrigger class="add plain">From products & services</DropdownMenuTrigger>
                         <DropdownMenuPortal>
                             <DropdownMenuContent align="start" :side-offset="6" class="menu pop max-h-80 w-80 overflow-y-auto">
                                 <div v-if="products.length > 8" class="p-1.5">
@@ -817,7 +817,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                                         v-model="productQuery"
                                         class="field h-9"
                                         placeholder="Search products and services"
-                                        aria-label="Search catalogue"
+                                        aria-label="Search products and services"
                                         @keydown.stop
                                     />
                                 </div>

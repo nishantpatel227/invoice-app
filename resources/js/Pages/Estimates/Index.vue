@@ -25,7 +25,7 @@ const { filters, loading } = useFilters(estimatesRoutes.index().url, { q: props.
 const tabs = [
     { value: 'all', label: 'All' },
     { value: 'draft', label: 'Drafts' },
-    { value: 'sent', label: 'Waiting' },
+    { value: 'sent', label: 'Sent' },
     { value: 'accepted', label: 'Accepted' },
     { value: 'declined', label: 'Declined' },
 ];
