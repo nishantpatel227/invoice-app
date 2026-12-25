@@ -327,9 +327,9 @@ it('saves night mode on the account and keeps it on a device set to day', functi
 
     visit('/dashboard')->inLightMode()
         ->assertScript("document.documentElement.dataset.theme === 'light'")
-        ->click('[data-test="theme-switch"]')
+        ->click('aside button:has-text("demo@involeaf.test")')
+        ->click('[role=menuitem]:has-text("Night")')
         ->assertScript("document.documentElement.dataset.theme === 'dark'")
-        ->assertAttributeContains('[data-test="theme-switch"]', 'title', 'Night (saved to your account)')
         ->wait(1) // saved to the account in the background
         ->assertNoJavaScriptErrors();
 
@@ -392,18 +392,22 @@ it('keeps a visitor’s tap for this visit only and saves nothing', function () 
         ->assertNoJavaScriptErrors();
 });
 
-it('puts the day/night switch in the footer, and in the Me sheet on phones (#127)', function () {
-    $inFooter = "document.querySelectorAll('[data-test=\"theme-switch\"]').length === 1 && !!document.querySelector('footer [data-test=\"theme-switch\"], [data-test=\"theme-switch\"]:not(header *)') && !document.querySelector('header [data-test=\"theme-switch\"]')";
-
-    visit('/login')->assertScript($inFooter)->assertNoJavaScriptErrors();
+it('puts day/night in the public footer, and in the account menu and Me sheet in the app, with no app footer (#127, #173)', function () {
+    visit('/login')->assertScript("document.querySelectorAll('footer [data-test=\"theme-switch\"]').length === 1")->assertNoJavaScriptErrors();
 
     $this->actingAs($this->owner);
-    visit('/dashboard')->assertScript($inFooter)->assertNoJavaScriptErrors();
+    visit('/dashboard')
+        ->assertScript("!document.querySelector('#main [data-test=\"theme-switch\"]')")
+        ->assertScript("![...document.querySelectorAll('#main a')].some((a) => a.textContent.trim() === 'Privacy')")
+        ->click('aside button:has-text("demo@involeaf.test")')
+        ->assertSee('Match device')
+        ->assertSee('Privacy')
+        ->assertNoJavaScriptErrors();
 
     visit('/dashboard')->on()->mobile()
-        ->assertScript("!document.querySelector('[data-test=\"theme-switch\"]') || getComputedStyle(document.querySelector('[data-test=\"theme-switch\"]')).display === 'none'")
         ->click('nav.tabbar button:has-text("Me")')
         ->assertSee('Appearance')
+        ->assertSee('Terms')
         ->assertNoJavaScriptErrors();
 });
 

@@ -7,6 +7,16 @@ All notable changes to InvoLeaf (called InvoFlow before 1.0.0) are listed here. 
 Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch version.**
 
 
+
+## Design pass: colour, chips, buttons (2026-12-25, #173)
+
+- A third colour, teal, beside navy and ice blue: it marks what's chosen (tabs, filters, the period, the currency, day/night) and money coming in (Collected in both charts, Top clients), so the blue is left for buttons.
+- Five or more filters on a phone (invoice and estimate status, Activity, Trash) are chips that keep their width and scroll sideways, instead of a squeezed track that clipped and ran together. The dashboard period fits as Month · 3 months · Year · Custom.
+- Buttons are 44px on phones and 40px from tablets (were 48); small buttons in rows are flat.
+- Needs attention: the whole row opens the invoice, the amount sits level with the name, and phones drop the duplicate Follow up button (Mark sent stays).
+- No footer at the end of signed-in pages: Pricing, Privacy, Terms and the version are at the foot of the account menu and the Me sheet, and the account menu has Day, Night and Match device.
+- Profile no longer scrolls sideways when sign-in history holds a long IPv6 address; panels can always shrink.
+- At night the Collected card's change is dark red or green, readable on its pale blue.
 ## No repeats on the dashboard and in emails (2026-12-25)
 
 - Dashboard (#170): Recent invoices leaves out those already under Needs attention; no overdue count beside Needs attention (the Overdue card has it); no total under Money in (the Collected card has it); no lone "Dashboard" crumb above the Dashboard title.

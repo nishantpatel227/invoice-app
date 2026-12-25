@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import AppFooter from '@/Components/AppFooter.vue';
+import AppLinks from '@/Components/AppLinks.vue';
 import { computed, onMounted, onUnmounted, ref, watch, type Component } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
@@ -312,10 +312,11 @@ function resend() {
                                 >
                                 <DropdownMenuSeparator class="my-1 h-px bg-border" />
                             </template>
-                            <DropdownMenuItem class="menu-i" @select="theme.set('system')"
-                                ><Monitor class="ic text-muted-foreground" /><span class="flex-1">Match device day/night</span
-                                ><Check v-if="theme.pref.value === 'system'" class="ic text-primary"
+                            <DropdownMenuItem v-for="o in themeOptions" :key="o.value" class="menu-i" @select.prevent="theme.set(o.value)"
+                                ><component :is="themeIcons[o.value]" class="ic text-muted-foreground" /><span class="flex-1">{{ o.label }}</span
+                                ><Check v-if="theme.pref.value === o.value" class="ic text-leaf"
                             /></DropdownMenuItem>
+                            <DropdownMenuSeparator class="my-1 h-px bg-border" />
                             <DropdownMenuItem class="menu-i" @select="shortcutsOpen = true"
                                 ><Keyboard class="ic text-muted-foreground" /><span class="flex-1">Keyboard shortcuts</span
                                 ><kbd class="text-xs text-muted-foreground">{{ keyLabel('/') }}</kbd></DropdownMenuItem
@@ -326,6 +327,7 @@ function resend() {
                                     ><LogOut class="ic text-muted-foreground" />Sign out</Link
                                 ></DropdownMenuItem
                             >
+                            <AppLinks class="px-3 pt-2 pb-1" />
                         </DropdownMenuContent>
                     </DropdownMenuPortal>
                 </DropdownMenuRoot>
@@ -427,8 +429,8 @@ function resend() {
                         </div>
                         <div v-if="$slots.actions" class="flex flex-wrap gap-2"><slot name="actions" /></div>
                     </div>
+                    <!-- No footer in the app (#173): its links, the version and day/night are in the account menu and the Me sheet -->
                     <slot />
-                    <AppFooter class="mt-12" theme="tablet" />
                 </div>
             </main>
         </div>
@@ -542,7 +544,7 @@ function resend() {
                         :key="o.value"
                         type="button"
                         class="flex items-center justify-center gap-1.5 rounded-full py-2"
-                        :class="theme.pref.value === o.value ? 'bg-button font-medium text-button-foreground' : 'text-muted-foreground'"
+                        :class="theme.pref.value === o.value ? 'bg-leaf font-medium text-leaf-foreground' : 'text-muted-foreground'"
                         :aria-pressed="theme.pref.value === o.value"
                         @click="theme.set(o.value)"
                     >
@@ -557,6 +559,7 @@ function resend() {
                 <Link :href="logout().url" method="post" as="button" class="btn-secondary mt-4 w-full text-destructive"
                     ><LogOut class="ic" />Sign out</Link
                 >
+                <AppLinks class="mt-4 justify-center" />
             </section>
         </Transition>
 
