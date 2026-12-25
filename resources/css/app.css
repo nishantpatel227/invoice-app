@@ -878,11 +878,12 @@
         content: '';
         @apply absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform;
     }
+    /* On is chosen, so it takes the third colour (#179) */
     .sw[aria-checked='true'] {
-        background: var(--button);
+        background: var(--highlight);
     }
     .sw[aria-checked='true']::after {
-        background: var(--button-foreground);
+        background: var(--highlight-foreground);
         transform: translateX(20px);
     }
     .day-night {
