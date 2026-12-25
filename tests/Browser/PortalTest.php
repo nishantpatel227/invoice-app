@@ -248,3 +248,25 @@ it('shows each date once on the invoice: no second due date in the amount panel'
     ])->render();
     expect(substr_count($html, $due))->toBe(1);
 });
+
+it('shows one tax once, in the totals, and a tax per line only when the lines differ (#183)', function () {
+    $invoice = Invoice::where('status', 'sent')->where('balance', '>', 0)->whereHas('items', fn ($q) => $q->where('tax_code', '!=', 'none'))->firstOrFail();
+    $invoice->items()->update(['tax_code' => $invoice->items()->value('tax_code')]); // every line the same tax
+    $pdf = fn () => view('invoices.print', [
+        'invoice' => $invoice->fresh()->load(['items', 'client', 'team', 'payments']), 'business' => $invoice->team->businessProfile(), 'logo' => null,
+        'taxLabels' => collect(config('taxes.codes'))->map(fn ($t) => $t['label']), 'link' => null, 'guest' => false,
+    ])->render();
+
+    visit($invoice->publicUrl())
+        ->assertScript("[...document.querySelectorAll('[data-paper] tbody td')].some((td) => td.textContent.includes(' · GST'))", false)
+        ->assertScript("[...document.querySelectorAll('[data-paper] th')].some((th) => th.textContent.trim() === 'Tax')", false)
+        ->assertNoJavaScriptErrors();
+    expect($pdf())->not->toContain('class="r tax-tag"');
+
+    // One line untaxed: now the lines differ, so each shows its tax
+    $invoice->items()->first()->update(['tax_code' => 'none']);
+    visit($invoice->publicUrl())
+        ->assertScript("[...document.querySelectorAll('[data-paper] th')].some((th) => th.textContent.trim() === 'Tax')", true)
+        ->assertNoJavaScriptErrors();
+    expect($pdf())->toContain('class="r tax-tag"');
+});

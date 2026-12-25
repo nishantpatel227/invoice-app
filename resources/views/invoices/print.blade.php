@@ -14,7 +14,8 @@
     $status = $invoice->display_status;
     $statusLabel = ['draft' => 'Draft', 'sent' => 'Sent', 'viewed' => 'Viewed', 'partial' => 'Partly paid', 'paid' => 'Paid', 'overdue' => 'Overdue',
         'accepted' => 'Accepted', 'declined' => 'Declined', 'expired' => 'Expired', 'converted' => 'Invoiced', 'void' => 'Void'][$status] ?? ucfirst($status);
-    $showTax = $invoice->items->contains(fn ($i) => $i->tax_code && $i->tax_code !== 'none');
+    // A Tax column only when the lines' taxes differ; one tax for the whole invoice shows once, in the totals (#183)
+    $showTax = $invoice->items->map(fn ($i) => $i->tax_code && $i->tax_code !== 'none' ? $i->tax_code : 'none')->unique()->count() > 1;
     $name = $business['name'] ?: $invoice->from_name;
     $initials = collect(preg_split('/\s+/', trim((string) $name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
     $contact = collect([$business['email'] ?? null, $business['phone'] ?? null, $business['website'] ?? null])->filter();

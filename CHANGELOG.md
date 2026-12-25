@@ -9,6 +9,10 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+
+## One tax shows once (2026-12-25, #183)
+
+- On the client's invoice page, the invoice preview and the PDF, a tax for each line (and the Tax column) appears only when the lines' taxes differ: GST on some and none on others, or two rates. An invoice with one tax shows it once, in the totals. Checked: all 36 demo invoices and estimates render to PDF without error.
 ## Gold, and square-cornered small controls (2026-12-25, #177)
 
 - The third colour is gold instead of teal (marigold by day, a lighter gold at night): selected tabs, filters, period, currency, ticked checkboxes, Collected in the charts, and the sign-in pages. The tokens are named for their job (--highlight), so the colour can change in one place.
