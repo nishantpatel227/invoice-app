@@ -61,6 +61,6 @@ const faqs = [
             <QuestionList :items="faqs" />
         </div>
 
-        <PublicFooter home />
+        <PublicFooter />
     </PublicLayout>
 </template>
