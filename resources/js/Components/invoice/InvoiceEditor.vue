@@ -1065,19 +1065,28 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
         </div>
 
         <!-- Phone: total + save, always 12px above the tab bar (which hides its New button here), 44px buttons (#104).
-             The page leaves just enough room under the footer for it (.phone-bar in app.css, #157) -->
-        <div class="phone-bar floatbar fixed inset-x-3 bottom-[calc(var(--tabbar-h)+12px)] z-bar md:hidden">
-            <button type="button" class="min-h-11 min-w-0 flex-1 pl-1 text-left" data-test="phone-total" @click="preview = true">
+             Sticky, so the page always leaves room for it (.phone-bar in app.css, #157). The total is never cut short:
+             on a small phone or with a big amount the buttons move to a second row. -->
+        <div class="phone-bar floatbar sticky bottom-[calc(var(--tabbar-h)+12px)] z-bar -mx-1 mt-4 flex-wrap gap-2 px-3 md:hidden">
+            <button type="button" class="min-h-11 flex-1 pl-1 text-left whitespace-nowrap" data-test="phone-total" @click="preview = true">
                 <span class="flex items-center gap-1 text-xs text-muted-foreground">Total<Eye class="ic-sm" aria-hidden="true" /></span>
-                <span class="num block truncate text-lg leading-tight font-semibold">{{ formatMoney(totals.total, currency) }}</span>
+                <span class="num block text-lg leading-tight font-semibold">{{ formatMoney(totals.total, currency) }}</span>
                 <span class="sr-only">Open the preview</span>
             </button>
-            <button v-if="isDraft" type="button" class="btn-secondary btn-sm h-11" :disabled="form.processing" @click="submit('draft')">
-                Save draft
-            </button>
-            <button type="button" class="btn-primary btn-sm h-11" :disabled="form.processing" @click="isDraft ? finishDraft() : submit()">
-                <Send v-if="isDraft" class="ic" />{{ isDraft ? (canEmailInvoice ? 'Review email' : 'Mark sent (no email)') : 'Save changes' }}
-            </button>
+            <div class="flex grow gap-2 *:grow">
+                <button v-if="isDraft" type="button" class="btn-secondary btn-sm h-11" :disabled="form.processing" @click="submit('draft')">
+                    Save draft
+                </button>
+                <button
+                    type="button"
+                    class="btn-primary btn-sm h-11"
+                    :aria-label="isDraft && !canEmailInvoice ? 'Mark sent (no email)' : undefined"
+                    :disabled="form.processing"
+                    @click="isDraft ? finishDraft() : submit()"
+                >
+                    {{ isDraft ? (canEmailInvoice ? 'Review email' : 'Mark sent') : 'Save changes' }}
+                </button>
+            </div>
         </div>
 
         <Modal v-model:open="preview" title="Preview" description="What your client sees" size="max-w-2xl">
