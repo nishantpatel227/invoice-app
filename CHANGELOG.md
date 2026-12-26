@@ -11,6 +11,11 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## Phone save bar and the refresh loop (2026-12-26)
+
+- The phone save bar always shows the whole total: estimates say "Mark sent" instead of "Mark sent (no email)", and on a small phone or with a big amount the buttons move to a second row.
+- Refreshing a Pro page (such as New estimate) after the trial or plan ended goes to the dashboard with the upgrade message. It used to redirect to itself forever.
+
 ## Free generator form: one tax shows once (2026-12-25, #186)
 
 - The free generator's form no longer repeats the invoice's one tax on every line: on phones "GST 5%" showed under each line, and on desktop a Tax column held the same tax on every row. A line shows its tax only when the lines' taxes differ, as on the invoice, the preview and the PDF. Checked on a phone: both PDFs download (one tax, and mixed taxes with a Tax column), and the preview matches.

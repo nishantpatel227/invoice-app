@@ -439,8 +439,8 @@ it('keeps the phone save bar clear of the tab bar, with 44px buttons and no New 
 
     visit($path)->on()->mobile()
         ->assertScript("!document.querySelector('nav[aria-label=\"Main\"] .fab')")
-        ->assertScript("(() => { const bar = document.querySelector('.floatbar.fixed').getBoundingClientRect(); const tabs = document.querySelector('nav[aria-label=\"Main\"]').getBoundingClientRect(); return tabs.top - bar.bottom >= 11; })()")
-        ->assertScript("[...document.querySelectorAll('.floatbar.fixed button.btn-primary, .floatbar.fixed button.btn-secondary')].every(b => b.getBoundingClientRect().height >= 44)")
+        ->assertScript("(() => { const bar = document.querySelector('.phone-bar').getBoundingClientRect(); const tabs = document.querySelector('nav[aria-label=\"Main\"]').getBoundingClientRect(); return tabs.top - bar.bottom >= 11; })()")
+        ->assertScript("[...document.querySelectorAll('.phone-bar button.btn-primary, .phone-bar button.btn-secondary')].every(b => b.getBoundingClientRect().height >= 44)")
         ->assertNoJavaScriptErrors();
 })->with(['/invoices/create', '/invoices/{id}/edit']);
 
@@ -473,3 +473,18 @@ it('shows the paper’s status pill in the day status colours, also at night (#1
         ->assertDontSeeIn('[data-paper]', '#TST-0001')
         ->assertNoJavaScriptErrors();
 });
+
+it('shows the whole total in the phone save bar, beside the buttons', function (string $path, string $button) {
+    $page = visit($path)->on()->mobile()
+        ->type('[aria-label="Line 1 description"]', 'Work')
+        ->type('[aria-label="Line 1 rate"]', '1000')
+        ->assertSeeIn('.phone-bar', $button);
+
+    expect($page->script(<<<'JS'
+        (() => {
+            const bar = document.querySelector('.phone-bar');
+            const total = bar.querySelector('.num');
+            return bar.offsetHeight < 80 && total.scrollWidth <= total.clientWidth && total.textContent.includes('1,');
+        })()
+    JS))->toBeTrue();
+})->with([['/invoices/create', 'Review email'], ['/estimates/create', 'Mark sent']]);
