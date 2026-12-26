@@ -90,7 +90,7 @@ onUnmounted(() => clearInterval(timer));
             >
                 <Sparkles class="ic" />
                 <span v-if="active">Thank you! You’re on Pro.</span>
-                <span v-else>Thank you! Your payment went through. Your plan updates in a moment.</span>
+                <span v-else>Thank you! Checkout is finished. Your plan updates in a moment.</span>
             </div>
 
             <div v-if="pastDue" class="flex items-center gap-3 rounded-lg bg-overdue-bg px-4 py-3 text-sm" role="alert">
@@ -157,8 +157,8 @@ onUnmounted(() => clearInterval(timer));
                     <button v-else type="button" class="btn-primary sm:ml-auto" @click="resume">Keep Pro</button>
                 </div>
 
-                <!-- Never tried it: the no-card trial first -->
-                <div v-if="!active && plan?.canStartTrial" class="mt-6 flex flex-wrap items-center gap-3">
+                <!-- Never tried it: the no-card trial first. Hidden just after checkout, until Stripe confirms the plan. -->
+                <div v-if="!active && !justSubscribed && plan?.canStartTrial" class="mt-6 flex flex-wrap items-center gap-3">
                     <button type="button" class="btn-primary" :disabled="startingTrial" data-test="start-trial" @click="startTrial">
                         Start {{ plan.trialDays }}-day free trial
                     </button>
@@ -166,7 +166,7 @@ onUnmounted(() => clearInterval(timer));
                 </div>
 
                 <!-- Not subscribed: choose and pay. One main button, so with a trial on offer this stays folded. -->
-                <template v-if="!active && !plan?.subscribed">
+                <template v-if="!active && !justSubscribed && !plan?.subscribed">
                     <component :is="plan?.canStartTrial ? 'details' : 'div'" v-if="enabled" class="group mt-6">
                         <summary
                             v-if="plan?.canStartTrial"

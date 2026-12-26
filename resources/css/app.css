@@ -1347,11 +1347,11 @@
     }
 }
 
-/* Phones: a page with a bar fixed above the tab bar ends just above it — tab bar, the 12px gap, the bar's 64px and
-   16px of air — so nothing hides behind it and no empty band is left (#157). Outside the layers, to win over pb-28. */
+/* Phones: a page with a sticky bar above the tab bar ends just under it — tab bar and the 12px gap — so nothing hides
+   behind it and no empty band is left, however tall the bar is (#157). Outside the layers, to win over pb-28. */
 @media (max-width: 47.999rem) {
     main:has(.phone-bar) > div {
-        padding-bottom: calc(var(--tabbar-h) + 92px);
+        padding-bottom: calc(var(--tabbar-h) + 12px);
     }
 }
 

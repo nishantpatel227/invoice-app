@@ -64,6 +64,18 @@ class PricingAndTrialTest extends TestCase
             ->assertSessionHas('inertia.flash_data.upgrade.feature', 'online_payments');
     }
 
+    public function test_refreshing_a_paid_page_after_the_trial_ended_goes_to_the_dashboard(): void
+    {
+        $user = User::factory()->create();
+        $user->currentTeam->update(['trial_ends_at' => now()->subDay()]);
+
+        // The browser says it came from the same page, or (typed address) from nowhere: "back" would loop forever
+        $this->actingAs($user)->from(route('estimates.create', ['client' => 1]))->get(route('estimates.create'))
+            ->assertRedirect(route('dashboard'))->assertSessionHas('inertia.flash_data.upgrade.feature', 'estimates');
+        $this->flushHeaders()->get(route('estimates.create'))->assertRedirect(route('dashboard'));
+        $this->get(route('estimates.create'))->assertRedirect(route('dashboard'));
+    }
+
     public function test_the_trial_ended_date_is_shared_only_on_the_free_plan(): void
     {
         $user = User::factory()->create();
