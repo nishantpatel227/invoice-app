@@ -66,7 +66,9 @@ const passkeyMessage = computed(() =>
             <Field for="password" :error="form.errors.password">
                 <div class="mb-1.5 flex items-center justify-between">
                     <label for="password" class="lbl mb-0!">Password</label
-                    ><Link v-if="canResetPassword" :href="passwordRoutes.request().url" class="text-primary hover:underline">Forgot password?</Link>
+                    ><Link v-if="canResetPassword" :href="passwordRoutes.request().url" class="tap-area text-primary hover:underline"
+                        >Forgot password?</Link
+                    >
                 </div>
                 <div class="relative">
                     <input
@@ -100,7 +102,7 @@ const passkeyMessage = computed(() =>
             <p v-if="passkeyMessage" class="err text-center">{{ passkeyMessage }}</p>
         </template>
         <p class="mt-8 text-center text-muted-foreground lg:mt-5">
-            New to InvoLeaf? <Link :href="register().url" class="font-medium text-primary hover:underline">Create an account</Link>
+            New to InvoLeaf? <Link :href="register().url" class="tap-area font-medium text-primary hover:underline">Create an account</Link>
         </p>
     </GuestLayout>
 </template>

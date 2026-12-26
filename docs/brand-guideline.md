@@ -2,7 +2,7 @@
 
 How InvoLeaf looks, sounds and is built. The code is the source of truth: colours, sizes and spacing live in `resources/css/app.css`, and this page explains them. If they disagree, fix the one that's wrong and update the other in the same change.
 
-Last updated: December 24, 2026 (design audit, #98–#121).
+Last updated: December 26, 2026 (gold and square small controls, #173–#186; phone browsers; marketing).
 
 ## 1. Logo
 
@@ -20,7 +20,8 @@ The logo is the leaf-and-page mark followed by the wordmark "InvoLeaf".
 
 | Where | Size |
 |---|---|
-| Public header, sign-in, app sidebar, public footer | Full logo, 28px tall |
+| Public header, app sidebar, public footer | Full logo, 28px tall |
+| Sign-in, sign-up and password pages | Full logo, 36px tall on phones, 40px on computers, lined up with the form |
 | App sidebar collapsed, phone top bar | Mark, 32px and 28px |
 | Client page footer ("Sent with InvoLeaf") | Mark, 16px |
 | Emails | Full logo PNG, 28px tall |
@@ -39,6 +40,9 @@ The logo is the leaf-and-page mark followed by the wordmark "InvoLeaf".
 | Blue | `#2b63d9` | The second colour that spreads across a button on hover |
 | Ice | `#a6d8ff` | Main buttons at night; accents on navy |
 | Sky | `#d3eaff` | The light blue behind public pages and the top of app pages |
+| Gold | `#f2b230` (night `#fbc54a`) | The third colour: what's chosen, and money coming in. Never a button |
+
+**Gold has two jobs.** It marks a choice (selected tab, filter, period, currency, ticked checkbox, switch that's on) and money collected in the app's charts (the small dashboard on the home page stays navy). On the sign-in pages it is a small leaf of its own in the panel, never blended into the blue: the mix turns grey. Text on gold is always navy. Gold on white is only 1.9:1, so never use it for text or for the only edge of something on white. In code it's `--highlight`, named for its job.
 
 ### Roles
 
@@ -53,6 +57,8 @@ Screens use roles, not raw colours. Each role is a Tailwind class (`bg-card`, `t
 | `border` / `input` | `#dde4ef` / `#8792ab` | `#343d52` / `#8490aa` | Dividers / field edges |
 | `primary` | `#2b59c3` | `#cfdcff` | Links, focus rings, selected items |
 | `button` / `button-foreground` | Navy / white | Ice / navy | Main buttons |
+| `highlight` / `highlight-foreground` | `#f2b230` / navy | `#fbc54a` / navy | What's chosen, money collected |
+| `highlight-soft` / `highlight-soft-foreground` | `#fdf1d4` / `#7a4a05` | `#4d3a12` / `#fde9b0` | Quiet gold surfaces |
 | `destructive` | `#b91c1c` | `#ffd3cf` | Errors, delete |
 
 ### Status colours
@@ -83,6 +89,8 @@ Text must reach 4.5:1 against its background (3:1 for large text and field edges
 | Links on card | 6.3:1 | 10.9:1 |
 | Button text on button | 15.5:1 | 10.3:1 |
 | Error text on card | 6.5:1 | 11.0:1 |
+| Navy on gold | 8.3:1 | 9.8:1 |
+| Text on soft gold | 6.7:1 | 9.0:1 |
 | Status pills (lowest: Draft) | 5.6:1 | 6.5:1 |
 | Field edge on card (non-text, 3:1) | 3.1:1 | 4.6:1 |
 | Paper field edge on paper | 3.6:1 | 3.6:1 |
@@ -121,9 +129,11 @@ Design for a 390px phone first, then widen. No page scrolls sideways at any widt
 
 ## 5. Shape
 
-**Corner radii.** Five: `rounded-sm` 6px (chips, checkboxes), `rounded-md` 12px (fields, menu items, small cards), `rounded-lg` 16px (cards), `rounded-xl` 24px (panels, sheets, modals), `rounded-full` (buttons, pills).
+**Corner radii.** Five: `rounded-sm` 6px (chips, status labels, checkboxes, counts), `rounded-md` 12px (fields, menu items, small cards), `rounded-lg` 16px (cards), `rounded-xl` 24px (panels, sheets, modals), `rounded-full` (buttons only, plus avatars and the day/night switch).
 
-**Buttons.** Three sizes: `btn-sm` 32px, `btn-md` 40px (default), `btn-lg` 48px (default for the main public button, `.btn-duo`). On phones, anything you tap is at least 44px tall. Kinds: `btn-primary` (one per view, the main action), `btn-secondary`, `btn-ghost`, `btn-danger`, `btn-icon`.
+**Round means button.** Buttons are round; small controls that hold a choice (tabs, filters, the period, status labels) are rounded rectangles, so the two are never confused. Up to four choices sit in one track (12px corners, 6px for the choice). Five or more become separate chips on phones and scroll sideways.
+
+**Buttons.** Three sizes: `btn-sm` 32px (in rows and cards; flat, no shadow), `btn-md` 40px (default), `btn-lg` 48px (only where asked for). The main public button, `.btn-duo`, is 44px on phones and 40px from tablets. On phones, anything you tap is at least 44px tall. Kinds: `btn-primary` (one per view, the main action), `btn-secondary`, `btn-ghost`, `btn-danger`, `btn-icon`.
 
 **Layers.** `z-raised` 1 · `z-sticky` 10 · `z-bar` 20 · `z-nav` 30 · `z-overlay` 40 · `z-modal` 50 · `z-toast` 60. One backdrop colour, `bg-backdrop`, behind every modal and sheet.
 
@@ -135,10 +145,12 @@ Design for a 390px phone first, then widen. No page scrolls sideways at any widt
 
 ## 6. Components and patterns
 
-- **Day/night switch:** in the footer on every page; on phones, inside the menu (the app's "Me" sheet). It follows the device until someone picks; signed-in choices are saved.
+- **Day/night switch:** in the footer on public pages; signed in, in the account menu, or the "Me" sheet on phones. Signed-in pages have no footer. It follows the device until someone picks; signed-in choices are saved.
 - **Fields:** label above, "(optional)" after the label for optional fields, hint below, error below in 14px red. Required fields carry no mark.
-- **Status:** always a pill with the status colours above. A paid invoice says "Paid in full".
+- **Status:** always a label with a dot, 6px corners and the status colours above. A paid invoice says "Paid in full".
 - **Money:** as Intl writes it in English (Canada): "$1,234.50", "US$1,234.50", "€1,234.50", "JP¥1,500". Add the code only after a bare "$" where currencies mix or the reader is outside the app ("$1,234.50 CAD"), never twice. Chart axes may round ("$533", "$2.5k"), never one decimal.
+- **Tax:** an invoice with one tax shows it once, in the totals. A tax on each line appears only when the lines differ.
+- **No repeats:** a detail shows once per screen or email. If the box below has the amount and due date, the message above doesn't repeat them.
 - **Dates:** "Dec 24, 2026", in lists, messages and emails alike. Short forms ("Dec 24") only on chart labels and in date ranges.
 - **Headings:** one h1 per page. In the app it's the page title; on the client's invoice it's the sheet's "Invoice".
 
@@ -163,3 +175,30 @@ Two layouts, both 600px wide, with phone and night styles and plain-text version
 - **InvoLeaf layout** (account, team, billing): InvoLeaf logo, navy buttons 48px tall, footer "InvoLeaf, operated by {legal name} · support address", signed "The InvoLeaf team".
 - **Business layout** (everything a business's client receives): the business's logo or name at the top, its address and contact details in the footer, "Sent with InvoLeaf. Reply to this email to reach {business}." No InvoLeaf header. Sent from the business's name, replies go to the business.
 - **Subjects:** "Invoice INV-00026 from Alex Martin Design".
+
+## 9. Phones: Safari and Chrome
+
+Most people open InvoLeaf in a phone browser, so the browser's own bars take part of the screen. Design for what's left.
+
+| Browser | Page area to check | Bars |
+|---|---|---|
+| Safari on iPhone | 393 × 659 | Address bar and home bar at the bottom |
+| Chrome on Android | 412 × 783 | Address bar at the top |
+| Smallest phones | 320 and 360 wide | Nothing scrolls sideways |
+
+- **The first screen does the job.** The page's title, its main number or first field, and the main button are visible without scrolling on 393 × 659.
+- **Bottom bars stack.** The tab bar allows for the iPhone home bar (`--tabbar-h`), and a save bar sits 12px above it. Nothing you need to read or tap may end up under the round New button when the page is scrolled to its end.
+- **Fields are 16px** so Safari doesn't zoom in when one is tapped.
+- **Use `dvh`, not `vh`,** because the bars shrink and grow while scrolling.
+- **The browser's bar matches the page** by day and night (`theme-color`).
+- **Check both engines.** Safari and Chrome draw date fields, selects and sticky bars differently. Chrome on an iPhone uses Safari's engine.
+
+## 10. Marketing
+
+Posts, ads, store pictures and landing pages live in [`marketing/`](../marketing/README.md). They follow this guide, plus:
+
+- **Lead with the free invoice:** "Free invoice generator. No sign-up, no watermark, and we never keep a copy."
+- **Show the real app** on a phone, from demo data. Never a drawn mock screen, and never a real customer's invoice.
+- **Colour:** navy, white and sky lead; gold is one small accent. The leaf shape appears once per picture.
+- **Type:** Mona Sans (wide, bold) for the headline, Work Sans for everything else.
+- **Facts must match the app.** Prices and limits come from `config/plans.php` and the Pricing page. No invented reviews, customer numbers or awards.

@@ -11,6 +11,14 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## Public pages, from the notes on the design canvas (2026-12-26)
+
+- Home: Discount, Shipping and Amount paid are added just above Total, "PO number" no longer says "(optional)", the three How it works steps are joined by a line, and Questions has a subtitle (on Pricing too).
+- Pricing: "What Pro adds" is four groups with icons instead of a plain list: Get paid, Keep clients close, Stop retyping, Know your numbers. A test fails if a new feature isn't in a group.
+- Sign-in, sign-up, password and setup pages: the leaf is in the panel, the logo is bigger and lines up with the form, and gold is its own small leaf. On computers the page is exactly one screen and never scrolls; only a form longer than the window scrolls, beside the panel.
+- Phones: text links on the sign-in pages have a 44px tap area, and the quantity and rate arrows are 44px wide.
+- Security updates for 15 packages, Laravel 13.49 among them (71 known advisories, none left).
+
 ## The trial starts when checkout is finished (2026-12-26)
 
 - Choosing monthly or yearly without having had a trial no longer starts the 30 days when Stripe's page opens. Leaving that page changes nothing: the account stays free and keeps its one trial. Finishing it starts the trial, and the first payment is 30 days later. The "Start free trial" button still starts one at once, with no card.

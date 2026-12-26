@@ -28,7 +28,7 @@ const form = useForm({ email: '' });
             <button type="submit" class="btn-duo mt-2 w-full" :disabled="form.processing">Email me a reset link</button>
         </form>
         <p class="mt-8 text-center text-muted-foreground">
-            <Link :href="login().url" class="font-medium text-primary hover:underline">Back to sign in</Link>
+            <Link :href="login().url" class="tap-area font-medium text-primary hover:underline">Back to sign in</Link>
         </p>
     </GuestLayout>
 </template>

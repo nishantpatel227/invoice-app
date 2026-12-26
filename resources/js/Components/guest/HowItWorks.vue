@@ -9,8 +9,8 @@ const steps = [
 <template>
     <section aria-labelledby="h-steps">
         <h2 id="h-steps" class="home-title">How it works</h2>
-        <ol class="mt-6 grid gap-5 sm:mt-10 md:grid-cols-3 md:gap-10">
-            <li v-for="(s, i) in steps" :key="s.title" class="flex gap-4">
+        <ol class="steps">
+            <li v-for="(s, i) in steps" :key="s.title">
                 <span
                     class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cta text-lg font-bold text-cta-foreground"
                     aria-hidden="true"
@@ -24,3 +24,49 @@ const steps = [
         </ol>
     </section>
 </template>
+
+<style scoped>
+/* One panel, the three numbers joined by a line: down on phones, across on computers */
+.steps {
+    margin-top: 24px;
+    padding: 24px 20px;
+    border-radius: 28px;
+    background: var(--card);
+    box-shadow: var(--shadow-panel);
+}
+li {
+    position: relative;
+    display: flex;
+    gap: 16px;
+}
+li:not(:last-child) {
+    padding-bottom: 28px;
+}
+li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: 44px;
+    bottom: 0;
+    left: 21px;
+    width: 2px;
+    background: var(--ice);
+}
+@media (min-width: 48rem) {
+    .steps {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-top: 40px;
+        padding: 36px 40px;
+    }
+    li,
+    li:not(:last-child) {
+        flex-direction: column;
+        padding: 0 32px 0 0;
+    }
+    li:not(:last-child)::before {
+        inset: 21px 0 auto 44px;
+        width: auto;
+        height: 2px;
+    }
+}
+</style>

@@ -18,7 +18,7 @@ const email = computed(() => usePage().props.auth.user?.email);
             <button type="submit" class="btn-duo w-full" :disabled="form.processing">Resend the link</button>
         </form>
         <p class="mt-8 flex justify-between">
-            <Link :href="dashboard().url" class="text-primary hover:underline">Continue to dashboard</Link
+            <Link :href="dashboard().url" class="tap-area text-primary hover:underline">Continue to dashboard</Link
             ><Link :href="logout().url" method="post" as="button" class="text-muted-foreground hover:text-foreground">Sign out</Link>
         </p>
     </GuestLayout>

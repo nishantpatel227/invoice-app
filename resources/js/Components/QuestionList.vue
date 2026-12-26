@@ -2,12 +2,15 @@
 // Questions on the home and pricing pages. The open one turns dark blue (light blue at night), like the account band.
 import { Plus } from 'lucide-vue-next';
 
-defineProps<{ items: { q: string; a: string }[] }>();
+defineProps<{ intro: string; items: { q: string; a: string }[] }>();
 </script>
 
 <template>
     <section class="grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:gap-16" aria-labelledby="h-faq">
-        <h2 id="h-faq" class="home-title">Questions</h2>
+        <div>
+            <h2 id="h-faq" class="home-title">Questions</h2>
+            <p class="mt-3 text-lg text-pretty text-muted-foreground">{{ intro }}</p>
+        </div>
         <div class="grid content-start gap-3">
             <details v-for="(f, i) in items" :key="f.q" name="questions" :open="i === 0">
                 <summary>
@@ -74,7 +77,7 @@ summary::-webkit-details-marker {
 details[open] .plus {
     transform: rotate(45deg);
 }
-p {
+details p {
     max-width: 62ch;
     padding: 2px 24px 26px;
     text-wrap: pretty;
@@ -103,7 +106,7 @@ details[open] p {
         padding: 16px 18px 16px 32px;
         font-size: 20px;
     }
-    p {
+    details p {
         padding: 2px 32px 30px;
     }
 }

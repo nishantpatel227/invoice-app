@@ -58,7 +58,7 @@ const faqs = [
 
             <AccountBand :can-register="canRegister" />
 
-            <QuestionList :items="faqs" />
+            <QuestionList intro="Short answers about the free invoice generator." :items="faqs" />
         </div>
 
         <PublicFooter />

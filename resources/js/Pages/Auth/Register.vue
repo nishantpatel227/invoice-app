@@ -88,7 +88,7 @@ const submit = () =>
             <button type="submit" class="btn-duo mt-2 w-full lg:mt-0" :disabled="form.processing">Create account</button>
         </form>
         <p class="mt-8 text-center text-muted-foreground lg:mt-4">
-            Already have an account? <Link :href="login().url" class="font-medium text-primary hover:underline">Sign in</Link>
+            Already have an account? <Link :href="login().url" class="tap-area font-medium text-primary hover:underline">Sign in</Link>
         </p>
     </GuestLayout>
 </template>

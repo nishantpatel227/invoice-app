@@ -503,6 +503,15 @@ a.add {
         color: var(--paper-ink);
     }
 }
+/* Phones: each arrow is 24px tall and 44px wide */
+@media (max-width: 47.999rem) {
+    .step {
+        min-height: 50px;
+    }
+    .step :deep(.spin) {
+        flex-basis: 44px;
+    }
+}
 .step:focus-within {
     border-color: var(--paper-ring);
     background-color: var(--paper-soft);
