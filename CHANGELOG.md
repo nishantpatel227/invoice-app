@@ -11,6 +11,11 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## The trial starts when checkout is finished (2026-12-26)
+
+- Choosing monthly or yearly without having had a trial no longer starts the 30 days when Stripe's page opens. Leaving that page changes nothing: the account stays free and keeps its one trial. Finishing it starts the trial, and the first payment is 30 days later. The "Start free trial" button still starts one at once, with no card.
+- Just after checkout, Billing no longer says a payment went through (nothing is charged on a trial) or offers the trial and plans again while Stripe confirms.
+
 ## Phone save bar and the refresh loop (2026-12-26)
 
 - The phone save bar always shows the whole total: estimates say "Mark sent" instead of "Mark sent (no email)", and on a small phone or with a big amount the buttons move to a second row.

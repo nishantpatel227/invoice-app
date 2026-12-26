@@ -285,17 +285,31 @@ class BillingTest extends TestCase
             && $r['success_url'] === route('billing.show', ['checkout' => 'done']));
     }
 
-    public function test_buying_without_having_tried_it_starts_the_trial_first(): void
+    public function test_the_trial_starts_when_checkout_is_finished_not_when_it_opens(): void
     {
         $user = User::factory()->onFreePlan()->create();
-        $user->currentTeam->forceFill(['stripe_customer_id' => 'cus_1'])->save();
-        Http::fake(['api.stripe.com/v1/checkout/sessions' => Http::response(['url' => 'https://checkout.stripe.com/x'])]);
+        $team = $user->currentTeam;
+        $team->forceFill(['stripe_customer_id' => 'cus_123'])->save();
+        $ends = now()->addDays(30)->startOfSecond();
+        Http::fake([
+            'api.stripe.com/v1/checkout/sessions' => Http::response(['url' => 'https://checkout.stripe.com/x']),
+            'api.stripe.com/v1/subscriptions/sub_123' => Http::response($this->subscription($team, 'trialing', 'month', ['trial_end' => $ends->timestamp])),
+        ]);
 
+        // Opened and left: still free, and the one trial is still there to use
         $this->actingAs($user)->post(route('billing.checkout'), ['interval' => 'monthly'])->assertRedirect('https://checkout.stripe.com/x');
+        Http::assertSent(fn (Request $r) => ($r['subscription_data']['trial_period_days'] ?? null) == 30 && ! isset($r['subscription_data']['trial_end']));
+        $this->assertSame('free', $team->fresh()->currentPlan());
+        $this->assertTrue($team->fresh()->canStartTrial());
 
-        $team = $user->currentTeam->fresh();
-        $this->assertTrue($team->onTrial());
-        Http::assertSent(fn (Request $r) => (int) $r['subscription_data']['trial_end'] === $team->trial_ends_at->timestamp);
+        // Finished: Pro is on, and the trial is recorded as used
+        $this->webhook('checkout.session.completed', ['mode' => 'subscription', 'client_reference_id' => (string) $team->id, 'customer' => 'cus_123', 'subscription' => 'sub_123'])->assertOk();
+        $this->assertSame('paid', $team->fresh()->plan);
+        $this->assertTrue($team->fresh()->trial_ends_at->equalTo($ends));
+
+        // Cancelled later: no second trial
+        $this->webhook('customer.subscription.deleted', $this->subscription($team, 'canceled'))->assertOk();
+        $this->assertFalse($team->fresh()->canStartTrial());
     }
 
     public function test_checkout_charges_straight_away_after_the_trial_or_in_its_last_days(): void
@@ -307,7 +321,7 @@ class BillingTest extends TestCase
 
         $this->actingAs($user)->post(route('billing.checkout'), ['interval' => 'monthly'])->assertRedirect('https://checkout.stripe.com/x');
 
-        Http::assertSent(fn (Request $r) => ! isset($r['subscription_data']['trial_end']) && $r['line_items'][0]['price'] === 'price_month');
+        Http::assertSent(fn (Request $r) => ! isset($r['subscription_data']['trial_end']) && ! isset($r['subscription_data']['trial_period_days']) && $r['line_items'][0]['price'] === 'price_month');
     }
 
     public function test_checkout_is_refused_when_billing_is_off_or_already_subscribed(): void
