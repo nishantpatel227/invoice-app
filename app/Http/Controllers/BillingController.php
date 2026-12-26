@@ -63,10 +63,6 @@ class BillingController extends Controller
 
             return redirect()->route('billing.show');
         }
-        // Buying without having tried it: the trial starts now and the first charge waits until it ends
-        if ($team->canStartTrial()) {
-            $team->startTrial();
-        }
 
         return $this->toStripe(fn () => $this->billing->checkoutUrl($team, $interval));
     }

@@ -70,6 +70,9 @@ class StripeBilling
         // Stripe needs a trial end at least 48 hours away
         if ($team->onTrial() && $team->trial_ends_at->gt(now()->addDays(2))) {
             $params['subscription_data']['trial_end'] = $team->trial_ends_at->timestamp;
+        } elseif ($team->canStartTrial()) {
+            // Buying without having tried it: the trial starts when checkout is finished (sync() records it), not before
+            $params['subscription_data']['trial_period_days'] = (int) config('plans.trial_days');
         }
 
         return (string) $this->api()->post(self::API.'/checkout/sessions', $params)->throw()->json('url');
@@ -243,6 +246,8 @@ class StripeBilling
             'subscription_cancels' => (bool) ($subscription['cancel_at_period_end'] ?? false) || filled($subscription['cancel_at'] ?? null),
             'payment_failed_at' => $status === 'past_due' ? ($team->payment_failed_at ?? now()) : null,
             'plan' => $paid ? 'paid' : 'free',
+            // A trial that started at checkout: once per account, like one started in the app
+            'trial_ends_at' => $team->trial_ends_at ?? (filled($subscription['trial_end'] ?? null) ? Carbon::createFromTimestamp($subscription['trial_end']) : null),
         ])->save();
     }
 
