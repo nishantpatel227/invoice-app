@@ -375,7 +375,7 @@ class PlansTest extends TestCase
         $invoice = $this->invoice($user, ['client_id' => $client->id]);
         $estimate = Estimate::factory()->create(['user_id' => $user->id, 'client_id' => $client->id, 'status' => 'sent', 'valid_until' => today()->addWeek()]);
 
-        $this->get(route('portal.document', $invoice->public_token))->assertOk();
+        $this->get(route('portal.document', $invoice->public_token))->assertOk()->assertInertia(fn ($page) => $page->where('business.shows_involeaf', true));
         $this->get(route('portal.pdf', $invoice->public_token))->assertOk();
         $this->get(route('portal.client', $client->portal_token))->assertNotFound();
         $this->get(route('portal.document', $estimate->public_token))->assertInertia(fn ($page) => $page->where('canRespond', false));

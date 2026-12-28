@@ -155,7 +155,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 : 'Only the team owner can change these.'
         "
     >
-        <div class="seg mb-5 sm:w-max" role="tablist" aria-label="Settings">
+        <div class="seg mb-6 sm:w-max" role="tablist" aria-label="Settings">
             <button
                 v-for="(label, key) in tabs"
                 :key="key"
@@ -170,15 +170,13 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
             </button>
         </div>
 
-        <form ref="formEl" class="grid max-w-4xl gap-stack" novalidate @submit.prevent="save">
+        <form ref="formEl" class="wide grid max-w-4xl gap-stack" novalidate @submit.prevent="save">
             <fieldset :disabled="!canManage" class="contents">
                 <!-- Business -->
-                <section v-show="tab === 'business'" data-tab="business" class="panel rise" aria-labelledby="h-biz">
-                    <h2 id="h-biz" class="flex items-center gap-2 text-lg font-semibold">
-                        <Building2 class="ic-md text-muted-foreground" />Your business
-                    </h2>
-                    <p class="mb-5 text-sm text-muted-foreground">Shown at the top of every invoice, estimate and PDF.</p>
-                    <div class="mb-5 flex flex-wrap items-center gap-4">
+                <section v-show="tab === 'business'" data-tab="business" class="headrow panel rise" aria-labelledby="h-biz">
+                    <h2 id="h-biz" class="ct"><Building2 aria-hidden="true" />Your business</h2>
+                    <p class="mb-6 text-sm text-muted-foreground">Shown at the top of every invoice, estimate and PDF.</p>
+                    <div class="headrow-end mb-6 flex flex-wrap items-center gap-4">
                         <div class="grid h-20 w-40 place-items-center overflow-hidden rounded-md border border-dashed border-border bg-muted/40">
                             <img v-if="business.logo_url" :src="business.logo_url" alt="Your logo" class="max-h-16 max-w-36 object-contain" />
                             <ImageUp v-else class="ic-lg text-muted-foreground" />
@@ -197,54 +195,28 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                             <input ref="logoInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" @change="uploadLogo" />
                         </div>
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <Field label="Business name" for="b-name" :error="form.errors.name" class="sm:col-span-2"
+                    <div class="f12 grid gap-4 sm:grid-cols-2">
+                        <Field label="Business name" for="b-name" :error="form.errors.name" class="c4 sm:col-span-2"
                             ><input id="b-name" v-model="form.name" class="field" required autocomplete="organization"
                         /></Field>
                         <Field
                             label="Email for replies"
                             for="b-email"
+                            class="c4"
                             :error="form.errors.business_email"
                             hint="Client replies to invoice emails go here."
                             ><input id="b-email" v-model="form.business_email" type="email" class="field" autocomplete="email"
                         /></Field>
-                        <Field label="Phone" for="b-phone" optional :error="form.errors.phone"
+                        <Field label="Phone" for="b-phone" class="c4" optional :error="form.errors.phone"
                             ><input id="b-phone" v-model="form.phone" class="field" autocomplete="tel"
                         /></Field>
-                        <Field label="Website" for="b-web" optional :error="form.errors.website" class="sm:col-span-2"
+                        <Field label="Website" for="b-web" optional :error="form.errors.website" class="c4 sm:col-span-2"
                             ><input id="b-web" v-model="form.website" class="field" placeholder="example.com"
-                        /></Field>
-                        <Field label="Address" for="b-a1" :error="form.errors.address_line1" class="sm:col-span-2"
-                            ><input id="b-a1" v-model="form.address_line1" class="field" autocomplete="address-line1"
-                        /></Field>
-                        <Field for="b-a2" :error="form.errors.address_line2" class="sm:col-span-2"
-                            ><input
-                                id="b-a2"
-                                v-model="form.address_line2"
-                                class="field"
-                                placeholder="Suite, unit (optional)"
-                                aria-label="Address line 2"
-                                autocomplete="address-line2"
-                        /></Field>
-                        <Field label="City" for="b-city" :error="form.errors.city"
-                            ><input id="b-city" v-model="form.city" class="field" autocomplete="address-level2"
-                        /></Field>
-                        <Field :label="isCanada ? 'Province' : 'Province or state'" for="b-prov" :error="form.errors.province">
-                            <SelectField v-if="isCanada" id="b-prov" v-model="form.province"
-                                ><option value="">Choose…</option>
-                                <option v-for="(name, code) in provinces" :key="code" :value="code">{{ name }}</option></SelectField
-                            >
-                            <input v-else id="b-prov" v-model="form.province" class="field" />
-                        </Field>
-                        <Field label="Postal code" for="b-postal" :error="form.errors.postal_code"
-                            ><input id="b-postal" v-model="form.postal_code" class="field" autocomplete="postal-code"
-                        /></Field>
-                        <Field label="Country" for="b-country" :error="form.errors.country"
-                            ><input id="b-country" v-model="form.country" class="field" autocomplete="country-name"
                         /></Field>
                         <Field
                             label="Time zone"
                             for="b-zone"
+                            class="c4"
                             :error="form.errors.timezone"
                             hint="Decides when an invoice becomes overdue and the date on new ones."
                         >
@@ -261,18 +233,44 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                             :hint="
                                 isCanada ? 'Printed on invoices. Required in Canada once you charge GST/HST.' : 'Printed on invoices and statements.'
                             "
-                            class="sm:col-span-2"
+                            class="c4 sm:col-span-2"
                             ><input id="b-tax" v-model="form.tax_number" class="field num" placeholder="123456789 RT0001"
+                        /></Field>
+                        <Field label="Address" for="b-a1" :error="form.errors.address_line1" class="c8 sm:col-span-2"
+                            ><input id="b-a1" v-model="form.address_line1" class="field" autocomplete="address-line1"
+                        /></Field>
+                        <Field for="b-a2" :error="form.errors.address_line2" class="c4 sm:col-span-2"
+                            ><input
+                                id="b-a2"
+                                v-model="form.address_line2"
+                                class="field"
+                                placeholder="Suite, unit (optional)"
+                                aria-label="Address line 2"
+                                autocomplete="address-line2"
+                        /></Field>
+                        <Field label="City" for="b-city" class="c3" :error="form.errors.city"
+                            ><input id="b-city" v-model="form.city" class="field" autocomplete="address-level2"
+                        /></Field>
+                        <Field :label="isCanada ? 'Province' : 'Province or state'" for="b-prov" class="c3" :error="form.errors.province">
+                            <SelectField v-if="isCanada" id="b-prov" v-model="form.province"
+                                ><option value="">Choose…</option>
+                                <option v-for="(name, code) in provinces" :key="code" :value="code">{{ name }}</option></SelectField
+                            >
+                            <input v-else id="b-prov" v-model="form.province" class="field" />
+                        </Field>
+                        <Field label="Postal code" for="b-postal" class="c3" :error="form.errors.postal_code"
+                            ><input id="b-postal" v-model="form.postal_code" class="field" autocomplete="postal-code"
+                        /></Field>
+                        <Field label="Country" for="b-country" class="c3" :error="form.errors.country"
+                            ><input id="b-country" v-model="form.country" class="field" autocomplete="country-name"
                         /></Field>
                     </div>
                 </section>
 
                 <!-- Defaults -->
                 <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-def">
-                    <h2 id="h-def" class="flex items-center gap-2 text-lg font-semibold">
-                        <Receipt class="ic-md text-muted-foreground" />New invoice defaults
-                    </h2>
-                    <p class="mb-5 text-sm text-muted-foreground">Filled in for you on each new invoice. You can still change them per invoice.</p>
+                    <h2 id="h-def" class="ct"><Receipt aria-hidden="true" />New invoice defaults</h2>
+                    <p class="mb-6 text-sm text-muted-foreground">Filled in for you on each new invoice. You can still change them per invoice.</p>
                     <div class="grid gap-4 sm:grid-cols-3">
                         <Field label="Currency" for="d-cur" :error="form.errors.default_currency"
                             ><input id="d-cur" v-model="form.default_currency" class="field uppercase" maxlength="3"
@@ -327,8 +325,8 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
 
                 <!-- Numbering -->
                 <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-num">
-                    <h2 id="h-num" class="flex items-center gap-2 text-lg font-semibold"><Hash class="ic-md text-muted-foreground" />Numbering</h2>
-                    <p class="mb-5 text-sm text-muted-foreground">
+                    <h2 id="h-num" class="ct"><Hash aria-hidden="true" />Numbering</h2>
+                    <p class="mb-6 text-sm text-muted-foreground">
                         Add <code class="rounded-sm bg-muted px-1">{YYYY}</code> to start each year’s numbers with the year.
                     </p>
                     <div class="grid gap-4 sm:grid-cols-3">
@@ -350,10 +348,8 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
 
                 <!-- Late fees -->
                 <section v-show="tab === 'invoices'" data-tab="invoices" class="panel rise" aria-labelledby="h-late">
-                    <h2 id="h-late" class="flex items-center gap-2 text-lg font-semibold">
-                        <CircleDollarSign class="ic-md text-muted-foreground" />Late fees
-                    </h2>
-                    <p class="mb-5 text-sm text-muted-foreground">
+                    <h2 id="h-late" class="ct"><CircleDollarSign aria-hidden="true" />Late fees</h2>
+                    <p class="mb-6 text-sm text-muted-foreground">
                         A one-time fee when an invoice is paid late. Put it in your terms first, so your client has agreed to it.
                         <template v-if="!canLateFee">Part of Pro.</template>
                     </p>
@@ -377,7 +373,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                         </Field>
                     </div>
                     <label class="mt-4 flex items-start gap-2 text-sm font-medium"
-                        ><input v-model="form.late_fee_auto" type="checkbox" class="check mt-0.5" /><span
+                        ><input v-model="form.late_fee_auto" type="checkbox" class="check mt-1" /><span
                             >Add late fees automatically<span class="block font-normal text-muted-foreground"
                                 >Off means you add them yourself. Invoices already that late are left alone.</span
                             ></span
@@ -387,10 +383,8 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
 
                 <!-- Email -->
                 <section v-show="tab === 'emails'" data-tab="emails" class="panel rise" aria-labelledby="h-mail">
-                    <h2 id="h-mail" class="flex items-center gap-2 text-lg font-semibold">
-                        <Mail class="ic-md text-muted-foreground" />Invoice email
-                    </h2>
-                    <p class="mb-5 text-sm text-muted-foreground">
+                    <h2 id="h-mail" class="ct"><Mail aria-hidden="true" />Invoice email</h2>
+                    <p class="mb-6 text-sm text-muted-foreground">
                         The starting text when you email an invoice or estimate. Leave empty for ours. These fill in for you:
                         <span v-for="p in placeholders" :key="p" class="mr-1 inline-block rounded-sm bg-muted px-1 font-mono text-xs">{{ p }}</span>
                     </p>
@@ -412,9 +406,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
 
                 <!-- Reminders -->
                 <section v-show="tab === 'emails'" data-tab="emails" class="panel rise" aria-labelledby="h-rem">
-                    <h2 id="h-rem" class="flex items-center gap-2 text-lg font-semibold">
-                        <BellRing class="ic-md text-muted-foreground" />Payment reminders
-                    </h2>
+                    <h2 id="h-rem" class="ct"><BellRing aria-hidden="true" />Payment reminders</h2>
                     <p class="mb-4 text-sm text-muted-foreground">
                         We email the client a polite reminder, each one once per invoice.
                         <template v-if="!canRemind">Part of Pro.</template>
@@ -428,7 +420,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                             <option v-for="d in beforeDays" :key="d" :value="d">{{ d }} {{ d === 1 ? 'day' : 'days' }} before</option></SelectField
                         >
                     </Field>
-                    <div class="lbl mb-1.5">When it’s late</div>
+                    <div class="lbl mb-2">When it’s late</div>
                     <div class="flex flex-wrap items-center gap-2" :class="!form.reminders_enabled && 'opacity-50'">
                         <span
                             v-for="d in form.reminder_days"
@@ -477,12 +469,10 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
         </form>
 
         <!-- Online payments: separate form, keys are never shown again -->
-        <section v-show="tab === 'payments'" class="panel rise max-w-4xl" aria-labelledby="h-stripe">
+        <section v-show="tab === 'payments'" class="panel rise wide max-w-4xl" aria-labelledby="h-stripe">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h2 id="h-stripe" class="flex items-center gap-2 text-lg font-semibold">
-                        <CreditCard class="ic-md text-muted-foreground" />Online payments
-                    </h2>
+                    <h2 id="h-stripe" class="ct"><CreditCard aria-hidden="true" />Online payments</h2>
                     <p class="text-sm text-muted-foreground">
                         Connect your own Stripe account and clients get a “Pay now” button on every invoice. Money goes straight to you.
                     </p>
@@ -506,7 +496,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                     >
                     <template v-else>Save both credentials to enable online payments. You can save them separately.</template>
                 </p>
-                <ol class="mt-4 grid list-decimal gap-1.5 pl-5 text-sm text-muted-foreground">
+                <ol class="mt-4 grid list-decimal gap-2 pl-6 text-sm text-muted-foreground">
                     <li>In Stripe, open Developers › API keys and copy the <b class="font-medium text-foreground">secret key</b>.</li>
                     <li>
                         Under Developers › Webhooks, add an endpoint with the address below, for the events

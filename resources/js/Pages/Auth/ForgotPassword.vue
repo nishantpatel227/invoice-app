@@ -11,7 +11,7 @@ const form = useForm({ email: '' });
 
 <template>
     <GuestLayout title="Reset your password" subtitle="Enter your email and we’ll send you a link to choose a new password.">
-        <div v-if="status" class="mb-5 rounded-md bg-pill px-4 py-3 text-pill-foreground">{{ status }}</div>
+        <div v-if="status" class="mb-6 rounded-md bg-pill px-4 py-3 text-pill-foreground">{{ status }}</div>
         <form class="grid gap-4" @submit.prevent="form.post(passwordRoutes.email().url)">
             <Field label="Email" for="email" :error="form.errors.email">
                 <input
@@ -28,7 +28,7 @@ const form = useForm({ email: '' });
             <button type="submit" class="btn-duo mt-2 w-full" :disabled="form.processing">Email me a reset link</button>
         </form>
         <p class="mt-8 text-center text-muted-foreground">
-            <Link :href="login().url" class="font-medium text-primary hover:underline">Back to sign in</Link>
+            <Link :href="login().url" class="tap-area font-medium text-primary hover:underline">Back to sign in</Link>
         </p>
     </GuestLayout>
 </template>

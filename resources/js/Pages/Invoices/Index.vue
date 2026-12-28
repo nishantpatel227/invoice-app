@@ -108,13 +108,13 @@ function clearFilters() {
                     type="button"
                     role="tab"
                     :aria-selected="filters.status === t.value"
-                    class="flex items-center gap-1.5"
+                    class="flex items-center gap-2"
                     :class="{ on: filters.status === t.value }"
                     @click="filters.status = t.value"
                 >
                     {{ t.label
                     }}<span
-                        class="num rounded-sm px-1.5 text-xs"
+                        class="num rounded-sm px-2 text-xs"
                         :class="t.value === 'overdue' && counts.overdue ? 'bg-overdue-bg text-overdue-fg' : ''"
                         >{{ counts[t.value] }}</span
                     >
@@ -148,7 +148,7 @@ function clearFilters() {
                         <input
                             v-model="filters.q"
                             type="search"
-                            class="field pl-9"
+                            class="field pl-10"
                             placeholder="Search number, client or PO"
                             aria-label="Search invoices"
                         />
@@ -166,7 +166,7 @@ function clearFilters() {
                         <table class="w-full text-sm">
                             <thead class="bg-muted/60 text-left text-xs text-muted-foreground">
                                 <tr>
-                                    <th v-if="can.edit" class="w-10 py-2.5 pl-4">
+                                    <th v-if="can.edit" class="w-10 py-3 pl-4">
                                         <input
                                             type="checkbox"
                                             class="check"
@@ -176,22 +176,22 @@ function clearFilters() {
                                             @change="sel.toggleAll()"
                                         />
                                     </th>
-                                    <th class="px-2 py-2.5">
+                                    <th class="px-2 py-3">
                                         <SortHeader column="number" :sort="filters.sort" :dir="filters.dir" @sort="sortBy($event, 'desc')"
                                             >Invoice</SortHeader
                                         >
                                     </th>
-                                    <th class="px-2 py-2.5 font-medium">Client</th>
-                                    <th class="px-2 py-2.5 font-medium">Status</th>
-                                    <th class="px-2 py-2.5">
+                                    <th class="px-2 py-3 font-medium">Client</th>
+                                    <th class="px-2 py-3 font-medium">Status</th>
+                                    <th class="px-2 py-3">
                                         <SortHeader column="date" :sort="filters.sort" :dir="filters.dir" @sort="sortBy($event, 'desc')"
                                             >Issued</SortHeader
                                         >
                                     </th>
-                                    <th class="px-2 py-2.5">
+                                    <th class="px-2 py-3">
                                         <SortHeader column="due" :sort="filters.sort" :dir="filters.dir" @sort="sortBy($event)">Due</SortHeader>
                                     </th>
-                                    <th class="px-2 py-2.5 text-right">
+                                    <th class="px-2 py-3 text-right">
                                         <SortHeader
                                             column="total"
                                             :sort="filters.sort"
@@ -201,7 +201,7 @@ function clearFilters() {
                                             >Amount</SortHeader
                                         >
                                     </th>
-                                    <th class="w-12 py-2.5 pr-4"><span class="sr-only">Actions</span></th>
+                                    <th class="w-12 py-3 pr-4"><span class="sr-only">Actions</span></th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-border">

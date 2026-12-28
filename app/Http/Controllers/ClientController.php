@@ -93,7 +93,7 @@ class ClientController extends Controller
             ],
             'emailDefaults' => ClientStatement::emailDefaults($client),
             'invoices' => (clone $invoices)->latest('date')->latest('id')->take(20)
-                ->get(['id', 'client_id', 'invoice_number', 'status', 'total', 'currency', 'date', 'due_date']),
+                ->get(['id', 'client_id', 'invoice_number', 'status', 'total', 'amount_paid', 'currency', 'date', 'due_date', 'viewed_at']),
         ]);
     }
 

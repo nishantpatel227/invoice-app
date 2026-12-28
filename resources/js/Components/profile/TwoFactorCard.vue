@@ -129,13 +129,13 @@ function downloadCodes() {
         </div>
 
         <!-- Step 1: scan and confirm -->
-        <div v-if="step === 'setup'" class="pop mt-5 grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)]">
+        <div v-if="step === 'setup'" class="pop mt-6 grid gap-6 sm:grid-cols-[auto_minmax(0,1fr)]">
             <div class="w-max rounded-md bg-white p-3" v-html="qr" aria-label="QR code for your authenticator app"></div>
             <div class="grid content-start gap-3 text-sm">
                 <p><b class="font-medium">1.</b> Scan the QR code with your authenticator app.</p>
                 <p class="text-muted-foreground">
                     Can’t scan? Enter this key:
-                    <code class="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs break-all text-foreground">{{ secret }}</code>
+                    <code class="rounded-sm bg-muted px-2 py-1 font-mono text-xs break-all text-foreground">{{ secret }}</code>
                 </p>
                 <p><b class="font-medium">2.</b> Enter the 6-digit code it shows.</p>
                 <form class="flex flex-wrap items-start gap-2" @submit.prevent="confirmCode">
@@ -159,7 +159,7 @@ function downloadCodes() {
         </div>
 
         <!-- Recovery codes -->
-        <div v-if="step === 'codes'" class="pop mt-5">
+        <div v-if="step === 'codes'" class="pop mt-6">
             <p class="text-sm">
                 <b class="font-medium">Save your recovery codes.</b>
                 <span class="text-muted-foreground"

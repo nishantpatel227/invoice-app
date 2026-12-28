@@ -276,7 +276,7 @@ it('opens the invoice from a needs-attention row', function () {
         ->assertNoJavaScriptErrors();
 });
 
-it('marks a draft as sent from the needs-attention list', function () {
+it('opens a draft’s email from the needs-attention list, without marking it sent', function () {
     // One draft has its own row; more are grouped
     $draft = Invoice::where('team_id', $this->team->id)->where('status', 'draft')->latest('id')->firstOrFail();
     Invoice::where('team_id', $this->team->id)->where('status', 'draft')->whereKeyNot($draft->id)->get()->each->delete();
@@ -284,11 +284,10 @@ it('marks a draft as sent from the needs-attention list', function () {
     visit('/dashboard')
         ->assertSee('Needs attention')
         ->assertSee('Draft · not sent')
-        ->click('Mark sent')
-        ->wait(1.5)
+        ->click('@send-draft')
+        ->assertPathIs("/invoices/{$draft->id}")
+        ->assertVisible('[role=dialog]')
         ->assertNoJavaScriptErrors();
 
-    expect(Invoice::where('team_id', $this->team->id)->where('status', 'sent')->whereKey($draft->id)->exists()
-        || Invoice::where('team_id', $this->team->id)->where('status', 'draft')->count() === 0
-        || $draft->fresh()->status !== 'draft')->toBeTrue();
+    expect($draft->fresh()->status)->toBe('draft');
 });

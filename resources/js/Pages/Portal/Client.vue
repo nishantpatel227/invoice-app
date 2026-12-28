@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { ChevronRight, Download } from 'lucide-vue-next';
+import { ChevronRight, Download, Clock, CircleCheck, FileCheck } from 'lucide-vue-next';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import StatusBadge from '@/Components/ui/StatusBadge.vue';
 import type { Business } from '@/types';
@@ -58,17 +58,17 @@ const closed = computed(() => props.invoices.filter((i) => !open.value.includes(
 
         <template
             v-for="group in [
-                { title: 'To pay', rows: open, empty: 'No open invoices.' },
-                { title: 'Paid', rows: closed, empty: null },
-                { title: 'Estimates', rows: estimates, empty: null },
+                { title: 'To pay', icon: Clock, rows: open, empty: 'No open invoices.' },
+                { title: 'Paid', icon: CircleCheck, rows: closed, empty: null },
+                { title: 'Estimates', icon: FileCheck, rows: estimates, empty: null },
             ]"
             :key="group.title"
         >
-            <section v-if="group.rows.length || group.empty" class="sheet rise mb-6 px-3! pb-3! sm:px-5! sm:pb-5!" style="--i: 3">
-                <h2 class="px-3 pb-2 text-2xl font-semibold">{{ group.title }}</h2>
+            <section v-if="group.rows.length || group.empty" class="sheet rise mb-6 px-3! pb-3! sm:px-6! sm:pb-6!" style="--i: 3">
+                <h2 class="ct px-3 pb-2"><component :is="group.icon" aria-hidden="true" />{{ group.title }}</h2>
                 <ul>
                     <li v-for="d in group.rows" :key="d.url">
-                        <a :href="d.url" class="flex items-center gap-3 rounded-lg px-3 py-3.5 transition-colors hover:bg-pill">
+                        <a :href="d.url" class="flex items-center gap-3 rounded-lg px-3 py-4 transition-colors hover:bg-pill">
                             <div class="min-w-0 flex-1">
                                 <div class="text-lg font-semibold">{{ d.number }}</div>
                                 <div class="text-sm text-muted-foreground">
@@ -88,7 +88,7 @@ const closed = computed(() => props.invoices.filter((i) => !open.value.includes(
                             <ChevronRight class="ic text-muted-foreground" />
                         </a>
                     </li>
-                    <li v-if="!group.rows.length" class="px-3 py-5 text-muted-foreground">{{ group.empty }}</li>
+                    <li v-if="!group.rows.length" class="px-3 py-6 text-muted-foreground">{{ group.empty }}</li>
                 </ul>
             </section>
         </template>

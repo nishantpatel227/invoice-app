@@ -46,16 +46,16 @@ function create() {
 <template>
     <DropdownMenuRoot v-if="team">
         <DropdownMenuTrigger
-            class="flex w-full items-center gap-2.5 rounded-md p-2 text-left transition-colors hover:bg-muted"
+            class="flex w-full items-center gap-2 rounded-md p-2 text-left transition-colors hover:bg-muted"
             :class="rail ? 'justify-center' : 'bg-muted'"
             :title="rail ? team.name : undefined"
             aria-label="Switch team"
         >
-            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">{{
+            <span class="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">{{
                 initials(team.name)
             }}</span>
             <template v-if="!rail">
-                <span class="min-w-0 flex-1 leading-tight">
+                <span class="min-w-0 flex-1">
                     <span class="block truncate text-sm font-medium">{{ team.name }}</span>
                     <span class="block truncate text-xs text-muted-foreground">{{ roleLabels[team.role] }}</span>
                 </span>
@@ -64,7 +64,7 @@ function create() {
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
             <DropdownMenuContent side="bottom" align="start" :side-offset="6" class="menu pop w-64">
-                <DropdownMenuLabel class="px-2 py-1.5 text-xs font-medium text-muted-foreground">Teams</DropdownMenuLabel>
+                <DropdownMenuLabel class="px-2 py-2 text-xs font-medium text-muted-foreground">Teams</DropdownMenuLabel>
                 <DropdownMenuItem v-for="t in teams" :key="t.id" class="menu-i" @select="switchTo(t)">
                     <span class="grid h-6 w-6 shrink-0 place-items-center rounded-sm bg-muted text-xs font-semibold">{{ initials(t.name) }}</span>
                     <span class="min-w-0 flex-1"

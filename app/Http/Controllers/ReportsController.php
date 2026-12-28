@@ -27,7 +27,7 @@ class ReportsController extends Controller
         $team = $request->user()->currentTeam;
         [$from, $to, $preset] = $this->range($request);
 
-        [$currency, $currencies] = TeamCurrencies::pick($team, $request->query('currency'));
+        [$currency, $currencies] = TeamCurrencies::pick($team, $request->query('currency'), $from, $to);
         $invoices = $this->invoices($team->id, $from, $to)->where('currency', $currency)->get();
         $payments = $this->payments($team->id, $from, $to, $currency)->get();
 
@@ -57,7 +57,7 @@ class ReportsController extends Controller
         $team = $request->user()->currentTeam;
         [$from, $to] = $this->range($request);
         // Invoices and payments list every currency in a column of their own; the summaries are for one
-        [$currency, $currencies] = TeamCurrencies::pick($team, $request->query('currency'));
+        [$currency, $currencies] = TeamCurrencies::pick($team, $request->query('currency'), $from, $to);
         $suffix = $report === 'aging' ? BusinessDay::today()->toDateString() : $from->toDateString().'_to_'.$to->toDateString();
         if (count($currencies) > 1 && ! in_array($report, ['invoices', 'payments'], true)) {
             $suffix = $currency.'_'.$suffix;

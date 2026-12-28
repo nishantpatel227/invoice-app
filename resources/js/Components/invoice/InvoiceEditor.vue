@@ -577,7 +577,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
 <template>
     <AuthenticatedLayout :title="title" :crumbs="[{ label: indexLabel, href: docRoutes.index().url }]">
         <template #subtitle>
-            <span class="inline-flex items-center gap-1.5">
+            <span class="inline-flex items-center gap-2">
                 <LoaderCircle v-if="saveState === 'saving'" class="ic animate-spin" />
                 <Check v-else-if="saveState === 'saved'" class="ic text-paid-fg" />
                 <CircleAlert v-else-if="saveState === 'error'" class="ic text-destructive" />
@@ -587,7 +587,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
         <!-- No Preview button up here on phones: the bar's Total opens it (one way, and the form starts higher) -->
         <div
             v-if="restorable"
-            class="rise mb-5 flex flex-wrap items-center gap-3 rounded-lg bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
+            class="rise mb-6 flex flex-wrap items-center gap-3 rounded-lg bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
         >
             <span class="flex-1"
                 >You have an unsaved {{ noun }} from
@@ -616,16 +616,11 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         <p v-if="duplicateNumber" class="err" role="alert">An invoice or estimate already has this number.</p>
                         <p v-else-if="form.errors.invoice_number" class="err" role="alert">{{ form.errors.invoice_number }}</p>
                     </div>
-                    <div class="party from">
-                        <span class="tag">From</span>
-                        <div class="said">
-                            <strong>{{ business?.name }}</strong>
-                            <div>{{ business?.address.join(', ') }}</div>
-                            <div v-if="business?.tax_number">{{ business.tax_label || 'GST/HST' }} {{ business.tax_number }}</div>
-                        </div>
-                        <div v-if="can.manageTeam" class="adds">
-                            <Link :href="businessRoutes.edit().url" class="add plain">Edit business details</Link>
-                        </div>
+                    <div class="from-line">
+                        <span
+                            >From <strong>{{ business?.name }}</strong></span
+                        >
+                        <Link v-if="can.manageTeam" :href="businessRoutes.edit().url" class="add plain" aria-label="Edit business details">Edit</Link>
                     </div>
                 </div>
 
@@ -747,20 +742,9 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         <p v-else-if="form.errors.due_date" class="err" role="alert">{{ form.errors.due_date }}</p>
                     </div>
                     <div class="fact">
-                        <label for="e-po" class="tag">PO number <span class="font-normal opacity-80">(optional)</span></label>
+                        <label for="e-po" class="tag">PO number</label>
                         <input id="e-po" v-model="form.po_number" class="field" :class="form.errors.po_number && 'field-err'" />
                         <p v-if="form.errors.po_number" class="err" role="alert">{{ form.errors.po_number }}</p>
-                    </div>
-                    <div class="due">
-                        <div class="flex items-center justify-between gap-2 text-sm font-semibold">
-                            <span>{{ amountLabel }}</span><span>{{ currency }}</span>
-                        </div>
-                        <div
-                            class="num pt-2 leading-none font-bold tracking-tight break-all"
-                            :class="formatMoney(totals.total, currency).length > 13 ? 'text-base' : 'text-2xl'"
-                        >
-                            {{ formatMoney(totals.total, currency) }}
-                        </div>
                     </div>
                 </div>
 
@@ -971,6 +955,20 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                     <div v-if="lateFee" class="row">
                         <span>Late fee</span><span class="num val">{{ formatMoney(lateFee, currency) }}</span>
                     </div>
+                    <!-- What changes the total sits right above it -->
+                    <div class="adds">
+                        <button
+                            v-for="k in isEstimate ? closed('discount', 'shipping') : closed('discount', 'shipping', 'deposit')"
+                            :key="k"
+                            type="button"
+                            class="add"
+                            :aria-label="`Add ${extraLabel(k).toLowerCase()}`"
+                            :data-test="`open-${k}`"
+                            @click="openExtra(k)"
+                        >
+                            {{ extraLabel(k) }}
+                        </button>
+                    </div>
                     <div class="row strong">
                         <span>Total</span><span class="num val">{{ formatMoney(totals.total, currency) }}</span>
                     </div>
@@ -1001,19 +999,6 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                             That’s more than the total, so the full amount is due.
                         </p>
                     </template>
-                    <div class="adds">
-                        <button
-                            v-for="k in isEstimate ? closed('discount', 'shipping') : closed('discount', 'shipping', 'deposit')"
-                            :key="k"
-                            type="button"
-                            class="add"
-                            :aria-label="`Add ${extraLabel(k).toLowerCase()}`"
-                            :data-test="`open-${k}`"
-                            @click="openExtra(k)"
-                        >
-                            {{ extraLabel(k) }}
-                        </button>
-                    </div>
                 </div>
 
                 <div class="footer">
@@ -1054,7 +1039,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
         <div class="floatbar sticky bottom-4 z-bar mx-auto mt-6 w-max max-w-full gap-2 max-md:hidden">
             <div class="min-w-32 pr-4 pl-2">
                 <span class="block text-xs text-muted-foreground">{{ amountLabel }}</span>
-                <strong class="num block truncate text-lg leading-tight font-semibold">{{ formatMoney(totals.total, currency) }}</strong>
+                <strong class="num block truncate text-lg font-semibold">{{ formatMoney(totals.total, currency) }}</strong>
             </div>
             <button type="button" class="btn-secondary" data-test="open-preview" @click="preview = true"><Eye class="ic" />Preview</button>
             <button v-if="isDraft" type="button" class="btn-secondary" :disabled="form.processing" @click="submit('draft')">Save draft</button>
@@ -1068,18 +1053,18 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
              Sticky, so the page always leaves room for it (.phone-bar in app.css, #157). The total is never cut short:
              on a small phone or with a big amount the buttons move to a second row. -->
         <div class="phone-bar floatbar sticky bottom-[calc(var(--tabbar-h)+12px)] z-bar -mx-1 mt-4 flex-wrap gap-2 px-3 md:hidden">
-            <button type="button" class="min-h-11 flex-1 pl-1 text-left whitespace-nowrap" data-test="phone-total" @click="preview = true">
+            <button type="button" class="min-h-12 flex-1 pl-1 text-left whitespace-nowrap" data-test="phone-total" @click="preview = true">
                 <span class="flex items-center gap-1 text-xs text-muted-foreground">Total<Eye class="ic-sm" aria-hidden="true" /></span>
-                <span class="num block text-lg leading-tight font-semibold">{{ formatMoney(totals.total, currency) }}</span>
+                <span class="num block text-lg font-semibold">{{ formatMoney(totals.total, currency) }}</span>
                 <span class="sr-only">Open the preview</span>
             </button>
             <div class="flex grow gap-2 *:grow">
-                <button v-if="isDraft" type="button" class="btn-secondary btn-sm h-11" :disabled="form.processing" @click="submit('draft')">
+                <button v-if="isDraft" type="button" class="btn-secondary btn-sm h-12" :disabled="form.processing" @click="submit('draft')">
                     Save draft
                 </button>
                 <button
                     type="button"
-                    class="btn-primary btn-sm h-11"
+                    class="btn-primary btn-sm h-12"
                     :aria-label="isDraft && !canEmailInvoice ? 'Mark sent (no email)' : undefined"
                     :disabled="form.processing"
                     @click="isDraft ? finishDraft() : submit()"

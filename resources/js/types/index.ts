@@ -148,6 +148,7 @@ export interface Invoice {
     quantity_label?: string | null;
     notes?: string | null;
     terms?: string | null;
+    sent_at?: string | null;
     viewed_at?: string | null;
     paid_at?: string | null;
     items: LineItem[];
@@ -203,6 +204,8 @@ export interface Expense {
 }
 
 export interface Business {
+    /** Client pages only: a business on the free plan */
+    shows_involeaf?: boolean;
     name: string;
     email?: string | null;
     phone?: string | null;

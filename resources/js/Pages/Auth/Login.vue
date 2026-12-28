@@ -42,7 +42,7 @@ const passkeyMessage = computed(() =>
 
 <template>
     <GuestLayout title="Welcome back" subtitle="Sign in to see where your money stands.">
-        <div v-if="status" class="mb-5 rounded-md bg-pill px-4 py-3 text-pill-foreground">{{ status }}</div>
+        <div v-if="status" class="mb-6 rounded-md bg-pill px-4 py-3 text-pill-foreground">{{ status }}</div>
         <SocialButtons :providers="socialProviders" />
         <!-- A first sign-in with Google or Microsoft creates the account -->
         <p v-if="socialProviders.length" class="mb-4 text-sm text-muted-foreground">
@@ -64,9 +64,11 @@ const passkeyMessage = computed(() =>
                 />
             </Field>
             <Field for="password" :error="form.errors.password">
-                <div class="mb-1.5 flex items-center justify-between">
+                <div class="mb-2 flex items-center justify-between">
                     <label for="password" class="lbl mb-0!">Password</label
-                    ><Link v-if="canResetPassword" :href="passwordRoutes.request().url" class="text-primary hover:underline">Forgot password?</Link>
+                    ><Link v-if="canResetPassword" :href="passwordRoutes.request().url" class="tap-area text-primary hover:underline"
+                        >Forgot password?</Link
+                    >
                 </div>
                 <div class="relative">
                     <input
@@ -80,7 +82,7 @@ const passkeyMessage = computed(() =>
                     />
                     <button
                         type="button"
-                        class="absolute top-1/2 right-1 -translate-y-1/2 rounded-md p-3 text-muted-foreground hover:text-foreground max-md:grid max-md:min-h-11 max-md:min-w-11 max-md:place-items-center"
+                        class="absolute top-1/2 right-1 -translate-y-1/2 rounded-md p-3 text-muted-foreground hover:text-foreground max-md:grid max-md:min-h-12 max-md:min-w-12 max-md:place-items-center"
                         :aria-label="show ? 'Hide password' : 'Show password'"
                         @click="show = !show"
                     >
@@ -88,7 +90,7 @@ const passkeyMessage = computed(() =>
                     </button>
                 </div>
             </Field>
-            <label class="flex items-center gap-2.5"
+            <label class="flex items-center gap-2"
                 ><input v-model="form.remember" type="checkbox" class="check h-5 w-5" />Keep me signed in on this device</label
             >
             <button type="submit" class="btn-duo mt-2 w-full" :disabled="form.processing">Sign in</button>
@@ -99,8 +101,8 @@ const passkeyMessage = computed(() =>
             </button>
             <p v-if="passkeyMessage" class="err text-center">{{ passkeyMessage }}</p>
         </template>
-        <p class="mt-8 text-center text-muted-foreground lg:mt-5">
-            New to InvoLeaf? <Link :href="register().url" class="font-medium text-primary hover:underline">Create an account</Link>
+        <p class="mt-8 text-center text-muted-foreground lg:mt-6">
+            New to InvoLeaf? <Link :href="register().url" class="tap-area font-medium text-primary hover:underline">Create an account</Link>
         </p>
     </GuestLayout>
 </template>

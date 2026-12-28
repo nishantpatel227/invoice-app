@@ -20,6 +20,7 @@ import {
     Undo2,
     Wallet,
     X,
+    Eye,
 } from 'lucide-vue-next';
 import ActivityTimeline from '@/Components/activity/ActivityTimeline.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -27,6 +28,7 @@ import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
 import StatusBadge from '@/Components/ui/StatusBadge.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import CopyLink from '@/Components/documents/CopyLink.vue';
+import StatusSteps from '@/Components/documents/StatusSteps.vue';
 import SendDocumentModal from '@/Components/documents/SendDocumentModal.vue';
 import RecordPaymentModal from '@/Components/documents/RecordPaymentModal.vue';
 import AttachmentsPanel from '@/Components/documents/AttachmentsPanel.vue';
@@ -105,13 +107,21 @@ const dueText = computed(() => {
     return `Due in ${d} ${d === 1 ? 'day' : 'days'}`;
 });
 
+const steps = computed(() => [
+    { label: 'Sent', icon: Send, done: true, at: inv.value.sent_at },
+    { label: 'Viewed', icon: Eye, done: !!inv.value.viewed_at, at: inv.value.viewed_at },
+    { label: 'Paid', icon: Wallet, done: inv.value.status === 'paid', at: inv.value.paid_at },
+]);
+
 const busy = ref(false);
 function setStatus(value: InvoiceStatus) {
     busy.value = true;
     router.put(invoicesRoutes.updateStatus(inv.value.id).url, { status: value }, { preserveScroll: true, onFinish: () => (busy.value = false) });
 }
 
-const sending = ref(usePage().flash.composeInvoice === inv.value.id && inv.value.status === 'draft');
+const sending = ref(
+    inv.value.status === 'draft' && can.value.edit && (usePage().flash.composeInvoice === inv.value.id || /[?&]send=1/.test(usePage().url)),
+);
 const reminding = ref(false);
 const paying = ref(false);
 const scheduling = ref(false);
@@ -138,22 +148,22 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
 </script>
 
 <template>
-    <AuthenticatedLayout :title="inv.invoice_number" :crumbs="[{ label: 'Invoices', href: invoicesRoutes.index().url }]" wide>
+    <AuthenticatedLayout :title="inv.invoice_number" :crumbs="[{ label: 'Invoices', href: invoicesRoutes.index().url }]" wide document-actions>
         <template #subtitle>{{ inv.client?.name ?? inv.to_name ?? 'No client' }} · {{ formatMoney(inv.total, inv.currency) }}</template>
         <template #actions>
-            <a :href="invoicesRoutes.download(inv.id).url" target="_blank" class="btn-secondary max-sm:px-3.5"
-                ><Download class="ic max-sm:hidden" />PDF</a
+            <a :href="invoicesRoutes.download(inv.id).url" target="_blank" class="btn-secondary max-sm:px-4"
+                ><Download class="ic max-sm:hidden" />Download PDF</a
             >
-            <Link v-if="can.edit" :href="invoicesRoutes.edit(inv.id).url" class="btn-secondary max-sm:px-3.5"
+            <Link v-if="can.edit" :href="invoicesRoutes.edit(inv.id).url" class="btn-secondary max-sm:px-4"
                 ><Pencil class="ic max-sm:hidden" />Edit</Link
             >
-            <button v-if="can.edit && inv.status === 'draft'" type="button" class="btn-primary max-sm:px-3.5" @click="sending = true">
+            <button v-if="can.edit && inv.status === 'draft'" type="button" class="btn-primary max-sm:px-4" @click="sending = true">
                 <Send class="ic max-sm:hidden" />Send
             </button>
-            <button v-else-if="can.edit && status === 'overdue'" type="button" class="btn-primary max-sm:px-3.5" @click="reminding = true">
+            <button v-else-if="can.edit && status === 'overdue'" type="button" class="btn-primary max-sm:px-4" @click="reminding = true">
                 <BellRing class="ic max-sm:hidden" />Send reminder
             </button>
-            <button v-else-if="can.edit && isOpen" type="button" class="btn-primary max-sm:px-3.5" @click="paying = true">
+            <button v-else-if="can.edit && isOpen" type="button" class="btn-primary max-sm:px-4" @click="paying = true">
                 <Wallet class="ic max-sm:hidden" />Record payment
             </button>
             <DropdownMenuRoot v-if="can.edit">
@@ -219,10 +229,11 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                             isOpen && inv.amount_paid > 0 ? 'Still owed' : status === 'paid' ? 'Total' : 'Amount due'
                         }}</span><StatusBadge :status="status" />
                     </div>
-                    <div class="num mt-3 text-3xl font-semibold tracking-tight">
+                    <div class="money num mt-3 text-3xl tracking-tight">
                         {{ formatMoney(status === 'paid' ? inv.total : inv.balance, inv.currency) }}
                     </div>
                     <p class="mt-1 text-sm" :class="status === 'overdue' ? 'text-overdue-fg' : 'text-muted-foreground'">{{ dueText }}</p>
+                    <StatusSteps v-if="inv.status !== 'draft'" :steps="steps" />
                     <p v-if="inv.deposit_due" class="mt-1 text-sm font-medium">
                         {{ formatMoney(inv.deposit_due, inv.currency) }} deposit {{ inv.status === 'draft' ? 'comes first' : 'due now' }}
                     </p>
@@ -240,7 +251,7 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                         >
                             <div class="h-full rounded-full bg-paid-fg" :style="{ width: paidPct + '%' }"></div>
                         </div>
-                        <p class="mt-1.5 text-xs text-muted-foreground">
+                        <p class="mt-2 text-xs text-muted-foreground">
                             {{ formatMoney(inv.amount_paid, inv.currency) }} of {{ formatMoney(inv.total, inv.currency) }} paid
                         </p>
                     </div>
@@ -252,15 +263,15 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                 </section>
 
                 <!-- Payments -->
-                <section v-if="inv.status !== 'draft'" class="panel rise" style="--i: 3" aria-labelledby="h-pay">
+                <section v-if="inv.status !== 'draft'" class="panel rise max-lg:order-first" style="--i: 3" aria-labelledby="h-pay">
                     <div class="mb-3 flex items-center justify-between">
-                        <h2 id="h-pay" class="flex items-center gap-2 font-semibold"><Wallet class="ic text-muted-foreground" />Payments</h2>
+                        <h2 id="h-pay" class="ct"><Wallet aria-hidden="true" />Payments</h2>
                         <button v-if="can.edit && isOpen" type="button" class="btn-ghost btn-sm text-primary" @click="paying = true">
                             <Plus class="ic" />Add
                         </button>
                     </div>
                     <ul v-if="payments.length" class="text-sm">
-                        <li v-for="p in payments" :key="p.id" class="flex items-center gap-3 py-2.5">
+                        <li v-for="p in payments" :key="p.id" class="flex items-center gap-3 py-3">
                             <div class="min-w-0 flex-1">
                                 <div class="num font-medium">{{ formatMoney(p.amount, inv.currency) }}</div>
                                 <div class="truncate text-xs text-muted-foreground">
@@ -293,7 +304,7 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                                 <Link
                                     v-if="inv.client"
                                     :href="clientsRoutes.show(inv.client.id).url"
-                                    class="font-medium text-primary hover:underline"
+                                    class="tap-area font-medium text-primary hover:underline"
                                     >{{ inv.client.name }}</Link><span v-else>{{ inv.to_name || '—' }}</span>
                             </dd>
                         </div>
@@ -346,13 +357,13 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
 
                 <!-- History -->
                 <section class="panel rise" style="--i: 5" aria-labelledby="h-history">
-                    <h2 id="h-history" class="mb-4 flex items-center gap-2 font-semibold"><History class="ic text-muted-foreground" />Timeline</h2>
+                    <h2 id="h-history" class="ct mb-4"><History aria-hidden="true" />Timeline</h2>
                     <Deferred data="history">
                         <template #fallback>
                             <div class="grid gap-4">
                                 <div v-for="n in 3" :key="n" class="flex gap-3">
                                     <span class="skel h-8 w-8 rounded-full"></span
-                                    ><span class="grid flex-1 gap-1.5 pt-1"
+                                    ><span class="grid flex-1 gap-2 pt-1"
                                         ><span class="skel h-3 w-4/5"></span><span class="skel h-3 w-1/3"></span
                                     ></span>
                                 </div>

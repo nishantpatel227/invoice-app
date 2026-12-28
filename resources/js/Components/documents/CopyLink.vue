@@ -13,12 +13,12 @@ async function copy(url: string) {
 
 <template>
     <div>
-        <div class="mb-1.5 text-xs text-muted-foreground">{{ label }}</div>
-        <div class="flex items-center gap-1.5">
+        <div class="mb-2 text-xs text-muted-foreground">{{ label }}</div>
+        <div class="flex items-center gap-2">
             <input
                 :value="url"
                 readonly
-                class="field h-9 min-w-0 flex-1 text-xs text-muted-foreground"
+                class="field h-10 min-w-0 flex-1 text-xs text-muted-foreground"
                 :aria-label="label"
                 @focus="($event.target as HTMLInputElement).select()"
             />

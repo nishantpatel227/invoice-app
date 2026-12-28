@@ -11,6 +11,26 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## The design canvas, built into the app (2026-12-27)
+
+- One set of design rules on every page (`resources/css/foundation.css`): a type scale, an 8-point grid, white cards with glass for what floats, one soft light from the top right, and one main button per page. The invoice paper and PDF keep their sizes.
+- Dashboard: Needs attention comes first. A draft's button is Send and opens the email, instead of marking it sent. Money collected is navy in every chart; gold only marks a choice.
+- Dashboard and Reports show the currency switch only when the period has more than one currency. Totals, including what is owed now, are for the currency shown.
+- Invoices and estimates show Sent, Viewed, then Paid (or Accepted), with dates. Payments come right after the amount on phones. The PDF button says "Download PDF" everywhere.
+- Invoice form: your own details are one line with Edit, the dates share one row on computers, and Discount, Shipping and Deposit sit just above Total.
+- Client pages: "How to pay" shows your payment details beside the amount, with a copy button. Accept is gold. Clients of a business on Pro no longer see "Sent with InvoLeaf" or a Pricing link.
+- Client, business and profile forms use the full width on computers.
+- Fixed: a client's page showed viewed invoices as Sent, and the wrong balance after a part payment.
+- Home and Pricing: titles and descriptions use the words people search for, with two new questions about Canadian taxes and what an invoice needs.
+
+## Public pages, from the notes on the design canvas (2026-12-26)
+
+- Home: Discount, Shipping and Amount paid are added just above Total, "PO number" no longer says "(optional)", the three How it works steps are joined by a line, and Questions has a subtitle (on Pricing too).
+- Pricing: "What Pro adds" is four groups with icons instead of a plain list: Get paid, Keep clients close, Stop retyping, Know your numbers. A test fails if a new feature isn't in a group.
+- Sign-in, sign-up, password and setup pages: the leaf is in the panel, the logo is bigger and lines up with the form, and gold is its own small leaf. On computers the page is exactly one screen and never scrolls; only a form longer than the window scrolls, beside the panel.
+- Phones: text links on the sign-in pages have a 44px tap area, and the quantity and rate arrows are 44px wide.
+- Security updates for 15 packages, Laravel 13.49 among them (71 known advisories, none left).
+
 ## The trial starts when checkout is finished (2026-12-26)
 
 - Choosing monthly or yearly without having had a trial no longer starts the 30 days when Stripe's page opens. Leaving that page changes nothing: the account stays free and keeps its one trial. Finishing it starts the trial, and the first payment is 30 days later. The "Start free trial" button still starts one at once, with no card.

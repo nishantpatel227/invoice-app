@@ -90,7 +90,7 @@ function value(change: HistoryEntry['changes'][number], v: unknown) {
                         ><component :is="icons[e.kind]" class="ic"
                     /></span>
                     <div class="min-w-0 flex-1 pt-1 text-sm">
-                        <p class="leading-snug">
+                        <p class="">
                             <span class="font-medium">{{ e.is_you ? 'You' : e.who }}</span><span
                                 v-if="e.external"
                                 class="ml-1 rounded-sm bg-muted px-1 py-px text-xs font-medium text-muted-foreground"
@@ -100,15 +100,15 @@ function value(change: HistoryEntry['changes'][number], v: unknown) {
                             <Link v-if="e.link" :href="e.link" class="hover:text-primary hover:underline">{{ e.text }}</Link>
                             <span v-else>{{ e.text }}</span>
                         </p>
-                        <ul v-if="e.changes.length" class="mt-1.5 grid gap-1">
-                            <li v-for="c in e.changes" :key="c.label" class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                        <ul v-if="e.changes.length" class="mt-2 grid gap-1">
+                            <li v-for="c in e.changes" :key="c.label" class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                                 <span class="font-medium text-foreground/80">{{ c.label }}</span>
                                 <span class="num line-through decoration-muted-foreground/50">{{ value(c, c.from) }}</span>
                                 <ArrowRight class="h-3 w-3" />
                                 <span class="num text-foreground">{{ value(c, c.to) }}</span>
                             </li>
                         </ul>
-                        <time class="mt-0.5 block text-xs text-muted-foreground" :datetime="e.at" :title="formatDateTime(e.at)">{{
+                        <time class="mt-1 block text-xs text-muted-foreground" :datetime="e.at" :title="formatDateTime(e.at)">{{
                             timeAgo(e.at)
                         }}</time>
                     </div>

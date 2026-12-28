@@ -237,7 +237,7 @@ class BusinessFeaturesTest extends TestCase
         $this->invoice($user); // someone else's
 
         $this->get(route('portal.client', $client->getRawOriginal('portal_token')))->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Portal/Client')->has('invoices', 1));
+            ->assertInertia(fn ($page) => $page->component('Portal/Client')->has('invoices', 1)->where('business.shows_involeaf', false));
     }
 
     public function test_tokens_are_never_sent_with_the_model(): void

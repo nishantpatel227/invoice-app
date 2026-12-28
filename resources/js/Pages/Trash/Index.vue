@@ -71,6 +71,7 @@ const askAll = () => (forever.value = { ids: rows.value.map((r) => r.id), label:
 <template>
     <AuthenticatedLayout
         title="Trash"
+        long-intro
         :subtitle="`Deleted invoices, estimates, clients and expenses stay here for ${trashDays} days, then they’re gone for good.`"
     >
         <template v-if="can.edit && rows.length" #actions>
@@ -79,7 +80,7 @@ const askAll = () => (forever.value = { ids: rows.value.map((r) => r.id), label:
             </button>
         </template>
 
-        <div class="rise seg mb-5 w-max" role="tablist" style="--i: 1">
+        <div class="rise seg chips mb-6 w-max" role="tablist" style="--i: 1">
             <button
                 v-for="t in tabs"
                 :key="t.key"
@@ -96,8 +97,8 @@ const askAll = () => (forever.value = { ids: rows.value.map((r) => r.id), label:
 
         <section v-if="rows.length" class="panel rise overflow-hidden p-0" style="--i: 2">
             <ul>
-                <li v-for="r in rows" :key="r.id" class="flex flex-wrap items-center gap-3 px-5 py-3.5">
-                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"
+                <li v-for="r in rows" :key="r.id" class="trash-row flex flex-wrap items-center gap-3 px-6 py-4">
+                    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"
                         ><component :is="tab === 'client' ? Users : tab === 'expense' ? Receipt : FileText" class="ic"
                     /></span>
                     <div class="min-w-40 flex-1">
