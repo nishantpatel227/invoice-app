@@ -28,12 +28,17 @@ onMounted(() => {
     if (count.value > 0) dialog.value?.showModal();
 });
 
-function notNow() {
+function setDismissed(dismissed: boolean) {
     try {
-        window.sessionStorage.setItem(DISMISSED_KEY, '1');
+        if (dismissed) window.sessionStorage.setItem(DISMISSED_KEY, '1');
+        else window.sessionStorage.removeItem(DISMISSED_KEY);
     } catch {
         // it will ask again on the next page
     }
+}
+
+function notNow() {
+    setDismissed(true);
     dialog.value?.close();
 }
 
@@ -41,6 +46,8 @@ function save() {
     const logo = loadGuestLogo();
     busy.value = true;
     error.value = '';
+    // The page it lands on is drawn before onSuccess clears the browser's copy, so it would ask again
+    setDismissed(true);
 
     router.post(
         importMethod().url,
@@ -51,7 +58,10 @@ function save() {
                 dialog.value?.close();
             },
             onError: (errors) => (error.value = errors.invoices ?? errors.logo ?? 'Your invoices couldn’t be saved. Please try again.'),
-            onFinish: () => (busy.value = false),
+            onFinish: () => {
+                busy.value = false;
+                setDismissed(false);
+            },
         },
     );
 }

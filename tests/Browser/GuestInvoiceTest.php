@@ -135,6 +135,10 @@ it('types an example until the visitor takes over, and never saves it', function
         ->assertAttribute('#guest-to-name', 'placeholder', 'Client name')
         ->wait(1);
     expect($page->script("localStorage.getItem('involeaf.guest-history.v1')"))->toContain('Guest Studio')->not->toContain('Marlow');
+    // The history buttons wait: showing them now would move the form while it's being filled in.
+    $page->assertMissing('button[aria-controls="guest-history"]')
+        ->refresh()
+        ->assertSeeIn('button[aria-controls="guest-history"]', 'Your invoices (1)');
 });
 
 it('saves the browser invoices to a new account after sign-up', function () {
@@ -159,6 +163,7 @@ it('saves the browser invoices to a new account after sign-up', function () {
         ->assertPathIs('/invoices')
         ->assertSee('Saved 1 invoice from this browser as a draft.')
         ->assertSee('Imported Client')
+        ->assertMissing('#guest-import-heading') // saved, so it doesn't ask again on the page it lands on
         ->assertNoJavaScriptErrors();
 
     expect($page->script("localStorage.getItem('involeaf.guest-history.v1')"))->toBeNull();
