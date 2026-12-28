@@ -53,7 +53,7 @@ Route::get('/', function (Request $request) {
         'taxCodes' => config('taxes.codes'),
     ])->withViewData(['meta' => PageMeta::page(
         'Free invoice generator',
-        'Make a professional invoice in a minute and download it as a PDF. Free, no sign-up, no watermark, and your invoice stays in your browser.',
+        'Make an invoice in a minute and download the PDF. Free, no sign-up, no watermark. Ready for GST, HST, PST and QST.',
         '/',
     )]);
 })->name('home');

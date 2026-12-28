@@ -75,7 +75,7 @@ function onKey(e: KeyboardEvent) {
                     <input
                         ref="input"
                         v-model="q"
-                        class="field pl-9"
+                        class="field pl-10"
                         placeholder="Search clients"
                         aria-label="Search clients"
                         autocomplete="off"

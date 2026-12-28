@@ -89,7 +89,7 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
                     <input
                         v-model="search"
                         type="search"
-                        class="field pl-9"
+                        class="field pl-10"
                         placeholder="Search products and services"
                         aria-label="Search products and services"
                     />
@@ -100,7 +100,7 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
                 <li
                     v-for="p in products"
                     :key="p.id"
-                    class="flex items-center gap-3 px-4 py-3 sm:py-3.5"
+                    class="flex items-center gap-3 px-4 py-3 sm:py-4"
                     :class="[can.edit && 'row-tap', !p.is_active && 'opacity-60']"
                 >
                     <div class="min-w-0 flex-1">

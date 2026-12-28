@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { Deferred, Link, router, usePage } from '@inertiajs/vue3';
-import { ArrowRight, Check, CircleAlert, Clock, FileText, Settings, Users, Wallet, X } from 'lucide-vue-next';
+import { ArrowRight, BellRing, ChartColumn, Check, CircleAlert, Clock, FileText, Settings, Users, Wallet, X } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatusBadge from '@/Components/ui/StatusBadge.vue';
 import CountUp from '@/Components/ui/CountUp.vue';
@@ -136,12 +136,6 @@ const tone = (c: { key: string; delta: { up: boolean; isNew: boolean } | null; g
 
 const topMax = computed(() => Math.max(1, ...(props.topClients ?? []).map((c) => c.total)));
 
-const sending = ref<number | null>(null);
-function markSent(row: AttentionRow) {
-    sending.value = row.id;
-    router.put(invoicesRoutes.updateStatus(row.id).url, { status: 'sent' }, { preserveScroll: true, onFinish: () => (sending.value = null) });
-}
-
 const steps = computed(() => [
     {
         icon: Settings,
@@ -179,18 +173,18 @@ function dismissWelcome() {
         <!-- New account: a slim, dismissible getting-started card above the dashboard -->
         <section
             v-if="showWelcome"
-            class="panel rise relative mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 py-4 pr-12"
+            class="panel rise relative mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 py-4 pr-12"
             style="--i: 1"
             aria-label="Getting started"
             data-test="welcome"
         >
             <div class="min-w-0 flex-1">
                 <div class="font-semibold">Welcome, {{ firstName }}. Send your first invoice.</div>
-                <ul class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                     <li v-for="s in steps" :key="s.title">
                         <Link
                             :href="s.href"
-                            class="inline-flex items-center gap-1.5 hover:underline"
+                            class="inline-flex items-center gap-2 hover:underline"
                             :class="s.done ? 'text-muted-foreground line-through' : 'text-foreground'"
                         >
                             <Check v-if="s.done" class="ic text-paid-fg" aria-hidden="true" />
@@ -212,8 +206,57 @@ function dismissWelcome() {
             </button>
         </section>
 
+        <!-- Needs attention: what to do next comes before the numbers. Send opens the email, so nothing is marked sent that never went out -->
+        <section class="panel rise mb-6" style="--i: 1" aria-labelledby="h-att">
+            <!-- No count here: the Overdue card has it, and the red rows below show it -->
+            <h2 id="h-att" class="ct mb-3"><BellRing aria-hidden="true" />Needs attention</h2>
+            <ul v-if="attention.length || drafts > 1" class="-mx-2 grid gap-1 [&>li]:min-w-0">
+                <li v-for="(a, i) in attention" :key="a.id" class="rise" :style="{ '--i': 2 + i }">
+                    <div class="relative flex min-h-14 items-center gap-3 rounded-md px-2 py-3 transition-colors hover:bg-muted">
+                        <span class="h-2 w-2 shrink-0 rounded-full" :style="{ background: `var(--${a.tone}-fg)` }"></span>
+                        <!-- Its ::after covers the row, so the whole row is the tap target -->
+                        <Link :href="invoicesRoutes.show(a.id).url" class="min-w-0 flex-1 after:absolute after:inset-0 after:content-['']">
+                            <b class="block truncate text-sm font-medium">{{ a.client }}</b>
+                            <div class="wrap-line truncate text-xs">
+                                <span class="text-muted-foreground">{{ a.number }} · </span
+                                ><span :style="{ color: `var(--${a.tone}-fg)` }">{{ a.label }}</span>
+                            </div>
+                        </Link>
+                        <!-- Phones: the row opens the invoice, so no Follow up button beside the amount (#173) -->
+                        <div class="relative flex shrink-0 items-center gap-3">
+                            <span class="num text-sm font-medium">{{ formatMoney(a.total, a.currency) }}</span>
+                            <Link
+                                v-if="a.action === 'send' && can.edit"
+                                :href="invoicesRoutes.show(a.id, { query: { send: 1 } }).url"
+                                class="btn-secondary btn-sm"
+                                data-test="send-draft"
+                                >Send</Link
+                            >
+                            <Link v-else :href="invoicesRoutes.show(a.id).url" class="btn-secondary btn-sm max-sm:hidden" tabindex="-1">{{
+                                a.action === 'remind' ? 'Follow up' : 'View'
+                            }}</Link>
+                        </div>
+                    </div>
+                </li>
+                <li v-if="drafts > 1" class="rise" :style="{ '--i': 2 + attention.length }">
+                    <Link
+                        :href="invoicesRoutes.index({ query: { status: 'draft' } }).url"
+                        class="flex items-center gap-3 rounded-md px-2 py-3 text-sm transition-colors hover:bg-muted"
+                        data-test="drafts-row"
+                    >
+                        <span class="h-2 w-2 shrink-0 rounded-full bg-draft-fg"></span>
+                        <span class="flex-1"
+                            ><b class="font-medium">{{ drafts }} drafts</b> <span class="text-muted-foreground">not sent yet</span></span
+                        >
+                        <ArrowRight class="ic text-muted-foreground" />
+                    </Link>
+                </li>
+            </ul>
+            <p v-else class="text-sm text-muted-foreground">All caught up. Nothing is overdue or waiting to be sent.</p>
+        </section>
+
         <!-- Period -->
-        <div class="rise mb-5 flex flex-wrap items-center justify-between gap-3" style="--i: 1">
+        <div class="when rise mb-6 flex flex-wrap items-center" style="--i: 1">
             <div class="seg max-sm:w-full" role="tablist" aria-label="Period">
                 <button
                     v-for="p in periods"
@@ -232,30 +275,29 @@ function dismissWelcome() {
                     ><template v-else>{{ p.label }}</template>
                 </button>
             </div>
-            <div v-if="showCustom" class="flex flex-wrap items-center gap-2 text-sm">
+            <div v-if="showCustom" class="dates flex flex-wrap items-center gap-2 text-sm">
                 <input v-model="custom.from" type="date" class="field w-auto" aria-label="From" @change="applyCustom" />
                 <span class="text-muted-foreground">to</span>
                 <input v-model="custom.to" type="date" class="field w-auto" aria-label="To" @change="applyCustom" />
             </div>
-            <span v-else class="text-sm text-muted-foreground">{{ range.label }}</span>
-        </div>
-
-        <!-- One currency at a time: they're never added together -->
-        <div v-if="currencies.length > 1" class="seg rise mb-5 w-fit" role="group" aria-label="Currency" data-test="currency">
-            <button
-                v-for="c in currencies"
-                :key="c"
-                type="button"
-                :aria-pressed="currency === c"
-                :class="{ on: currency === c }"
-                @click="setCurrency(c)"
-            >
-                {{ c }}
-            </button>
+            <span v-else class="dates text-sm text-muted-foreground">{{ range.label }}</span>
+            <!-- Only when this period has more than one currency: they're never added together -->
+            <div v-if="currencies.length > 1" class="seg cur" role="group" aria-label="Currency" data-test="currency">
+                <button
+                    v-for="c in currencies"
+                    :key="c"
+                    type="button"
+                    :aria-pressed="currency === c"
+                    :class="{ on: currency === c }"
+                    @click="setCurrency(c)"
+                >
+                    {{ c }}
+                </button>
+            </div>
         </div>
 
         <!-- KPIs -->
-        <div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        <div class="kpis grid grid-cols-2">
             <Link
                 v-for="(c, i) in cards"
                 :key="c.key"
@@ -266,7 +308,7 @@ function dismissWelcome() {
             >
                 <div class="flex items-center justify-between gap-2 text-sm text-muted-foreground">
                     {{ c.label
-                    }}<span class="grid h-7 w-7 shrink-0 place-items-center rounded-full" :class="c.chip"
+                    }}<span class="grid h-8 w-8 shrink-0 place-items-center rounded-full" :class="c.chip"
                         ><component :is="c.icon" class="ic" aria-hidden="true"
                     /></span>
                 </div>
@@ -287,103 +329,41 @@ function dismissWelcome() {
             </Link>
         </div>
 
-        <div class="mt-5 grid grid-cols-1 gap-stack xl:grid-cols-[1.6fr_1fr]">
+        <div class="duo mt-6 grid grid-cols-1 gap-stack">
             <!-- Chart -->
             <section class="panel rise" style="--i: 6" aria-labelledby="h-chart">
                 <div class="mb-1 flex flex-wrap items-start justify-between gap-3">
                     <!-- No total here: the Collected card above has it -->
-                    <h2 id="h-chart" class="text-lg font-semibold">Money in</h2>
+                    <h2 id="h-chart" class="ct"><ChartColumn aria-hidden="true" />Money in</h2>
                     <div class="flex gap-4 text-xs text-muted-foreground">
-                        <span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-highlight"></i>Collected</span>
-                        <span class="flex items-center gap-1.5"
-                            ><i class="h-2.5 w-2.5 rounded-sm border border-accent-edge bg-accent"></i>Outstanding</span
-                        >
+                        <span class="flex items-center gap-2"><i class="h-2 w-2 rounded-sm" style="background: var(--money-in)"></i>Collected</span>
+                        <span class="flex items-center gap-2"><i class="h-2 w-2 rounded-sm border border-accent-edge bg-accent"></i>Outstanding</span>
                     </div>
                 </div>
                 <Deferred data="chart">
                     <template #fallback
-                        ><div class="mt-3 flex h-64 items-end justify-around gap-4 pb-7 pl-12">
+                        ><div class="mt-3 flex h-64 items-end justify-around gap-4 pb-8 pl-12">
                             <div v-for="h in [35, 80, 55]" :key="h" class="skel w-10" :style="{ height: h + '%' }"></div></div
                     ></template>
                     <MoneyChart :currency="currency" :data="skipEmptyStart(chart ?? [], (d) => d.collected + d.outstanding)" class="mt-3" />
                 </Deferred>
             </section>
 
-            <!-- Needs attention -->
-            <section
-                class="panel rise flex flex-col"
-                :class="attention.length || drafts > 1 ? 'max-xl:order-first' : ''"
-                style="--i: 7"
-                aria-labelledby="h-att"
-            >
-                <!-- No count here: the Overdue card has it, and the red rows below show it -->
-                <h2 id="h-att" class="mb-3 text-lg font-semibold">Needs attention</h2>
-                <ul v-if="attention.length || drafts > 1" class="-mx-2 grid gap-1 [&>li]:min-w-0">
-                    <li v-for="(a, i) in attention" :key="a.id" class="rise" :style="{ '--i': 8 + i }">
-                        <div class="relative flex min-h-14 items-center gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-muted">
-                            <span class="h-2.5 w-2.5 shrink-0 rounded-full" :style="{ background: `var(--${a.tone}-fg)` }"></span>
-                            <!-- Its ::after covers the row, so the whole row is the tap target -->
-                            <Link :href="invoicesRoutes.show(a.id).url" class="min-w-0 flex-1 after:absolute after:inset-0 after:content-['']">
-                                <b class="block truncate text-sm font-medium">{{ a.client }}</b>
-                                <div class="truncate text-xs">
-                                    <span class="text-muted-foreground">{{ a.number }} · </span
-                                    ><span :style="{ color: `var(--${a.tone}-fg)` }">{{ a.label }}</span>
-                                </div>
-                            </Link>
-                            <!-- Phones: the row opens the invoice, so no Follow up button beside the amount (#173) -->
-                            <div class="relative flex shrink-0 items-center gap-3">
-                                <span class="num text-sm font-medium">{{ formatMoney(a.total, a.currency) }}</span>
-                                <button
-                                    v-if="a.action === 'send' && can.edit"
-                                    type="button"
-                                    class="btn-secondary btn-sm"
-                                    :disabled="sending === a.id"
-                                    @click="markSent(a)"
-                                >
-                                    Mark sent
-                                </button>
-                                <Link v-else :href="invoicesRoutes.show(a.id).url" class="btn-secondary btn-sm max-sm:hidden" tabindex="-1">{{
-                                    a.action === 'remind' ? 'Follow up' : 'View'
-                                }}</Link>
-                            </div>
-                        </div>
-                    </li>
-                    <li v-if="drafts > 1" class="rise" :style="{ '--i': 8 + attention.length }">
-                        <Link
-                            :href="invoicesRoutes.index({ query: { status: 'draft' } }).url"
-                            class="flex items-center gap-3 rounded-md px-2 py-2.5 text-sm transition-colors hover:bg-muted"
-                            data-test="drafts-row"
-                        >
-                            <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-draft-fg"></span>
-                            <span class="flex-1"
-                                ><b class="font-medium">{{ drafts }} drafts</b> <span class="text-muted-foreground">not sent yet</span></span
-                            >
-                            <ArrowRight class="ic text-muted-foreground" />
-                        </Link>
-                    </li>
-                </ul>
-                <div v-else class="soft-brand grid flex-1 place-items-center rounded-md p-6 text-center text-sm text-muted-foreground">
-                    All caught up. Nothing is overdue or waiting to be sent.
-                </div>
-            </section>
-        </div>
-
-        <div class="mt-5 grid grid-cols-1 gap-stack xl:grid-cols-[1.5fr_1fr]">
             <!-- Recent invoices -->
-            <section class="panel rise p-0" style="--i: 8" aria-labelledby="h-rec">
-                <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-                    <h2 id="h-rec" class="text-lg font-semibold">Recent invoices</h2>
-                    <Link :href="invoicesRoutes.index().url" class="text-sm font-medium text-primary hover:underline">View all</Link>
+            <section class="recent panel rise p-0" style="--i: 8" aria-labelledby="h-rec">
+                <div class="flex items-center justify-between gap-3 px-6 pt-6 pb-3">
+                    <h2 id="h-rec" class="ct"><FileText aria-hidden="true" />Recent invoices</h2>
+                    <Link :href="invoicesRoutes.index().url" class="tap-area text-sm font-medium text-primary hover:underline">View all</Link>
                 </div>
                 <div class="relative hidden overflow-x-auto md:block">
                     <table class="w-full text-sm">
                         <thead class="bg-muted/60 text-left text-xs text-muted-foreground">
                             <tr>
-                                <th class="px-5 py-2.5 font-medium">Invoice</th>
-                                <th class="px-2 py-2.5 font-medium">Client</th>
-                                <th class="px-2 py-2.5 font-medium">Status</th>
-                                <th class="px-2 py-2.5 font-medium">Due</th>
-                                <th class="px-5 py-2.5 text-right font-medium">Amount</th>
+                                <th class="px-6 py-3 font-medium">Invoice</th>
+                                <th class="px-2 py-3 font-medium">Client</th>
+                                <th class="px-2 py-3 font-medium">Status</th>
+                                <th class="px-2 py-3 font-medium">Due</th>
+                                <th class="px-6 py-3 text-right font-medium">Amount</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border">
@@ -393,15 +373,15 @@ function dismissWelcome() {
                                 class="cursor-pointer transition-colors hover:bg-muted/60"
                                 @click="router.visit(invoicesRoutes.show(r.id).url)"
                             >
-                                <td class="px-5 py-3 font-medium">
-                                    <Link :href="invoicesRoutes.show(r.id).url" @click.stop>{{ r.invoice_number }}</Link>
+                                <td class="px-6 py-3 font-medium">
+                                    <Link :href="invoicesRoutes.show(r.id).url" class="tap-area" @click.stop>{{ r.invoice_number }}</Link>
                                 </td>
                                 <td class="max-w-48 truncate px-2 py-3">{{ r.client?.name ?? r.to_name ?? '—' }}</td>
                                 <td class="px-2 py-3"><StatusBadge :status="r.display_status" /></td>
                                 <td class="px-2 py-3 whitespace-nowrap text-muted-foreground">
                                     {{ formatDate(r.due_date) }}
                                 </td>
-                                <td class="num px-5 py-3 text-right font-medium whitespace-nowrap">{{ formatMoney(r.total, r.currency) }}</td>
+                                <td class="num px-6 py-3 text-right font-medium whitespace-nowrap">{{ formatMoney(r.total, r.currency) }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -410,7 +390,7 @@ function dismissWelcome() {
                     <li v-for="r in recent" :key="r.id">
                         <Link
                             :href="invoicesRoutes.show(r.id).url"
-                            class="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-muted/60"
+                            class="flex items-center justify-between gap-3 px-6 py-3 transition-colors hover:bg-muted/60"
                         >
                             <div class="min-w-0">
                                 <div class="truncate text-sm font-medium">{{ r.client?.name ?? r.to_name ?? '—' }}</div>
@@ -429,7 +409,7 @@ function dismissWelcome() {
             <!-- Top clients -->
             <section class="panel rise" style="--i: 9" aria-labelledby="h-top">
                 <div class="mb-4 flex items-center justify-between gap-3">
-                    <h2 id="h-top" class="text-lg font-semibold">Top clients</h2>
+                    <h2 id="h-top" class="ct"><Users aria-hidden="true" />Top clients</h2>
                     <span class="text-xs text-muted-foreground">Collected this period</span>
                 </div>
                 <Deferred data="topClients">
@@ -437,8 +417,8 @@ function dismissWelcome() {
                         ><div class="grid gap-4"><div v-for="n in 4" :key="n" class="skel h-8"></div></div
                     ></template>
                     <ul v-if="topClients?.length" class="grid gap-4">
-                        <li v-for="(c, i) in topClients" :key="c.id">
-                            <div class="mb-1.5 flex justify-between gap-3 text-sm">
+                        <li v-for="(c, i) in topClients" :key="c.id" class="tap-row">
+                            <div class="mb-2 flex justify-between gap-3 text-sm">
                                 <Link :href="clientsRoutes.show(c.id).url" class="truncate hover:underline">{{ c.name }}</Link><span
                                     class="num shrink-0 font-medium"
                                     >{{ formatWhole(c.total, currency) }}</span
@@ -449,7 +429,7 @@ function dismissWelcome() {
                                     class="h-full origin-left rounded-full"
                                     :style="{
                                         width: (c.total / topMax) * 100 + '%',
-                                        background: 'var(--highlight)',
+                                        background: 'var(--money-in)',
                                         animation: `growx var(--dur-long) var(--ease-out) ${0.4 + i * 0.07}s both`,
                                     }"
                                 ></div>

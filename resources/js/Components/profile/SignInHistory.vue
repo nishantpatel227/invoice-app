@@ -38,7 +38,7 @@ const methods: Record<string, string> = { password: 'password', passkey: 'passke
             </div>
         </div>
         <ul v-if="events.length" class="mt-4 rounded-md bg-card text-sm">
-            <li v-for="e in shown" :key="e.id" class="flex items-center gap-3 px-4 py-2.5">
+            <li v-for="e in shown" :key="e.id" class="flex items-center gap-3 px-4 py-3">
                 <component :is="meta[e.event]?.icon ?? CircleAlert" class="ic" :class="meta[e.event]?.tone" />
                 <div class="min-w-0 flex-1">
                     <div>
@@ -47,13 +47,13 @@ const methods: Record<string, string> = { password: 'password', passkey: 'passke
                             with {{ e.method && methods[e.method] }}</span
                         >
                     </div>
-                    <div class="truncate text-xs text-muted-foreground">{{ e.device.label }} · {{ e.ip }}</div>
+                    <div class="wrap-line truncate text-xs text-muted-foreground">{{ e.device.label }} · {{ e.ip }}</div>
                 </div>
                 <time class="shrink-0 text-xs text-muted-foreground" :datetime="e.at" :title="formatDateTime(e.at)">{{ timeAgo(e.at) }}</time>
             </li>
         </ul>
         <p v-else class="mt-3 text-sm text-muted-foreground">Nothing yet. Your next sign-in will show here.</p>
-        <button v-if="events.length > 8" type="button" class="mt-3 text-sm font-medium text-primary hover:underline" @click="all = !all">
+        <button v-if="events.length > 8" type="button" class="tap-area mt-3 text-sm font-medium text-primary hover:underline" @click="all = !all">
             {{ all ? 'Show fewer' : `Show all ${events.length}` }}
         </button>
     </div>

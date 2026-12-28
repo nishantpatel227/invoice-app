@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
-import { Ellipsis, Mail, Pause, Pencil, Play, Repeat, Trash2, Zap } from 'lucide-vue-next';
+import { Ellipsis, Mail, Pause, Pencil, Play, Repeat, Trash2, Zap, CalendarClock } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import EmptyState from '@/Components/ui/EmptyState.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
@@ -54,14 +54,18 @@ const remove = () =>
         </EmptyState>
 
         <template v-else>
-            <div class="rise mb-5 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3" style="--i: 1">
+            <div class="rise mb-6 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3" style="--i: 1">
                 <div class="panel">
-                    <div class="text-sm text-muted-foreground">Active schedules</div>
-                    <div class="num mt-1 text-xl font-bold md:text-2xl">{{ active.length }}</div>
+                    <div class="tile-top">
+                        Active schedules<span class="tile-ic"><Repeat aria-hidden="true" /></span>
+                    </div>
+                    <div class="num tile-num">{{ active.length }}</div>
                 </div>
                 <div class="panel">
-                    <div class="text-sm text-muted-foreground">About a month’s worth</div>
-                    <div class="num mt-1 text-xl font-bold md:text-2xl">{{ formatMoney(monthly, profiles[0]?.currency) }}</div>
+                    <div class="tile-top">
+                        About a month’s worth<span class="tile-ic"><CalendarClock aria-hidden="true" /></span>
+                    </div>
+                    <div class="num tile-num">{{ formatMoney(monthly, profiles[0]?.currency) }}</div>
                 </div>
             </div>
 

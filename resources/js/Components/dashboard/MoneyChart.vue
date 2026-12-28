@@ -81,13 +81,13 @@ function move(e: MouseEvent, bar: Bar) {
         >
             <defs>
                 <linearGradient id="collected-bar" x1="0" y1="0" x2="0" y2="1">
-                    <stop stop-color="var(--highlight)" />
-                    <stop offset="1" stop-color="var(--highlight-bar-end)" />
+                    <stop stop-color="var(--money-in)" />
+                    <stop offset="1" stop-color="var(--money-in-end)" />
                 </linearGradient>
             </defs>
             <g v-for="v in ticks" :key="v">
                 <line :x1="L" :x2="width - R" :y1="y(v)" :y2="y(v)" stroke="var(--border)" />
-                <text :x="L - 8" :y="y(v) + 4" text-anchor="end" font-size="11" fill="var(--muted-foreground)">{{ formatShort(v, currency) }}</text>
+                <text :x="L - 8" :y="y(v) + 4" text-anchor="end" font-size="12" fill="var(--muted-foreground)">{{ formatShort(v, currency) }}</text>
             </g>
             <template v-for="b in bars" :key="b.label + b.i">
                 <g
@@ -110,7 +110,7 @@ function move(e: MouseEvent, bar: Bar) {
                         stroke="var(--accent-edge)"
                     />
                 </g>
-                <text v-if="b.showLabel" :x="b.x + b.bw / 2" :y="height - 8" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">
+                <text v-if="b.showLabel" :x="b.x + b.bw / 2" :y="height - 8" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">
                     {{ b.label }}
                 </text>
             </template>

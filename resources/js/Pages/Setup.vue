@@ -82,7 +82,7 @@ const skip = () => router.post(setupRoutes.skip().url, { timezone: browserZone }
                     </Field>
                     <Field label="Rate" for="s-taxrate" :error="form.errors.tax_rate">
                         <div class="relative">
-                            <input id="s-taxrate" v-model="form.tax_rate" inputmode="decimal" class="field num pr-7" placeholder="0" /><span
+                            <input id="s-taxrate" v-model="form.tax_rate" inputmode="decimal" class="field num pr-8" placeholder="0" /><span
                                 class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground"
                                 >%</span
                             >
@@ -110,7 +110,7 @@ const skip = () => router.post(setupRoutes.skip().url, { timezone: browserZone }
                     <button v-if="form.logo" type="button" class="btn-ghost btn-sm" @click="clearLogo"><X class="ic" />Remove</button>
                 </div>
                 <p v-if="form.errors.logo" class="err" role="alert">{{ form.errors.logo }}</p>
-                <p v-else class="mt-1.5 text-xs text-muted-foreground">PNG, JPG or WebP, up to 2 MB.</p>
+                <p v-else class="mt-2 text-xs text-muted-foreground">PNG, JPG or WebP, up to 2 MB.</p>
             </div>
 
             <div class="mt-2 flex flex-wrap items-center gap-3">

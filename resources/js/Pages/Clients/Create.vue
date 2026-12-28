@@ -43,7 +43,7 @@ const form = useForm({
         :crumbs="[{ label: 'Clients', href: clientsRoutes.index().url }]"
         :subtitle="returnTo ? 'You’ll go back to your invoice after saving.' : 'Save their details once and reuse them on every invoice.'"
     >
-        <div class="max-w-3xl">
+        <div class="wide max-w-3xl">
             <ClientForm
                 :form="form"
                 :submit-label="returnTo ? 'Save and use on invoice' : 'Save'"

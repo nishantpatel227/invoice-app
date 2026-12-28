@@ -1,4 +1,5 @@
 import '../css/app.css';
+import '../css/foundation.css';
 import './bootstrap';
 
 import type { Method, RequestPayload } from '@inertiajs/core';

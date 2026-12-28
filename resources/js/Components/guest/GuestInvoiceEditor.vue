@@ -566,7 +566,7 @@ async function downloadPdf() {
                 </button>
                 <button class="btn-duo quiet" type="button" @click="newInvoice"><FilePlus class="ic" aria-hidden="true" />New invoice</button>
             </div>
-            <p v-if="historyNotice || logoNotice" role="status" class="panel mx-auto mb-5 max-w-[1000px] p-3 text-sm text-muted-foreground">
+            <p v-if="historyNotice || logoNotice" role="status" class="panel mx-auto mb-6 max-w-[1000px] p-3 text-sm text-muted-foreground">
                 {{ historyNotice || logoNotice }}
             </p>
 
@@ -790,7 +790,7 @@ async function downloadPdf() {
                         <span v-if="dueBeforeIssue" class="err block" role="alert">Can’t be before the issue date.</span>
                     </div>
                     <div class="fact">
-                        <label for="guest-po" class="tag">PO number <span class="font-normal opacity-80">(optional)</span></label>
+                        <label for="guest-po" class="tag">PO number</label>
                         <input id="guest-po" v-model="form.po_number" class="field" maxlength="60" />
                     </div>
                     <div class="due">
@@ -969,6 +969,19 @@ async function downloadPdf() {
                             placeholder="0.00"
                         />
                     </div>
+                    <div v-if="closedIn('totals').length" class="adds">
+                        <button
+                            v-for="field in closedIn('totals')"
+                            :key="field.key"
+                            type="button"
+                            class="add"
+                            :aria-label="`Add ${field.label.replace('Add ', '')}`"
+                            :data-test="`add-${field.key}`"
+                            @click="openField(field.key)"
+                        >
+                            {{ field.label }}
+                        </button>
+                    </div>
                     <div class="row strong">
                         <span>Total</span><span class="num val">{{ money(totals.total) }}</span>
                     </div>
@@ -998,19 +1011,6 @@ async function downloadPdf() {
                             <span>Balance due</span><span class="num val">{{ money(balance) }}</span>
                         </div>
                     </template>
-                    <div class="adds">
-                        <button
-                            v-for="field in closedIn('totals')"
-                            :key="field.key"
-                            type="button"
-                            class="add"
-                            :aria-label="`Add ${field.label.replace('Add ', '')}`"
-                            :data-test="`add-${field.key}`"
-                            @click="openField(field.key)"
-                        >
-                            {{ field.label }}
-                        </button>
-                    </div>
                 </div>
 
                 <div class="footer">
@@ -1075,7 +1075,7 @@ async function downloadPdf() {
             <div class="flex items-center gap-2">
                 <div class="min-w-0 flex-1 max-sm:hidden">
                     <span class="block text-xs text-muted-foreground">Amount due</span>
-                    <strong class="num block truncate text-xl leading-tight font-semibold">{{ money(balance) }}</strong>
+                    <strong class="num block truncate text-xl font-semibold">{{ money(balance) }}</strong>
                 </div>
                 <button type="button" class="btn-duo quiet" data-test="open-preview" @click="openPreview">
                     <Eye class="ic" aria-hidden="true" />Preview

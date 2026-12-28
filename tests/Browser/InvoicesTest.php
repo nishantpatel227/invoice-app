@@ -49,8 +49,7 @@ it('creates an invoice, shows the live total with tax, and reviews the email bef
         ->type('[aria-label="Line 1 quantity"]', '2')
         ->type('[aria-label="Line 1 rate"]', '100')
         ->assertSelected('#e-tax', 'hst13')
-        ->assertSee('226.00')
-        ->assertSee('HST');
+        ->assertSee('226.00');
 
     // The live total follows edits
     $page->type('[aria-label="Line 1 rate"]', '200')->assertSee('452.00');

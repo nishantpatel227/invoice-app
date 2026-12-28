@@ -57,7 +57,7 @@ const submit = () =>
                         />
                         <button
                             type="button"
-                            class="absolute top-1/2 right-1 -translate-y-1/2 rounded-md p-3 text-muted-foreground hover:text-foreground max-md:grid max-md:min-h-11 max-md:min-w-11 max-md:place-items-center"
+                            class="absolute top-1/2 right-1 -translate-y-1/2 rounded-md p-3 text-muted-foreground hover:text-foreground max-md:grid max-md:min-h-12 max-md:min-w-12 max-md:place-items-center"
                             :aria-label="show ? 'Hide password' : 'Show password'"
                             @click="show = !show"
                         >
@@ -88,7 +88,7 @@ const submit = () =>
             <button type="submit" class="btn-duo mt-2 w-full lg:mt-0" :disabled="form.processing">Create account</button>
         </form>
         <p class="mt-8 text-center text-muted-foreground lg:mt-4">
-            Already have an account? <Link :href="login().url" class="font-medium text-primary hover:underline">Sign in</Link>
+            Already have an account? <Link :href="login().url" class="tap-area font-medium text-primary hover:underline">Sign in</Link>
         </p>
     </GuestLayout>
 </template>

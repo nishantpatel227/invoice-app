@@ -10,7 +10,7 @@ defineProps({ title: String, description: String, icon: [Object, Function] });
             /></span>
             <h2 class="text-base font-semibold">{{ title }}</h2>
             <p v-if="description" class="mt-1 text-sm text-muted-foreground">{{ description }}</p>
-            <div v-if="$slots.default" class="mt-5 flex justify-center gap-3"><slot /></div>
+            <div v-if="$slots.default" class="mt-6 flex justify-center gap-3"><slot /></div>
         </div>
     </div>
 </template>

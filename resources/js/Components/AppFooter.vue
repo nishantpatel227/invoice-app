@@ -6,7 +6,8 @@ import ThemeSwitch from '@/Components/ui/ThemeSwitch.vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { pricing, privacy, terms } from '@/routes';
 
-withDefaults(defineProps<{ onBrand?: boolean; center?: boolean; theme?: 'always' | 'tablet' }>(), {
+withDefaults(defineProps<{ showPricing?: boolean; onBrand?: boolean; center?: boolean; theme?: 'always' | 'tablet' }>(), {
+    showPricing: true,
     onBrand: false,
     center: false,
     theme: 'always',
@@ -20,7 +21,9 @@ const page = usePage();
         class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"
         :class="[onBrand ? 'text-white/70' : 'text-muted-foreground', center && 'justify-center']"
     >
-        <Link :href="pricing().url" class="tap hover:underline" :class="onBrand ? 'hover:text-white' : 'hover:text-foreground'">Pricing</Link>
+        <Link v-if="showPricing" :href="pricing().url" class="tap hover:underline" :class="onBrand ? 'hover:text-white' : 'hover:text-foreground'"
+            >Pricing</Link
+        >
         <Link :href="privacy().url" class="tap hover:underline" :class="onBrand ? 'hover:text-white' : 'hover:text-foreground'">Privacy</Link>
         <Link :href="terms().url" class="tap hover:underline" :class="onBrand ? 'hover:text-white' : 'hover:text-foreground'">Terms</Link>
         <span v-if="page.props.appVersion && page.props.auth?.user">InvoLeaf v{{ page.props.appVersion }}</span>

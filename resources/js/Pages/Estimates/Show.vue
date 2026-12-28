@@ -16,6 +16,8 @@ import {
     Send,
     Trash2,
     Undo2,
+    Eye,
+    FileCheck,
 } from 'lucide-vue-next';
 import ActivityTimeline from '@/Components/activity/ActivityTimeline.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -23,6 +25,7 @@ import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
 import StatusBadge from '@/Components/ui/StatusBadge.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import CopyLink from '@/Components/documents/CopyLink.vue';
+import StatusSteps from '@/Components/documents/StatusSteps.vue';
 import SendDocumentModal from '@/Components/documents/SendDocumentModal.vue';
 import { formatMoney } from '@/lib/money';
 import { daysFromToday, formatDate } from '@/lib/dates';
@@ -65,6 +68,23 @@ const validText = computed(() => {
     return `Valid for ${d} more ${d === 1 ? 'day' : 'days'}`;
 });
 
+const answered = (kind: string) => props.history?.find((h) => h.kind === kind)?.at;
+const steps = computed(() => {
+    const no = est.value.status === 'declined';
+    return [
+        { label: 'Sent', icon: Send, done: true, at: est.value.sent_at },
+        { label: 'Viewed', icon: Eye, done: !!est.value.viewed_at, at: est.value.viewed_at },
+        no
+            ? { label: 'Declined', icon: CircleX, done: true, at: answered('declined') }
+            : {
+                  label: 'Accepted',
+                  icon: FileCheck,
+                  done: est.value.status === 'accepted' || converted.value,
+                  at: answered('accepted'),
+              },
+    ];
+});
+
 const busy = ref(false);
 const sending = ref(false);
 const confirmDelete = ref(false);
@@ -80,22 +100,22 @@ function destroy() {
 </script>
 
 <template>
-    <AuthenticatedLayout :title="est.invoice_number" :crumbs="[{ label: 'Estimates', href: estimatesRoutes.index().url }]" wide>
+    <AuthenticatedLayout :title="est.invoice_number" :crumbs="[{ label: 'Estimates', href: estimatesRoutes.index().url }]" wide document-actions>
         <template #subtitle>{{ est.client?.name ?? est.to_name ?? 'No client' }} · {{ formatMoney(est.total, est.currency) }}</template>
         <template #actions>
-            <a :href="estimatesRoutes.download(est.id).url" target="_blank" class="btn-secondary max-sm:px-3.5"
-                ><Download class="ic max-sm:hidden" />PDF</a
+            <a :href="estimatesRoutes.download(est.id).url" target="_blank" class="btn-secondary max-sm:px-4"
+                ><Download class="ic max-sm:hidden" />Download PDF</a
             >
-            <Link v-if="can.edit && !converted" :href="estimatesRoutes.edit(est.id).url" class="btn-secondary max-sm:px-3.5"
+            <Link v-if="can.edit && !converted" :href="estimatesRoutes.edit(est.id).url" class="btn-secondary max-sm:px-4"
                 ><Pencil class="ic max-sm:hidden" />Edit</Link
             >
-            <Link v-if="est.converted_invoice" :href="invoicesRoutes.show(est.converted_invoice.id).url" class="btn-primary max-sm:px-3.5"
+            <Link v-if="est.converted_invoice" :href="invoicesRoutes.show(est.converted_invoice.id).url" class="btn-primary max-sm:px-4"
                 ><FileText class="ic max-sm:hidden" />Open {{ est.converted_invoice.invoice_number }}</Link
             >
-            <button v-else-if="can.edit && est.status === 'draft'" type="button" class="btn-primary max-sm:px-3.5" @click="sending = true">
+            <button v-else-if="can.edit && est.status === 'draft'" type="button" class="btn-primary max-sm:px-4" @click="sending = true">
                 <Send class="ic max-sm:hidden" />Send
             </button>
-            <button v-else-if="can.edit" type="button" class="btn-primary max-sm:px-3.5" :disabled="busy" @click="convert">
+            <button v-else-if="can.edit" type="button" class="btn-primary max-sm:px-4" :disabled="busy" @click="convert">
                 <ArrowRightLeft class="ic max-sm:hidden" />Turn into invoice
             </button>
             <DropdownMenuRoot v-if="can.edit && !converted">
@@ -151,8 +171,9 @@ function destroy() {
                     <div class="flex items-center justify-between">
                         <span class="text-sm text-muted-foreground">Estimate total</span><StatusBadge :status="status" />
                     </div>
-                    <div class="num mt-3 text-3xl font-semibold tracking-tight">{{ formatMoney(est.total, est.currency) }}</div>
+                    <div class="money num mt-3 text-3xl tracking-tight">{{ formatMoney(est.total, est.currency) }}</div>
                     <p class="mt-1 text-sm" :class="status === 'expired' ? 'text-partial-fg' : 'text-muted-foreground'">{{ validText }}</p>
+                    <StatusSteps v-if="est.status !== 'draft'" :steps="steps" />
                     <p v-if="est.status === 'sent' && !converted" class="mt-3 rounded-md bg-muted/60 p-3 text-xs text-muted-foreground">
                         Your client can accept or decline it from the link. You’ll see their answer in the timeline.
                     </p>
@@ -168,7 +189,7 @@ function destroy() {
                                 <Link
                                     v-if="est.client"
                                     :href="clientsRoutes.show(est.client.id).url"
-                                    class="font-medium text-primary hover:underline"
+                                    class="tap-area font-medium text-primary hover:underline"
                                     >{{ est.client.name }}</Link><span v-else>{{ est.to_name || '—' }}</span>
                             </dd>
                         </div>
@@ -191,13 +212,13 @@ function destroy() {
                     </dl>
                 </section>
                 <section class="panel rise" style="--i: 4" aria-labelledby="h-history">
-                    <h2 id="h-history" class="mb-4 flex items-center gap-2 font-semibold"><History class="ic text-muted-foreground" />Timeline</h2>
+                    <h2 id="h-history" class="ct mb-4"><History aria-hidden="true" />Timeline</h2>
                     <Deferred data="history">
                         <template #fallback
                             ><div class="grid gap-4">
                                 <div v-for="n in 3" :key="n" class="flex gap-3">
                                     <span class="skel h-8 w-8 rounded-full"></span
-                                    ><span class="grid flex-1 gap-1.5 pt-1"
+                                    ><span class="grid flex-1 gap-2 pt-1"
                                         ><span class="skel h-3 w-4/5"></span><span class="skel h-3 w-1/3"></span
                                     ></span>
                                 </div></div

@@ -9,7 +9,7 @@ it('gives the home page a title, description and social preview on the server', 
 
     expect($html)
         ->toContain('<title inertia>Free invoice generator · InvoLeaf</title>')
-        ->toContain('<meta name="description" content="Make a professional invoice')
+        ->toContain('<meta name="description" content="Make an invoice in a minute')
         ->toContain('<meta name="robots" content="index, follow">')
         ->toContain('<link rel="canonical" href="'.url('/').'">')
         ->toContain('<meta property="og:image" content="'.asset('images/og-image.png').'">')

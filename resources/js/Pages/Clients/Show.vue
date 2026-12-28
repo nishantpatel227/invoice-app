@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
-import { Ellipsis, FileText, Mail, MapPin, Pencil, Phone, Plus, Trash2 } from 'lucide-vue-next';
+import { Ellipsis, FileText, Mail, MapPin, Pencil, Phone, Plus, Trash2, Clock, Wallet, CircleAlert } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatusBadge from '@/Components/ui/StatusBadge.vue';
 import SendDocumentModal from '@/Components/documents/SendDocumentModal.vue';
@@ -92,40 +92,48 @@ function destroy() {
 
         <div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
             <div class="panel rise" style="--i: 1">
-                <div class="text-sm text-muted-foreground">Outstanding</div>
-                <div class="num mt-1 text-xl font-semibold md:text-2xl">{{ formatMoney(stats.outstanding, currency) }}</div>
+                <div class="tile-top">
+                    Outstanding<span class="tile-ic"><Clock aria-hidden="true" /></span>
+                </div>
+                <div class="num tile-num">{{ formatMoney(stats.outstanding, currency) }}</div>
             </div>
             <div class="panel rise" style="--i: 2">
-                <div class="text-sm text-muted-foreground">Collected</div>
-                <div class="num mt-1 text-xl font-semibold md:text-2xl">{{ formatMoney(stats.collected, currency) }}</div>
+                <div class="tile-top">
+                    Collected<span class="tile-ic"><Wallet aria-hidden="true" /></span>
+                </div>
+                <div class="num tile-num">{{ formatMoney(stats.collected, currency) }}</div>
             </div>
             <div class="panel rise" style="--i: 3">
-                <div class="text-sm text-muted-foreground">Overdue</div>
-                <div class="num mt-1 text-xl font-semibold md:text-2xl" :class="stats.overdue > 0 && 'text-overdue-fg'">{{ stats.overdue }}</div>
+                <div class="tile-top">
+                    Overdue<span class="tile-ic"><CircleAlert aria-hidden="true" /></span>
+                </div>
+                <div class="num tile-num" :class="stats.overdue > 0 && 'text-overdue-fg'">{{ stats.overdue }}</div>
             </div>
             <div class="panel rise" style="--i: 4">
-                <div class="text-sm text-muted-foreground">Invoices</div>
-                <div class="num mt-1 text-xl font-semibold md:text-2xl">{{ stats.count }}</div>
+                <div class="tile-top">
+                    Invoices<span class="tile-ic"><FileText aria-hidden="true" /></span>
+                </div>
+                <div class="num tile-num">{{ stats.count }}</div>
             </div>
         </div>
 
-        <div class="mt-5 grid grid-cols-1 gap-stack lg:grid-cols-aside-main">
+        <div class="mt-6 grid grid-cols-1 gap-stack lg:grid-cols-aside-main">
             <section class="panel rise text-sm" style="--i: 5">
                 <dl class="grid gap-3">
-                    <div v-if="client.email" class="flex gap-3">
-                        <dt><Mail class="ic mt-0.5 text-muted-foreground" /><span class="sr-only">Email</span></dt>
+                    <div v-if="client.email" class="tap-row flex gap-3">
+                        <dt><Mail class="ic mt-1 text-muted-foreground" /><span class="sr-only">Email</span></dt>
                         <dd class="min-w-0 truncate">
                             <a :href="`mailto:${client.email}`" class="truncate text-primary hover:underline">{{ client.email }}</a>
                         </dd>
                     </div>
                     <div v-if="phone" class="flex gap-3">
-                        <dt><Phone class="ic mt-0.5 text-muted-foreground" /><span class="sr-only">Phone</span></dt>
+                        <dt><Phone class="ic mt-1 text-muted-foreground" /><span class="sr-only">Phone</span></dt>
                         <dd class="min-w-0 truncate">
                             <a :href="`tel:${client.phone_business || client.phone_personal}`" class="text-primary hover:underline">{{ phone }}</a>
                         </dd>
                     </div>
                     <div v-if="address('billing')" class="flex gap-3">
-                        <dt><MapPin class="ic mt-0.5 text-muted-foreground" /><span class="sr-only">Address</span></dt>
+                        <dt><MapPin class="ic mt-1 text-muted-foreground" /><span class="sr-only">Address</span></dt>
                         <dd class="min-w-0">
                             <span class="whitespace-pre-line">{{ address('billing') }}</span>
                         </dd>
@@ -150,8 +158,8 @@ function destroy() {
             </section>
 
             <section class="panel rise p-0" style="--i: 6">
-                <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-                    <h2 class="text-lg font-semibold">Invoices</h2>
+                <div class="flex items-center justify-between gap-3 px-6 pt-6 pb-3">
+                    <h2 class="ct"><FileText aria-hidden="true" />Invoices</h2>
                     <Link
                         v-if="stats.count > invoices.length"
                         :href="invoicesRoutes.index({ query: { client: client.id } }).url"
@@ -163,7 +171,7 @@ function destroy() {
                     <li v-for="inv in invoices" :key="inv.id">
                         <Link
                             :href="invoicesRoutes.show(inv.id).url"
-                            class="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-muted/60"
+                            class="doc-row flex items-center justify-between gap-3 px-6 py-3 transition-colors hover:bg-muted/60"
                         >
                             <div class="min-w-0">
                                 <div class="text-sm font-medium">{{ inv.invoice_number }}</div>
@@ -179,7 +187,7 @@ function destroy() {
                         </Link>
                     </li>
                 </ul>
-                <div v-else class="px-5 pb-6 text-sm text-muted-foreground">
+                <div v-else class="px-6 pb-6 text-sm text-muted-foreground">
                     No invoices for {{ client.name }} yet.
                     <Link
                         v-if="can.edit"

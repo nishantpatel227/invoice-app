@@ -84,6 +84,21 @@ class SixImprovementsTest extends TestCase
         $this->get(route('dashboard'))->assertInertia(fn (Page $p) => $p->where('currency', 'USD')->where('currencies', ['CAD', 'USD']));
     }
 
+    public function test_currencies_follow_the_period(): void
+    {
+        $this->invoice(['client_id' => $this->client()->id]);
+        $old = $this->invoice(['client_id' => $this->client('USD', 'Acme US')->id]);
+        $old->forceFill(['date' => today()->subYears(2), 'due_date' => today()->subYears(2)])->saveQuietly();
+
+        $this->get(route('reports.index'))->assertInertia(fn (Page $p) => $p->where('currencies', ['CAD']));
+        $this->get(route('dashboard'))->assertInertia(fn (Page $p) => $p->where('currencies', ['CAD']));
+
+        // A payment received now brings its currency back
+        $this->post(route('payments.store', $old), ['amount' => 15, 'paid_at' => today()->toDateString(), 'method' => 'cash']);
+        $this->get(route('reports.index'))->assertInertia(fn (Page $p) => $p->where('currencies', ['CAD', 'USD']));
+        $this->get(route('dashboard'))->assertInertia(fn (Page $p) => $p->where('currencies', ['CAD', 'USD']));
+    }
+
     public function test_the_owner_gets_an_email_when_a_client_answers_an_estimate(): void
     {
         Notification::fake();

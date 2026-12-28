@@ -31,12 +31,12 @@ const back = () => (window.history.length > 1 ? window.history.back() : window.l
         <main class="hero-ink relative mx-auto flex min-h-[62dvh] max-w-7xl flex-col justify-center px-4 pt-16 sm:px-8">
             <p class="text-lg font-semibold">Error {{ status }}</p>
             <h1 class="home-title mt-3">{{ message.title }}</h1>
-            <p class="mt-5 max-w-lg text-lg text-pretty sm:text-xl">{{ message.text }}</p>
+            <p class="mt-6 max-w-lg text-lg text-pretty sm:text-xl">{{ message.text }}</p>
             <!-- Matches the line in the log and the alert email (#160) -->
             <p v-if="reference" class="mt-3 text-muted-foreground" data-test="error-reference">
                 If you contact us, mention reference <strong class="font-mono font-semibold text-foreground select-all">{{ reference }}</strong>.
             </p>
-            <div class="mt-9 flex flex-wrap gap-3">
+            <div class="mt-10 flex flex-wrap gap-3">
                 <button v-if="status === 419 || status >= 500" type="button" class="btn-duo" @click="reload"><RotateCw class="ic" />Try again</button>
                 <button v-if="canGoBack" type="button" class="btn-duo" :class="(status === 419 || status >= 500) && 'quiet'" @click="back">
                     <ArrowLeft class="ic" />Go back

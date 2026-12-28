@@ -45,7 +45,7 @@ const form = useForm(Object.fromEntries(fields.map((f) => [f, props.client[f] ??
             { label: client.name, href: clientsRoutes.show(client.id).url },
         ]"
     >
-        <div class="max-w-3xl">
+        <div class="wide max-w-3xl">
             <ClientForm
                 :form="form"
                 submit-label="Save changes"
