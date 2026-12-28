@@ -15,6 +15,12 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 - The email window for invoices, estimates, reminders and statements keeps Cancel and Send at the bottom while the message scrolls, so they are never below the screen.
 
+## Fixes from checking on an iPhone (2026-12-27)
+
+- Free generator: "Your invoices" and "New invoice" no longer appear above the form while the first invoice is being typed, which pushed the next field out from under your finger. They show after Save or Download, and on the next visit.
+- After saving free invoices to an account, the "Save your invoice to your account?" box no longer opens again on the page you land on.
+- Pricing: the browser tab says "Invoicing software pricing", the same title search engines get.
+
 ## The design canvas, built into the app (2026-12-27)
 
 - One set of design rules on every page (`resources/css/foundation.css`): a type scale, an 8-point grid, white cards with glass for what floats, one soft light from the top right, and one main button per page. The invoice paper and PDF keep their sizes.

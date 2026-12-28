@@ -170,6 +170,8 @@ let startingPoint = '';
 const historyNotice = ref('');
 const logoNotice = ref('');
 const showHistory = ref(false);
+/** The buttons above the form. Never added mid-typing: they'd push the next field out from under the finger. */
+const showHistoryButtons = ref(history.value.invoices.length > 0);
 const confirmDelete = ref<GuestEntry | null>(null);
 const historyFull = computed(() => history.value.invoices.length >= GUEST_HISTORY_LIMIT);
 
@@ -488,6 +490,7 @@ function removeLogo() {
 }
 
 function askToSignUp(reason: 'download' | 'save') {
+    showHistoryButtons.value = true;
     promptFor.value = reason;
     signupPrompt.value?.showModal();
 }
@@ -554,7 +557,7 @@ async function downloadPdf() {
         <div class="min-w-0">
             <slot />
             <h2 id="create-invoice" class="sr-only">Create your invoice</h2>
-            <div v-if="history.invoices.length" class="mx-auto mb-4 flex max-w-[1000px] flex-wrap gap-2">
+            <div v-if="showHistoryButtons && history.invoices.length" class="mx-auto mb-4 flex max-w-[1000px] flex-wrap gap-2">
                 <button
                     class="btn-duo quiet"
                     type="button"
