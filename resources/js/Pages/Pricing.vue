@@ -10,7 +10,24 @@ import { startTrial, startingTrial, yearlySaving } from '@/lib/plan';
 import { dashboard, register } from '@/routes';
 import billingRoutes from '@/routes/billing';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Check } from 'lucide-vue-next';
+import {
+    BellRing,
+    CalendarClock,
+    ChartColumn,
+    Check,
+    CreditCard,
+    FileCheck,
+    FileText,
+    Link as LinkIcon,
+    Mail,
+    Package,
+    Paperclip,
+    PiggyBank,
+    Receipt,
+    Repeat,
+    UserPlus,
+    Users,
+} from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
@@ -41,6 +58,20 @@ const paidHighlights = computed(() => [
     'Reminders and recurring',
     `Up to ${props.seats} people`,
 ]);
+
+// "What Pro adds": every feature in app/Enums/Feature.php sits in one group (PricingPerksTest checks)
+const perkGroups = [
+    { title: 'Get paid', icons: { online_payments: CreditCard, deposits: PiggyBank, reminders: BellRing, late_fees: CalendarClock } },
+    { title: 'Keep clients close', icons: { estimates: FileCheck, emailing: Mail, portal: LinkIcon, statements: FileText } },
+    { title: 'Stop retyping', icons: { clients: Users, products: Package, recurring: Repeat, attachments: Paperclip } },
+    { title: 'Know your numbers', icons: { reports: ChartColumn, expenses: Receipt, teams: UserPlus } },
+];
+const perks = computed(() =>
+    perkGroups.map(({ title, icons }) => ({
+        title,
+        items: Object.entries(icons).flatMap(([key, icon]) => props.paidFeatures.filter((f) => f.key === key).map((f) => ({ ...f, icon }))),
+    })),
+);
 
 // What the paid button does, depending on who's looking
 const paidAction = computed<{ label: string; href?: string; upgrade?: boolean; trial?: boolean }>(() => {
@@ -95,19 +126,19 @@ const faqs = computed(() => [
     <PublicLayout>
         <PublicHeader />
 
-        <main class="relative mx-auto max-w-7xl px-4 pt-6 sm:px-8 sm:pt-5">
+        <main class="relative mx-auto max-w-7xl px-4 pt-6 sm:px-8 sm:pt-6">
             <div class="hero-ink flex flex-wrap items-end justify-between gap-6">
                 <div class="max-w-2xl">
-                    <h1 class="home-title">Simple pricing</h1>
+                    <h1 class="home-title">Simple pricing for invoicing</h1>
                     <p class="mt-3 text-lg text-pretty">Invoicing is free. Try everything else free for {{ trialDays }} days.</p>
                 </div>
                 <!-- The same switch as in the app: a 12px track, the choice in the third colour (#179) -->
-                <div class="grid grid-cols-2 gap-1 rounded-md bg-card p-1.5 max-sm:w-full" role="group" aria-label="Billing period">
+                <div class="grid grid-cols-2 gap-1 rounded-md bg-card p-2 max-sm:w-full" role="group" aria-label="Billing period">
                     <button
                         v-for="p in ['monthly', 'yearly'] as const"
                         :key="p"
                         type="button"
-                        class="min-h-11 rounded-sm px-5 font-medium whitespace-nowrap transition-colors"
+                        class="min-h-12 rounded-sm px-6 font-medium whitespace-nowrap transition-colors"
                         :class="period === p ? 'bg-highlight text-highlight-foreground' : 'text-foreground'"
                         :aria-pressed="period === p"
                         :data-test="`period-${p}`"
@@ -118,7 +149,7 @@ const faqs = computed(() => [
                 </div>
             </div>
 
-            <div class="mt-7 grid gap-4 md:grid-cols-2 md:gap-6">
+            <div class="mt-8 grid gap-4 md:grid-cols-2 md:gap-6">
                 <!-- Free -->
                 <section class="plan sheet" aria-labelledby="plan-free">
                     <div class="flex items-center justify-between gap-2">
@@ -207,18 +238,23 @@ const faqs = computed(() => [
 
             <section class="mt-16 sm:mt-24" aria-labelledby="h-features">
                 <h2 id="h-features" class="home-title">What Pro adds</h2>
-                <ul class="mt-8 grid gap-x-12 gap-y-4 sm:mt-12 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-3">
-                    <li v-for="f in paidFeatures" :key="f.key" class="flex gap-3">
-                        <Check class="ic-md mt-0.5 text-primary" />
-                        <div>
-                            <h3 class="font-semibold">{{ f.label }}</h3>
-                            <p class="mt-1 text-base text-pretty text-muted-foreground max-sm:hidden">{{ f.description }}</p>
-                        </div>
-                    </li>
-                </ul>
+                <div class="perks">
+                    <section v-for="(g, i) in perks" :key="g.title" :class="i === 0 ? 'band canopy' : 'light'">
+                        <h3>{{ g.title }}</h3>
+                        <ul>
+                            <li v-for="f in g.items" :key="f.key">
+                                <span class="mark"><component :is="f.icon" aria-hidden="true" /></span>
+                                <div>
+                                    <h4 class="font-semibold">{{ f.label }}</h4>
+                                    <p class="mt-1 text-base text-pretty text-muted-foreground max-sm:hidden">{{ f.description }}</p>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+                </div>
             </section>
 
-            <QuestionList class="mt-16 sm:mt-24" :items="faqs" />
+            <QuestionList class="mt-16 sm:mt-24" title="Pricing questions" intro="Short answers about the trial, plans and payment." :items="faqs" />
         </main>
 
         <PublicFooter />
@@ -251,6 +287,75 @@ const faqs = computed(() => [
     align-items: center;
     gap: 10px;
 }
+/* What Pro adds: four groups with icons, getting paid first on the dark blue band (pale blue at night) */
+.perks {
+    display: grid;
+    gap: 16px;
+    margin-top: 32px;
+}
+.perks > section {
+    padding: 24px 20px;
+    border-radius: 28px;
+    box-shadow: var(--shadow-panel);
+}
+.perks > .light {
+    background: var(--card);
+}
+.perks h3 {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-stretch: 118%;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+}
+.perks ul {
+    display: grid;
+    gap: 16px 32px;
+    margin-top: 20px;
+}
+.perks li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px 4px;
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+}
+.canopy .mark {
+    background: var(--muted);
+    color: var(--ice);
+}
+[data-theme='dark'] .canopy .mark {
+    color: var(--navy);
+}
+.mark svg {
+    width: 22px;
+    height: 22px;
+}
+@media (min-width: 40rem) {
+    .perks {
+        gap: 24px;
+        margin-top: 48px;
+    }
+    .perks > section {
+        padding: 32px 36px;
+    }
+    .perks ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px 32px;
+    }
+    .perks li {
+        align-items: flex-start;
+    }
+}
 @media (min-width: 48rem) {
     .plan {
         padding: 28px 36px;
@@ -258,6 +363,9 @@ const faqs = computed(() => [
 }
 @media (min-width: 64rem) {
     .ticks {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .perks {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }

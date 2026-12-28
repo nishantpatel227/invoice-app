@@ -31,14 +31,14 @@ const tones = {
                 <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full" :class="tones[t.type]"
                     ><component :is="icons[t.type]" class="ic" :class="t.type === 'success' && 'draw'"
                 /></span>
-                <div class="min-w-0 flex-1 pt-0.5">
+                <div class="min-w-0 flex-1 pt-1">
                     <p class="font-medium">{{ t.message }}</p>
-                    <p v-if="t.description" class="mt-0.5 text-muted-foreground">{{ t.description }}</p>
+                    <p v-if="t.description" class="mt-1 text-muted-foreground">{{ t.description }}</p>
                 </div>
                 <button
                     v-if="t.action"
                     type="button"
-                    class="shrink-0 pt-0.5 font-semibold text-primary hover:underline"
+                    class="shrink-0 pt-1 font-semibold text-primary hover:underline"
                     @click="
                         t.action.run();
                         dismiss(t.id);
@@ -48,7 +48,7 @@ const tones = {
                 </button>
                 <button
                     type="button"
-                    class="shrink-0 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+                    class="shrink-0 rounded-sm p-1 text-muted-foreground hover:text-foreground"
                     aria-label="Dismiss"
                     @click="dismiss(t.id)"
                 >

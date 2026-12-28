@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
-import { CircleCheck, CircleX, CreditCard, Download, LayoutList, Paperclip, PartyPopper } from 'lucide-vue-next';
+import { CircleCheck, CircleX, CreditCard, Download, LayoutList, Paperclip, PartyPopper, Copy, Check } from 'lucide-vue-next';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import InvoicePaper from '@/Components/invoice/InvoicePaper.vue';
 import StatusBadge from '@/Components/ui/StatusBadge.vue';
@@ -84,6 +84,15 @@ const when = computed(() => {
 const paying = ref(false);
 const pay = () => router.post(props.urls.pay, {}, { onStart: () => (paying.value = true), onFinish: () => (paying.value = false) });
 
+// The business's own payment details, next to the amount while something is owed
+const howToPay = computed(() => (!isEstimate.value && status.value !== 'paid' && doc.value.balance > 0 ? doc.value.terms?.trim() : ''));
+const copied = ref(false);
+async function copyPayment() {
+    await navigator.clipboard?.writeText(howToPay.value ?? '');
+    copied.value = true;
+    setTimeout(() => (copied.value = false), 1800);
+}
+
 const answer = ref<'accepted' | 'declined' | null>(null);
 const answerOpen = computed({ get: () => !!answer.value, set: (v) => !v && (answer.value = null) });
 const respond = useForm({ decision: '', comment: '' });
@@ -95,8 +104,8 @@ function sendAnswer() {
 
 <template>
     <PortalLayout :title="`${label} ${doc.invoice_number} from ${business.name}`" :business="business" :contact="false">
-        <div v-if="justPaid && status !== 'paid'" class="rise mb-5 flex items-start gap-3 rounded-lg bg-pill p-5 text-pill-foreground" role="status">
-            <PartyPopper class="ic-md mt-0.5" /><span>Thank you, your payment went through. It can take a minute to show here.</span>
+        <div v-if="justPaid && status !== 'paid'" class="rise mb-6 flex items-start gap-3 rounded-lg bg-pill p-6 text-pill-foreground" role="status">
+            <PartyPopper class="ic-md mt-1" /><span>Thank you, your payment went through. It can take a minute to show here.</span>
         </div>
 
         <div class="grid grid-cols-1 gap-stack lg:grid-cols-main-aside">
@@ -121,25 +130,33 @@ function sendAnswer() {
                         <span>{{ label }} {{ doc.invoice_number }}</span
                         ><StatusBadge :status="status" />
                     </div>
-                    <div class="mt-7 text-muted-foreground">
+                    <div class="mt-8 text-muted-foreground">
                         {{ isEstimate ? 'Total' : status === 'paid' ? 'Paid in full' : deposit ? 'Deposit due now' : 'Amount due' }}
                     </div>
-                    <div class="num mt-1 text-[clamp(2rem,9.5vw,2.625rem)] leading-tight font-bold tracking-tight">
+                    <div class="owed num mt-1 font-bold tracking-tight">
                         {{ formatMoney(isEstimate || status === 'paid' ? doc.total : deposit || doc.balance, doc.currency) }}
                     </div>
                     <p class="mt-1" :class="status === 'overdue' ? 'font-semibold' : 'text-muted-foreground'">{{ when }}</p>
 
-                    <div class="mt-7 grid gap-3">
+                    <div v-if="howToPay" class="howpay" data-test="how-to-pay">
+                        <b>How to pay</b>
+                        <p class="whitespace-pre-line">{{ howToPay }}</p>
+                        <button type="button" class="btn-duo glass mt-4 w-full" @click="copyPayment">
+                            <component :is="copied ? Check : Copy" class="ic" />{{ copied ? 'Copied' : 'Copy payment details' }}
+                        </button>
+                    </div>
+
+                    <div class="mt-8 grid gap-3">
                         <button v-if="canPay" type="button" class="btn-duo w-full" :disabled="paying" @click="pay">
                             <CreditCard class="ic" />Pay {{ formatMoney(deposit || doc.balance, doc.currency) }} {{ deposit ? 'deposit' : 'now' }}
                         </button>
                         <template v-if="canRespond">
-                            <button type="button" class="btn-duo w-full" @click="answer = 'accepted'">
+                            <button type="button" class="btn-duo yes w-full" @click="answer = 'accepted'">
                                 <CircleCheck class="ic" />Accept estimate
                             </button>
-                            <button type="button" class="btn-duo quiet w-full" @click="answer = 'declined'"><CircleX class="ic" />Decline</button>
+                            <button type="button" class="btn-duo no w-full" @click="answer = 'declined'"><CircleX class="ic" />Decline</button>
                         </template>
-                        <a :href="urls.pdf" target="_blank" class="btn-duo w-full" :class="(canPay || canRespond) && 'quiet'"
+                        <a :href="urls.pdf" target="_blank" class="btn-duo w-full" :class="(canPay || canRespond) && 'glass'"
                             ><Download class="ic" />Download PDF</a
                         >
                     </div>
@@ -185,7 +202,7 @@ function sendAnswer() {
             "
         >
             <form class="grid gap-4" @submit.prevent="sendAnswer">
-                <label class="grid gap-1.5 text-sm"
+                <label class="grid gap-2 text-sm"
                     ><span class="font-medium">Message <span class="font-normal text-muted-foreground">(optional)</span></span
                     ><textarea v-model="respond.comment" rows="3" class="field" maxlength="1000"></textarea>
                 </label>

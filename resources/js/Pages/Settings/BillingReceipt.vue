@@ -66,11 +66,11 @@ const credit = computed(() => props.receipt.status === 'credit');
             </dl>
 
             <ul class="mt-6 text-sm">
-                <li v-for="(line, i) in receipt.lines" :key="i" class="flex gap-4 py-2.5">
+                <li v-for="(line, i) in receipt.lines" :key="i" class="flex gap-4 py-3">
                     <span class="flex-1">{{ line.description }}</span>
                     <span class="font-medium tabular-nums">{{ formatMoney(line.amount, receipt.currency) }}</span>
                 </li>
-                <li class="flex gap-4 py-2.5 font-semibold">
+                <li class="flex gap-4 py-3 font-semibold">
                     <span class="flex-1">Total ({{ receipt.currency }})</span>
                     <span class="tabular-nums">{{ formatMoney(receipt.total, receipt.currency) }}</span>
                 </li>

@@ -13,14 +13,14 @@ withDefaults(defineProps<{ title: string; business: Business; contact?: boolean 
 
 <template>
     <Head :title="title" />
-    <PublicLayout>
-        <header class="hero-ink relative mx-auto flex max-w-6xl items-center gap-3 px-4 py-5 sm:px-8 sm:py-7">
-            <img v-if="business.logo_url" :src="business.logo_url" :alt="business.name" class="h-11 max-w-40 object-contain" />
-            <span v-else class="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-button text-lg font-semibold text-button-foreground">{{
+    <PublicLayout client>
+        <header class="hero-ink relative mx-auto flex max-w-6xl items-center gap-3 px-4 py-6 sm:px-8 sm:py-8">
+            <img v-if="business.logo_url" :src="business.logo_url" :alt="business.name" class="h-12 max-w-40 object-contain" />
+            <span v-else class="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-button text-lg font-semibold text-button-foreground">{{
                 business.name?.charAt(0)
             }}</span>
             <div class="min-w-0">
-                <div class="truncate text-lg leading-snug font-semibold">{{ business.name }}</div>
+                <div class="truncate text-lg font-semibold">{{ business.name }}</div>
                 <div v-if="contact && (business.email || business.phone)" class="truncate text-sm">
                     {{ [business.email, business.phone].filter(Boolean).join(' · ') }}
                 </div>
@@ -28,8 +28,11 @@ withDefaults(defineProps<{ title: string; business: Business; contact?: boolean 
         </header>
         <main class="relative mx-auto max-w-6xl px-4 pt-4 pb-20 sm:px-8 sm:pt-8 sm:pb-28"><slot /></main>
         <footer class="relative px-4 pb-10 text-center text-sm text-muted-foreground">
-            <span class="inline-flex items-center gap-1.5"><InvoLeafMark class="h-4 w-4" />Sent with InvoLeaf. This page is private to you.</span>
-            <AppFooter class="mt-3" center />
+            <span class="inline-flex items-center gap-2"
+                ><template v-if="business.shows_involeaf"><InvoLeafMark class="h-4 w-4" />Sent with InvoLeaf. </template>This page is private to
+                you.</span
+            >
+            <AppFooter class="mt-3" center :show-pricing="business.shows_involeaf" />
         </footer>
     </PublicLayout>
     <Toaster />

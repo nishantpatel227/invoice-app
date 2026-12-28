@@ -45,7 +45,7 @@ onUnmounted(off);
             </div>
             <div>
                 <p class="text-sm font-medium">Also included</p>
-                <ul class="mt-2 grid gap-1.5 text-sm text-muted-foreground sm:grid-cols-2">
+                <ul class="mt-2 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                     <li v-for="[key, f] in others" :key="key" class="flex items-center gap-2"><Check class="ic text-primary" />{{ f.label }}</li>
                 </ul>
             </div>

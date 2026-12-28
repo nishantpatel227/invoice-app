@@ -1,0 +1,1061 @@
+/* InvoLeaf foundation: hierarchy, 8-point grid, layered glass, ambient light, type scale. Loaded after app.css and outside
+   its layers, so one rule here sets a part on every page. Same rules as the design canvas. */
+
+/* ---- 1. Type scale: 12/16 · 14/20 · 16/24 · 20/28 · 24/32 · 32/40 · 40/48 · 56/64, and one hero size for the home headline: 96/96 on computers, 56/56 on phones. The invoice paper keeps the PDF's sizes ---- */
+:root,
+:host {
+    --text-xs: 12px;
+    --text-xs--line-height: 16px;
+    --text-sm: 14px;
+    --text-sm--line-height: 20px;
+    --text-base: 16px;
+    --text-base--line-height: 24px;
+    --text-lg: 20px;
+    --text-lg--line-height: 28px;
+    --text-xl: 24px;
+    --text-xl--line-height: 32px;
+    --text-2xl: 24px;
+    --text-2xl--line-height: 32px;
+    --text-3xl: 32px;
+    --text-3xl--line-height: 40px;
+}
+[data-paper] {
+    --text-lg: 18px;
+    --text-lg--line-height: 28px;
+    --text-3xl: 28px;
+    --text-3xl--line-height: 36px;
+}
+
+/* ---- 2. The grid: 8, 16, 24, 32, 48 between things; 4 and 12 only inside a control or a row ---- */
+:root {
+    --space-card: 16px;
+    --space-stack: 16px;
+    --tabbar-h: calc(64px + max(8px, env(safe-area-inset-bottom)));
+}
+@media (min-width: 48rem) {
+    :root {
+        --space-card: 24px;
+        --space-stack: 24px;
+    }
+}
+
+/* ---- 3. Light: one soft light from the top right, where the logo's leaf is. The page itself is white ---- */
+:root {
+    --page: #fbfdff;
+    --sky: #eef7ff;
+    --glow: rgb(143 211 247 / 0.26);
+    --edge: #e1e9f5;
+    --edge-strong: #cfdaeb;
+    --shine: rgb(255 255 255 / 0.9);
+    --glass: rgb(255 255 255 / 0.72);
+    --glass-dense: rgb(255 255 255 / 0.88);
+    --track: rgb(240 245 252 / 0.72);
+    --canopy-light: #2b63d9;
+    --glass-navy: rgb(255 255 255 / 0.12);
+    --glass-navy-edge: rgb(255 255 255 / 0.28);
+    --shadow-panel: 0 0 0 1px var(--edge), 0 1px 2px rgb(15 31 86 / 0.04), 0 16px 32px -24px rgb(15 31 86 / 0.28);
+    --shadow-glass: inset 0 1px 0 var(--shine), 0 0 0 1px var(--edge-strong), 0 8px 24px -16px rgb(15 31 86 / 0.32);
+    --shadow-float: inset 0 1px 0 var(--shine), 0 0 0 1px var(--edge-strong), 0 24px 48px -16px rgb(15 31 86 / 0.32);
+    /* Money received is navy and money still owed is ice blue. Gold is left for what is chosen, and for a client's yes */
+    --money-in: #2b59c3;
+    --money-in-end: var(--navy);
+}
+[data-theme='dark'] {
+    --page: #111623;
+    --sky: #161d31;
+    --glow: rgb(79 124 238 / 0.16);
+    --edge: rgb(255 255 255 / 0.09);
+    --edge-strong: rgb(255 255 255 / 0.16);
+    --shine: rgb(255 255 255 / 0.1);
+    --glass: rgb(45 54 76 / 0.66);
+    --glass-dense: rgb(45 54 76 / 0.9);
+    --track: rgb(45 54 76 / 0.66);
+    --canopy-light: #3a62d8;
+    --shadow-panel: 0 0 0 1px var(--edge), 0 16px 32px -20px rgb(0 0 0 / 0.6);
+    --shadow-glass: inset 0 1px 0 var(--shine), 0 0 0 1px var(--edge-strong), 0 8px 24px -16px rgb(0 0 0 / 0.7);
+    --shadow-float: inset 0 1px 0 var(--shine), 0 0 0 1px var(--edge-strong), 0 24px 48px -16px rgb(0 0 0 / 0.8);
+    --money-in: #a6d8ff;
+    --money-in-end: #6f9ff0;
+    --accent: #3f5fc4;
+    --accent-edge: #6f8fe0;
+}
+.app-sky {
+    background: radial-gradient(56rem 22rem at 100% 0, var(--glow), transparent 72%) var(--page);
+}
+.hero-field {
+    background: linear-gradient(var(--sky), transparent);
+}
+/* Navy surfaces catch the same light in their top right corner */
+.canopy {
+    background: radial-gradient(120% 140% at 100% 0, color-mix(in srgb, var(--canopy-light) 58%, transparent), transparent 62%) var(--canopy);
+}
+aside.canopy {
+    background: radial-gradient(100% 30% at 100% 0, color-mix(in srgb, var(--canopy-light) 42%, transparent), transparent) var(--canopy);
+}
+
+/* ---- 4. Layers: page, then white cards with a fine edge, then glass for what floats above them ---- */
+.seg,
+.hdr-search,
+.tabbar,
+.floatbar,
+.menu,
+header .btn-icon:not(.canopy *) {
+    background: var(--glass);
+    backdrop-filter: blur(20px) saturate(1.5);
+    box-shadow: var(--shadow-glass);
+}
+.tabbar {
+    background: var(--glass-dense);
+    box-shadow:
+        inset 0 1px 0 var(--shine),
+        0 -1px 0 var(--edge-strong),
+        0 -16px 32px -24px rgb(15 31 86 / 0.32);
+}
+.floatbar,
+.menu {
+    background: var(--glass-dense);
+    box-shadow: var(--shadow-float);
+}
+/* A menu holds words over anything, navy included, so it is nearly solid */
+.menu {
+    background: color-mix(in srgb, var(--menu) 96%, transparent);
+}
+.hdr-search {
+    color: var(--muted-foreground);
+}
+/* The menu button at the top left was a bare icon: now it is a glass button like the search beside it */
+header .btn-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    color: var(--foreground);
+}
+@media (max-width: 47.999rem) {
+    /* 40px to look at, with a clear 4px border that is part of what you tap */
+    header .btn-icon:not(.canopy *) {
+        width: 48px;
+        height: 48px;
+        margin-right: -4px;
+        border: 4px solid transparent;
+        border-radius: 16px;
+        background-clip: padding-box !important;
+        background: var(--glass-navy);
+        box-shadow: inset 0 0 0 1px var(--glass-navy-edge);
+        color: #fff;
+    }
+}
+
+/* ---- 5. Hierarchy ---- */
+/* One navy button per page: when the page has its own, New invoice in the top bar steps back to glass */
+.app-sky:has(main .btn-primary) > header .btn-primary {
+    --button-second: var(--ice);
+    color: var(--foreground);
+    background: var(--glass);
+    box-shadow: var(--shadow-glass);
+}
+[data-theme='dark'] .app-sky:has(main .btn-primary) > header .btn-primary {
+    --button-second: #1d3fae;
+}
+.app-title {
+    font-size: 24px;
+    line-height: 32px;
+}
+.home-title {
+    font-size: 40px;
+    line-height: 48px;
+}
+.form-title {
+    font-size: 40px;
+    line-height: 48px;
+}
+.hero-title {
+    font-size: min(14.4vw, 56px);
+    line-height: 1;
+}
+@media (min-width: 40rem) {
+    .hero-title {
+        font-size: min(8vw, 104px);
+    }
+}
+@media (min-width: 48rem) {
+    .app-title {
+        font-size: 40px;
+        line-height: 48px;
+    }
+    .home-title {
+        font-size: 56px;
+        line-height: 64px;
+    }
+}
+@media (min-width: 64rem) {
+    .form-title {
+        font-size: 32px;
+        line-height: 40px;
+    }
+}
+.perks h3 {
+    line-height: 32px;
+}
+
+/* Controls: 40px on computers, 48px on phones */
+.btn-duo {
+    height: 40px;
+    padding-inline: 24px;
+    font-size: 14px;
+    line-height: 20px;
+}
+.badge {
+    padding-block: 4px;
+    line-height: 16px;
+    gap: 8px;
+}
+.lbl {
+    margin-bottom: 8px;
+}
+.hint,
+.err {
+    margin-top: 8px;
+}
+.field {
+    padding-inline: 16px;
+}
+.field.pl-9,
+.field.pl-10 {
+    padding-left: 40px;
+}
+.nav-i {
+    min-height: 40px;
+    padding-block: 8px;
+    line-height: 20px;
+}
+.nav-group {
+    padding: 16px 12px 8px;
+}
+.floatbar {
+    padding: 8px 16px;
+}
+.tab {
+    gap: 4px;
+    padding: 8px 0 4px;
+    font-size: 12px;
+    line-height: 16px;
+}
+.tab .pill {
+    height: 32px;
+    width: 56px;
+}
+@media (max-width: 47.999rem) {
+    .btn-duo {
+        height: 48px;
+        font-size: 16px;
+        line-height: 24px;
+    }
+    :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-md) {
+        min-height: 48px;
+    }
+    .btn-icon:not(header *) {
+        min-width: 48px;
+        min-height: 48px;
+    }
+    .field {
+        min-height: 48px;
+    }
+}
+
+/* Period, tabs, filters: the word and its box in proportion. Track 48, choice 40, corners 12 and 8 */
+/* Its edge is inside: the fade for hidden tabs would cut off one outside */
+.seg {
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--track);
+    box-shadow: inset 0 0 0 1px var(--edge-strong);
+}
+.seg > button {
+    min-height: 32px;
+    border-radius: 8px;
+    padding-inline: 16px;
+    font-weight: 500;
+    line-height: 20px;
+}
+.seg > button.on {
+    font-weight: 600;
+}
+/* Phones: 40px to look at, 48px to tap; the clear border above and below is part of the choice */
+@media (max-width: 47.999rem) {
+    .seg {
+        padding-block: 0;
+    }
+    .seg > button {
+        min-height: 48px;
+        border-block: 4px solid transparent;
+        border-radius: 8px / 12px;
+        background-clip: padding-box;
+    }
+}
+@media (max-width: 39.999rem) {
+    .seg > button {
+        padding-inline: 8px;
+    }
+    :is(.seg.chips, .seg:has(> :nth-child(5))) {
+        padding: 0 16px;
+        background: none;
+        box-shadow: none;
+        backdrop-filter: none;
+    }
+    :is(.seg.chips, .seg:has(> :nth-child(5))) > button {
+        min-height: 48px;
+        border-block: 0;
+        padding-inline: 16px;
+    }
+    :is(.seg.chips, .seg:has(> :nth-child(5))) > button::after {
+        border-radius: 8px;
+        border-color: var(--edge-strong);
+    }
+}
+
+/* Dashboard: the period, its dates and the currency read as one line; the currency is a smaller, softer choice */
+.when {
+    gap: 16px;
+}
+.when > .dates {
+    margin-right: auto;
+}
+.cur > button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 12px;
+}
+.cur > button > b {
+    font-weight: 600;
+}
+.cur > button.on {
+    color: var(--highlight-soft-foreground);
+    background: var(--highlight-soft);
+    box-shadow: inset 0 0 0 1px var(--highlight);
+}
+
+/* Dashboard numbers: Collected leads, the other three support it */
+.kpis {
+    gap: 16px;
+}
+.kpis .num {
+    margin-top: 8px;
+    font-size: 24px;
+    line-height: 32px;
+}
+.kpis > :first-child .num {
+    font-size: 40px;
+    line-height: 48px;
+}
+.kpis > * > :last-child {
+    margin-top: 8px;
+}
+@media (max-width: 63.999rem) {
+    .kpis > :first-child,
+    .kpis > :last-child {
+        grid-column: 1 / -1;
+    }
+    .kpis > :first-child {
+        padding: 24px;
+    }
+    .kpis > :last-child {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        column-gap: 16px;
+        align-items: center;
+    }
+    .kpis > :last-child > :first-child {
+        grid-column: 1;
+        justify-content: flex-start;
+        flex-direction: row-reverse;
+        justify-content: flex-end;
+    }
+    .kpis > :last-child > .num {
+        grid-column: 2;
+        grid-row: 1;
+        margin-top: 0;
+    }
+    .kpis > :last-child > :last-child {
+        grid-column: 1 / -1;
+        padding-left: 40px;
+        margin-top: 0;
+    }
+}
+@media (min-width: 64rem) {
+    .kpis {
+        gap: 24px;
+        grid-template-columns: 1.6fr 1fr 1fr 1fr;
+    }
+    .kpis > :not(:first-child) {
+        display: flex;
+        flex-direction: column;
+    }
+    .kpis > :not(:first-child) .num {
+        margin-top: auto;
+    }
+}
+
+/* One invoice or estimate on a phone: the main action first and full width, the others share the next line */
+@media (max-width: 39.999rem) {
+    .acts {
+        flex-basis: 100%;
+    }
+    .acts > * {
+        flex: 1 1 0;
+        padding-inline: 16px;
+    }
+    .acts > .btn-primary {
+        order: -1;
+        flex: 1 0 100%;
+    }
+    .acts > [aria-haspopup='menu'] {
+        flex: 0 0 48px;
+        padding: 0;
+    }
+}
+
+/* A client's answer is gold. Yes is filled, no is outlined; both keep the spreading colour of the other buttons */
+.home .canopy .btn-duo.yes {
+    --face: var(--highlight);
+    --second: #ffdf94;
+    --mark: var(--navy);
+    color: var(--navy);
+}
+.home .canopy .btn-duo.no {
+    --face: transparent;
+    --second: var(--highlight);
+    --mark: var(--highlight);
+    color: #fff;
+    box-shadow: inset 0 0 0 2px var(--highlight);
+}
+.home .canopy .btn-duo.no:is(:hover, :active) {
+    color: var(--navy);
+}
+.home .canopy .btn-duo.glass {
+    --face: var(--glass-navy);
+    --mark: var(--ice);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px var(--glass-navy-edge);
+}
+.home .canopy .btn-duo:is(.yes, .no, .glass):is(:hover, :active) .ic {
+    color: inherit;
+}
+.home .canopy .btn-duo.glass:is(:hover, :active) {
+    --second: #fff;
+    color: var(--navy);
+}
+.owed {
+    font-size: 40px;
+    line-height: 48px;
+}
+
+/* Client pages: the same leaf, much lighter, so the invoice is what you see */
+.client-page {
+    --leaf-a: #eaf5ff;
+    --leaf-b: #cbe5ff;
+}
+[data-theme='dark'] .client-page {
+    --leaf-a: #17213f;
+    --leaf-b: #1e2f63;
+}
+
+/* Tables and lists: a number stays on one line, and what is late is read in full */
+.duo td:first-child {
+    white-space: nowrap;
+}
+@media (min-width: 80rem) {
+    .duo {
+        grid-template-columns: 3fr 2fr;
+    }
+}
+.duo li .truncate:not(a) {
+    white-space: normal;
+}
+
+/* ---- Sizes set inside components: each goes to the nearest step ---- */
+.lbl {
+    line-height: 20px;
+}
+.roomy :is(.lbl, .err),
+label.lbl.text-base {
+    line-height: 24px !important;
+}
+.hint {
+    line-height: 16px;
+}
+.roomy .hint {
+    line-height: 20px !important;
+}
+:is(main, .home) summary {
+    font-size: 20px !important;
+    line-height: 28px !important;
+    padding-block: 16px !important;
+}
+.legal :is(p, li, a, strong) {
+    font-size: 16px !important;
+    line-height: 24px !important;
+}
+.legal h2 {
+    font-size: 24px !important;
+    line-height: 32px !important;
+}
+.home .beside h2 {
+    font-size: 56px !important;
+    line-height: 64px !important;
+}
+@media (max-height: 45rem) {
+    .home .beside h2 {
+        font-size: 40px !important;
+        line-height: 48px !important;
+    }
+}
+.price {
+    font-size: 56px !important;
+    line-height: 64px !important;
+}
+.sum:not(.paper *) {
+    font-size: 24px !important;
+    line-height: 32px !important;
+}
+.between,
+.sub,
+span.key {
+    line-height: 16px !important;
+}
+.between {
+    line-height: 20px !important;
+}
+.legal :is(p, ul) {
+    margin-top: 16px !important;
+}
+.legal li,
+.ticks {
+    row-gap: 8px !important;
+}
+
+/* Client card on computers: 32px inside, and the invoice number stays on one line */
+@media (min-width: 64rem) {
+    .client-page .band {
+        padding: 32px;
+    }
+}
+.client-page .band > :first-child > span {
+    white-space: nowrap;
+}
+/* At night the client card is pale blue, so the no button takes dark gold and dark text */
+[data-theme='dark'] .home .canopy .btn-duo.no {
+    --mark: var(--highlight-on-panel);
+    color: var(--navy);
+    box-shadow: inset 0 0 0 2px var(--highlight-on-panel);
+}
+/* Low laptop windows: labels and hints sit a half step closer, so sign-in and setup still fit */
+@media (min-width: 64rem) and (max-height: 45rem) {
+    .home.auth .lbl {
+        margin-bottom: 4px;
+        line-height: 20px !important;
+    }
+    .home.auth .hint {
+        margin-top: 4px;
+        line-height: 16px !important;
+    }
+}
+
+/* ---- One version of each part, on every route ---- */
+/* A button that can't be used yet: pale and flat. Navy at half strength turned into a grey-teal that looked like a colour of its own */
+:is(.btn-primary, .btn-duo, .btn-secondary, .btn-danger):disabled:not([aria-busy='true']) {
+    opacity: 1;
+    color: var(--muted-foreground);
+    background: var(--pill);
+    box-shadow: inset 0 0 0 1px var(--edge-strong);
+}
+/* Card title: 20/28 with its icon */
+:is(.panel, .sheet) h2.ct {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 600;
+}
+.ct > svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--primary);
+}
+.ct.text-destructive > svg {
+    color: inherit;
+}
+.panel h3 {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+}
+/* Number tile: what it is and its icon, the number, one small line */
+.tile-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 32px;
+    color: var(--muted-foreground);
+    font-size: 14px;
+    line-height: 20px;
+}
+.tile-ic {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    color: var(--accent-soft-foreground);
+    background: var(--accent-soft);
+}
+.tile-ic svg {
+    width: 16px;
+    height: 16px;
+}
+.tile-num {
+    margin-top: 8px !important;
+    font-size: 24px !important;
+    line-height: 32px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em;
+}
+.tile-num + * {
+    margin-top: 8px;
+}
+.money {
+    font-weight: 700;
+}
+.home.auth .field,
+.home.auth .sheet :is(.btn-duo, .btn-primary) {
+    height: 40px;
+    min-height: 40px;
+    padding-block: 0;
+}
+@media (max-width: 47.999rem) {
+    .home.auth .field,
+    .home.auth .sheet :is(.btn-duo, .btn-primary, .btn-ghost) {
+        height: 48px;
+        min-height: 48px;
+    }
+    :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-md):not(.btn-sm) {
+        font-size: 16px;
+        line-height: 24px;
+    }
+    main .field {
+        font-size: 16px;
+    }
+}
+/* The account menu is as wide as the button that opens it, so it stays inside the sidebar */
+.menu.me {
+    width: 224px;
+}
+.menu.me .menu-i {
+    white-space: nowrap;
+}
+
+/* Forms on computers: the width of the page and one 12-column grid, so they take far less height */
+@media (min-width: 64rem) {
+    .wide {
+        max-width: none;
+    }
+    .f12 {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 16px;
+    }
+    .f12 > * {
+        grid-column: span 12;
+    }
+    .f12 > .c3 {
+        grid-column: span 3;
+    }
+    .f12 > .c4 {
+        grid-column: span 4;
+    }
+    .f12 > .c8 {
+        grid-column: span 8;
+    }
+    .f12 > .fld:not(:has(.lbl)) {
+        align-self: end;
+    }
+    /* The title on the left, its logo or switch on the same line at the right */
+    .headrow {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 24px;
+        align-content: start;
+    }
+    .headrow > * {
+        grid-column: 1 / -1;
+    }
+    .headrow > h2,
+    .headrow > h2 + p {
+        grid-column: 1;
+    }
+    .headrow > .headrow-end {
+        grid-column: 2;
+        grid-row: 1;
+        margin-bottom: 16px;
+    }
+    .headrow > h2 + p + .headrow-end {
+        grid-row: 1 / span 2;
+    }
+    .headrow > .headrow-end .hint {
+        max-width: 288px;
+        margin-top: 0;
+    }
+    .headrow > .headrow-end .h-20 {
+        width: 128px;
+        height: 72px;
+    }
+    .two-up {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .two-up > .all {
+        grid-column: 1 / -1;
+    }
+    .two-up > * {
+        align-self: stretch;
+    }
+    .side8 {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        column-gap: 32px;
+    }
+    .side8 > h2 {
+        grid-column: 1 / -1;
+    }
+    .side8 > :last-child {
+        align-content: center;
+        margin-top: 0;
+    }
+}
+.ticks li {
+    gap: 8px !important;
+}
+
+/* ---- Last leftovers ---- */
+/* Sign-in panel stays navy at night: pale blue with brown words glared beside a dark form */
+[data-theme='dark'] .home aside.beside.canopy {
+    --foreground: #fff;
+    --highlight-on-panel: var(--highlight);
+    color: #fff;
+    background: radial-gradient(100% 30% at 100% 0, #2b63d96b, transparent) #0f1f56;
+}
+[data-theme='dark'] .home aside.beside.canopy h2 {
+    color: #fff;
+}
+[data-theme='dark'] .home aside.beside.canopy .paid {
+    color: var(--highlight);
+}
+.skip-link {
+    line-height: 20px;
+    padding-block: 8px;
+}
+.menu.me {
+    padding: 8px;
+}
+.home .hero-title {
+    line-height: 1;
+}
+@media (min-width: 64rem) {
+    .home h1.hero-title {
+        font-size: min(96px, 7.5vw);
+    }
+}
+.home .tile {
+    padding: 12px !important;
+}
+.home .tiles {
+    gap: 8px !important;
+}
+.home :is(.tiles, .bars, .chart) {
+    margin-top: 12px !important;
+}
+.home .chart {
+    padding-top: 12px !important;
+}
+.home .labels {
+    margin-top: 8px !important;
+}
+@media (max-width: 47.999rem) {
+    /* Filters that swipe run to the edge of the screen */
+    :is(.seg.chips, .seg:has(> :nth-child(5))) {
+        max-width: calc(100% + 32px);
+    }
+    .person-row > .flex-1 {
+        flex-basis: calc(100% - 52px);
+    }
+    .person-row > .flex-1 + button {
+        margin-left: 52px;
+    }
+    /* Trash: the name and when it was deleted are read in full, then days left and the buttons on one line */
+    .trash-row > .flex-1 {
+        flex-basis: calc(100% - 52px);
+    }
+    .trash-row .truncate {
+        white-space: normal;
+        overflow: visible;
+    }
+    .trash-row > .flex-1 + span {
+        flex: 1;
+        margin-left: 52px;
+    }
+    .keep-line {
+        flex-wrap: wrap;
+    }
+    .keep-line h2 {
+        white-space: nowrap;
+    }
+}
+
+/* Home page: the last sizes and gaps go to the nearest step */
+.home .typing span {
+    font-size: 14px !important;
+    line-height: 20px !important;
+}
+.home .account .words p {
+    font-size: 20px !important;
+    line-height: 28px !important;
+}
+.home .dash {
+    padding: 16px !important;
+}
+.home .dash .title {
+    font-size: 24px !important;
+    line-height: 32px !important;
+}
+.home .dash .between b {
+    font-size: 16px !important;
+    line-height: 24px !important;
+}
+.home .dash .labels span {
+    line-height: 16px !important;
+}
+.home .dash .toast {
+    padding-inline: 16px !important;
+}
+.home .dash .toast,
+.home .dash .toast span {
+    gap: 8px !important;
+    font-size: 14px !important;
+    line-height: 20px !important;
+}
+
+/* ---- Workflow: where an invoice is (Sent, Viewed, Paid), one line for your own details, and how to pay ---- */
+.steps3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 16px;
+}
+.steps3 li {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    position: relative;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    line-height: 16px;
+    text-align: center;
+}
+.steps3 li + li::before {
+    content: '';
+    position: absolute;
+    top: 15px;
+    right: calc(50% + 20px);
+    width: calc(100% - 32px);
+    height: 2px;
+    background: var(--edge-strong);
+}
+.steps3 li.ok + li.ok::before {
+    background: var(--primary);
+}
+.steps3 i {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 2px var(--edge-strong);
+}
+.steps3 .ok i {
+    color: var(--accent-soft-foreground);
+    background: var(--accent-soft);
+    box-shadow: none;
+}
+.steps3 i svg {
+    width: 16px;
+    height: 16px;
+}
+.steps3 b {
+    color: var(--foreground);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+}
+.paper .from-line {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    justify-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    grid-column: 1 / -1;
+    min-height: 48px;
+    font-size: 14px;
+    line-height: 20px;
+}
+.howpay {
+    margin-top: 24px;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--glass-navy);
+    box-shadow: inset 0 0 0 1px var(--glass-navy-edge);
+}
+.howpay b {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+}
+.howpay p {
+    margin-top: 4px;
+    font-size: 16px;
+    line-height: 24px;
+    overflow-wrap: anywhere;
+}
+.home .dash .toast > span {
+    padding-inline: 16px !important;
+}
+.home .typing > span {
+    padding-block: 4px !important;
+}
+/* At night the client card is pale blue, so its glass button takes navy words */
+[data-theme='dark'] .home .canopy .btn-duo.glass {
+    --face: rgb(255 255 255 / 0.36);
+    --mark: var(--navy);
+    color: var(--navy);
+    box-shadow: inset 0 0 0 1px rgb(15 31 86 / 0.4);
+}
+[data-theme='dark'] .howpay {
+    background: rgb(255 255 255 / 0.24);
+    box-shadow: inset 0 0 0 1px rgb(15 31 86 / 0.2);
+}
+
+/* Dashboard on computers: the chart beside Top clients, then Recent invoices across. Phones keep the reading order. */
+@media (min-width: 80rem) {
+    .duo > .recent {
+        order: 3;
+        grid-column: 1 / -1;
+    }
+}
+/* Invoice form on computers: From sits beside the number, and the dates share one row */
+@container (width >= 60rem) {
+    .paper .from-line {
+        grid-column: 1 / span 8;
+        align-self: end;
+        justify-content: flex-start;
+        min-height: 44px;
+    }
+    .paper .facts:not(:has(> .due)) > .fact:nth-child(n) {
+        grid-area: auto / span 2;
+    }
+}
+
+/* ---- Phones: rows, notes and tap areas ---- */
+@media (max-width: 39.999rem) {
+    /* Two to four choices: each is as wide as its word, so the word never touches the edge */
+    .seg:not(.chips, :has(> :nth-child(5))) > button {
+        flex: 1 0 auto;
+    }
+    /* Choices with counts are chips from the first one (Trash), like the invoice and estimate filters */
+    .seg.chips {
+        width: auto;
+        margin-inline: -16px;
+        gap: 8px;
+        border-radius: 0;
+        scroll-padding-inline: 16px;
+    }
+    .seg.chips > button {
+        position: relative;
+        isolation: isolate;
+        flex: none;
+        background: none;
+        color: var(--foreground);
+    }
+    .seg.chips > button::after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: 4px 0;
+        border: 1px solid var(--edge-strong);
+        border-radius: 8px;
+        background: var(--card);
+    }
+    .seg.chips > button.on {
+        color: var(--highlight-foreground);
+    }
+    .seg.chips > button.on::after {
+        border-color: transparent;
+        background: var(--highlight);
+    }
+    /* A row with a status and an amount: they stack on the right, so the dates get the room */
+    .doc-row > :last-child {
+        flex-direction: column-reverse;
+        align-items: flex-end;
+        gap: 4px;
+    }
+    .doc-row .num {
+        width: auto;
+    }
+    /* Notes and small lines are read in full: they wrap instead of ending in dots */
+    .wrap-line {
+        overflow: visible;
+        white-space: normal;
+    }
+    /* A long line under the page title gets the whole width; the button goes below it */
+    .long-intro > :first-child {
+        flex-basis: 100%;
+    }
+}
+@media (max-width: 47.999rem) {
+    /* A shortened name cuts off its own tap area, so its row carries it */
+    .tap-row {
+        position: relative;
+    }
+    .tap-row a.truncate::after {
+        content: '';
+        position: absolute;
+        inset: -14px 0;
+    }
+    label:has(.sw) {
+        min-height: 44px;
+    }
+    [role='dialog'] .grid-cols-3 > button {
+        min-height: 44px;
+    }
+}
+@media (max-width: 47.999rem) {
+    /* The save bar stays on one line with a total in the thousands */
+    .phone-bar .btn-sm {
+        padding-inline: 12px;
+    }
+}
+@media (max-width: 24rem) {
+    .phone-bar {
+        padding-inline: 8px;
+    }
+    .phone-bar .btn-sm {
+        padding-inline: 8px;
+    }
+    .phone-bar > :last-child {
+        gap: 4px;
+    }
+}

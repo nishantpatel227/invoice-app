@@ -28,7 +28,7 @@ class PricingAndTrialTest extends TestCase
 
         $html = $this->get(route('pricing'))->getContent();
         $this->assertStringContainsString('<meta name="robots" content="index, follow">', $html);
-        $this->assertStringContainsString('<title inertia>Pricing · ', $html);
+        $this->assertStringContainsString('<title inertia>Invoicing software pricing · ', $html);
         $this->get('/sitemap.xml')->assertSee('<loc>'.url('/pricing').'</loc>', false);
     }
 

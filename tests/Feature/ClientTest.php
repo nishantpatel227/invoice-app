@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Client;
+use App\Models\Invoice;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -53,6 +54,20 @@ class ClientTest extends TestCase
             'billing_postal_code' => 'Postal code is too long (20 characters at most).',
             'notes' => 'Notes is too long (5000 characters at most).',
         ]);
+    }
+
+    public function test_a_clients_page_shows_viewed_invoices_and_what_is_left_to_pay(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['user_id' => $user->id]);
+        Invoice::factory()->create(['user_id' => $user->id, 'client_id' => $client->id, 'status' => 'sent', 'due_date' => today()->addWeek()])
+            ->forceFill(['viewed_at' => now(), 'total' => 100, 'amount_paid' => 0])->saveQuietly();
+
+        $this->actingAs($user)->get(route('clients.show', $client))
+            ->assertInertia(fn ($page) => $page->where('invoices.0.display_status', 'viewed')->where('invoices.0.balance', 100));
+
+        Invoice::firstOrFail()->forceFill(['amount_paid' => 40])->saveQuietly();
+        $this->get(route('clients.show', $client))->assertInertia(fn ($page) => $page->where('invoices.0.balance', 60));
     }
 
     public function test_user_cannot_access_another_users_client(): void

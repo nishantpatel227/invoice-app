@@ -70,7 +70,7 @@ function save() {
                 ><input id="rc-end" v-model="form.ends_on" type="date" class="field"
             /></Field>
             <label class="flex items-start gap-2 text-sm">
-                <input v-model="form.auto_send" type="checkbox" class="check mt-0.5" />
+                <input v-model="form.auto_send" type="checkbox" class="check mt-1" />
                 <span
                     ><span class="font-medium">Email it to the client automatically</span
                     ><span class="block text-muted-foreground">Otherwise each one waits as a draft for you to check and send.</span></span

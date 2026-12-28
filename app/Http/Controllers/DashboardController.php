@@ -27,11 +27,11 @@ class DashboardController extends Controller
         if (is_string($request->query('currency'))) {
             $user->rememberPreference("dashboard_currency.{$user->current_team_id}", $request->query('currency'));
         }
-        [$currency, $currencies] = TeamCurrencies::pick($user->currentTeam, $user->preference("dashboard_currency.{$user->current_team_id}"));
         $saved = (array) $user->preference('dashboard', []);
         $period = in_array($saved['period'] ?? null, self::PERIODS, true) ? $saved['period'] : 'q';
         [$start, $end] = $this->range($period, $saved['from'] ?? null, $saved['to'] ?? null);
         [$prevStart, $prevEnd] = $this->previousRange($start, $end);
+        [$currency, $currencies] = TeamCurrencies::pick($user->currentTeam, $user->preference("dashboard_currency.{$user->current_team_id}"), $start, $end);
 
         $inRange = fn (CarbonImmutable $from, CarbonImmutable $to) => $user->invoices()->where('currency', $currency)
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()]);

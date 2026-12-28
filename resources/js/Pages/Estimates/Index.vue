@@ -61,11 +61,11 @@ const filtered = computed(() => filters.q || filters.status !== 'all');
                     type="button"
                     role="tab"
                     :aria-selected="filters.status === t.value"
-                    class="flex items-center gap-1.5"
+                    class="flex items-center gap-2"
                     :class="{ on: filters.status === t.value }"
                     @click="filters.status = t.value"
                 >
-                    {{ t.label }}<span class="num rounded-sm px-1.5 text-xs">{{ counts[t.value] }}</span>
+                    {{ t.label }}<span class="num rounded-sm px-2 text-xs">{{ counts[t.value] }}</span>
                 </button>
             </div>
 
@@ -76,7 +76,7 @@ const filtered = computed(() => filters.q || filters.status !== 'all');
                         <input
                             v-model="filters.q"
                             type="search"
-                            class="field pl-9"
+                            class="field pl-10"
                             placeholder="Search number, client or PO"
                             aria-label="Search estimates"
                         />
@@ -88,12 +88,12 @@ const filtered = computed(() => filters.q || filters.status !== 'all');
                         <table class="w-full text-sm">
                             <thead class="bg-muted/60 text-left text-xs text-muted-foreground">
                                 <tr>
-                                    <th class="py-2.5 pr-2 pl-4 font-medium">Estimate</th>
-                                    <th class="px-2 py-2.5 font-medium">Client</th>
-                                    <th class="px-2 py-2.5 font-medium">Status</th>
-                                    <th class="px-2 py-2.5 font-medium">Issued</th>
-                                    <th class="px-2 py-2.5 font-medium">Valid until</th>
-                                    <th class="py-2.5 pr-4 pl-2 text-right font-medium">Amount</th>
+                                    <th class="py-3 pr-2 pl-4 font-medium">Estimate</th>
+                                    <th class="px-2 py-3 font-medium">Client</th>
+                                    <th class="px-2 py-3 font-medium">Status</th>
+                                    <th class="px-2 py-3 font-medium">Issued</th>
+                                    <th class="px-2 py-3 font-medium">Valid until</th>
+                                    <th class="py-3 pr-4 pl-2 text-right font-medium">Amount</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-border">

@@ -13,12 +13,12 @@ const email = computed(() => usePage().props.auth.user?.email);
 
 <template>
     <GuestLayout title="Check your email" :subtitle="`We sent a verification link to ${email}. Click it to start sending invoices.`">
-        <div v-if="sent" class="mb-5 rounded-md bg-pill px-4 py-3 text-pill-foreground">A new link is on its way.</div>
+        <div v-if="sent" class="mb-6 rounded-md bg-pill px-4 py-3 text-pill-foreground">A new link is on its way.</div>
         <form @submit.prevent="form.post(verificationRoutes.send().url)">
             <button type="submit" class="btn-duo w-full" :disabled="form.processing">Resend the link</button>
         </form>
         <p class="mt-8 flex justify-between">
-            <Link :href="dashboard().url" class="text-primary hover:underline">Continue to dashboard</Link
+            <Link :href="dashboard().url" class="tap-area text-primary hover:underline">Continue to dashboard</Link
             ><Link :href="logout().url" method="post" as="button" class="text-muted-foreground hover:text-foreground">Sign out</Link>
         </p>
     </GuestLayout>

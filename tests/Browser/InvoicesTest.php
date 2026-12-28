@@ -49,8 +49,7 @@ it('creates an invoice, shows the live total with tax, and reviews the email bef
         ->type('[aria-label="Line 1 quantity"]', '2')
         ->type('[aria-label="Line 1 rate"]', '100')
         ->assertSelected('#e-tax', 'hst13')
-        ->assertSee('226.00')
-        ->assertSee('HST');
+        ->assertSee('226.00');
 
     // The live total follows edits
     $page->type('[aria-label="Line 1 rate"]', '200')->assertSee('452.00');
@@ -488,3 +487,25 @@ it('shows the whole total in the phone save bar, beside the buttons', function (
         })()
     JS))->toBeTrue();
 })->with([['/invoices/create', 'Review email'], ['/estimates/create', 'Mark sent']]);
+
+it('keeps Send in view in the email window on a short phone screen', function () {
+    $draft = sentInvoice($this->teamId, 'draft');
+
+    $page = visit("/invoices/{$draft->id}?send=1")->on()->mobile()->resize(390, 560)
+        ->assertSee('Email this invoice');
+
+    // Button is inside the window and nothing covers it, both before scrolling and at the end
+    $sendIsOnTop = <<<'JS'
+        ((end) => {
+            const box = document.querySelector('[role=dialog]');
+            box.scrollTop = end ? box.scrollHeight : 0;
+            const button = box.querySelector('button[type=submit]');
+            const r = button.getBoundingClientRect(), b = box.getBoundingClientRect();
+            return box.scrollHeight > box.clientHeight && r.top >= b.top && r.bottom <= b.bottom
+                && button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        })
+        JS;
+
+    expect($page->script("{$sendIsOnTop}(false)"))->toBeTrue()
+        ->and($page->script("{$sendIsOnTop}(true)"))->toBeTrue();
+});

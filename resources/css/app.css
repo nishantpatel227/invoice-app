@@ -92,7 +92,6 @@
     --highlight-soft-foreground: #7a4a05;
     --highlight-bar-end: #c98a0e;
     --highlight-on-panel: #fbc54a; /* on the sign-in page's panel: navy by day */
-    --highlight-glow: #f6d27e; /* where the sign-in page's backdrop turns gold */
     /* Invoices are white paper day and night, like the PDF */
     --paper: #ffffff;
     --paper-ink: #0f172a;
@@ -210,7 +209,6 @@
     --highlight-soft: #4d3a12;
     --highlight-soft-foreground: #fde9b0;
     --highlight-bar-end: #d99a1c;
-    --highlight-glow: #8a6a1e;
     --highlight-on-panel: #7a4a05; /* the panel is pale blue at night */
     color-scheme: dark;
 }
@@ -433,6 +431,11 @@
     }
     .hero-ink {
         color: var(--ink-blue);
+    }
+    /* On short pages the footer sits above the leaf, never under it */
+    .home footer {
+        position: relative;
+        z-index: 1;
     }
     .hero-title {
         font-family: var(--font-display);
@@ -1338,6 +1341,20 @@
                 position: absolute;
                 inset: -11px;
             }
+        }
+        /* A text link in a line: the tap area grows around it and nothing moves */
+        .tap-area {
+            position: relative;
+            &::after {
+                content: '';
+                position: absolute;
+                inset: 50% -8px auto;
+                height: 44px;
+                transform: translateY(-50%);
+            }
+        }
+        label:has(.check) {
+            min-height: 44px;
         }
         .tap {
             display: inline-flex;

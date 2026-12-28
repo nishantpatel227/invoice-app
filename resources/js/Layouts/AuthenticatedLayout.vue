@@ -78,6 +78,10 @@ withDefaults(
         crumbs?: { label: string; href?: string }[];
         subtitle?: string;
         wide?: boolean;
+        // Phones: a long line under the title gets the whole width, the button goes below it
+        longIntro?: boolean;
+        // One invoice or estimate: on phones the main action comes first, full width
+        documentActions?: boolean;
         // Hide the page heading row (the page draws its own)
         bare?: boolean;
     }>(),
@@ -252,15 +256,15 @@ function resend() {
             :class="rail ? 'w-[72px]' : 'w-[248px]'"
             aria-label="Main"
         >
-            <div class="flex h-16 shrink-0 items-center" :class="rail ? 'justify-center' : 'px-5'">
+            <div class="flex h-16 shrink-0 items-center" :class="rail ? 'justify-center' : 'px-6'">
                 <Link :href="dashboard().url" class="block text-foreground" aria-label="InvoLeaf home">
                     <InvoLeafMark v-if="rail" class="h-8 w-8" />
-                    <InvoLeafLogo v-else class="h-7 w-auto" />
+                    <InvoLeafLogo v-else class="h-8 w-auto" />
                 </Link>
             </div>
             <div class="px-3 pt-1"><TeamSwitcher :rail="rail" /></div>
             <nav class="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-                <div v-for="(g, i) in work" :key="i" class="grid gap-0.5" :class="rail && i > 0 && 'pt-4'" role="group" :aria-label="g.label">
+                <div v-for="(g, i) in work" :key="i" class="grid gap-1" :class="rail && i > 0 && 'pt-4'" role="group" :aria-label="g.label">
                     <div v-if="g.label && !rail" class="nav-group" aria-hidden="true">{{ g.label }}</div>
                     <Link
                         v-for="item in g.items"
@@ -300,7 +304,7 @@ function resend() {
                         </template>
                     </DropdownMenuTrigger>
                     <DropdownMenuPortal>
-                        <DropdownMenuContent side="top" align="start" :side-offset="8" class="menu pop w-64">
+                        <DropdownMenuContent side="top" align="start" :side-offset="8" class="menu me pop">
                             <template v-for="g in account" :key="g.label">
                                 <DropdownMenuItem v-for="item in g.items" :key="item.href" as-child
                                     ><Link :href="item.href" class="menu-i" @click="onNav($event, item)"
@@ -339,7 +343,7 @@ function resend() {
             <header
                 class="relative z-sticky flex h-14 shrink-0 items-center gap-3 px-4 [view-transition-name:topbar] max-md:rounded-br-xl max-md:canopy sm:px-8 md:h-16"
             >
-                <Link :href="dashboard().url" class="relative h-7 w-7 shrink-0 md:hidden" aria-label="InvoLeaf home"
+                <Link :href="dashboard().url" class="relative h-8 w-8 shrink-0 md:hidden" aria-label="InvoLeaf home"
                     ><InvoLeafMark class="h-full w-full"
                 /></Link>
                 <button
@@ -373,7 +377,7 @@ function resend() {
                     data-test="search"
                     @click="palette = true"
                 >
-                    <Search class="ic" />Search invoices, clients…<kbd class="ml-auto rounded-sm border border-border px-1.5 text-xs">{{
+                    <Search class="ic" />Search invoices, clients…<kbd class="ml-auto rounded-sm border border-border px-2 text-xs">{{
                         keyLabel('K')
                     }}</kbd>
                 </button>
@@ -387,7 +391,7 @@ function resend() {
 
             <div
                 v-if="user && !user.email_verified_at && !bannerHidden"
-                class="flex items-center gap-3 bg-primary-soft px-4 py-2.5 text-sm text-primary-soft-foreground lg:px-6"
+                class="flex items-center gap-3 bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground lg:px-6"
             >
                 <CircleAlert class="ic" />
                 <span class="flex-1"
@@ -396,14 +400,14 @@ function resend() {
                         Resend link
                     </button></span
                 >
-                <button type="button" class="btn-icon h-7 w-7 text-current" aria-label="Dismiss" @click="bannerHidden = true">
+                <button type="button" class="btn-icon h-8 w-8 text-current" aria-label="Dismiss" @click="bannerHidden = true">
                     <X class="ic" />
                 </button>
             </div>
 
             <PlanBanner />
 
-            <div v-if="team && !can.edit" class="flex items-center gap-3 bg-muted px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
+            <div v-if="team && !can.edit" class="flex items-center gap-3 bg-muted px-4 py-3 text-sm text-muted-foreground lg:px-6">
                 <Eye class="ic" />
                 <span
                     >You’re viewing <strong class="font-medium text-foreground">{{ team.name }}</strong> as a viewer. Ask the owner if you need to
@@ -420,14 +424,19 @@ function resend() {
                 @click="showTab(($event.target as Element).closest('.seg > button'), 'smooth')"
             >
                 <div class="mx-auto px-4 pt-4 pb-28 sm:px-8 md:pt-6 md:pb-8 lg:pt-8" :class="wide ? 'max-w-7xl' : 'max-w-6xl'">
-                    <div v-if="!bare" class="rise mb-6 flex flex-wrap items-end justify-between gap-4 max-md:mb-4 max-md:items-center" style="--i: 0">
+                    <div
+                        v-if="!bare"
+                        class="rise mb-6 flex flex-wrap items-end justify-between gap-4 max-md:mb-4 max-md:items-center"
+                        :class="{ 'long-intro': longIntro }"
+                        style="--i: 0"
+                    >
                         <div class="min-w-0 max-md:flex-1 max-md:basis-32">
                             <h1 class="app-title max-md:sr-only">{{ title }}</h1>
                             <p v-if="subtitle || $slots.subtitle" class="mt-1 text-sm text-muted-foreground">
                                 <slot name="subtitle">{{ subtitle }}</slot>
                             </p>
                         </div>
-                        <div v-if="$slots.actions" class="flex flex-wrap gap-2"><slot name="actions" /></div>
+                        <div v-if="$slots.actions" class="flex flex-wrap gap-2" :class="{ acts: documentActions }"><slot name="actions" /></div>
                     </div>
                     <!-- No footer in the app (#173): its links, the version and day/night are in the account menu and the Me sheet -->
                     <slot />
@@ -452,19 +461,19 @@ function resend() {
                 <span class="pill"><component :is="item.icon" class="ic-md" /></span>{{ item.short }}
                 <span
                     v-if="item.badge && overdue"
-                    class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[11px] font-semibold text-white dark:text-navy"
+                    class="absolute top-1 right-[calc(50%-24px)] grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-xs font-semibold text-white dark:text-navy"
                     >{{ overdue }}</span
                 >
             </Link>
             <div v-if="can.edit && !editingDocument" class="grid justify-items-center">
                 <Link :href="invoicesRoutes.create().url" class="fab" aria-label="New invoice"><Plus class="ic-lg" /></Link>
-                <span class="pt-1 pb-1 text-[11px] font-medium text-muted-foreground">New</span>
+                <span class="pt-1 pb-1 text-xs font-medium text-muted-foreground">New</span>
             </div>
             <Link :href="tabs[2].href" class="tab" :class="{ on: isOn(tabs[2]) && !sheet }" :aria-current="isOn(tabs[2]) ? 'page' : undefined"
                 ><span class="pill"><component :is="tabs[2].icon" class="ic-md" /></span>{{ tabs[2].short }}</Link
             >
             <button type="button" class="tab" :class="{ on: sheet }" aria-haspopup="dialog" :aria-expanded="sheet" @click="sheet = !sheet">
-                <span class="pill"><Avatar :name="user.name" size="h-6 w-6 text-[11px]" /></span>Me
+                <span class="pill"><Avatar :name="user.name" size="h-6 w-6 text-xs" /></span>Me
             </button>
         </nav>
 
@@ -485,13 +494,13 @@ function resend() {
         >
             <section
                 v-if="sheet"
-                class="fixed inset-x-0 bottom-0 z-overlay max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-xl bg-card px-4 pt-2.5 pb-[max(20px,env(safe-area-inset-bottom))] md:hidden"
+                class="fixed inset-x-0 bottom-0 z-overlay max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-xl bg-card px-4 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] md:hidden"
                 style="box-shadow: var(--shadow-lg)"
                 role="dialog"
                 aria-modal="true"
                 aria-label="Me"
             >
-                <div class="mx-auto mb-4 h-1.5 w-10 rounded-full bg-input"></div>
+                <div class="mx-auto mb-4 h-2 w-10 rounded-full bg-input"></div>
                 <div class="mb-4 flex items-center gap-3">
                     <Avatar :name="user.name" size="h-12 w-12 text-lg" />
                     <div class="min-w-0">
@@ -510,7 +519,7 @@ function resend() {
                             @click="switchTeam(t)"
                         >
                             <span
-                                class="grid h-7 w-7 shrink-0 place-items-center rounded-sm text-xs font-semibold"
+                                class="grid h-8 w-8 shrink-0 place-items-center rounded-sm text-xs font-semibold"
                                 :class="t.id === team?.id ? 'bg-primary text-primary-foreground' : 'bg-muted'"
                                 >{{ initials(t.name) }}</span
                             >
@@ -543,7 +552,7 @@ function resend() {
                         v-for="o in themeOptions"
                         :key="o.value"
                         type="button"
-                        class="flex items-center justify-center gap-1.5 rounded-sm py-2"
+                        class="flex items-center justify-center gap-2 rounded-sm py-2"
                         :class="theme.pref.value === o.value ? 'bg-highlight font-medium text-highlight-foreground' : 'text-muted-foreground'"
                         :aria-pressed="theme.pref.value === o.value"
                         @click="theme.set(o.value)"
@@ -568,7 +577,7 @@ function resend() {
                 <div v-for="[keys, does] in shortcuts" :key="keys" class="flex items-center justify-between gap-4">
                     <dt>{{ does }}</dt>
                     <dd>
-                        <kbd class="rounded-sm border border-border px-2 py-0.5 text-xs">{{ keys }}</kbd>
+                        <kbd class="rounded-sm border border-border px-2 py-1 text-xs">{{ keys }}</kbd>
                     </dd>
                 </div>
             </dl>

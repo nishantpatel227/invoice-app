@@ -85,7 +85,7 @@ function destroySelected() {
                     <input
                         v-model="filters.q"
                         type="search"
-                        class="field pl-9"
+                        class="field pl-10"
                         placeholder="Search name, company or email"
                         aria-label="Search clients"
                     />
@@ -97,7 +97,7 @@ function destroySelected() {
                     <table class="w-full text-sm">
                         <thead class="bg-muted/60 text-left text-xs text-muted-foreground">
                             <tr>
-                                <th v-if="can.edit" class="w-10 py-2.5 pl-4">
+                                <th v-if="can.edit" class="w-10 py-3 pl-4">
                                     <input
                                         type="checkbox"
                                         class="check"
@@ -107,11 +107,11 @@ function destroySelected() {
                                         @change="sel.toggleAll()"
                                     />
                                 </th>
-                                <th class="px-2 py-2.5">
+                                <th class="px-2 py-3">
                                     <SortHeader column="name" :sort="filters.sort" :dir="filters.dir" @sort="sortBy($event)">Client</SortHeader>
                                 </th>
-                                <th class="px-2 py-2.5 font-medium">Email</th>
-                                <th class="px-2 py-2.5 text-right">
+                                <th class="px-2 py-3 font-medium">Email</th>
+                                <th class="px-2 py-3 text-right">
                                     <SortHeader
                                         column="invoices_count"
                                         :sort="filters.sort"
@@ -121,7 +121,7 @@ function destroySelected() {
                                         >Invoices</SortHeader
                                     >
                                 </th>
-                                <th class="px-4 py-2.5 text-right">
+                                <th class="px-4 py-3 text-right">
                                     <SortHeader
                                         column="outstanding"
                                         :sort="filters.sort"
@@ -170,7 +170,7 @@ function destroySelected() {
                                 <td class="max-w-56 truncate px-2 py-3 text-muted-foreground">{{ c.email || '—' }}</td>
                                 <td class="num px-2 py-3 text-right">
                                     {{ c.invoices_count
-                                    }}<span v-if="c.overdue_count" class="ml-2 rounded-sm bg-overdue-bg px-2 py-0.5 text-xs text-overdue-fg"
+                                    }}<span v-if="c.overdue_count" class="ml-2 rounded-sm bg-overdue-bg px-2 py-1 text-xs text-overdue-fg"
                                         >{{ c.overdue_count }} overdue</span
                                     >
                                 </td>

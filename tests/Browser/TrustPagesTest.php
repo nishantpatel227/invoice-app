@@ -10,7 +10,7 @@ it('shows the home page and links to Privacy and Terms from the footer', functio
         ->assertSee('No watermark')
         ->assertDontSee('Canadian sales tax')
         ->assertSee('Create your invoice')
-        ->assertSee('How it works')
+        ->assertSee('How to make an invoice')
         ->assertSee('Is it really free?')
         ->click('Privacy')
         ->assertPathIs('/privacy')
@@ -73,3 +73,9 @@ it('draws the header logo once per visit, not on every page change (#128)', func
         ->assertScript("document.querySelector('header .logo-draw').classList.contains('drawn')")
         ->assertNoJavaScriptErrors();
 });
+
+it('fits the sign-in pages on one screen on a low laptop window', function (string $path) {
+    visit($path)->resize(1440, 660)
+        ->assertScript('document.documentElement.scrollHeight <= innerHeight')
+        ->assertScript('(() => { const s = document.querySelector(".side"); return s.scrollHeight <= s.clientHeight; })()');
+})->with(['/login', '/register', '/forgot-password']);

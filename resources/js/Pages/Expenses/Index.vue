@@ -209,8 +209,8 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
         </EmptyState>
 
         <template v-else>
-            <section v-if="unbilled.length" class="panel rise mb-5 p-0" style="--i: 1" aria-label="Ready to bill">
-                <h2 class="px-4 pt-4 pb-1 font-semibold">Ready to bill</h2>
+            <section v-if="unbilled.length" class="panel rise mb-6 p-0" style="--i: 1" aria-label="Ready to bill">
+                <h2 class="ct px-4 pt-4 pb-1"><Receipt aria-hidden="true" />Ready to bill</h2>
                 <ul>
                     <li v-for="g in unbilled" :key="`${g.client.id}-${g.currency}`" class="flex flex-wrap items-center gap-3 px-4 py-3">
                         <div class="min-w-0 flex-1 sm:min-w-40">
@@ -238,7 +238,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                         <input
                             v-model="filters.q"
                             type="search"
-                            class="field pl-9"
+                            class="field pl-10"
                             placeholder="Search vendors and notes"
                             aria-label="Search expenses"
                         />
@@ -252,7 +252,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                     </SelectField>
                 </div>
 
-                <div v-if="can.edit && sel.count.value" class="flex flex-wrap items-center gap-3 bg-muted/50 px-4 py-2.5 text-sm">
+                <div v-if="can.edit && sel.count.value" class="flex flex-wrap items-center gap-3 bg-muted/50 px-4 py-3 text-sm">
                     <span>{{ plural(sel.count.value, 'expense') }} selected</span>
                     <span v-if="mixed" class="text-overdue-fg">Pick expenses for one client and currency at a time.</span>
                     <button type="button" class="btn-primary btn-sm ml-auto" :disabled="mixed" data-test="bill-selected" @click="billSelected">
@@ -264,7 +264,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
                     <li
                         v-for="e in rows"
                         :key="e.id"
-                        class="flex flex-wrap items-center gap-3 px-4 py-3 max-sm:gap-y-1 sm:py-3.5"
+                        class="flex flex-wrap items-center gap-3 px-4 py-3 max-sm:gap-y-1 sm:py-4"
                         :class="can.edit && 'row-tap'"
                         :data-test="`expense-${e.id}`"
                     >

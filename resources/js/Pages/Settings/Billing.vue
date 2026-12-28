@@ -81,7 +81,7 @@ onUnmounted(() => clearInterval(timer));
 
 <template>
     <AuthenticatedLayout title="Billing" :subtitle="`Plan and payments for ${team?.name ?? 'your team'}`">
-        <div class="grid max-w-4xl gap-stack">
+        <div class="wide grid max-w-4xl gap-stack">
             <div
                 v-if="justSubscribed"
                 class="rise flex items-center gap-3 rounded-md bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground"
@@ -103,7 +103,7 @@ onUnmounted(() => clearInterval(timer));
             <section class="panel rise" style="--i: 2" aria-labelledby="h-plan">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h2 id="h-plan" class="flex items-center gap-2 font-semibold"><Sparkles class="ic text-muted-foreground" />Your plan</h2>
+                        <h2 id="h-plan" class="ct"><Sparkles aria-hidden="true" />Your plan</h2>
                         <p class="app-title mt-2 text-2xl!" data-test="plan-name">
                             <template v-if="active">Pro · {{ subscription?.interval === 'year' ? 'yearly' : 'monthly' }}</template>
                             <template v-else-if="plan?.subscribed">Pro</template>
@@ -170,7 +170,7 @@ onUnmounted(() => clearInterval(timer));
                     <component :is="plan?.canStartTrial ? 'details' : 'div'" v-if="enabled" class="group mt-6">
                         <summary
                             v-if="plan?.canStartTrial"
-                            class="mb-3 flex w-max max-w-full cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+                            class="mb-3 flex w-max max-w-full cursor-pointer list-none items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
                         >
                             <ChevronDown class="ic transition-transform group-open:rotate-180" />Or subscribe now and pay after the
                             {{ plan.trialDays }} days
@@ -213,7 +213,7 @@ onUnmounted(() => clearInterval(timer));
 
             <!-- Receipts -->
             <section v-if="hasCustomer" class="panel rise" style="--i: 3" aria-labelledby="h-receipts">
-                <h2 id="h-receipts" class="mb-4 flex items-center gap-2 font-semibold"><Receipt class="ic text-muted-foreground" />Receipts</h2>
+                <h2 id="h-receipts" class="ct mb-4"><Receipt aria-hidden="true" />Receipts</h2>
                 <Deferred data="receipts">
                     <template #fallback>
                         <div class="grid gap-2">
@@ -237,24 +237,24 @@ onUnmounted(() => clearInterval(timer));
                             </thead>
                             <tbody class="divide-y divide-border">
                                 <tr v-for="r in receipts" :key="r.id" data-test="receipt-row">
-                                    <td class="px-2 py-2.5 whitespace-nowrap text-muted-foreground">{{ formatDate(r.paidAt ?? r.date) }}</td>
-                                    <td class="num px-2 py-2.5 text-right font-medium whitespace-nowrap">
+                                    <td class="px-2 py-3 whitespace-nowrap text-muted-foreground">{{ formatDate(r.paidAt ?? r.date) }}</td>
+                                    <td class="num px-2 py-3 text-right font-medium whitespace-nowrap">
                                         {{ formatMoney(Math.abs(r.total), r.currency) }}{{ r.total < 0 ? ' credit' : '' }}
                                     </td>
-                                    <td class="px-2 py-2.5 whitespace-nowrap">
+                                    <td class="px-2 py-3 whitespace-nowrap">
                                         <Link :href="billingRoutes.receipt(r.id).url" class="font-medium text-primary hover:underline">{{
                                             r.number ?? 'View'
                                         }}</Link>
                                     </td>
-                                    <td class="px-2 py-2.5">
+                                    <td class="px-2 py-3">
                                         <span class="badge" :class="receiptStatus[r.status]?.badge ?? 'b-draft'">{{
                                             receiptStatus[r.status]?.label ?? r.status
                                         }}</span>
                                     </td>
-                                    <td class="px-2 py-2.5 text-right">
+                                    <td class="px-2 py-3 text-right">
                                         <a
                                             :href="billingRoutes.receipt.pdf(r.id).url"
-                                            class="inline-flex rounded-sm p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                            class="inline-flex rounded-sm p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
                                             :aria-label="`Download ${r.total < 0 ? 'credit note' : 'receipt'} ${r.number ?? ''} as PDF`"
                                             :title="'Download PDF'"
                                             data-test="receipt-download"

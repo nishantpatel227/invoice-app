@@ -50,7 +50,7 @@ const submit = () => form.post(twoFactorRoutes.login.store().url, { onError: () 
             <button type="submit" class="btn-duo mt-2 w-full" :disabled="form.processing">Verify and sign in</button>
         </form>
         <p class="mt-6 text-center">
-            <button type="button" class="text-primary hover:underline" @click="toggle">
+            <button type="button" class="tap-area text-primary hover:underline" @click="toggle">
                 {{ recovery ? 'Use an authentication code' : 'Lost your phone? Use a recovery code' }}
             </button>
         </p>
