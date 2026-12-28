@@ -51,7 +51,7 @@ const send = () => form.post(props.url, { preserveScroll: true, onSuccess: () =>
         "
         size="max-w-xl"
     >
-        <form class="grid gap-4" @submit.prevent="send">
+        <form class="grid gap-4 [&_:is(input,textarea)]:scroll-mb-24" @submit.prevent="send">
             <div class="grid gap-4 sm:grid-cols-2">
                 <Field label="To" for="sd-to" :error="form.errors.to"
                     ><input id="sd-to" v-model="form.to" type="email" class="field" required autocomplete="off"
@@ -72,7 +72,8 @@ const send = () => form.post(props.url, { preserveScroll: true, onSuccess: () =>
             <p v-if="files && !reminder" class="text-sm text-muted-foreground">
                 {{ files === 1 ? 'The file on this invoice goes' : `The ${files} files on this invoice go` }} with it.
             </p>
-            <div class="flex justify-end gap-3">
+            <!-- Stays at the bottom of the window while the email scrolls behind it, so Send is always in reach on phones -->
+            <div class="sticky -bottom-6 z-sticky -mx-6 -mb-6 flex justify-end gap-3 rounded-b-xl bg-card px-6 pt-3 pb-6">
                 <button type="button" class="btn-secondary" @click="open = false">Cancel</button>
                 <button type="submit" class="btn-primary" :disabled="form.processing">
                     <Send class="ic" />{{ reminder ? 'Send reminder' : 'Send' }}
