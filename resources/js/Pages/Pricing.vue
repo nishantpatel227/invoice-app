@@ -122,7 +122,7 @@ const faqs = computed(() => [
 </script>
 
 <template>
-    <Head title="Pricing" />
+    <Head title="Invoicing software pricing" />
     <PublicLayout>
         <PublicHeader />
 
