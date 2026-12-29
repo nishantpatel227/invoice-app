@@ -8,6 +8,7 @@ use App\Notifications\AccountCreated;
 use App\Notifications\ChangedBySupport;
 use App\Notifications\QueuedResetPassword;
 use App\Notifications\QueuedVerifyEmail;
+use App\Notifications\TrialEnded;
 use App\Services\StripeBilling;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as StripeRequest;
@@ -39,7 +40,7 @@ function subscribed(Team $team, array $extra = []): void
 
 it('keeps every action away from everyone else, and asks for the password', function () {
     $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'admin.') && ! in_array('GET', $r->methods(), true));
-    expect($routes)->toHaveCount(15);
+    expect($routes)->toHaveCount(18);
 
     foreach ($routes as $route) {
         $url = '/'.strtr($route->uri(), ['{user}' => $this->user->id, '{team}' => $this->team->id]);
@@ -151,6 +152,21 @@ it('gives Pro for free until a day, then ends it', function () {
     $this->travelTo($team->free_pro_until->copy()->addMinute());
     $this->artisan('plans:end-free-pro');
     expect($team->fresh())->plan->toBe('free')->free_pro_until->toBeNull();
+    // They hear about it, once
+    $this->artisan('plans:end-free-pro');
+    Notification::assertSentToTimes($this->user, TrialEnded::class, 1);
+    Notification::assertSentTo($this->user, TrialEnded::class, fn ($n) => $n->toMail($this->user)->subject === 'Your free InvoLeaf Pro has ended');
+});
+
+it('sends no trial or free Pro emails to a blocked owner', function () {
+    $this->user->forceFill(['blocked_at' => now()])->save();
+    $this->team->forceFill(['trial_ends_at' => now()->addDay()])->save();
+    $this->artisan('plans:send-trial-emails');
+    $this->team->forceFill(['trial_ends_at' => now()->subDay()])->save();
+    $this->artisan('plans:send-trial-emails');
+    $this->team->forceFill(['plan' => 'paid', 'free_pro_until' => now()->subDay()])->save();
+    $this->artisan('plans:end-free-pro');
+    Notification::assertNothingSent();
 });
 
 it('gives Pro with no end date, takes it back, and never touches a paying customer’s plan', function () {

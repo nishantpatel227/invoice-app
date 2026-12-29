@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AppSetting;
 use App\Support\BackgroundHealth;
 use Illuminate\Support\Facades\File;
 
@@ -29,6 +30,7 @@ it('passes when production is set up', function () {
         'backup.path' => $dir,
     ]);
     BackgroundHealth::beat();
+    AppSetting::write('drive_sent_at', now()->subDays(8)->toIso8601String());
 
     $this->artisan('launch:check')->expectsOutputToContain('Ready.')->assertSuccessful();
     File::deleteDirectory($dir);

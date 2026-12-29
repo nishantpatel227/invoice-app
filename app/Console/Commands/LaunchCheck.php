@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\DriveBackup;
 use App\Support\BackgroundHealth;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
@@ -22,6 +23,8 @@ class LaunchCheck extends Command
         $from = (string) config('mail.from.address');
         $secret = (string) config('services.stripe.secret');
         $backup = collect(File::isDirectory(config('backup.path')) ? File::files(config('backup.path')) : [])->max(fn ($f) => $f->getMTime());
+
+        $sent = app(DriveBackup::class)->sentAt();
 
         $checks = [
             'App' => [
@@ -47,6 +50,7 @@ class LaunchCheck extends Command
             'Running on its own' => [
                 ...collect(BackgroundHealth::checks())->map(fn ($c, $name) => [ucfirst($name), $c['ok'], $c['detail']])->values()->all(),
                 ['Nightly backup', $backup && $backup >= now()->subHours(26)->timestamp, $backup ? 'newest '.now()->diffForHumans(now()->setTimestamp($backup), ['syntax' => 1]).' ago in '.config('backup.path') : 'none yet in '.config('backup.path')],
+                ['Weekly copy in Google Drive', (bool) $sent?->gt(now()->subDays(9)), $sent ? 'last sent '.$sent->diffForHumans() : 'set it up in Admin, Backups'],
             ],
         ];
 
