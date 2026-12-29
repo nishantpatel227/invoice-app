@@ -2,8 +2,9 @@
 import { computed, reactive, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
-import { ChevronDown, Download, FileSpreadsheet, Receipt, Users, Hourglass, Wallet, ChartColumn, Percent } from 'lucide-vue-next';
+import { ChevronDown, Download, FileSpreadsheet, Receipt, Users, Hourglass, Wallet, ChartSpline, Percent } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import MoneyChart from '@/Components/dashboard/MoneyChart.vue';
 import SelectField from '@/Components/ui/SelectField.vue';
 import { formatMoney } from '@/lib/money';
 import { formatDate } from '@/lib/dates';
@@ -48,10 +49,9 @@ watch(
 const csv = (report: string) => reportsRoutes.export({ report }, { query: query.value }).url;
 
 const downloads = { invoices: 'Invoices', payments: 'Payments', tax: 'Tax summary', aging: 'Who owes what', clients: 'Sales by client' };
-const months = computed(() => skipEmptyStart(props.monthly, (m) => m.invoiced + m.collected));
+const months = computed(() => skipEmptyStart(props.monthly, (m) => m.invoiced + m.collected).map((m) => ({ ...m, other: m.invoiced })));
 
 const money = (v: number) => formatMoney(v, props.currency);
-const maxMonth = computed(() => Math.max(1, ...props.monthly.flatMap((m) => [m.invoiced, m.collected])));
 const agingLabels: Record<AgingKey, string> = {
     current: 'Not due yet',
     d30: '1–30 days late',
@@ -148,36 +148,16 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
             <!-- By month -->
             <section class="panel rise" style="--i: 2" aria-labelledby="h-month">
                 <div class="keep-line mb-4 flex items-center justify-between gap-3">
-                    <h2 id="h-month" class="ct"><ChartColumn aria-hidden="true" />Month by month</h2>
+                    <h2 id="h-month" class="ct"><ChartSpline aria-hidden="true" />Month by month</h2>
                     <div class="flex gap-3 text-xs text-muted-foreground">
-                        <span class="flex items-center gap-2"><i class="h-2 w-2 rounded-sm bg-primary/35"></i>Invoiced</span
-                        ><span class="flex items-center gap-2"><i class="h-2 w-2 rounded-sm" style="background: var(--money-in)"></i>Collected</span>
+                        <span class="flex items-center gap-2"
+                            ><i class="h-0.5 w-4 rounded-full" style="background: var(--line-soft)"></i>Invoiced</span
+                        ><span class="flex items-center gap-2"
+                            ><i class="h-0.5 w-4 rounded-full" style="background: var(--line-in)"></i>Collected</span
+                        >
                     </div>
                 </div>
-                <div
-                    class="flex h-48 items-end gap-1 overflow-x-auto border-b border-border pb-px sm:gap-2"
-                    role="img"
-                    :aria-label="`Monthly invoiced and collected, ${months.length} months`"
-                >
-                    <div
-                        v-for="m in months"
-                        :key="m.label"
-                        class="flex min-w-4 flex-1 flex-col items-center gap-1"
-                        :title="`${m.label}: invoiced ${money(m.invoiced)}, collected ${money(m.collected)}`"
-                    >
-                        <div class="flex h-40 w-full items-end justify-center gap-1">
-                            <div class="w-1/2 max-w-4 rounded-t-sm bg-primary/35" :style="{ height: (m.invoiced / maxMonth) * 100 + '%' }"></div>
-                            <div
-                                class="w-1/2 max-w-4 rounded-t-sm"
-                                :style="{ height: (m.collected / maxMonth) * 100 + '%', background: 'var(--money-in)' }"
-                            ></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="mt-2 flex gap-1 text-xs text-muted-foreground sm:gap-2">
-                    <span v-for="m in months" :key="m.label" class="min-w-4 flex-1 text-center max-sm:text-xs">{{ m.label }}</span>
-                </div>
-                <p class="mt-2 text-xs text-muted-foreground">Highest month {{ formatMoney(maxMonth, currency) }}.</p>
+                <MoneyChart :data="months" other="Invoiced" :currency="currency" />
             </section>
 
             <!-- Tax -->

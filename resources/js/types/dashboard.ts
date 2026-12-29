@@ -4,6 +4,8 @@ export interface ChartBucket {
     label: string;
     collected: number;
     outstanding: number;
+    /** Still to come, with nothing in it yet */
+    upcoming: boolean;
 }
 
 export interface Kpi {

@@ -69,8 +69,6 @@
     --page: #f4f7fb;
     --late-soft: #f0908c;
     --late: #e0524d;
-    --bar-top: var(--primary);
-    --bar-end: var(--navy);
     --canopy: var(--navy);
     /* Brand blues, the same day and night */
     --navy: #0f1f56;
@@ -175,7 +173,6 @@
     --paid-bg: #1f5a3f;
     --paid-fg: #c9f7da;
     --page: #141926;
-    --bar-end: #6f8fe0;
     --canopy: #1a2f78;
     --button: #a6d8ff;
     --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%230f1f56' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 7.5 2.7 2.7L11 4.5'/%3E%3C/svg%3E");
@@ -1197,14 +1194,6 @@
     to {
         opacity: 1;
         transform: none;
-    }
-}
-@keyframes grow {
-    from {
-        transform: scaleY(0);
-    }
-    to {
-        transform: scaleY(1);
     }
 }
 @keyframes growx {

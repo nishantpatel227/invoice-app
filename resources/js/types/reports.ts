@@ -35,6 +35,8 @@ export interface ClientSales {
 
 export interface MonthRow {
     label: string;
+    /** Still to come, with nothing in it yet */
+    upcoming: boolean;
     invoiced: number;
     collected: number;
 }

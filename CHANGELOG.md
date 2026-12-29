@@ -11,6 +11,12 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## Line charts and a shorter dashboard (2026-12-29)
+
+- Money in on the dashboard, Month by month in Reports, and the homepage's preview are line charts over soft gradients instead of bars. The lines stop at the current week or month, so what's still to come doesn't look like a drop to zero.
+- Needs attention takes one short line per invoice on a computer, with the amounts lined up, and less height on a phone.
+- Outstanding, Overdue and Issued are tinted cards: ice blue, red while something is late, and soft blue.
+
 ## The plan price says Canadian dollars (2026-12-29)
 
 - Billing and the upgrade window show Pro as CA$5.99 and CA$59.00, not just "$". Stripe can show a visitor in the US the same price in US dollars.
