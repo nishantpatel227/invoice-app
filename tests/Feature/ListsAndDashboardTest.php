@@ -159,6 +159,57 @@ class ListsAndDashboardTest extends TestCase
                 ->where('chart.5.upcoming', true)->where('chart.11.upcoming', true)));
     }
 
+    public function test_dashboard_splits_what_was_invoiced_into_paid_not_due_and_overdue(): void
+    {
+        $user = User::factory()->create();
+        $this->invoice($user, ['status' => 'paid', 'total' => 300]);
+        $this->invoice($user, ['status' => 'sent', 'total' => 120]);
+        $this->invoice($user, ['status' => 'sent', 'total' => 80, 'due_date' => today()->subDays(2)->toDateString()]);
+        $this->invoice($user, ['status' => 'draft', 'total' => 999]);
+
+        $this->actingAs($user)->get(route('dashboard', ['period' => 'q']))
+            ->assertInertia(fn ($page) => $page
+                ->where('invoiced', ['paid' => 300, 'due' => 120, 'overdue' => 80])
+                ->where('kpis.overdue.share', 40) // 80 of the 200 still owed
+                ->loadDeferredProps('insights', fn ($reload) => $reload
+                    ->where('chart', fn ($chart) => collect($chart)->sum('issued') === 3)));
+    }
+
+    public function test_top_clients_add_up_to_what_was_collected(): void
+    {
+        $user = User::factory()->create();
+        $this->invoice($user, ['status' => 'paid', 'total' => 113]);
+        $this->invoice($user, ['status' => 'paid', 'total' => 1.05, 'client_id' => null, 'to_name' => 'Walk-in']);
+
+        $this->actingAs($user)->get(route('dashboard', ['period' => 'q']))
+            ->assertInertia(fn ($page) => $page->loadDeferredProps('insights', fn ($reload) => $reload
+                ->has('topClients', 2)
+                ->where('topClients.1.id', null)->where('topClients.1.name', 'Other')->where('topClients.1.total', 1.05)));
+    }
+
+    public function test_invoices_can_be_filtered_by_issue_date(): void
+    {
+        $this->travelTo('2026-05-15 12:00:00');
+        $user = User::factory()->create();
+        foreach (['MAY' => '2026-05-02', 'APR' => '2026-04-30', 'MAR' => '2026-03-01', 'OLD' => '2025-12-31'] as $number => $date) {
+            $this->invoice($user, ['status' => 'sent', 'invoice_number' => $number, 'date' => $date, 'due_date' => '2026-06-30']);
+        }
+        $numbers = fn (array $query) => collect($this->actingAs($user)->get(route('invoices.index', $query))
+            ->viewData('page')['props']['invoices']['data'])->pluck('invoice_number')->sort()->values()->all();
+
+        $this->assertSame(['MAY'], $numbers(['period' => 'month']));
+        $this->assertSame(['APR'], $numbers(['period' => 'last_month']));
+        $this->assertSame(['APR', 'MAR', 'MAY'], $numbers(['period' => 'q']));
+        $this->assertSame(['OLD'], $numbers(['period' => 'last_year']));
+        $this->assertSame(['APR', 'MAR'], $numbers(['period' => 'custom', 'from' => '2026-03-01', 'to' => '2026-04-30']));
+        $this->assertSame(['APR', 'MAY'], $numbers(['period' => 'custom', 'from' => '2026-04-01'])); // one end is enough
+        $this->assertCount(4, $numbers(['period' => 'custom', 'from' => 'nonsense']));
+
+        // The counts on the tabs follow the dates, and the dates aren't remembered: a later visit shows every invoice
+        $this->get(route('invoices.index', ['period' => 'month']))->assertInertia(fn ($page) => $page->where('counts.all', 1)->where('counts.unpaid', 1));
+        $this->get(route('invoices.index'))->assertInertia(fn ($page) => $page->where('counts.all', 4)->where('filters.period', ''));
+    }
+
     public function test_dashboard_groups_several_drafts_into_one_row(): void
     {
         $user = User::factory()->create();

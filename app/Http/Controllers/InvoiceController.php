@@ -12,6 +12,7 @@ use App\Services\InvoiceWriter;
 use App\Services\LateFees;
 use App\Support\ActivityPresenter;
 use App\Support\BusinessDay;
+use App\Support\DateRange;
 use App\Support\InvoicePdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,27 +41,35 @@ class InvoiceController extends Controller
             'q' => (string) $request->query('q', ''),
             'status' => (string) ($saved['status'] ?? 'all'),
             'client' => (int) ($saved['client'] ?? 0) ?: null,
+            // Not remembered: a date from last week would hide new invoices without saying why
+            'period' => (string) $request->query('period', ''),
+            'from' => DateRange::day($request->query('from'))?->toDateString() ?? '',
+            'to' => DateRange::day($request->query('to'))?->toDateString() ?? '',
             'sort' => array_key_exists($saved['sort'] ?? '', self::SORTS) ? $saved['sort'] : 'created',
             'dir' => ($saved['dir'] ?? null) === 'asc' ? 'asc' : 'desc',
         ];
 
-        $invoices = $user->invoices()
-            ->with('client:id,name,company_name')
-            ->search($filters['q'])
-            ->displayStatus($filters['status'])
+        // Issued in the period; a custom one may have only one end
+        [$from, $to] = $filters['period'] === 'custom'
+            ? [$filters['from'], $filters['to']]
+            : array_map(fn ($day) => $day->toDateString(), DateRange::named($filters['period']) ?? []) + ['', ''];
+        $base = fn () => $user->invoices()->search($filters['q'])
             ->when($filters['client'], fn ($q, $id) => $q->where('client_id', $id))
+            ->when($from, fn ($q) => $q->whereDate('date', '>=', $from))
+            ->when($to, fn ($q) => $q->whereDate('date', '<=', $to));
+
+        $invoices = $base()
+            ->with('client:id,name,company_name')
+            ->displayStatus($filters['status'])
             ->orderBy(self::SORTS[$filters['sort']], $filters['dir'])
             ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
 
-        $base = fn () => $user->invoices()->search($filters['q'])
-            ->when($filters['client'], fn ($q, $id) => $q->where('client_id', $id));
-
         return Inertia::render('Invoices/Index', [
             'invoices' => $invoices,
             'filters' => $filters,
-            'counts' => collect(['all', 'draft', 'sent', 'partial', 'overdue', 'paid'])
+            'counts' => collect(['all', 'draft', 'unpaid', 'sent', 'partial', 'overdue', 'paid'])
                 ->mapWithKeys(fn ($s) => [$s => $base()->displayStatus($s)->count()]),
             'clients' => $user->clients()->orderBy('name')->get(['id', 'name']),
         ]);

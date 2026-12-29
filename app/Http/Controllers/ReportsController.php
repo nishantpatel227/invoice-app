@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Support\BusinessDay;
+use App\Support\DateRange;
 use App\Support\TeamCurrencies;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -107,7 +108,6 @@ class ReportsController extends Controller
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable, 2: string} */
     private function range(Request $request): array
     {
-        $today = BusinessDay::today();
         $preset = (string) $request->query('preset', 'year');
 
         if ($preset === 'custom') {
@@ -121,16 +121,9 @@ class ReportsController extends Controller
             }
         }
 
-        $quarterStart = $today->firstOfQuarter();
+        $named = DateRange::named($preset);
 
-        return match ($preset) {
-            'month' => [$today->startOfMonth(), $today->endOfMonth()->startOfDay(), 'month'],
-            'last_month' => [$today->subMonthNoOverflow()->startOfMonth(), $today->subMonthNoOverflow()->endOfMonth()->startOfDay(), 'last_month'],
-            'quarter' => [$quarterStart, $quarterStart->lastOfQuarter(), 'quarter'],
-            'last_quarter' => [$quarterStart->subMonths(3), $quarterStart->subDay(), 'last_quarter'],
-            'last_year' => [$today->subYear()->startOfYear(), $today->subYear()->endOfYear()->startOfDay(), 'last_year'],
-            default => [$today->startOfYear(), $today->endOfYear()->startOfDay(), 'year'],
-        };
+        return $named ? [...$named, $preset] : [...DateRange::named('year'), 'year'];
     }
 
     /** Invoices issued in the range (not drafts). */

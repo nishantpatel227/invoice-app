@@ -79,7 +79,7 @@ const lines = computed(() =>
                 <svg viewBox="0 0 600 100" preserveAspectRatio="none">
                     <defs>
                         <linearGradient v-for="l in lines" :id="`live-${l.key}`" :key="l.key" x1="0" y1="0" x2="0" y2="1">
-                            <stop class="ink" :class="l.key" stop-opacity="0.32" />
+                            <stop class="ink" :class="l.key" stop-opacity="0.45" />
                             <stop class="ink" :class="l.key" offset="1" stop-opacity="0" />
                         </linearGradient>
                     </defs>
@@ -225,7 +225,7 @@ const lines = computed(() =>
 .line {
     fill: none;
     stroke: var(--ink);
-    stroke-width: 2.5px;
+    stroke-width: 3px;
     stroke-linecap: round;
     vector-effect: non-scaling-stroke;
 }

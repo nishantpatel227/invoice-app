@@ -336,21 +336,56 @@ header .btn-icon {
     box-shadow: inset 0 0 0 1px var(--highlight);
 }
 
-/* Dashboard numbers: Collected leads, the other three support it */
+/* Dashboard numbers: two by two on phones; on a computer Collected leads. The shape of each number runs along its card */
 .kpis {
     gap: 16px;
 }
+.kpis > * {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 128px;
+    padding: 16px 16px 40px;
+    overflow: hidden;
+}
 .kpis .num {
-    margin-top: 8px;
+    margin-top: 4px;
     font-size: 24px;
     line-height: 32px;
 }
-.kpis > :first-child .num {
-    font-size: 40px;
-    line-height: 48px;
+.kpis .trend {
+    position: absolute;
+    inset: auto 0 0;
+    height: 40px;
+    color: var(--tint-edge, var(--foreground));
 }
-.kpis > * > :last-child {
-    margin-top: 8px;
+.kpis .share {
+    position: absolute;
+    inset: auto 16px 16px;
+    height: 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tint-edge) 16%, transparent);
+}
+.kpis .share > i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--late);
+}
+@media (min-width: 64rem) {
+    .kpis {
+        gap: 24px;
+        grid-template-columns: 1.6fr 1fr 1fr 1fr;
+    }
+    .kpis > * {
+        padding-inline: 24px;
+    }
+    .kpis .share {
+        inset-inline: 24px;
+    }
+    .kpis > :first-child .num {
+        font-size: 36px;
+    }
 }
 /* Each of the three has the colour of what it counts, strongest at the icon */
 .kpis > .tint {
@@ -370,53 +405,6 @@ header .btn-icon {
 .tint-count {
     --tint: var(--primary-soft);
     --tint-edge: var(--primary);
-}
-.tint .chip {
-    background: var(--card);
-}
-@media (max-width: 63.999rem) {
-    .kpis > :first-child,
-    .kpis > :last-child {
-        grid-column: 1 / -1;
-    }
-    .kpis > :first-child {
-        padding: 24px;
-    }
-    .kpis > :last-child {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        column-gap: 16px;
-        align-items: center;
-    }
-    .kpis > :last-child > :first-child {
-        grid-column: 1;
-        justify-content: flex-start;
-        flex-direction: row-reverse;
-        justify-content: flex-end;
-    }
-    .kpis > :last-child > .num {
-        grid-column: 2;
-        grid-row: 1;
-        margin-top: 0;
-    }
-    .kpis > :last-child > :last-child {
-        grid-column: 1 / -1;
-        padding-left: 40px;
-        margin-top: 0;
-    }
-}
-@media (min-width: 64rem) {
-    .kpis {
-        gap: 24px;
-        grid-template-columns: 1.6fr 1fr 1fr 1fr;
-    }
-    .kpis > :not(:first-child) {
-        display: flex;
-        flex-direction: column;
-    }
-    .kpis > :not(:first-child) .num {
-        margin-top: auto;
-    }
 }
 
 /* One invoice or estimate on a phone: the main action first and full width, the others share the next line */
@@ -484,12 +472,42 @@ header .btn-icon {
 }
 
 /* Tables and lists: a number stays on one line, and what is late is read in full */
-.duo td:first-child {
-    white-space: nowrap;
+.duo {
+    display: grid;
+    gap: 24px;
+}
+.duo > div {
+    display: contents;
+}
+.duo > div > * {
+    order: var(--o);
 }
 @media (min-width: 80rem) {
     .duo {
         grid-template-columns: 3fr 2fr;
+    }
+    .duo > div {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        min-width: 0;
+    }
+    .duo > div > :last-child {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+    }
+    /* The rows share any height left over, so the box doesn't end in a blank strip */
+    .duo .recent {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+    }
+    .duo .recent > li {
+        display: grid;
+        flex: 1;
+        align-items: center;
+        max-height: 72px;
     }
 }
 .duo li .truncate:not(a) {
@@ -971,13 +989,6 @@ span.key {
     box-shadow: inset 0 0 0 1px rgb(15 31 86 / 0.2);
 }
 
-/* Dashboard on computers: the chart beside Top clients, then Recent invoices across. Phones keep the reading order. */
-@media (min-width: 80rem) {
-    .duo > .recent {
-        order: 3;
-        grid-column: 1 / -1;
-    }
-}
 /* Invoice form on computers: From sits beside the number, and the dates share one row */
 @container (width >= 60rem) {
     .paper .from-line {

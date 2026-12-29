@@ -44,6 +44,9 @@ class DashboardController extends Controller
             ->whereBetween('paid_at', [$from->toDateString(), $to->toDateString()]);
         $payments = $paidIn($start, $end)->with('invoice:id,client_id')->get(['id', 'invoice_id', 'amount', 'paid_at']);
         $overdue = $user->invoices()->overdue()->where('currency', $currency)->get(['id', 'total', 'amount_paid']);
+        $owed = (float) $user->invoices()->where('status', 'sent')->where('currency', $currency)->get(['id', 'total', 'amount_paid'])->sum('balance');
+        $sent = $current->where('status', 'sent');
+        $late = fn (Invoice $i) => $i->due_date && $i->due_date->lt(BusinessDay::today());
 
         return Inertia::render('Dashboard', [
             'period' => $period,
@@ -66,16 +69,24 @@ class DashboardController extends Controller
                     'value' => round((float) $current->where('status', 'sent')->sum('balance'), 2),
                     'previous' => round((float) $previous->where('status', 'sent')->sum('balance'), 2),
                 ],
-                'overdue' => ['value' => round((float) $overdue->sum('balance'), 2), 'count' => $overdue->count()],
+                'overdue' => ['value' => round((float) $overdue->sum('balance'), 2), 'count' => $overdue->count(),
+                    // How much of everything owed now is late, in %
+                    'share' => $owed > 0 ? (int) round($overdue->sum('balance') / $owed * 100) : 0],
                 'issued' => [
                     'value' => $current->where('status', '!=', 'draft')->count(),
                     'previous' => $previous->where('status', '!=', 'draft')->count(),
                 ],
             ],
+            // What was invoiced in the period, by where the money is now
+            'invoiced' => [
+                'paid' => round($current->where('status', '!=', 'draft')->sum(fn (Invoice $i) => $i->total - $i->balance), 2),
+                'due' => round($sent->reject($late)->sum('balance'), 2),
+                'overdue' => round($sent->filter($late)->sum('balance'), 2),
+            ],
             'attention' => $attention = $this->attention($user, $drafts = $user->invoices()->where('status', 'draft')->count()),
             'drafts' => $drafts,
             // Not the ones already under Needs attention, so no invoice shows twice
-            'recent' => $user->invoices()->whereNotIn('id', array_column($attention, 'id'))->with('client:id,name')->latest()->latest('id')->take(6)
+            'recent' => $user->invoices()->whereNotIn('id', array_column($attention, 'id'))->with('client:id,name')->latest()->latest('id')->take(7)
                 ->get(['id', 'client_id', 'to_name', 'invoice_number', 'status', 'total', 'amount_paid', 'currency', 'date', 'due_date', 'viewed_at']),
             // Loaded after the first paint; the page shows skeletons meanwhile
             'chart' => Inertia::defer(fn () => $this->chart($current, $payments, $start, $end), 'insights'),
@@ -131,6 +142,7 @@ class DashboardController extends Controller
                 'to' => $weekly ? $from->addDays(6) : $from->endOfMonth(),
                 'collected' => 0.0,
                 'outstanding' => 0.0,
+                'issued' => 0,
             ];
         }
 
@@ -151,8 +163,15 @@ class DashboardController extends Controller
             $add('outstanding', $invoice->date, $invoice->balance);
         }
 
+        foreach ($invoices->where('status', '!=', 'draft') as $invoice) {
+            $add('issued', $invoice->date, 1);
+        }
+
         return array_map(fn ($b) => [
             'label' => $b['label'],
+            'from' => $b['from']->max($start)->toDateString(),
+            'to' => $b['to']->min($end)->toDateString(),
+            'issued' => (int) $b['issued'],
             'collected' => round($b['collected'], 2),
             'outstanding' => round($b['outstanding'], 2),
             // Still to come, so the chart's lines stop today; an invoice dated ahead still shows
@@ -160,7 +179,7 @@ class DashboardController extends Controller
         ], $buckets);
     }
 
-    /** Who paid the most in the range. */
+    /** Who paid the most in the range, then everyone else as one row, so the rows add up to what was collected. */
     private function topClients(Collection $payments): array
     {
         $paid = $payments->filter(fn ($p) => $p->invoice?->client_id)->groupBy(fn ($p) => $p->invoice->client_id)
@@ -169,11 +188,12 @@ class DashboardController extends Controller
 
         $names = auth()->user()->clients()->whereIn('id', $paid->keys())->pluck('name', 'id');
 
-        return $paid->map(fn ($total, $id) => ['id' => $id, 'name' => $names[$id] ?? 'Client', 'total' => $total])
-            ->values()->all();
+        $rows = $paid->map(fn ($total, $id) => ['id' => $id, 'name' => $names[$id] ?? 'Client', 'total' => $total])->values()->all();
+        $other = round((float) $payments->sum('amount') - (float) $paid->sum(), 2);
+
+        return $other > 0 ? [...$rows, ['id' => null, 'name' => 'Other', 'total' => $other]] : $rows;
     }
 
-    /** Overdue first, then due within a week, then drafts. */
     /** Overdue, then due soon. A single draft gets its own row; more are one row on the page. */
     private function attention($user, int $drafts): array
     {
@@ -197,7 +217,7 @@ class DashboardController extends Controller
             });
 
         $draft = $drafts !== 1 ? collect() : $user->invoices()->where('status', 'draft')->with('client:id,name')->get($columns)
-            ->map(fn (Invoice $i) => $this->attentionRow($i, 'draft', 'Draft · not sent', 'send'));
+            ->map(fn (Invoice $i) => $this->attentionRow($i, 'draft', 'Not sent', 'send'));
 
         return $overdue->concat($soon)->take(6)->concat($draft)->values()->all();
     }
