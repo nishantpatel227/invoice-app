@@ -11,6 +11,12 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## Free accounts save 3 clients and 1 product (2026-12-29)
+
+- **Save the people you bill.** The free plan now saves up to 3 clients and 1 product or service, to pick on any invoice. Pro still has no limit.
+- **Clear when it's full.** Adding one more opens a message that says what Free includes, without leaving the invoice you're on. Deleting one makes room.
+- **Nothing is lost after a trial.** All clients and products are kept. New invoices use the 3 newest clients and the newest product. The others show as locked, and can still be found, opened, changed and deleted.
+
 ## Small fixes from the full test (2026-12-29)
 
 - **Email an estimate straight from the editor.** Save & review email saves it and opens the email, as for invoices. It used to offer only "mark sent". You can still mark one sent without emailing from its page.

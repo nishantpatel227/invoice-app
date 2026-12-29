@@ -2,12 +2,19 @@
 import { computed, nextTick, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui';
-import { Check, ChevronDown, Plus, Search } from 'lucide-vue-next';
+import { Check, ChevronDown, Lock, Plus, Search } from 'lucide-vue-next';
+import { openUpgrade } from '@/lib/plan';
 import clientsRoutes from '@/routes/clients';
 import type { Client } from '@/types';
 
 const model = defineModel<number | null>({ default: null });
-const props = defineProps<{ clients: Client[]; invalid?: boolean }>();
+const props = withDefaults(
+    defineProps<{ clients: Client[]; locked?: Pick<Client, 'id' | 'name' | 'company_name' | 'email'>[]; invalid?: boolean; canAdd?: boolean }>(),
+    {
+        locked: () => [],
+        canAdd: true,
+    },
+);
 
 const open = ref(false);
 const q = ref('');
@@ -15,10 +22,14 @@ const active = ref(0);
 const input = ref<HTMLInputElement | null>(null);
 
 const selected = computed(() => props.clients.find((c) => c.id === model.value) ?? null);
-const shown = computed(() => {
+const matches = (c: Pick<Client, 'name' | 'company_name' | 'email'>) => {
     const t = q.value.trim().toLowerCase();
-    return props.clients.filter((c) => !t || [c.name, c.company_name, c.email].some((v) => v?.toLowerCase().includes(t)));
-});
+    return !t || [c.name, c.company_name, c.email].some((v) => v?.toLowerCase().includes(t));
+};
+// Under the name: the company when it's called something else, or the email
+const under = (c: Pick<Client, 'name' | 'company_name' | 'email'>) => (c.company_name !== c.name && c.company_name) || c.email;
+const shown = computed(() => props.clients.filter(matches));
+const shownLocked = computed(() => props.locked.filter(matches));
 
 function onOpen(v: boolean) {
     open.value = v;
@@ -35,6 +46,15 @@ function choose(c: Client) {
     model.value = c.id;
     open.value = false;
 }
+// Free plan with no room left: the upgrade prompt opens over the invoice, which stays as it is
+function canVisitNew() {
+    if (!props.canAdd) unlock();
+    return props.canAdd;
+}
+function unlock() {
+    open.value = false;
+    openUpgrade('clients');
+}
 function onKey(e: KeyboardEvent) {
     if (e.key === 'ArrowDown') {
         e.preventDefault();
@@ -47,6 +67,7 @@ function onKey(e: KeyboardEvent) {
     if (e.key === 'Enter') {
         e.preventDefault();
         if (shown.value[active.value]) choose(shown.value[active.value]);
+        else if (shownLocked.value.length) unlock();
     }
 }
 </script>
@@ -96,16 +117,34 @@ function onKey(e: KeyboardEvent) {
                     >
                         <span class="min-w-0 flex-1"
                             ><span class="block truncate font-medium">{{ c.name }}</span
-                            ><span v-if="c.company_name || c.email" class="block truncate text-xs text-muted-foreground">{{
-                                c.company_name || c.email
-                            }}</span></span
+                            ><span v-if="under(c)" class="block truncate text-xs text-muted-foreground">{{ under(c) }}</span></span
                         >
                         <span class="text-xs text-muted-foreground">{{ c.currency || 'CAD' }}</span>
                         <Check v-if="c.id === model" class="ic text-primary" />
                     </li>
-                    <li v-if="!shown.length" class="px-3 py-4 text-center text-sm text-muted-foreground">No clients match “{{ q }}”</li>
+                    <li
+                        v-for="c in shownLocked"
+                        :key="`locked-${c.id}`"
+                        role="option"
+                        aria-selected="false"
+                        :aria-label="`${c.name}, locked on Free`"
+                        class="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted"
+                        @click="unlock"
+                    >
+                        <span class="min-w-0 flex-1"
+                            ><span class="block truncate font-medium">{{ c.name }}</span
+                            ><span v-if="under(c)" class="block truncate text-xs">{{ under(c) }}</span></span
+                        >
+                        <Lock class="ic" />
+                    </li>
+                    <li v-if="!shown.length && !shownLocked.length" class="px-3 py-4 text-center text-sm text-muted-foreground">
+                        No clients match “{{ q }}”
+                    </li>
                 </ul>
-                <Link :href="clientsRoutes.create({ query: { return: 'invoice' } }).url" class="nav-i mt-1 w-full text-primary"
+                <Link
+                    :href="clientsRoutes.create({ query: { return: 'invoice' } }).url"
+                    class="nav-i mt-1 w-full text-primary"
+                    :on-before="canVisitNew"
                     ><Plus class="ic" />New client</Link
                 >
             </PopoverContent>

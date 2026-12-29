@@ -4,6 +4,7 @@ import Modal from '@/Components/ui/Modal.vue';
 import { useCan } from '@/lib/can';
 import { planPrice, startTrial, startingTrial, upgradeFor, yearlySaving } from '@/lib/plan';
 import { pricing } from '@/routes';
+import { plural } from '@/lib/utils';
 import type { Feature } from '@/types';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { Check, Sparkles } from 'lucide-vue-next';
@@ -21,6 +22,15 @@ const open = computed({
     },
 });
 const feature = computed(() => (upgradeFor.value && paid.value ? paid.value.features[upgradeFor.value] : null));
+// Clients and products: Free has a few, so say how many and how to make room
+const freeLimit = computed(() =>
+    upgradeFor.value === 'clients' || upgradeFor.value === 'products' ? (plan.value?.limits[upgradeFor.value] ?? null) : null,
+);
+const title = computed(() => {
+    if (!feature.value) return '';
+    if (freeLimit.value) return `Free includes ${plural(freeLimit.value, `saved ${upgradeFor.value === 'clients' ? 'client' : 'product'}`)}`;
+    return `${feature.value.label}: part of Pro`;
+});
 const others = computed(() =>
     paid.value ? (Object.entries(paid.value.features) as [Feature, { label: string }][]).filter(([key]) => key !== upgradeFor.value) : [],
 );
@@ -33,7 +43,11 @@ onUnmounted(off);
 </script>
 
 <template>
-    <Modal v-model:open="open" :title="feature ? `${feature.label}: part of Pro` : ''" :description="feature?.description">
+    <Modal
+        v-model:open="open"
+        :title="title"
+        :description="freeLimit ? 'Save as many as you like with Pro, or delete one you no longer need to make room.' : feature?.description"
+    >
         <div v-if="paid && feature" class="grid gap-4">
             <div class="rounded-md bg-primary-soft p-4 text-primary-soft-foreground">
                 <div class="flex items-center gap-2 font-semibold"><Sparkles class="ic" />Pro</div>

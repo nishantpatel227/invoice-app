@@ -22,6 +22,11 @@ export interface EditorProps {
     invoice?: Invoice | null;
     user?: EditorUser;
     clients: Client[];
+    /** Free plan, past its limit: kept, but new invoices can't use them */
+    lockedClients?: Pick<Client, 'id' | 'name' | 'company_name' | 'email'>[];
+    lockedProducts?: Pick<Product, 'id' | 'name' | 'description'>[];
+    /** Free plan: room to save one more */
+    canAddClient?: boolean;
     usedNumbers?: string[];
     nextInvoiceNumber?: string;
     clientId?: number | null;

@@ -24,7 +24,7 @@ class PricingAndTrialTest extends TestCase
                 ->where('currency', 'CAD')->where('trialDays', 30)->where('seats', 3)
                 ->where('checkoutEnabled', false)->where('canManage', false)
                 ->has('paidFeatures', 15)
-                ->where('paidFeatures.0', ['key' => 'clients', 'label' => 'Saved clients', 'description' => 'Save clients once and pick them on every invoice.']));
+                ->where('paidFeatures.0', ['key' => 'clients', 'label' => 'Unlimited clients', 'description' => 'Save everyone you bill and pick them on any invoice. Free saves 3.']));
 
         $html = $this->get(route('pricing'))->getContent();
         $this->assertStringContainsString('<meta name="robots" content="index, follow">', $html);

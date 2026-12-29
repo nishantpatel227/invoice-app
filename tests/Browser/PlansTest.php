@@ -60,10 +60,10 @@ it('opens the upgrade prompt when the server turns down a paid feature', functio
 
     visit('/clients')
         ->click('New client')
-        ->assertSee('Saved clients: part of Pro')
+        ->assertSee('Free includes 3 saved clients')
         ->assertPathIs('/clients')
         ->click('@upgrade-not-now')
-        ->assertDontSee('Saved clients: part of Pro')
+        ->assertDontSee('Free includes 3 saved clients')
         ->assertNoJavaScriptErrors();
 });
 
@@ -134,4 +134,65 @@ it('warns every page when a subscription payment failed', function () {
         ->assertPathIs('/settings/billing')
         ->assertSee('Update card')
         ->assertNoJavaScriptErrors();
+});
+
+it('saves a few clients and one product on Free, and offers Pro without losing the invoice', function (string $device) {
+    // Like a new free account: 2 clients, no products
+    $this->team->update(['plan' => 'free', 'trial_ends_at' => now()->subDay()]);
+    $this->team->clients()->orderBy('id')->get()->skip(2)->each->delete();
+    $this->team->products()->delete();
+    $on = fn (string $path) => $device === 'mobile' ? visit($path)->on()->mobile() : visit($path);
+
+    $on('/clients')->assertSee('2 of 3 clients on Free')->click('New client')->assertPathIs('/clients/create')
+        ->type('#c-name', 'Third Client')->click('main form button[type=submit]:visible')->assertSee('Third Client added');
+    $on('/clients')->assertSee('3 of 3 clients on Free')->screenshot(false, "free-clients-{$device}")
+        ->click('New client')->assertSee('Free includes 3 saved clients')->assertPathIs('/clients')->screenshot(false, "free-clients-full-{$device}");
+
+    // From the invoice: the prompt opens over it and what was typed stays
+    $on('/invoices/create')->type('[aria-label="Line 1 description"]', 'Keep this line')
+        ->click('Choose a client')->click('New client')->assertSee('Free includes 3 saved clients')
+        ->click('@upgrade-not-now')->assertPathIs('/invoices/create')->assertValue('[aria-label="Line 1 description"]', 'Keep this line')
+        ->click('Choose a client')->click('[role=option]:has-text("Third Client")')->assertSee('Edit client')
+        ->screenshot(false, "free-editor-{$device}")->assertNoJavaScriptErrors();
+
+    $on('/products')->click('New product or service')->type('#p-name', 'Logo')->type('#p-price', '50')->click('[role=dialog] button[type=submit]')
+        ->assertSee('1 of 1 on Free')->screenshot(false, "free-products-{$device}")
+        ->click('New product or service')->assertSee('Free includes 1 saved product')->assertNoJavaScriptErrors();
+})->with(['desktop', 'mobile']);
+
+it('marks the clients and products past the free limit after a trial', function (string $device) {
+    $this->team->update(['plan' => 'free', 'trial_ends_at' => now()->subDay()]);
+    $locked = $this->team->clients()->orderBy('id')->firstOrFail();
+    $on = fn (string $path) => $device === 'mobile' ? visit($path)->on()->mobile() : visit($path);
+
+    $on('/clients')->assertSee('your 3 newest clients')->screenshot(true, "free-over-clients-{$device}");
+    $on("/clients/{$locked->id}")->click("a.btn-primary[href='/invoices/create?client={$locked->id}']")->assertSee('Free includes 3 saved clients')->assertPathIs("/clients/{$locked->id}");
+    $on('/products')->assertSee('your newest product')->screenshot(true, "free-over-products-{$device}")->assertNoJavaScriptErrors();
+})->with(['desktop', 'mobile']);
+
+it('finds a locked client and product in the invoice and says why they are locked', function (string $device) {
+    $this->team->update(['plan' => 'free', 'trial_ends_at' => now()->subDay()]);
+    $locked = $this->team->clients()->orderBy('id')->firstOrFail();
+    $product = $this->team->products()->where('is_active', true)->orderBy('id')->firstOrFail();
+    $page = $device === 'mobile' ? visit('/invoices/create')->on()->mobile() : visit('/invoices/create');
+
+    $page->click('Choose a client')->screenshot(false, "free-picker-{$device}")
+        ->type('[aria-label="Search clients"]', $locked->name)->assertDontSee('No clients match')
+        ->click("[role=option][aria-label=\"{$locked->name}, locked on Free\"]")->assertSee('Free includes 3 saved clients')
+        ->click('@upgrade-not-now')->click('From products & services')->screenshot(false, "free-product-menu-{$device}")
+        ->click("[role=menuitem][aria-label=\"{$product->name}, locked on Free\"]")->assertSee('Free includes 1 saved product')
+        ->assertNoJavaScriptErrors();
+})->with(['desktop', 'mobile']);
+
+it('shows what Free saves on the pricing page', function (string $device) {
+    ($device === 'mobile' ? visit('/pricing')->on()->mobile() : visit('/pricing'))->assertSee('3 saved clients, 1 product')
+        ->screenshot(true, "free-pricing-{$device}")->assertNoJavaScriptErrors()
+        ->assertScript('document.querySelector("header nav").getBoundingClientRect().right <= innerWidth - 8');
+})->with(['desktop', 'mobile']);
+
+it('fits the header on a small phone when signed in', function () {
+    $page = visit('/pricing')->resize(320, 700)->screenshot(false, 'header-320')
+        ->assertScript('[...document.querySelectorAll("[data-test^=period-]")].every((b) => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().right <= innerWidth - 16)');
+    $box = $page->script('(() => { const n = document.querySelector("header nav").getBoundingClientRect(), l = document.querySelector("header a").getBoundingClientRect(); return [l.right, n.left, n.right, innerWidth]; })()');
+    expect($box[2])->toBeLessThanOrEqual($box[3] - 8, json_encode($box))->and($box[1])->toBeGreaterThan($box[0], json_encode($box));
 });
