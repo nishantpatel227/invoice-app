@@ -11,6 +11,11 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## One logo everywhere (2026-12-29)
+
+- **The browser tab shows the real logo**, with its two written lines. They were missing.
+- **The logo moves the same way on every page.** It draws itself when the site opens and its leaf sways when you point at it: in the side menu, the phone's top bar, the footer and your clients' pages too, not only on the home page.
+
 ## Clearer emails to your clients (2026-12-29)
 
 - **In the order people read:** your message, the amount and due date, the button, how to pay, then your thank-you and name at the very end. If you wrote your own message, its closing line moves there too.

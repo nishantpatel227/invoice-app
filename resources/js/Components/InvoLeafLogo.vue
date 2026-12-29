@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { useId } from 'vue';
+import { firstLogoDraw } from '@/lib/logoDraw';
 
 // Each logo needs its own id: a gradient inside a hidden logo does not paint the visible one
 const leaf = useId();
+// Every logo moves the same way: it draws once per visit, and its leaf sways on hover and while a page loads
+const draw = firstLogoDraw();
 </script>
 
 <template>
-    <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="InvoLeaf" viewBox="10 3 376 77">
+    <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="InvoLeaf" class="logo-draw" :class="!draw && 'drawn'" viewBox="10 3 376 77">
         <defs>
             <linearGradient :id="leaf" x1="1" y1="0" x2="0" y2="1">
                 <stop stop-color="#7fdcff" />
