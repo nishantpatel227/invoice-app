@@ -34,7 +34,7 @@ function backupFolder() {
         try {
             const folder = DriveApp.getFolderById(id);
             if (!folder.isTrashed()) return folder;
-        } catch (error) {
+        } catch {
             // Deleted: make a new one
         }
     }

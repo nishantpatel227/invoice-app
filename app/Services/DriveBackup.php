@@ -61,7 +61,7 @@ class DriveBackup
     /** What the owner pastes into script.google.com. The secret keeps anyone else from adding files. */
     public function script(): string
     {
-        return strtr(File::get(resource_path('google/drive-backup.js')), [
+        return strtr(File::get(resource_path('google/drive-backup.gs')), [
             '__SECRET__' => $this->once('drive_secret', fn () => Str::random(48)),
             '__FOLDER__' => 'InvoLeaf backups ('.parse_url((string) config('app.url'), PHP_URL_HOST).')',
             '__KEEP__' => (string) self::KEEP,
