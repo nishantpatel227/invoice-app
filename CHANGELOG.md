@@ -11,6 +11,15 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## A dashboard of charts, and dates on Invoices (2026-12-29)
+
+- **Two boxes per row.** Money in sits beside Needs attention, now a short list, and Recent invoices beside Top clients. Nothing ends in empty space.
+- **More charts.** Each card shows the shape of its number, Overdue shows how much of the unpaid money is late, and a new ring shows what you invoiced: paid, not due yet and overdue.
+- **Everything opens something.** The cards, the ring and the points on the chart open the invoices behind them. Top clients opens your clients.
+- **Top clients adds up.** Payments from anyone else are in an "Other" row, so the total matches Collected.
+- **Shorter on phones.** The four cards sit two by two, and each list shows three rows with View all.
+- **Invoices can be filtered by date:** this month, last month, the last 3 months, a year or your own dates. There's a new Unpaid tab, and "Sent" is now called "Not due yet", which is what it always listed.
+
 ## Line charts and a shorter dashboard (2026-12-29)
 
 - Money in on the dashboard, Month by month in Reports, and the homepage's preview are line charts over soft gradients instead of bars. The lines stop at the current week or month, so what's still to come doesn't look like a drop to zero.

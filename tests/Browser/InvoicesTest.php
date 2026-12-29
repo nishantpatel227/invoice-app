@@ -433,6 +433,24 @@ it('filters the invoice list by search and status tab', function () {
         ->assertNoJavaScriptErrors();
 });
 
+it('filters the invoice list by date', function (string $device) {
+    $old = Invoice::where('team_id', $this->teamId)->orderBy('date')->firstOrFail();
+    $day = $old->date->toDateString();
+
+    visit('/invoices')->on()->{$device}()
+        ->select('[aria-label="Issued"]', 'custom')
+        ->type('[aria-label="From"]', $day)
+        ->type('[aria-label="To"]', $day)
+        ->wait(1.5)
+        ->assertQueryStringHas('to', $day)
+        ->assertSee($old->invoice_number)
+        ->assertScript('document.documentElement.scrollWidth <= innerWidth')
+        ->click('Clear')
+        ->wait(1)
+        ->assertMissing('[aria-label="From"]')
+        ->assertNoJavaScriptErrors();
+})->with(['desktop', 'mobile']);
+
 it('keeps the phone save bar clear of the tab bar, with 44px buttons and no New button (#104)', function (string $path) {
     $path = str_replace('{id}', (string) Invoice::where('team_id', $this->teamId)->where('status', 'draft')->value('id') ?? sentInvoice($this->teamId)->id, $path);
 
