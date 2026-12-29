@@ -113,3 +113,20 @@ it('downloads a locked copy, and stops the weekly ones', function () {
     $this->delete('/admin/backups/drive')->assertSessionHasNoErrors();
     expect(app(DriveBackup::class)->connected())->toBeFalse()->and(app(DriveBackup::class)->password())->toBe($password);
 });
+
+it('includes uploaded logos and receipts', function () {
+    app()->useStoragePath($this->dir.'/storage');
+    File::ensureDirectoryExists($this->dir.'/storage/app/public/logos/1');
+    File::ensureDirectoryExists($this->dir.'/storage/app/private/receipts/1');
+    File::put($this->dir.'/storage/app/public/logos/1/a.png', 'LOGO');
+    File::put($this->dir.'/storage/app/private/receipts/1/b.pdf', 'RECEIPT');
+
+    $zip = new ZipArchive;
+    $zip->open($path = app(DriveBackup::class)->zip());
+    expect($zip->getFromName('files/public/logos/1/a.png'))->toBeFalse();
+    $zip->setPassword(app(DriveBackup::class)->password());
+    expect($zip->getFromName('files/public/logos/1/a.png'))->toBe('LOGO')
+        ->and($zip->getFromName('files/private/receipts/1/b.pdf'))->toBe('RECEIPT');
+    $zip->close();
+    File::delete($path);
+});
