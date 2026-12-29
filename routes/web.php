@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivityController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\SocialLoginController;
 use App\Http\Controllers\BackgroundHealthController;
 use App\Http\Controllers\BillingController;
@@ -100,6 +101,13 @@ Route::post('/stripe/billing-webhook', BillingWebhookController::class)->middlew
 Route::post('/stripe/webhook/{team}', StripeWebhookController::class)->middleware('throttle:120,1')->name('stripe.webhook');
 
 // 🔒 Authenticated Routes
+// The owner's admin area (#201): only ADMIN_EMAILS accounts, a 404 for everyone else, so no 'auth' redirect here
+Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
+    Route::redirect('/', '/admin/users')->name('home');
+    Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+    Route::get('/users/{user}', [AdminUserController::class, 'show'])->whereNumber('user')->name('users.show');
+});
+
 Route::middleware('auth')->group(function () {
 
     // Dashboard
