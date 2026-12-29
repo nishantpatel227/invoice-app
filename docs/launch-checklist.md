@@ -66,8 +66,12 @@ After changing `.env`, run `php artisan config:clear` so the new values are read
 
 - `php artisan db:backup` runs every night at 02:30 UTC and keeps 14 days in `storage/app/backups` (#162). A failure
   emails `ALERT_EMAIL`. The deploy also backs up before every migration.
-- Those copies sit on the same server. Keep one somewhere else too: Hostinger's own backups, or download the newest
-  file once a week.
+- Those copies sit on the same server, so a second one goes to the owner's **Google Drive** once a week (`backup:drive`):
+  the database and uploaded files in a zip with a password, the last 12 kept. Set it up in **Admin → Backups**, which
+  also downloads one by hand. Save the zip password in a password manager: it isn't in Google Drive. A failed copy emails
+  `ALERT_EMAIL` and is tried again the next night. Open the zip with 7-Zip or Keka; the database is in `database/`.
+- Keep a copy of the live `APP_KEY` in the password manager too. A new server needs the same key to read customers' saved
+  Stripe keys and two-factor sign-ins.
 - **Restore** (try it once on UAT before launch):
 
   ```

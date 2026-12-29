@@ -19,7 +19,10 @@ class SendTrialEmails extends Command
         $soon = 0;
         $ended = 0;
 
-        Team::where('plan', '!=', 'paid')->whereNull('trial_reminder_sent_at')
+        // Nothing goes to a blocked owner
+        $teams = fn () => Team::where('plan', '!=', 'paid')->whereDoesntHave('owner', fn ($q) => $q->whereNotNull('blocked_at'));
+
+        $teams()->whereNull('trial_reminder_sent_at')
             ->whereBetween('trial_ends_at', [now(), now()->addDays(3)])
             ->with('owner')->each(function (Team $team) use (&$soon) {
                 $team->owner?->notify(new TrialEndingSoon($team));
@@ -28,7 +31,7 @@ class SendTrialEmails extends Command
             });
 
         // Only recent endings, so a team whose trial ended long ago isn't emailed out of the blue
-        Team::where('plan', '!=', 'paid')->whereNull('trial_ended_sent_at')
+        $teams()->whereNull('trial_ended_sent_at')
             ->whereBetween('trial_ends_at', [now()->subDays(7), now()])
             ->with('owner')->each(function (Team $team) use (&$ended) {
                 $team->owner?->notify(new TrialEnded($team));

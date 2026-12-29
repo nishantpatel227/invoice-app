@@ -21,6 +21,9 @@ if (config('queue.schedule_worker')) {
 // A gzipped copy of the database each night, kept 14 days (#162). Before model:prune, so it still has yesterday's trash
 Schedule::command('db:backup')->dailyAt('02:30')->withoutOverlapping();
 
+// Once a week, a locked copy in the owner's Google Drive. Nightly, so a failed week is tried again the next day
+Schedule::command('backup:drive')->dailyAt('02:45')->withoutOverlapping();
+
 // Empty the trash after 30 days and drop old sign-in history (see each model's prunable())
 Schedule::command('model:prune')->daily()->at('03:00');
 

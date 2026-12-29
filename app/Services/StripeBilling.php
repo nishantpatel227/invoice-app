@@ -67,9 +67,10 @@ class StripeBilling
             ],
         ];
 
-        // Stripe needs a trial end at least 48 hours away
-        if ($team->onTrial() && $team->trial_ends_at->gt(now()->addDays(2))) {
-            $params['subscription_data']['trial_end'] = $team->trial_ends_at->timestamp;
+        // No charge before the trial ends. Stripe needs that at least 48 hours away, so in the last two days the first
+        // payment waits a little longer (the extra hour covers the time spent at checkout)
+        if ($team->onTrial()) {
+            $params['subscription_data']['trial_end'] = max($team->trial_ends_at->timestamp, now()->addHours(49)->timestamp);
         } elseif ($team->canStartTrial()) {
             // Buying without having tried it: the trial starts when checkout is finished (sync() records it), not before
             $params['subscription_data']['trial_period_days'] = (int) config('plans.trial_days');

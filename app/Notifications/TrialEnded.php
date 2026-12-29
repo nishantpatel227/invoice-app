@@ -9,7 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** To the owner, once the trial has ended and the team is on the free plan (plans:send-trial-emails). */
+/** To the owner, once the trial (or Pro given for free, plans:end-free-pro) has ended and the team is on the free plan (plans:send-trial-emails). */
 class TrialEnded extends Notification implements ShouldQueue
 {
     use Queueable;
@@ -17,7 +17,8 @@ class TrialEnded extends Notification implements ShouldQueue
     // Sent by the queue worker: a slow or failing mail service never breaks the request that sent it
     public bool $deleteWhenMissingModels = true;
 
-    public function __construct(public Team $team) {}
+    /** @param bool $gift Pro given for free has ended, rather than a trial */
+    public function __construct(public Team $team, public bool $gift = false) {}
 
     public function via(object $notifiable): array
     {
@@ -27,9 +28,9 @@ class TrialEnded extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Your InvoLeaf trial has ended')
+            ->subject($this->gift ? 'Your free InvoLeaf Pro has ended' : 'Your InvoLeaf trial has ended')
             ->greeting('You’re on the free plan')
-            ->line("The trial for {$this->team->name} has ended. Your invoices, clients, estimates and payments are all still there.")
+            ->line(($this->gift ? 'Free Pro' : 'The trial')." for {$this->team->name} has ended. Your invoices, clients, estimates and payments are all still there.")
             ->line('You can keep making unlimited invoices and PDFs for free, with '.self::kept().'. Any others are kept, locked until you upgrade. Automatic reminders and recurring invoices have stopped, and teammates can’t open the team until you upgrade.')
             ->line('Upgrade any time to pick up where you left off: '.TrialEndingSoon::price().'.')
             ->action('See plans', route('pricing'));
