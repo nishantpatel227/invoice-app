@@ -1,5 +1,5 @@
 {{-- An invoice, estimate, reminder or statement to the business's client, in the business's own layout (#103) --}}
-<x-mail::client :business="$business">
+<x-mail::client :business="$business" :message="$message ?? null">
 {!! nl2br(e($body)) !!}
 
 <x-mail::panel>

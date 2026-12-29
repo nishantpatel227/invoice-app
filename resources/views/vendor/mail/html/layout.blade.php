@@ -58,6 +58,12 @@ background-color: #a6d8ff !important;
 border-color: #a6d8ff !important;
 color: #0f1f56 !important;
 }
+.client-logo {
+box-sizing: content-box !important;
+background-color: #ffffff !important;
+border-radius: 8px !important;
+padding: 8px 12px !important;
+}
 .logo-light {
 display: none !important;
 }

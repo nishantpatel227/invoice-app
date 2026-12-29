@@ -21,7 +21,7 @@ Open invoice {{ $number }}
 The {{ config('app.name') }} team
 </x-mail::message>
 @else
-<x-mail::client :business="$profile">
+<x-mail::client :business="$profile" :message="$message ?? null">
 # Payment receipt
 
 Thank you for your payment. Your PDF receipt is attached.

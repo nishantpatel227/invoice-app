@@ -11,6 +11,11 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## Your logo always shows in emails (2026-12-29)
+
+- **The logo travels inside the email** to your clients, so it no longer shows as a broken picture when the email app can't reach InvoLeaf, or after you change your logo.
+- **Works in more email apps.** It's sent as a small PNG at a set size, and at night it sits on a white plate so a dark logo stays readable.
+
 ## A cleaner invoice page for clients (2026-12-29)
 
 - **Logos show at night.** A dark logo sits on a white plate instead of disappearing into the dark page.
