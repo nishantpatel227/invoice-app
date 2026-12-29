@@ -1,5 +1,6 @@
 // Plans on the front end: the upgrade dialog, trial countdown and pricing maths. The rules live on the server
 // (App\Enums\Feature, config/plans.php); this only decides what to show.
+import { formatMoney } from '@/lib/money';
 import billingRoutes from '@/routes/billing';
 import type { Feature } from '@/types';
 import { router } from '@inertiajs/vue3';
@@ -35,6 +36,12 @@ export function daysLeft(iso: string | null | undefined, now: Date = new Date())
 export function yearlySaving(monthly: number, yearly: number): number {
     const full = monthly * 12;
     return full > 0 ? Math.round(((full - yearly) / full) * 100) : 0;
+}
+
+/** What Pro costs, saying which dollars ("CA$5.99"): Stripe can show and charge the same price in the buyer's currency. */
+export function planPrice(amount: number, currency: string): string {
+    const price = formatMoney(amount, currency);
+    return currency === 'CAD' ? `CA${price}` : price;
 }
 
 /** A plan receipt's status from Stripe (StripeBilling::toReceipt), as a label and badge class. */

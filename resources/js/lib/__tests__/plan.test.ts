@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysLeft, openUpgrade, upgradeFor, yearlySaving } from '../plan';
+import { daysLeft, openUpgrade, planPrice, upgradeFor, yearlySaving } from '../plan';
 
 describe('daysLeft', () => {
     // Local times, so the calendar-day count doesn't depend on the machine's time zone
@@ -32,6 +32,14 @@ describe('yearlySaving', () => {
         expect(yearlySaving(5.99, 59)).toBe(18);
         expect(yearlySaving(10, 120)).toBe(0);
         expect(yearlySaving(0, 0)).toBe(0);
+    });
+});
+
+describe('planPrice', () => {
+    it('says which dollars, unlike an invoice amount', () => {
+        expect(planPrice(5.99, 'CAD')).toBe('CA$5.99');
+        expect(planPrice(59, 'CAD')).toBe('CA$59.00');
+        expect(planPrice(5.99, 'USD')).toBe('US$5.99');
     });
 });
 

@@ -112,6 +112,7 @@ it('shows a subscribed team its renewal and the cancel confirmation', function (
     visit('/settings/billing')
         ->assertSee('Pro · monthly')
         ->assertSee('Renews on')
+        ->assertSee('for CA$5.99.') // which dollars: Stripe can charge a US card in US dollars
         ->assertSee('Switch to yearly')
         ->click('Cancel Pro')
         ->assertSee('Cancel Pro?')
