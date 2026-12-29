@@ -97,7 +97,7 @@ const askAll = () => (forever.value = { ids: rows.value.map((r) => r.id), label:
 
         <section v-if="rows.length" class="panel rise overflow-hidden p-0" style="--i: 2">
             <ul>
-                <li v-for="r in rows" :key="r.id" class="trash-row flex flex-wrap items-center gap-3 px-6 py-4">
+                <li v-for="r in rows" :key="r.id" class="trash-row flex flex-wrap items-center gap-3 px-card py-4">
                     <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"
                         ><component :is="tab === 'client' ? Users : tab === 'expense' ? Receipt : FileText" class="ic"
                     /></span>

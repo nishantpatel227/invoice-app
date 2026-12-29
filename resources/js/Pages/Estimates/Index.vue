@@ -39,7 +39,9 @@ const filtered = computed(() => filters.q || filters.status !== 'all');
             >{{ plural(counts.all, 'estimate') }}<template v-if="counts.sent"> · {{ counts.sent }} waiting for an answer</template></template
         >
         <template #actions>
-            <Link v-if="can.edit" :href="estimatesRoutes.create().url" class="btn-primary"><Plus class="ic" />New estimate</Link>
+            <Link v-if="can.edit && (counts.all || filtered)" :href="estimatesRoutes.create().url" class="btn-primary"
+                ><Plus class="ic" />New estimate</Link
+            >
         </template>
 
         <EmptyState

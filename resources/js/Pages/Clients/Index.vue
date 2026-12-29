@@ -72,7 +72,9 @@ function destroySelected() {
 <template>
     <AuthenticatedLayout title="Clients" :subtitle="subtitle">
         <template #actions>
-            <Link v-if="can.edit" :href="clientsRoutes.create().url" class="btn-primary" :on-before="canVisitNew"><Plus class="ic" />New client</Link>
+            <Link v-if="can.edit && total" :href="clientsRoutes.create().url" class="btn-primary" :on-before="canVisitNew"
+                ><Plus class="ic" />New client</Link
+            >
         </template>
 
         <EmptyState

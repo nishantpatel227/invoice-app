@@ -306,7 +306,7 @@ function dismissWelcome() {
         </div>
 
         <!-- Two columns on a computer, each box as tall as what's in it; phones read them in the order of --o -->
-        <div class="duo mt-6">
+        <div class="duo mt-stack">
             <div>
                 <section class="panel rise" style="--i: 6; --o: 1" aria-labelledby="h-chart">
                     <div class="mb-1 flex flex-wrap items-center justify-between gap-3">

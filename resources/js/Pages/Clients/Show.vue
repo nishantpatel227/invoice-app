@@ -71,11 +71,11 @@ function destroy() {
 </script>
 
 <template>
-    <AuthenticatedLayout :title="client.name" :crumbs="[{ label: 'Clients', href: clientsRoutes.index().url }]" :subtitle="about">
+    <AuthenticatedLayout :title="client.name" :crumbs="[{ label: 'Clients', href: clientsRoutes.index().url }]" :subtitle="about" document-actions>
         <template #actions>
-            <Link v-if="can.edit" :href="clientsRoutes.edit(client.id).url" class="btn-secondary"><Pencil class="ic" />Edit</Link>
+            <Link v-if="can.edit" :href="clientsRoutes.edit(client.id).url" class="btn-secondary"><Pencil class="ic max-sm:hidden" />Edit</Link>
             <Link v-if="can.edit" :href="invoicesRoutes.create({ query: { client: client.id } }).url" class="btn-primary" :on-before="canInvoice"
-                ><Plus class="ic" />New invoice</Link
+                ><Plus class="ic max-sm:hidden" />New invoice</Link
             >
             <DropdownMenuRoot v-if="can.edit || stats.outstanding > 0">
                 <DropdownMenuTrigger class="btn-secondary w-10 px-0" aria-label="More actions"><Ellipsis class="ic" /></DropdownMenuTrigger>
@@ -97,7 +97,7 @@ function destroy() {
             </DropdownMenuRoot>
         </template>
 
-        <div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-stack lg:grid-cols-4">
             <div class="panel rise" style="--i: 1">
                 <div class="tile-top">
                     Outstanding<span class="tile-ic"><Clock aria-hidden="true" /></span>
@@ -124,7 +124,7 @@ function destroy() {
             </div>
         </div>
 
-        <div class="mt-6 grid grid-cols-1 gap-stack lg:grid-cols-aside-main">
+        <div class="mt-stack grid grid-cols-1 items-start gap-stack lg:grid-cols-aside-main">
             <section class="panel rise text-sm" style="--i: 5">
                 <dl class="grid gap-3">
                     <div v-if="client.email" class="tap-row flex gap-3">
@@ -165,7 +165,7 @@ function destroy() {
             </section>
 
             <section class="panel rise p-0" style="--i: 6">
-                <div class="flex items-center justify-between gap-3 px-6 pt-6 pb-3">
+                <div class="flex items-center justify-between gap-3 px-card pt-card pb-3">
                     <h2 class="ct"><FileText aria-hidden="true" />Invoices</h2>
                     <Link
                         v-if="stats.count > invoices.length"
@@ -178,7 +178,7 @@ function destroy() {
                     <li v-for="inv in invoices" :key="inv.id">
                         <Link
                             :href="invoicesRoutes.show(inv.id).url"
-                            class="doc-row flex items-center justify-between gap-3 px-6 py-3 transition-colors hover:bg-muted/60"
+                            class="doc-row flex items-center justify-between gap-3 px-card py-3 transition-colors hover:bg-muted/60"
                         >
                             <div class="min-w-0">
                                 <div class="text-sm font-medium">{{ inv.invoice_number }}</div>
@@ -194,7 +194,7 @@ function destroy() {
                         </Link>
                     </li>
                 </ul>
-                <div v-else class="px-6 pb-6 text-sm text-muted-foreground">
+                <div v-else class="px-card pb-card text-sm text-muted-foreground">
                     No invoices for {{ client.name }} yet.
                     <Link
                         v-if="can.edit"

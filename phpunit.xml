@@ -21,6 +21,7 @@
         </include>
     </source>
     <php>
+        <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
         <!-- A running `npm run dev` would otherwise make every Inertia page ask its dev server to render -->
         <env name="INERTIA_SSR_ENABLED" value="false"/>
