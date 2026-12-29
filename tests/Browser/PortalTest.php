@@ -281,7 +281,8 @@ it('keeps a dark logo readable at night, on the phone header and the client page
     $page = visit($invoice->publicUrl())->on()->mobile()->inDarkMode();
     expect($page->script("getComputedStyle(document.querySelector('header img')).backgroundColor"))->toBe('rgb(255, 255, 255)');
     // The day/night switch keeps its size: its colour doesn't fill the tap area around it
-    expect($page->script("getComputedStyle(document.querySelector('[data-test=theme-switch]')).backgroundClip"))->toBe('padding-box');
+    // (one value per background layer, or one for all of them, depending on the browser version)
+    expect($page->script("getComputedStyle(document.querySelector('[data-test=theme-switch]')).backgroundClip.split(', ').every((v) => v === 'padding-box')"))->toBeTrue();
     $page->assertNoJavaScriptErrors();
 });
 
