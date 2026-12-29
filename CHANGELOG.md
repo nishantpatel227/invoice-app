@@ -11,6 +11,10 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## The plan price says Canadian dollars (2026-12-29)
+
+- Billing and the upgrade window show Pro as CA$5.99 and CA$59.00, not just "$". Stripe can show a visitor in the US the same price in US dollars.
+
 ## Send stays in view when emailing from a phone (2026-12-28)
 
 - The email window for invoices, estimates, reminders and statements keeps Cancel and Send at the bottom while the message scrolls, so they are never below the screen.

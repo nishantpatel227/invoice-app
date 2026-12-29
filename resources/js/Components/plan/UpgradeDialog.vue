@@ -2,8 +2,7 @@
 // Opened when someone on the free plan uses a paid feature (lib/plan.ts openUpgrade, or the server's `upgrade` flash).
 import Modal from '@/Components/ui/Modal.vue';
 import { useCan } from '@/lib/can';
-import { formatMoney } from '@/lib/money';
-import { startTrial, startingTrial, upgradeFor, yearlySaving } from '@/lib/plan';
+import { planPrice, startTrial, startingTrial, upgradeFor, yearlySaving } from '@/lib/plan';
 import { pricing } from '@/routes';
 import type { Feature } from '@/types';
 import { Link, router, usePage } from '@inertiajs/vue3';
@@ -25,7 +24,7 @@ const feature = computed(() => (upgradeFor.value && paid.value ? paid.value.feat
 const others = computed(() =>
     paid.value ? (Object.entries(paid.value.features) as [Feature, { label: string }][]).filter(([key]) => key !== upgradeFor.value) : [],
 );
-const price = computed(() => (paid.value ? formatMoney(paid.value.prices.monthly, paid.value.currency) : ''));
+const price = computed(() => (paid.value ? planPrice(paid.value.prices.monthly, paid.value.currency) : ''));
 const saving = computed(() => (paid.value ? yearlySaving(paid.value.prices.monthly, paid.value.prices.yearly) : 0));
 
 // Close when a new visit starts (not on 'navigate': the server's redirect that opens the dialog is a navigation too)
@@ -39,8 +38,8 @@ onUnmounted(off);
             <div class="rounded-md bg-primary-soft p-4 text-primary-soft-foreground">
                 <div class="flex items-center gap-2 font-semibold"><Sparkles class="ic" />Pro</div>
                 <p class="mt-1 text-sm">
-                    <span class="text-lg font-semibold">{{ price }}</span> a month, or {{ formatMoney(paid.prices.yearly, paid.currency) }} a year
-                    (save {{ saving }}%). Up to {{ paid.seats }} people.
+                    <span class="text-lg font-semibold">{{ price }}</span> a month, or {{ planPrice(paid.prices.yearly, paid.currency) }} a year (save
+                    {{ saving }}%). Up to {{ paid.seats }} people.
                 </p>
             </div>
             <div>
