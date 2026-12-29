@@ -348,7 +348,7 @@ function resend() {
                 /></Link>
                 <button
                     type="button"
-                    class="btn-icon relative hidden md:inline-flex"
+                    class="btn-icon relative hidden shrink-0 md:inline-flex"
                     :aria-label="rail ? 'Expand sidebar' : 'Collapse sidebar'"
                     :aria-pressed="rail"
                     title="Collapse sidebar ([)"
@@ -359,7 +359,7 @@ function resend() {
                 <!-- Only on pages inside another: a lone crumb would repeat the title below (Dashboard / Dashboard) -->
                 <ol v-if="crumbs.length" class="relative hidden min-w-0 items-center gap-2 text-sm text-muted-foreground md:flex">
                     <template v-for="c in crumbs" :key="c.label">
-                        <li>
+                        <li class="shrink-0">
                             <Link v-if="c.href" :href="c.href" class="hover:text-foreground">{{ c.label }}</Link><span v-else>{{ c.label }}</span>
                         </li>
                         <li aria-hidden="true">/</li>
@@ -370,21 +370,28 @@ function resend() {
                 <div class="app-title relative min-w-0 flex-1 truncate text-2xl! md:hidden" aria-hidden="true">
                     {{ title }}
                 </div>
+                <!-- Beside breadcrumbs there's no room for the wide search on a tablet, so it's the icon, as on phones -->
                 <button
                     type="button"
-                    class="hdr-search relative ml-auto hidden h-10 w-full max-w-xs items-center gap-2 rounded-full px-4 text-sm md:flex"
+                    class="hdr-search relative ml-auto hidden h-10 w-full max-w-xs min-w-44 items-center gap-2 rounded-full px-4 text-sm"
+                    :class="crumbs.length ? 'lg:flex' : 'md:flex'"
                     :aria-label="`Search (${keyLabel('K')})`"
                     data-test="search"
                     @click="palette = true"
                 >
-                    <Search class="ic" />Search invoices, clients…<kbd class="ml-auto rounded-sm border border-border px-2 text-xs">{{
-                        keyLabel('K')
-                    }}</kbd>
+                    <Search class="ic" /><span class="truncate">Search invoices, clients…</span
+                    ><kbd class="ml-auto hidden rounded-sm border border-border px-2 text-xs lg:block">{{ keyLabel('K') }}</kbd>
                 </button>
-                <button type="button" class="btn-icon relative -mr-2 shrink-0 md:hidden" aria-label="Search" @click="palette = true">
+                <button
+                    type="button"
+                    class="btn-icon relative -mr-2 shrink-0 md:mr-0 md:ml-auto"
+                    :class="crumbs.length ? 'lg:hidden' : 'md:hidden'"
+                    aria-label="Search"
+                    @click="palette = true"
+                >
                     <Search class="ic-md" />
                 </button>
-                <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary relative hidden md:inline-flex"
+                <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary relative hidden shrink-0 md:inline-flex"
                     ><Plus class="ic" />New invoice</Link
                 >
             </header>
