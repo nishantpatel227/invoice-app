@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\Feature;
 use App\Models\Team;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -29,8 +30,16 @@ class TrialEnded extends Notification implements ShouldQueue
             ->subject('Your InvoLeaf trial has ended')
             ->greeting('You’re on the free plan')
             ->line("The trial for {$this->team->name} has ended. Your invoices, clients, estimates and payments are all still there.")
-            ->line('You can keep making unlimited invoices and PDFs for free. Automatic reminders and recurring invoices have stopped, and teammates can’t open the team until you upgrade.')
+            ->line('You can keep making unlimited invoices and PDFs for free, with '.self::kept().'. Any others are kept, locked until you upgrade. Automatic reminders and recurring invoices have stopped, and teammates can’t open the team until you upgrade.')
             ->line('Upgrade any time to pick up where you left off: '.TrialEndingSoon::price().'.')
             ->action('See plans', route('pricing'));
+    }
+
+    /** "your 3 newest clients and newest product" */
+    public static function kept(): string
+    {
+        [$clients, $products] = [Feature::Clients->freeLimit(), Feature::Products->freeLimit()];
+
+        return "your {$clients} newest clients and ".($products === 1 ? 'newest product' : "{$products} newest products");
     }
 }

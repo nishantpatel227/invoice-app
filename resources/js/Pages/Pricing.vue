@@ -50,10 +50,11 @@ const saving = computed(() => yearlySaving(props.prices.monthly, props.prices.ye
 const paidPrice = computed(() => formatMoney(period.value === 'monthly' ? props.prices.monthly : props.prices.yearly, props.currency));
 const perMonthOnYearly = computed(() => formatMoney(props.prices.yearly / 12, props.currency));
 
-// Four short lines each; the section below the plans has the rest
-const freeFeatures = ['Unlimited invoices', 'Email 10 invoices a day', 'PDF with your logo', 'Just you'];
+// Five short lines each; the section below the plans has the rest
+const freeFeatures = ['Unlimited invoices', 'Email 10 invoices a day', '3 saved clients, 1 product', 'PDF with your logo', 'Just you'];
 const paidHighlights = computed(() => [
     'Everything in Free',
+    'Unlimited clients, products',
     'Unlimited email, online payments',
     'Reminders and recurring',
     `Up to ${props.seats} people`,
@@ -100,7 +101,7 @@ const faqs = computed(() => [
     },
     {
         q: 'What happens when the trial ends?',
-        a: 'Your account moves to the free plan. The end of a trial doesn’t delete your records. You keep making unlimited invoices and PDFs, and emailing up to 10 invoices a day, for free. Upgrade any time to switch the paid features back on.',
+        a: 'Your account moves to the free plan. The end of a trial doesn’t delete your records. You keep making unlimited invoices and PDFs, and emailing up to 10 invoices a day, for free, with your 3 newest clients and newest product. Upgrade any time to switch the paid features back on.',
     },
     {
         q: 'Is the free plan really free?',
@@ -138,7 +139,7 @@ const faqs = computed(() => [
                         v-for="p in ['monthly', 'yearly'] as const"
                         :key="p"
                         type="button"
-                        class="min-h-12 rounded-sm px-6 font-medium whitespace-nowrap transition-colors"
+                        class="min-h-12 rounded-sm px-2 font-medium whitespace-nowrap transition-colors sm:px-6"
                         :class="period === p ? 'bg-highlight text-highlight-foreground' : 'text-foreground'"
                         :aria-pressed="period === p"
                         :data-test="`period-${p}`"

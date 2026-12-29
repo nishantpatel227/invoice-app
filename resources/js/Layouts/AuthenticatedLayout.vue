@@ -113,14 +113,14 @@ const work: { label?: string; items: NavItem[] }[] = [
             invoices,
             { label: 'Estimates', href: estimatesRoutes.index().url, icon: FileSignature, feature: 'estimates' },
             { label: 'Recurring invoices', href: recurringRoutes.index().url, icon: Repeat, feature: 'recurring' },
-            { label: 'Clients', href: clientsRoutes.index().url, icon: Users, feature: 'clients' },
+            { label: 'Clients', href: clientsRoutes.index().url, icon: Users },
         ],
     },
     {
         label: 'Business',
         items: [
             expenses,
-            { label: 'Products & services', href: productsRoutes.index().url, icon: BookOpen, feature: 'products' },
+            { label: 'Products & services', href: productsRoutes.index().url, icon: BookOpen },
             { label: 'Reports', href: reportsRoutes.index().url, icon: BarChart3, feature: 'reports', locked: true },
         ],
     },

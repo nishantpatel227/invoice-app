@@ -116,6 +116,36 @@ class Team extends Model
         return in_array($feature->value, config("plans.plans.{$this->currentPlan()}.features", []), true);
     }
 
+    /** Whether one more client or product can be saved: always on Pro, up to the limit on Free. */
+    public function hasRoomFor(Feature $feature): bool
+    {
+        if ($this->canUse($feature)) {
+            return true;
+        }
+
+        return match ($feature) {
+            Feature::Clients => $this->clients()->count() < $feature->freeLimit(),
+            Feature::Products => $this->products()->count() < $feature->freeLimit(),
+            default => false,
+        };
+    }
+
+    /**
+     * The clients or products new invoices can use: null for all of them (Pro), else the newest, up to the free
+     * plan's limit. After a trial the rest are kept but locked, until there's room or the team is on Pro.
+     *
+     * @return list<int>|null
+     */
+    public function usableIds(Feature $feature): ?array
+    {
+        if ($this->canUse($feature)) {
+            return null;
+        }
+        $saved = $feature === Feature::Products ? $this->products()->where('is_active', true) : $this->clients();
+
+        return $saved->orderByDesc('id')->limit($feature->freeLimit())->pluck('id')->all();
+    }
+
     /** People who can use the team, the owner included. */
     public function seatLimit(): int
     {
@@ -170,6 +200,9 @@ class Team extends Model
             // Pro for free, with an end date
             'freeUntil' => $this->hasFreePro() ? $this->free_pro_until?->toIso8601String() : null,
             'seats' => $this->seatLimit(),
+            // How many can be saved on this plan; null = no limit
+            'limits' => collect([Feature::Clients, Feature::Products])
+                ->mapWithKeys(fn (Feature $f) => [$f->value => $this->canUse($f) ? null : $f->freeLimit()])->all(),
             'features' => collect(Feature::cases())->mapWithKeys(fn (Feature $f) => [$f->value => $this->canUse($f)])->all(),
         ];
     }

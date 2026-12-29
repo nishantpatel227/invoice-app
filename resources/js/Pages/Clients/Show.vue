@@ -18,6 +18,8 @@ import type { Client, EmailDefaults, Invoice } from '@/types';
 const can = useCan();
 const props = defineProps<{
     client: Client;
+    /** Free plan: false past its limit, when new invoices can't use this client */
+    usable: boolean;
     stats: { outstanding: number; collected: number; overdue: number; count: number };
     invoices: Invoice[];
     emailDefaults: EmailDefaults;
@@ -30,6 +32,11 @@ function statement(how: 'pdf' | 'email') {
     if (!canStatement.value) return openUpgrade('statements');
     if (how === 'email') emailing.value = true;
     else window.open(clientsRoutes.statement(props.client.id).url, '_blank');
+}
+
+function canInvoice() {
+    if (!props.usable) openUpgrade('clients');
+    return props.usable;
 }
 
 const currency = computed(() => props.client.currency || 'CAD');
@@ -67,7 +74,7 @@ function destroy() {
     <AuthenticatedLayout :title="client.name" :crumbs="[{ label: 'Clients', href: clientsRoutes.index().url }]" :subtitle="about">
         <template #actions>
             <Link v-if="can.edit" :href="clientsRoutes.edit(client.id).url" class="btn-secondary"><Pencil class="ic" />Edit</Link>
-            <Link v-if="can.edit" :href="invoicesRoutes.create({ query: { client: client.id } }).url" class="btn-primary"
+            <Link v-if="can.edit" :href="invoicesRoutes.create({ query: { client: client.id } }).url" class="btn-primary" :on-before="canInvoice"
                 ><Plus class="ic" />New invoice</Link
             >
             <DropdownMenuRoot v-if="can.edit || stats.outstanding > 0">
@@ -193,6 +200,7 @@ function destroy() {
                         v-if="can.edit"
                         :href="invoicesRoutes.create({ query: { client: client.id } }).url"
                         class="font-medium text-primary hover:underline"
+                        :on-before="canInvoice"
                         >Create one</Link
                     >.
                 </div>

@@ -44,10 +44,11 @@ class InvoiceRequest extends FormRequest
                 'nullable', 'required_without:to_name', // One in the trash only stays on the document it's already on
                 Rule::exists('clients', 'id')->where('team_id', $teamId)
                     ->where(fn ($q) => $q->whereNull('deleted_at')->orWhere('id', $this->document()?->client_id ?? 0)),
-                // Free plan: "Bill to" is typed; a document keeps the saved client it already had
+                // Free plan: one of its few clients (Team::usableIds), or the one the document already had
                 function ($attribute, $value, $fail) {
-                    if ($value && ! $this->user()->currentTeam->canUse(Feature::Clients) && (int) $value !== $this->document()?->client_id) {
-                        $fail(Feature::Clients->upgradeMessage().' Type the name and address under Bill to instead.');
+                    $usable = $this->user()->currentTeam->usableIds(Feature::Clients);
+                    if ($value && $usable !== null && ! in_array((int) $value, $usable, true) && (int) $value !== $this->document()?->client_id) {
+                        $fail(Feature::Clients->upgradeMessage().' Or type the name and address under Bill to.');
                     }
                 },
             ],

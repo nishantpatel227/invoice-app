@@ -219,8 +219,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/recurring/{recurring}', [RecurringController::class, 'destroy'])->name('recurring.destroy');
 
     // Products and services
-    Route::resource('products', ProductController::class)->only(['index', 'destroy']);
-    Route::resource('products', ProductController::class)->only(['store', 'update'])->middleware('feature:products');
+    Route::resource('products', ProductController::class)->only(['index', 'update', 'destroy']);
+    Route::resource('products', ProductController::class)->only(['store'])->middleware('feature:products');
 
     // Expenses: logging and billing them on needs the paid plan; ones already logged can still be seen and deleted
     Route::middleware('feature:expenses')->group(function () {
@@ -258,9 +258,9 @@ Route::middleware('auth')->group(function () {
 
     // Clients
     Route::post('/clients/bulk', [ClientController::class, 'bulk'])->name('clients.bulk');
-    // On the free plan, saved clients can still be opened and deleted, but not added or changed
-    Route::resource('clients', ClientController::class)->only(['create', 'store', 'edit', 'update'])->middleware('feature:clients');
-    Route::resource('clients', ClientController::class)->only(['index', 'show', 'destroy']);
+    // The free plan can add a few (config/plans.php) and always open, change and delete the ones it has
+    Route::resource('clients', ClientController::class)->only(['create', 'store'])->middleware('feature:clients');
+    Route::resource('clients', ClientController::class)->only(['index', 'show', 'edit', 'update', 'destroy']);
 
     // Everything a client owes, as a PDF or by email
     Route::get('/clients/{client}/statement', [ClientController::class, 'statement'])->middleware('feature:statements')->name('clients.statement');

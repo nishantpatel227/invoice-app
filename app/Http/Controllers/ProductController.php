@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Feature;
 use App\Models\Invoice;
 use App\Models\Product;
 use Illuminate\Http\Request;
@@ -21,6 +22,8 @@ class ProductController extends Controller
             'products' => $team->products()
                 ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('description', 'like', "%{$q}%")))
                 ->orderByDesc('is_active')->orderBy('name')->get(),
+            'total' => $team->products()->count(),
+            'usableIds' => $team->usableIds(Feature::Products),
             'q' => $q,
             'units' => Product::UNITS,
             'taxCodes' => config('taxes.codes'),

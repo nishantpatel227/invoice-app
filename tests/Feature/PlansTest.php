@@ -231,41 +231,6 @@ class PlansTest extends TestCase
 
     // ---- Free plan: paid features are enforced on the server ----
 
-    public function test_free_teams_cannot_add_or_change_saved_clients(): void
-    {
-        $user = $this->freeOwner();
-        $client = $this->client($user);
-
-        $this->actingAs($user)->get(route('clients.create'))->assertRedirect()->assertSessionHas('inertia.flash_data.upgrade', ['feature' => 'clients', 'message' => 'Saved clients are part of Pro.']);
-        $this->actingAs($user)->post(route('clients.store'), ['name' => 'New', 'type' => 'individual'])->assertRedirect();
-        $this->actingAs($user)->put(route('clients.update', $client), ['name' => 'Renamed', 'type' => 'individual'])->assertRedirect();
-
-        $this->assertSame(1, Client::count());
-        $this->assertNotSame('Renamed', $client->fresh()->name);
-
-        // Deleting is still allowed
-        $this->actingAs($user)->delete(route('clients.destroy', $client))->assertRedirect();
-        $this->assertSoftDeleted($client);
-    }
-
-    public function test_free_invoices_use_a_typed_bill_to_but_keep_a_saved_client_they_already_had(): void
-    {
-        $user = $this->freeOwner();
-        $client = $this->client($user);
-        $other = $this->client($user);
-        $old = $this->invoice($user, ['client_id' => $client->id, 'status' => 'draft']);
-
-        $this->actingAs($user)->post(route('invoices.store'), $this->payload(['client_id' => $client->id]))
-            ->assertSessionHasErrors('client_id');
-
-        $this->actingAs($user)->get(route('invoices.edit', $old))->assertOk()
-            ->assertInertia(fn ($page) => $page->has('clients', 1)->where('clients.0.id', $client->id));
-        $this->actingAs($user)->put(route('invoices.update', $old), $this->payload(['client_id' => $client->id, 'invoice_number' => $old->invoice_number]))
-            ->assertSessionHasNoErrors();
-        $this->actingAs($user)->put(route('invoices.update', $old), $this->payload(['client_id' => $other->id, 'invoice_number' => $old->invoice_number]))
-            ->assertSessionHasErrors('client_id');
-    }
-
     public function test_free_teams_cannot_make_estimates_but_can_delete_old_ones(): void
     {
         $user = $this->freeOwner();
@@ -316,14 +281,14 @@ class PlansTest extends TestCase
         Mail::assertQueued(DocumentMail::class, 11);
     }
 
-    public function test_free_teams_cannot_save_products_or_open_reports(): void
+    public function test_free_teams_save_one_product_and_cannot_open_reports(): void
     {
         $user = $this->freeOwner();
         $product = Product::create(['team_id' => $user->current_team_id, 'name' => 'Old', 'unit_price' => 10]);
 
         $this->actingAs($user)->post(route('products.store'), ['name' => 'New', 'unit_price' => 5])->assertRedirect();
         $this->actingAs($user)->put(route('products.update', $product), ['name' => 'Renamed', 'unit_price' => 5])->assertRedirect();
-        $this->assertSame(['Old'], Product::pluck('name')->all());
+        $this->assertSame(['Renamed'], Product::pluck('name')->all()); // the second wasn't added; the first can still change
         $this->actingAs($user)->delete(route('products.destroy', $product))->assertRedirect();
         $this->assertSame(0, Product::count());
 
