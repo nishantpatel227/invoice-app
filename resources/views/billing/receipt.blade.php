@@ -46,7 +46,9 @@
     $money = fn ($amount) => \App\Support\Money::format($amount, $r['currency']);
     $date = fn ($d) => $d ? \Illuminate\Support\Carbon::parse($d)->format('M j, Y') : '—';
     $credit = $r['status'] === 'credit';
-    $statusLabel = ['paid' => 'Paid', 'credit' => 'Credit', 'open' => 'Due', 'failed' => 'Payment failed', 'uncollectible' => 'Unpaid', 'void' => 'Void'][$r['status']] ?? ucfirst($r['status']);
+    $paid = in_array($r['status'], ['paid', 'refunded', 'part_refunded'], true);
+    $refunded = $r['refunded'] ?? 0;
+    $statusLabel = ['paid' => 'Paid', 'refunded' => 'Refunded', 'part_refunded' => 'Partly refunded', 'credit' => 'Credit', 'open' => 'Due', 'failed' => 'Payment failed', 'uncollectible' => 'Unpaid', 'void' => 'Void'][$r['status']] ?? ucfirst($r['status']);
 @endphp
 <div class="accent"></div>
 <footer>
@@ -93,8 +95,8 @@
         </td>
         <td style="width: 26%;">
             <div class="due-card">
-                <div class="label">{{ $credit ? 'Credit to your account' : ($r['status'] === 'paid' ? 'Amount paid' : 'Amount due') }}</div>
-                <div class="amount">{{ $money($credit ? -$r['total'] : ($r['status'] === 'paid' ? $r['amountPaid'] : $r['total'])) }}</div>
+                <div class="label">{{ $credit ? 'Credit to your account' : ($paid ? 'Amount paid' : 'Amount due') }}</div>
+                <div class="amount">{{ $money($credit ? -$r['total'] : ($paid ? $r['amountPaid'] : $r['total'])) }}</div>
                 <div class="label" style="margin: 2px 0 0;">{{ $r['currency'] }}</div>
             </div>
         </td>
@@ -108,6 +110,9 @@
             <tr><td class="dark">{{ $line['description'] }}</td><td class="r dark">{{ $money($line['amount']) }}</td></tr>
         @endforeach
         <tr class="total"><td class="r">Total</td><td class="r">{{ $money($r['total']) }}</td></tr>
+        @if ($refunded)
+            <tr><td class="r dark">Refunded</td><td class="r dark">{{ $money(-$refunded) }}</td></tr>
+        @endif
     </tbody>
 </table>
 </body>

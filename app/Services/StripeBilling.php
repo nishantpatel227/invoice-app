@@ -140,9 +140,13 @@ class StripeBilling
             return [];
         }
 
-        $invoices = $this->api()->get(self::API.'/invoices', ['customer' => $team->stripe_customer_id, 'limit' => 12])->throw()->json('data', []);
+        $invoices = $this->api()->get(self::API.'/invoices', ['customer' => $team->stripe_customer_id, 'limit' => 12, 'expand' => ['data.payments']])->throw()->json('data', []);
+        $refunds = array_filter(array_map(self::paymentIntent(...), $invoices)) ? $this->refunds(['customer' => $team->stripe_customer_id]) : [];
 
-        return array_values(array_map(self::toReceipt(...), array_filter($invoices, fn ($i) => ($i['status'] ?? null) !== 'draft')));
+        return array_values(array_map(
+            fn ($i) => self::toReceipt($i, $refunds[self::paymentIntent($i) ?? ''] ?? 0),
+            array_filter($invoices, fn ($i) => ($i['status'] ?? null) !== 'draft'),
+        ));
     }
 
     /** One plan receipt with the card it was paid by, or null when it isn't this team's (the ID comes from the URL). */
@@ -161,7 +165,31 @@ class StripeBilling
             return null;
         }
 
-        return [...self::toReceipt($invoice), 'card' => $this->cardFor($invoice)];
+        $intent = self::paymentIntent($invoice);
+        $refunded = $intent ? ($this->refunds(['payment_intent' => $intent])[$intent] ?? 0) : 0;
+
+        return [...self::toReceipt($invoice, $refunded), 'card' => $this->cardFor($invoice)];
+    }
+
+    /** The payment that paid a Stripe invoice: an ID, or an object when expanded. */
+    private static function paymentIntent(array $invoice): ?string
+    {
+        $intent = collect($invoice['payments']['data'] ?? [])->firstWhere('status', 'paid')['payment']['payment_intent'] ?? null;
+
+        return is_array($intent) ? ($intent['id'] ?? null) : $intent;
+    }
+
+    /**
+     * Cents refunded, by payment. Stripe keeps a refunded invoice as "paid"; only the charge knows.
+     * shortcut: the latest 100 charges, page through them if the list ever shows more than 12 receipts.
+     *
+     * @return array<string, int>
+     */
+    private function refunds(array $filter): array
+    {
+        $charges = $this->api()->get(self::API.'/charges', [...$filter, 'limit' => 100])->throw()->json('data', []);
+
+        return collect($charges)->where('amount_refunded', '>', 0)->pluck('amount_refunded', 'payment_intent')->all();
     }
 
     /** @return array{brand: string, last4: string}|null */
@@ -186,12 +214,12 @@ class StripeBilling
 
     /**
      * A Stripe invoice (list, single or webhook payload) as an InvoLeaf plan receipt. Amounts in dollars.
-     * status: paid, credit (a paid invoice below zero, e.g. yearly → monthly), open (due), failed (open after a declined
-     * attempt), uncollectible or void.
+     * status: paid, refunded, part_refunded, credit (a paid invoice below zero, e.g. yearly → monthly), open (due), failed (open after a declined
+     * attempt), uncollectible or void. $refunded is in cents.
      *
      * @return array<string, mixed>
      */
-    public static function toReceipt(array $i): array
+    public static function toReceipt(array $i, int $refunded = 0): array
     {
         $lines = $i['lines']['data'] ?? [];
         // The plan line, not a proration credit; a switch has only prorations, so take the new plan's charge (the first above zero)
@@ -220,9 +248,11 @@ class StripeBilling
             'interval' => $interval,
             'total' => round(((int) ($i['total'] ?? 0)) / 100, 2),
             'amountPaid' => round(((int) ($i['amount_paid'] ?? 0)) / 100, 2),
+            'refunded' => round($refunded / 100, 2),
             'currency' => strtoupper((string) ($i['currency'] ?? 'cad')),
             'status' => match (true) {
                 $status === 'paid' && ($i['total'] ?? 0) < 0 => 'credit',
+                $status === 'paid' && $refunded > 0 => $refunded >= ($i['amount_paid'] ?? 0) ? 'refunded' : 'part_refunded',
                 $status === 'open' && ($i['attempt_count'] ?? 0) > 0 => 'failed',
                 default => $status,
             },

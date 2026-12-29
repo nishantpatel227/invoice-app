@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Support\Facades\Http;
 
 // Pricing page, upgrade prompt and trial banner (issue #40).
 
@@ -196,3 +197,20 @@ it('fits the header on a small phone when signed in', function () {
     $box = $page->script('(() => { const n = document.querySelector("header nav").getBoundingClientRect(), l = document.querySelector("header a").getBoundingClientRect(); return [l.right, n.left, n.right, innerWidth]; })()');
     expect($box[2])->toBeLessThanOrEqual($box[3] - 8, json_encode($box))->and($box[1])->toBeGreaterThan($box[0], json_encode($box));
 });
+
+it('fits every receipt and its status on the billing page, refunds included', function (int $width) {
+    config(['services.stripe.secret' => 'sk_test_fake', 'services.stripe.webhook_secret' => 'whsec_test', 'services.stripe.prices.monthly' => 'price_month', 'services.stripe.prices.yearly' => 'price_year']);
+    $invoice = fn (int $n, int $total) => ['id' => "in_{$n}", 'number' => "ESXLALO9-000{$n}", 'status' => 'paid', 'created' => now()->timestamp, 'total' => $total, 'amount_paid' => max(0, $total),
+        'payments' => ['data' => [['status' => 'paid', 'payment' => ['payment_intent' => "pi_{$n}"]]]]];
+    Http::fake([
+        'api.stripe.com/v1/invoices*' => Http::response(['data' => [$invoice(1, 599), $invoice(2, 599), $invoice(3, 599), $invoice(4, -5302)]]),
+        'api.stripe.com/v1/charges*' => Http::response(['data' => [['payment_intent' => 'pi_1', 'amount_refunded' => 599], ['payment_intent' => 'pi_2', 'amount_refunded' => 200]]]),
+    ]);
+    $user = User::factory()->onFreePlan()->create();
+    $user->currentTeam->forceFill(['stripe_customer_id' => 'cus_1'])->save();
+    $this->actingAs($user);
+
+    $page = visit('/settings/billing')->resize($width, 900)->assertSee('Refunded')->assertSee('Partly refunded');
+    expect($page->script("(() => { const box = document.querySelector('[data-test=receipt-row]').closest('.overflow-x-auto'); return box.scrollWidth - box.clientWidth; })()"))->toBeLessThanOrEqual(0);
+    $page->assertNoJavaScriptErrors();
+})->with([320, 390, 768, 1280]);
