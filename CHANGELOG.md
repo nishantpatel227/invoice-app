@@ -11,6 +11,16 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## Manage your users (2026-12-29)
+
+For the owner's private admin area (`/admin`, #201):
+
+- **Solve support problems yourself.** Add, edit, block, unblock or delete a user, send a password reset or confirmation email, sign someone out everywhere, turn off two-factor sign-in for a lost phone, or change a role.
+- **Manage membership.** Give Pro for free, with or without an end date, start or extend a trial, and cancel or resume a paid plan. Refunds stay in Stripe.
+- **Safe by design.** Every change asks for your password. All but simple emails and new accounts ask why. Deleting also asks for the person's email and stops their subscription first; if Stripe doesn't answer, nothing is deleted. Admin accounts can't be blocked or deleted here.
+- **A record of everything.** Changes shows who did what, when and why. When an account is deleted, the record stays without the person's email.
+- **InvoLeaf's own emails carry their logo inside**, like the emails to your clients, so it never shows as a broken picture.
+
 ## One logo everywhere (2026-12-29)
 
 - **The browser tab shows the real logo**, with its two written lines. They were missing.

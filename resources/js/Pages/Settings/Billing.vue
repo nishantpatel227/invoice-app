@@ -116,7 +116,9 @@ onUnmounted(() => clearInterval(timer));
                                 Your first payment of {{ intervalPrice }} is on {{ formatDate(subscription.renewsAt) }}, when your trial ends.
                             </template>
                             <template v-else-if="active">Renews on {{ formatDate(subscription?.renewsAt) }} for {{ intervalPrice }}.</template>
-                            <template v-else-if="plan?.subscribed">Set up by InvoLeaf, with nothing to pay.</template>
+                            <template v-else-if="plan?.subscribed"
+                                >Set up by InvoLeaf, with nothing to pay{{ plan.freeUntil ? ` until ${formatDate(plan.freeUntil)}` : '' }}.</template
+                            >
                             <template v-else-if="plan?.onTrial">
                                 {{ trialDays > 0 ? `${plural(trialDays, 'day')} left (ends ${formatDate(plan.trialEndsAt)})` : 'Ends today' }}.
                                 Subscribe now and you won’t be charged until the trial ends.

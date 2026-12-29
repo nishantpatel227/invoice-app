@@ -18,7 +18,7 @@ class EnsureAdmin
 
         abort_unless(
             $user
-            && in_array(strtolower($user->email), config('admin.emails'), true)
+            && $user->isListedAdmin()
             && $user->hasVerifiedEmail()
             && $user->hasEnabledTwoFactorAuthentication(),
             404,

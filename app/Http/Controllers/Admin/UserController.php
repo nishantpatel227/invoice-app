@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminAction;
+use App\Models\Invoice;
+use App\Models\Membership;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\StripeBilling;
@@ -13,7 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
-/** Who uses InvoLeaf, what they can do and what they pay (#201). Never their invoices or clients: those are theirs. */
+/** Who uses InvoLeaf, what they can do and what they pay (#201). UserActionController changes things. Never their invoices or clients: those are theirs. */
 class UserController extends Controller
 {
     private const SORTS = ['name', 'created_at', 'last_active_at'];
@@ -23,7 +26,7 @@ class UserController extends Controller
 
     public function index(Request $request)
     {
-        $levels = ['all', 'pro', 'trial', 'ending', 'free'];
+        $levels = ['all', 'pro', 'gift', 'trial', 'ending', 'free', 'blocked'];
         $filters = [
             'q' => Str::limit(trim($request->string('q')->value()), 100, ''),
             'level' => in_array($request->query('level'), $levels, true) ? $request->query('level') : 'all',
@@ -53,6 +56,7 @@ class UserController extends Controller
                     'business' => $team && $team->name !== $u->name ? $team->name : null,
                     'level' => $team ? $this->level($team) : 'free',
                     'trialEnds' => $team?->onTrial() ? $this->day($team->trial_ends_at) : null,
+                    'blocked' => $u->isBlocked(),
                     'joined' => $this->day($u->created_at),
                     'lastActive' => $this->day($u->getAttribute('last_active_at')),
                 ];
@@ -66,7 +70,7 @@ class UserController extends Controller
         ]);
     }
 
-    public function show(User $user, StripeBilling $billing)
+    public function show(Request $request, User $user, StripeBilling $billing)
     {
         $user->load('ownedTeams', 'teams.owner', 'socialAccounts')->loadMax('devices as last_active_at', 'last_active_at');
         $customers = $user->ownedTeams->filter(fn (Team $t) => filled($t->stripe_customer_id));
@@ -77,6 +81,11 @@ class UserController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'verified' => $user->hasVerifiedEmail(),
+                'admin' => $user->isListedAdmin(),
+                'blocked' => $this->day($user->blocked_at),
+                // What deleting the account would take with it
+                'invoices' => Invoice::whereIn('team_id', $user->ownedTeams->modelKeys())->count(),
+                'others' => Membership::whereIn('team_id', $user->ownedTeams->modelKeys())->where('user_id', '!=', $user->id)->distinct()->count('user_id'),
                 'twoFactor' => $user->hasEnabledTwoFactorAuthentication(),
                 'signsInWith' => $user->socialAccounts->pluck('provider')->unique()->map(fn ($p) => ucfirst($p))->values(),
                 'joined' => $this->day($user->created_at),
@@ -93,6 +102,7 @@ class UserController extends Controller
                 'level' => $this->level($t),
                 'membership' => $t->user_id === $user->id ? $this->membership($t) : null,
             ]),
+            'changes' => AdminAction::where('user_id', $user->id)->latest('id')->take(20)->get()->map->toRow($request->user()),
             'hasReceipts' => $customers->isNotEmpty(),
             'receipts' => Inertia::defer(function () use ($customers, $billing) {
                 try {
@@ -116,9 +126,11 @@ class UserController extends Controller
         $pro = $t->plan === 'paid';
 
         return [
-            'interval' => $pro ? $t->subscription_interval : null,
-            'renews' => $pro ? $this->day($t->subscription_renews_at) : null,
+            'interval' => $pro && ! $t->hasFreePro() ? $t->subscription_interval : null,
+            'renews' => $pro && ! $t->hasFreePro() ? $this->day($t->subscription_renews_at) : null,
             'cancels' => $pro && $t->subscription_cancels,
+            'active' => app(StripeBilling::class)->isActive($t),
+            'freeUntil' => $t->hasFreePro() ? $this->day($t->free_pro_until) : null,
             'onTrial' => $t->onTrial(),
             // Someone who subscribed during the trial has no trial left to end
             'trialEnds' => $pro && $t->trial_ends_at?->isFuture() ? null : $this->day($t->trial_ends_at),
@@ -138,10 +150,13 @@ class UserController extends Controller
     private function atLevel(Builder $query, string $level): Builder
     {
         $pro = fn (Builder $t) => $t->where('plan', 'paid');
+        $paying = fn (Builder $t) => $pro($t)->whereIn('subscription_status', StripeBilling::PAID_STATUSES);
         $trial = fn (Builder $t) => $t->where('trial_ends_at', '>', now());
 
         return match ($level) {
-            'pro' => $query->whereHas('ownedTeams', $pro),
+            'pro' => $query->whereHas('ownedTeams', $paying),
+            'gift' => $query->whereHas('ownedTeams', $pro)->whereDoesntHave('ownedTeams', $paying),
+            'blocked' => $query->whereNotNull('blocked_at'),
             'trial' => $query->whereDoesntHave('ownedTeams', $pro)->whereHas('ownedTeams', $trial),
             'ending' => $query->whereDoesntHave('ownedTeams', $pro)
                 ->whereHas('ownedTeams', fn (Builder $t) => $trial($t)->where('trial_ends_at', '<=', now()->addDays(self::ENDING_DAYS))),
@@ -153,12 +168,12 @@ class UserController extends Controller
     /** The business that decides someone's level: on Pro first, then on trial, then the one made at sign-up. */
     private function mainTeam(User $user): ?Team
     {
-        return $user->ownedTeams->sortByDesc(fn (Team $t) => [$t->plan === 'paid', $t->onTrial(), $t->personal_team])->first();
+        return $user->ownedTeams->sortByDesc(fn (Team $t) => [$t->plan === 'paid', ! $t->hasFreePro(), $t->onTrial(), $t->personal_team])->first();
     }
 
     private function level(Team $team): string
     {
-        return $team->plan === 'paid' ? 'pro' : ($team->onTrial() ? 'trial' : 'free');
+        return $team->plan === 'paid' ? ($team->hasFreePro() ? 'gift' : 'pro') : ($team->onTrial() ? 'trial' : 'free');
     }
 
     /** The calendar day where the admin is. */

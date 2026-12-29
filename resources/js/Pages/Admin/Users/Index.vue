@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
-import { Search } from 'lucide-vue-next';
+import { Plus, Search } from 'lucide-vue-next';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Avatar from '@/Components/ui/Avatar.vue';
+import AdminActionDialog from '@/Components/admin/AdminActionDialog.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
 import SortHeader from '@/Components/ui/SortHeader.vue';
 import { useFilters } from '@/Composables/useFilters';
-import { levels, type Level } from '@/lib/admin';
+import { levels, type AdminActionSpec, type Level } from '@/lib/admin';
 import { formatDate } from '@/lib/dates';
 import usersRoutes from '@/routes/admin/users';
 import type { Paginated } from '@/types';
@@ -19,6 +20,7 @@ interface UserRow {
     business: string | null;
     level: Level;
     trialEnds: string | null;
+    blocked: boolean;
     joined: string;
     lastActive: string | null;
 }
@@ -35,17 +37,39 @@ const rows = computed(() => props.users.data);
 const tabs = [
     { value: 'all', label: 'All' },
     { value: 'pro', label: 'Pro' },
+    { value: 'gift', label: 'Pro for free' },
     { value: 'trial', label: 'Trial' },
     { value: 'ending', label: 'Trial ending soon' },
     { value: 'free', label: 'Free' },
+    { value: 'blocked', label: 'Blocked' },
 ];
+const action = ref<AdminActionSpec | null>(null);
+const add = () =>
+    (action.value = {
+        title: 'Add a user',
+        description: 'They get an email to choose their own password. Their account starts on the free plan.',
+        confirm: 'Create account',
+        method: 'post',
+        url: usersRoutes.store().url,
+        fields: [
+            { name: 'name', label: 'Name', type: 'text' },
+            { name: 'email', label: 'Email', type: 'email' },
+        ],
+    });
 const clear = () => Object.assign(filters, { q: '', level: 'all' });
 </script>
 
 <template>
     <AdminLayout title="Users">
-        <h1 class="text-2xl font-semibold">Users</h1>
-        <p class="mt-1 mb-6 text-sm text-muted-foreground">{{ newThisMonth ? `${newThisMonth} new this month` : 'No new sign-ups this month' }}</p>
+        <div class="mb-6 flex items-center justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-semibold">Users</h1>
+                <p class="mt-1 text-sm text-muted-foreground">
+                    {{ newThisMonth ? `${newThisMonth} new this month` : 'No new sign-ups this month' }}
+                </p>
+            </div>
+            <button type="button" class="btn-primary" @click="add"><Plus class="ic" />Add user</button>
+        </div>
 
         <div class="seg mb-4 md:w-max" role="tablist" aria-label="Membership">
             <button
@@ -114,7 +138,8 @@ const clear = () => Object.assign(filters, { q: '', level: 'all' });
                                 </td>
                                 <td class="max-w-56 truncate px-2 py-3">{{ u.business ?? '—' }}</td>
                                 <td class="px-2 py-3 whitespace-nowrap">
-                                    <span class="badge" :class="levels[u.level].badge">{{ levels[u.level].label }}</span>
+                                    <span v-if="u.blocked" class="badge b-overdue">Blocked</span>
+                                    <span v-else class="badge" :class="levels[u.level].badge">{{ levels[u.level].label }}</span>
                                     <span v-if="u.trialEnds" class="ml-2 text-xs text-muted-foreground">ends {{ formatDate(u.trialEnds) }}</span>
                                 </td>
                                 <td class="px-2 py-3 whitespace-nowrap text-muted-foreground">{{ formatDate(u.joined) }}</td>
@@ -132,7 +157,8 @@ const clear = () => Object.assign(filters, { q: '', level: 'all' });
                                 <div class="truncate text-xs text-muted-foreground">{{ u.email }}</div>
                             </div>
                             <div class="shrink-0 text-right">
-                                <span class="badge" :class="levels[u.level].badge">{{ levels[u.level].label }}</span>
+                                <span v-if="u.blocked" class="badge b-overdue">Blocked</span>
+                                <span v-else class="badge" :class="levels[u.level].badge">{{ levels[u.level].label }}</span>
                                 <div class="mt-1 text-xs text-muted-foreground">
                                     {{ u.trialEnds ? `ends ${formatDate(u.trialEnds, { month: 'short', day: 'numeric' })}` : formatDate(u.joined) }}
                                 </div>
@@ -147,5 +173,6 @@ const clear = () => Object.assign(filters, { q: '', level: 'all' });
             </div>
             <Pagination v-if="users.last_page > 1" :page="users" noun="users" />
         </section>
+        <AdminActionDialog v-model="action" />
     </AdminLayout>
 </template>

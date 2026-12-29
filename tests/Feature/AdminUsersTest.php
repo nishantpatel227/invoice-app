@@ -48,7 +48,9 @@ it('needs a confirmed email and two-factor sign-in, and a name on the list', fun
 it('lists people by membership level, and searches', function () {
     $admin = admin();
     $pro = User::factory()->create(['name' => 'Paula Pro']);
-    $pro->currentTeam->forceFill(['plan' => 'paid', 'name' => 'Northwind'])->save();
+    $pro->currentTeam->forceFill(['plan' => 'paid', 'subscription_status' => 'active', 'name' => 'Northwind'])->save();
+    User::factory()->create(['name' => 'Gina Gift'])->currentTeam->forceFill(['plan' => 'paid'])->save();
+    User::factory()->onFreePlan()->create(['name' => 'Bob Blocked'])->forceFill(['blocked_at' => now()])->save();
     $trial = User::factory()->create(['name' => 'Tariq Trial']);
     $ending = User::factory()->create(['name' => 'Emma Ending']);
     $ending->currentTeam->forceFill(['trial_ends_at' => now()->addDays(3)])->save();
@@ -57,13 +59,15 @@ it('lists people by membership level, and searches', function () {
     expect($names('level=pro'))->toBe(['Paula Pro'])
         ->and($names('level=trial'))->toBe(['Emma Ending', 'Tariq Trial'])
         ->and($names('level=ending'))->toBe(['Emma Ending'])
-        ->and($names('level=free'))->toBe(['Site Owner'])
+        ->and($names('level=gift'))->toBe(['Gina Gift'])
+        ->and($names('level=blocked'))->toBe(['Bob Blocked'])
+        ->and($names('level=free'))->toBe(['Bob Blocked', 'Site Owner'])
         ->and($names('q=northwind'))->toBe(['Paula Pro'])
         ->and($names('q='.urlencode($trial->email)))->toBe(['Tariq Trial']);
 
     $this->get('/admin/users')->assertInertia(fn (Page $p) => $p
-        ->where('counts', ['all' => 4, 'pro' => 1, 'trial' => 2, 'ending' => 1, 'free' => 1])
-        ->where('newThisMonth', 4));
+        ->where('counts', ['all' => 6, 'pro' => 1, 'gift' => 1, 'trial' => 2, 'ending' => 1, 'free' => 2, 'blocked' => 1])
+        ->where('newThisMonth', 6));
 });
 
 it('shows permissions, membership and receipts, but never the customer’s invoices', function () {
@@ -74,7 +78,7 @@ it('shows permissions, membership and receipts, but never the customer’s invoi
     ]]])]);
     $admin = admin();
     $user = User::factory()->create(['name' => 'Paula Pro']);
-    $user->currentTeam->forceFill(['plan' => 'paid', 'stripe_customer_id' => 'cus_1', 'subscription_interval' => 'month', 'subscription_renews_at' => now()->addMonth(), 'payment_failed_at' => now()])->save();
+    $user->currentTeam->forceFill(['plan' => 'paid', 'stripe_customer_id' => 'cus_1', 'subscription_status' => 'past_due', 'subscription_interval' => 'month', 'subscription_renews_at' => now()->addMonth(), 'payment_failed_at' => now()])->save();
     $other = User::factory()->create(['name' => 'Other Boss']);
     $other->currentTeam->users()->attach($user, ['role' => 'viewer']);
     Invoice::factory()->create(['user_id' => $user->id, 'team_id' => $user->current_team_id, 'invoice_number' => 'SECRET-77']);

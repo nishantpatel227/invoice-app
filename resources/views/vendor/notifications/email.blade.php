@@ -1,5 +1,5 @@
 {{-- Every InvoLeaf notification (account, team, billing): one greeting style, one sign-off, a short fallback link (#99) --}}
-<x-mail::message>
+<x-mail::message :message="$message ?? null">
 {{-- Greeting --}}
 @if (! empty($greeting))
 # {{ $greeting }}

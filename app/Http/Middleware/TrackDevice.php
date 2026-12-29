@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Keeps "last active" on the devices list fresh, and signs this browser out
- * if it was signed out from another device.
+ * if it was signed out from another device or the account is blocked, however they signed in.
  */
 class TrackDevice
 {
@@ -23,7 +23,7 @@ class TrackDevice
 
         $device = Devices::current($user, $request);
 
-        if ($device?->signed_out_at) {
+        if ($user->isBlocked() || $device?->signed_out_at) {
             Auth::guard('web')->logoutCurrentDevice();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -32,7 +32,9 @@ class TrackDevice
                 abort(401);
             }
 
-            return redirect()->route('login')->with('status', 'You were signed out of this device from another one.');
+            return redirect()->route('login')->with('status', $user->isBlocked()
+                ? 'This account is blocked. Write to '.config('app.contact_email').' if you think that’s a mistake.'
+                : 'You were signed out of this device. Sign in again to carry on.');
         }
 
         if (! $device) {
