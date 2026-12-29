@@ -283,6 +283,21 @@ it('draws the same chart on Reports, with invoiced beside collected', function (
         ->assertNoJavaScriptErrors();
 });
 
+it('shows the numbers first, then what needs attention, then the chart', function () {
+    $tops = visit('/dashboard')->wait(1)
+        ->script("['.kpis', '[aria-labelledby=h-att]', '[aria-labelledby=h-chart]'].map((s) => document.querySelector(s).getBoundingClientRect().top)");
+
+    expect($tops[0])->toBeLessThan($tops[1])->and($tops[1])->toBeLessThan($tops[2]);
+});
+
+it('offers a currency only to a business that invoices in more than one', function () {
+    visit('/dashboard?period=year')->assertVisible('@currency');
+
+    Invoice::where('team_id', $this->team->id)->where('currency', '!=', 'CAD')->get()->each->delete();
+
+    visit('/dashboard?period=year')->assertSee('Collected')->assertMissing('@currency')->assertNoJavaScriptErrors();
+});
+
 it('keeps needs-attention rows on one short line on a desktop', function () {
     $height = visit('/dashboard')->wait(1)
         ->script("Math.max(...[...document.querySelectorAll('[aria-labelledby=h-att] li')].map((li) => li.offsetHeight))");

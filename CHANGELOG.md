@@ -14,6 +14,7 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 ## Line charts and a shorter dashboard (2026-12-29)
 
 - Money in on the dashboard, Month by month in Reports, and the homepage's preview are line charts over soft gradients instead of bars. The lines stop at the current week or month, so what's still to come doesn't look like a drop to zero.
+- The dashboard starts with the numbers (Collected, Outstanding, Overdue, Issued); Needs attention comes after them.
 - Needs attention takes one short line per invoice on a computer, with the amounts lined up, and less height on a phone.
 - Outstanding, Overdue and Issued are tinted cards: ice blue, red while something is late, and soft blue.
 
