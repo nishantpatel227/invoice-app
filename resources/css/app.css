@@ -754,7 +754,9 @@
         background-image: linear-gradient(var(--highlight-foreground), var(--highlight-foreground));
         background-size: 8px 2px;
     }
-    /* Invoice paper is white day and night, so its status pill keeps the day colours (#130) */
+    /* Invoice paper is white day and night, so its status pill keeps the day colours (#130); so does the client's card,
+       pale blue at night */
+    [data-theme='dark'] .client-page .canopy,
     [data-paper] {
         --draft-bg: #eef2f9;
         --draft-fg: #56607a;
@@ -1315,7 +1317,7 @@
             min-width: 44px;
         }
         /* The switch stays 32px to look at, with a clear 6px border that is part of what you tap */
-        .day-night {
+        .day-night[aria-checked] {
             box-sizing: content-box;
             border: 6px solid transparent;
             background-clip: padding-box;

@@ -71,7 +71,7 @@ class InvoicePaymentMail extends Mailable implements ShouldQueue
     public function content(): Content
     {
         // Receipts queued before these were kept fall back to the business name and no button
-        return new Content(markdown: 'mail.receipt', with: $this->receipt + [
+        return new Content(markdown: 'mail.receipt', text: 'mail.receipt-text', with: $this->receipt + [
             'owner' => $this->forOwner,
             'profile' => $this->receipt['profile'] ?? ['name' => $this->receipt['business']],
             'invoiceUrl' => $this->receipt['invoiceUrl'] ?? null,

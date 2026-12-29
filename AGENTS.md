@@ -16,6 +16,17 @@ InvoLeaf is a Laravel 13 invoicing app with Inertia, Vue, TypeScript, and Vite. 
 - For quick invoices, start with one tax choice for the invoice and make line-specific overrides optional. Keep the guest flow free of account requirements, saved invoice history, and visitor tracking.
 - Verify real invoice entry and PDF download at desktop and mobile widths when changing the editor.
 
+## Before showing any screen, email or PDF
+
+The owner should never have to point these out. Look at the real result (a picture, not only the code) and fix what you find as part of the work, on every similar page or email too:
+
+- **Said once.** No number, amount, name, status, logo or label repeated where the reader already sees it.
+- **In the order it's read.** What it is, the amount and date, the one main button, details, then the thank-you and name last.
+- **Nothing broken.** Images load for someone who isn't signed in, and in an email app that can't reach the site. Links and buttons do something useful.
+- **No waste.** No empty blocks, cut-off or needlessly wrapped text, or uneven boxes.
+- **Every size and theme.** Phone (390 and 320 wide), tablet and computer, light and dark, with a dark logo, a long name, one item and many.
+- **Common mistakes.** For something new, first look up how good products do it and what people get wrong, then suggest improvements before being asked.
+
 ## Verification
 
 Run `php artisan test --testsuite=Unit,Feature` for backend changes and `npm test` for frontend logic. Run `npm run build` to verify the frontend build and generate Wayfinder route helpers.

@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\Invoice;
 use App\Models\InvoiceAttachment;
+use App\Support\DocumentEmail;
 use App\Support\InvoicePdf;
 use App\Support\Money;
 use Illuminate\Bus\Queueable;
@@ -47,21 +48,34 @@ class DocumentMail extends Mailable implements ShouldQueue
         $isEstimate = $doc::TYPE === 'estimate';
         // Payable by card: the button goes straight to the stable pay link, with the invoice page as a text link
         $payable = $doc->canBePaidOnline();
+        [$message, $signOff] = DocumentEmail::split($this->body);
+        $owed = ! $isEstimate && $doc->balance > 0;
+        $late = DocumentEmail::daysLate($doc);
+        $money = fn ($amount) => Money::format($amount, $doc->currency);
+        $day = ($isEstimate ? $doc->valid_until : $doc->due_date)?->format('M j, Y');
+        $amount = $money($isEstimate ? $doc->total : $doc->amountDueNow());
 
-        return new Content(markdown: 'mail.document', with: [
+        return new Content(markdown: 'mail.document', text: 'mail.document-text', with: [
             'business' => $doc->team?->businessProfile() ?? ['name' => $doc->from_name],
-            'body' => $this->body,
+            'lead' => $message, // not 'body': the property of that name would win
+            'signOff' => $signOff,
+            // Beside the subject in the inbox
+            'preview' => $amount.($day ? ($isEstimate ? ", valid until {$day}" : ($late ? ', '.DocumentEmail::lateLabel($late) : " due {$day}")) : ''),
             'url' => $payable ? $doc->payUrl() : $doc->publicUrl(),
             'viewUrl' => $payable ? $doc->publicUrl() : null,
             'label' => $doc->label(),
             'number' => $doc->invoice_number,
             'amountLabel' => $isEstimate ? 'Total' : ($doc->deposit_due > 0 ? 'Deposit due now' : 'Amount due'),
-            'amount' => Money::format($isEstimate ? $doc->total : $doc->amountDueNow(), $doc->currency),
-            'later' => ! $isEstimate && $doc->deposit_due > 0 ? Money::format($doc->balance - $doc->deposit_due, $doc->currency) : null,
+            'amount' => $amount,
+            // Why it isn't the total on the PDF
+            'soFar' => $owed && $doc->amount_paid > 0 ? 'Total '.$money($doc->total).', '.$money($doc->amount_paid).' paid' : null,
+            'howToPay' => $owed && ! $payable ? trim((string) $doc->terms) : '',
+            'late' => $late ? DocumentEmail::lateLabel($late) : null,
+            'later' => ! $isEstimate && $doc->deposit_due > 0 ? $money($doc->balance - $doc->deposit_due) : null,
             'attached' => $this->attachPdf,
             'dateLabel' => $isEstimate ? 'Valid until' : 'Due',
-            'date' => ($isEstimate ? $doc->valid_until : $doc->due_date)?->format('M j, Y'),
-            'button' => $isEstimate ? 'View and accept' : ($payable ? 'Pay '.Money::format($doc->amountDueNow(), $doc->currency).' online' : 'View invoice'),
+            'date' => $day,
+            'button' => $isEstimate ? 'View and accept' : ($payable ? 'Pay '.$amount.' online' : 'View invoice'),
         ]);
     }
 

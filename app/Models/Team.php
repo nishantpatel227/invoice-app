@@ -176,6 +176,7 @@ class Team extends Model
             'tax_number' => $this->tax_number,
             'tax_label' => $this->taxLabel(),
             'logo_url' => $this->logoUrl(),
+            'logo_path' => $this->logo_path,
         ];
     }
 
