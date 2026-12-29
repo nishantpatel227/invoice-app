@@ -4,6 +4,9 @@ export interface ChartBucket {
     label: string;
     collected: number;
     outstanding: number;
+    issued: number;
+    from: string;
+    to: string;
     /** Still to come, with nothing in it yet */
     upcoming: boolean;
 }
@@ -25,7 +28,8 @@ export interface AttentionRow {
 }
 
 export interface TopClient {
-    id: number;
+    /** null: everyone else, together */
+    id: number | null;
     name: string;
     total: number;
 }

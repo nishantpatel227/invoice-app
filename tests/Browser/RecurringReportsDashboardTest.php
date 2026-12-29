@@ -258,7 +258,7 @@ it('shows KPI cards that link to the filtered invoice list', function () {
         ->assertSee('Outstanding')
         ->assertSee('Overdue')
         ->assertSee('Issued')
-        ->click('section ~ div a[href*="status=overdue"], a[href*="status=overdue"]')
+        ->click('.kpis a[href*="status=overdue"]')
         ->assertPathIs('/invoices')
         ->assertQueryStringHas('status', 'overdue')
         ->assertNoJavaScriptErrors();
@@ -283,11 +283,28 @@ it('draws the same chart on Reports, with invoiced beside collected', function (
         ->assertNoJavaScriptErrors();
 });
 
-it('shows the numbers first, then what needs attention, then the chart', function () {
+it('puts the numbers first, then the chart beside what needs attention', function () {
     $tops = visit('/dashboard')->wait(1)
-        ->script("['.kpis', '[aria-labelledby=h-att]', '[aria-labelledby=h-chart]'].map((s) => document.querySelector(s).getBoundingClientRect().top)");
+        ->script("['.kpis', '[aria-labelledby=h-chart]', '[aria-labelledby=h-att]'].map((s) => document.querySelector(s).getBoundingClientRect().top)");
 
-    expect($tops[0])->toBeLessThan($tops[1])->and($tops[1])->toBeLessThan($tops[2]);
+    expect($tops[0])->toBeLessThan($tops[1])->and(abs($tops[1] - $tops[2]))->toBeLessThan(2);
+});
+
+it('fits the four numbers and the start of the chart on a phone screen', function () {
+    $page = visit('/dashboard')->resize(390, 844)->wait(1.5);
+
+    expect($page->script("document.querySelector('.kpis').offsetHeight"))->toBeLessThanOrEqual(300)
+        ->and($page->script("document.querySelector('[aria-labelledby=h-chart]').getBoundingClientRect().top"))->toBeLessThan(560)
+        ->and($page->script('document.documentElement.scrollWidth - innerWidth'))->toBeLessThanOrEqual(0);
+});
+
+it('opens the overdue invoices of the period from the ring chart', function () {
+    visit('/dashboard?period=year')
+        ->click('[data-test=invoiced] a:has-text("Overdue")')
+        ->assertPathIs('/invoices')
+        ->assertQueryStringHas('status', 'overdue')
+        ->assertQueryStringHas('from', CarbonImmutable::today()->startOfYear()->toDateString())
+        ->assertNoJavaScriptErrors();
 });
 
 it('offers a currency only to a business that invoices in more than one', function () {
@@ -296,13 +313,6 @@ it('offers a currency only to a business that invoices in more than one', functi
     Invoice::where('team_id', $this->team->id)->where('currency', '!=', 'CAD')->get()->each->delete();
 
     visit('/dashboard?period=year')->assertSee('Collected')->assertMissing('@currency')->assertNoJavaScriptErrors();
-});
-
-it('keeps needs-attention rows on one short line on a desktop', function () {
-    $height = visit('/dashboard')->wait(1)
-        ->script("Math.max(...[...document.querySelectorAll('[aria-labelledby=h-att] li')].map((li) => li.offsetHeight))");
-
-    expect($height)->toBeGreaterThan(0)->toBeLessThanOrEqual(44);
 });
 
 it('opens the invoice from a needs-attention row', function () {
@@ -324,7 +334,7 @@ it('opens a draft’s email from the needs-attention list, without marking it se
 
     visit('/dashboard')
         ->assertSee('Needs attention')
-        ->assertSee('Draft · not sent')
+        ->assertSee('Not sent')
         ->click('@send-draft')
         ->assertPathIs("/invoices/{$draft->id}")
         ->assertVisible('[role=dialog]')

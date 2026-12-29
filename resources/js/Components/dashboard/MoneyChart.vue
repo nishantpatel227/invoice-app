@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { router } from '@inertiajs/vue3';
 import { smoothLine, started } from '@/lib/line';
 import { formatShort, formatWhole } from '@/lib/money';
 
@@ -10,6 +11,8 @@ interface Row {
     upcoming: boolean;
     collected: number;
     other: number;
+    /** The invoices behind this point; opened with a click (a tap shows the amounts) */
+    href?: string;
 }
 const props = defineProps<{ data: Row[]; other: string; currency?: string }>();
 
@@ -81,10 +84,23 @@ function move(e: PointerEvent) {
     const at = Math.floor((e.clientX - fig.value.getBoundingClientRect().left - L) / slot.value);
     hover.value = Math.min(Math.max(at, 0), drawn.value.length - 1);
 }
+function open(e: MouseEvent) {
+    const touch = 'pointerType' in e && e.pointerType !== 'mouse';
+    if (!touch && current.value?.href) router.visit(current.value.href);
+}
 </script>
 
 <template>
-    <div ref="fig" class="relative h-64" data-test="money-chart" @pointerdown="move" @pointermove="move" @pointerleave="hover = null">
+    <div
+        ref="fig"
+        class="relative h-64"
+        data-test="money-chart"
+        @pointerdown="move"
+        @pointermove="move"
+        @pointerleave="hover = null"
+        @click="open"
+        :class="current?.href && 'cursor-pointer'"
+    >
         <svg
             v-if="width"
             class="absolute inset-0 h-full w-full"
@@ -94,7 +110,7 @@ function move(e: PointerEvent) {
         >
             <defs>
                 <linearGradient v-for="s in series" :id="`fill-${s.key}`" :key="s.key" x1="0" y1="0" x2="0" y2="1">
-                    <stop :stop-color="s.color" stop-opacity="0.32" />
+                    <stop :stop-color="s.color" stop-opacity="0.45" />
                     <stop offset="1" :stop-color="s.color" stop-opacity="0" />
                 </linearGradient>
             </defs>
@@ -110,7 +126,7 @@ function move(e: PointerEvent) {
             <line v-if="current" :x1="x(hover!)" :x2="x(hover!)" :y1="T" :y2="y(0)" stroke="var(--muted-foreground)" stroke-opacity="0.5" />
             <path v-for="s in series" :key="`a-${s.key}`" class="area" :d="s.area" :fill="`url(#fill-${s.key})`" />
             <g v-for="s in series" :key="s.key">
-                <path class="line" :d="s.line" pathLength="1" fill="none" :stroke="s.color" stroke-width="2.5" stroke-linecap="round" />
+                <path class="line" :d="s.line" pathLength="1" fill="none" :stroke="s.color" stroke-width="3" stroke-linecap="round" />
                 <circle
                     v-if="s.last"
                     class="dot"

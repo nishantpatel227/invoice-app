@@ -418,11 +418,6 @@ it('colours dashboard changes by one rule and keeps their context on phones (#12
     $changes = $page->script("[...document.querySelectorAll('[data-test=change]')].map((el) => [el.closest('a').textContent.includes('Collected') ? 'collected' : el.closest('a').textContent.includes('Outstanding') ? 'outstanding' : 'issued', el.textContent.trim(), el.className, getComputedStyle(el.nextElementSibling ?? el).display])");
 
     foreach ($changes as [$card, $text, $class, $subDisplay]) {
-        if (str_starts_with($text, 'New')) {
-            expect($text)->toBe('New this period');
-
-            continue;
-        }
         $up = str_starts_with($text, '▲');
         $good = $card === 'outstanding' ? ! $up : $up;
         $expected = $card === 'collected' ? ($good ? 'text-on-navy-up' : 'text-on-navy-down') : ($good ? 'text-paid-fg' : 'text-overdue-fg');

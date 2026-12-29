@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
 import { CircleCheck, Copy, Download, Ellipsis, Eye, FileText, Pencil, Plus, Search, Send, Trash2, X } from 'lucide-vue-next';
@@ -22,7 +22,7 @@ import type { Client, Invoice, InvoiceStatus, Paginated } from '@/types';
 const can = useCan();
 const props = defineProps<{
     invoices: Paginated<Invoice>;
-    filters: { q: string; status: string; client: number | null; sort: string; dir: 'asc' | 'desc' };
+    filters: { q: string; status: string; client: number | null; period: string; from: string; to: string; sort: string; dir: 'asc' | 'desc' };
     counts: Record<string, number>;
     clients: Pick<Client, 'id' | 'name'>[];
 }>();
@@ -31,14 +31,34 @@ const { filters, loading, sortBy } = useFilters(invoicesRoutes.index().url, {
     q: props.filters.q,
     status: props.filters.status,
     client: props.filters.client ?? '',
+    period: props.filters.period,
+    from: props.filters.from,
+    to: props.filters.to,
     sort: props.filters.sort,
     dir: props.filters.dir,
 });
 
+const periods = [
+    { value: '', label: 'Any date' },
+    { value: 'month', label: 'This month' },
+    { value: 'last_month', label: 'Last month' },
+    { value: 'q', label: 'Last 3 months' },
+    { value: 'year', label: 'This year' },
+    { value: 'last_year', label: 'Last year' },
+    { value: 'custom', label: 'Custom dates' },
+];
+watch(
+    () => filters.period,
+    (period) => {
+        if (period !== 'custom') Object.assign(filters, { from: '', to: '' });
+    },
+);
+
 const tabs = [
     { value: 'all', label: 'All' },
     { value: 'draft', label: 'Drafts' },
-    { value: 'sent', label: 'Sent' },
+    { value: 'unpaid', label: 'Unpaid' },
+    { value: 'sent', label: 'Not due yet' },
     { value: 'partial', label: 'Partly paid' },
     { value: 'overdue', label: 'Overdue' },
     { value: 'paid', label: 'Paid' },
@@ -46,7 +66,7 @@ const tabs = [
 
 const rows = computed(() => props.invoices.data);
 const sel = useSelection(() => rows.value);
-const filtered = computed(() => filters.q || filters.status !== 'all' || filters.client);
+const filtered = computed(() => filters.q || filters.status !== 'all' || filters.client || filters.period);
 
 const busy = ref(false);
 const confirm = ref<{ open: boolean; ids: number[]; label: string }>({ open: false, ids: [], label: '' });
@@ -72,7 +92,7 @@ function setStatus(inv: Invoice, status: InvoiceStatus) {
     router.put(invoicesRoutes.updateStatus(inv.id).url, { status }, { preserveScroll: true });
 }
 function clearFilters() {
-    Object.assign(filters, { q: '', status: 'all', client: '' });
+    Object.assign(filters, { q: '', status: 'all', client: '', period: '', from: '', to: '' });
 }
 </script>
 
@@ -157,6 +177,26 @@ function clearFilters() {
                         <option value="">All clients</option>
                         <option v-for="c in clients" :key="c.id" :value="c.id">{{ c.name }}</option>
                     </SelectField>
+                    <SelectField v-model="filters.period" class="min-w-0 max-sm:flex-1 sm:w-44" aria-label="Issued">
+                        <option v-for="p in periods" :key="p.value" :value="p.value">{{ p.label }}</option>
+                    </SelectField>
+                    <div v-if="filters.period === 'custom'" class="flex min-w-0 items-center gap-2 text-sm max-sm:w-full">
+                        <input
+                            v-model="filters.from"
+                            type="date"
+                            class="field min-w-0 max-sm:flex-1 max-sm:basis-0 max-sm:px-3"
+                            aria-label="From"
+                            :max="filters.to || undefined"
+                        />
+                        <span class="text-muted-foreground">to</span>
+                        <input
+                            v-model="filters.to"
+                            type="date"
+                            class="field min-w-0 max-sm:flex-1 max-sm:basis-0 max-sm:px-3"
+                            aria-label="To"
+                            :min="filters.from || undefined"
+                        />
+                    </div>
                     <button v-if="filtered" type="button" class="btn-ghost btn-sm" @click="clearFilters">Clear</button>
                 </div>
 
@@ -313,7 +353,7 @@ function clearFilters() {
 
                     <div v-if="!rows.length" class="px-6 py-14 text-center">
                         <p class="font-medium">No invoices match these filters</p>
-                        <p class="mt-1 text-sm text-muted-foreground">Try another search or status.</p>
+                        <p class="mt-1 text-sm text-muted-foreground">Try another search, status or date.</p>
                         <button type="button" class="btn-secondary mt-4" @click="clearFilters">Clear filters</button>
                     </div>
                 </div>
