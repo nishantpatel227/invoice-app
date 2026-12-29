@@ -211,58 +211,6 @@ function dismissWelcome() {
             </button>
         </section>
 
-        <!-- Needs attention: what to do next comes before the numbers. Send opens the email, so nothing is marked sent that never went out -->
-        <section class="panel rise mb-6 py-4" style="--i: 1" aria-labelledby="h-att">
-            <!-- No count here: the Overdue card has it, and the red rows below show it -->
-            <h2 id="h-att" class="ct mb-1"><BellRing aria-hidden="true" />Needs attention</h2>
-            <ul v-if="attention.length || drafts > 1" class="-mx-2 grid [&>li]:min-w-0">
-                <li v-for="(a, i) in attention" :key="a.id" class="rise" :style="{ '--i': 2 + i }">
-                    <div class="relative flex min-h-12 items-center gap-3 rounded-md px-2 py-1 transition-colors hover:bg-muted sm:min-h-0">
-                        <span class="h-2 w-2 shrink-0 rounded-full" :style="{ background: `var(--${a.tone}-fg)` }"></span>
-                        <!-- Its ::after covers the row, so the whole row is the tap target -->
-                        <Link
-                            :href="invoicesRoutes.show(a.id).url"
-                            class="min-w-0 flex-1 items-baseline gap-3 after:absolute after:inset-0 after:content-[''] sm:flex"
-                        >
-                            <b class="block truncate text-sm font-medium sm:shrink-0">{{ a.client }}</b>
-                            <div class="wrap-line truncate text-xs">
-                                <span class="text-muted-foreground">{{ a.number }} · </span
-                                ><span :style="{ color: `var(--${a.tone}-fg)` }">{{ a.label }}</span>
-                            </div>
-                        </Link>
-                        <!-- Phones: the row opens the invoice, so no Follow up button beside the amount (#173) -->
-                        <div class="relative flex shrink-0 items-center gap-3">
-                            <span class="num text-sm font-medium">{{ formatMoney(a.total, a.currency) }}</span>
-                            <Link
-                                v-if="a.action === 'send' && can.edit"
-                                :href="invoicesRoutes.show(a.id, { query: { send: 1 } }).url"
-                                class="btn-secondary btn-sm sm:w-24"
-                                data-test="send-draft"
-                                >Send</Link
-                            >
-                            <Link v-else :href="invoicesRoutes.show(a.id).url" class="btn-secondary btn-sm w-24 max-sm:hidden" tabindex="-1">{{
-                                a.action === 'remind' ? 'Follow up' : 'View'
-                            }}</Link>
-                        </div>
-                    </div>
-                </li>
-                <li v-if="drafts > 1" class="rise" :style="{ '--i': 2 + attention.length }">
-                    <Link
-                        :href="invoicesRoutes.index({ query: { status: 'draft' } }).url"
-                        class="flex items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors hover:bg-muted"
-                        data-test="drafts-row"
-                    >
-                        <span class="h-2 w-2 shrink-0 rounded-full bg-draft-fg"></span>
-                        <span class="flex-1"
-                            ><b class="font-medium">{{ drafts }} drafts</b> <span class="text-muted-foreground">not sent yet</span></span
-                        >
-                        <ArrowRight class="ic text-muted-foreground" />
-                    </Link>
-                </li>
-            </ul>
-            <p v-else class="text-sm text-muted-foreground">All caught up. Nothing is overdue or waiting to be sent.</p>
-        </section>
-
         <!-- Period -->
         <div class="when rise mb-6 flex flex-wrap items-center" style="--i: 1">
             <div class="seg max-sm:w-full" role="tablist" aria-label="Period">
@@ -336,6 +284,58 @@ function dismissWelcome() {
                 </div>
             </Link>
         </div>
+
+        <!-- Needs attention: Send opens the email, so nothing is marked sent that never went out -->
+        <section class="panel rise mt-6 py-4" style="--i: 6" aria-labelledby="h-att">
+            <!-- No count here: the Overdue card has it, and the red rows below show it -->
+            <h2 id="h-att" class="ct mb-1"><BellRing aria-hidden="true" />Needs attention</h2>
+            <ul v-if="attention.length || drafts > 1" class="-mx-2 grid [&>li]:min-w-0">
+                <li v-for="(a, i) in attention" :key="a.id" class="rise" :style="{ '--i': 6 + i }">
+                    <div class="relative flex min-h-12 items-center gap-3 rounded-md px-2 py-1 transition-colors hover:bg-muted sm:min-h-0">
+                        <span class="h-2 w-2 shrink-0 rounded-full" :style="{ background: `var(--${a.tone}-fg)` }"></span>
+                        <!-- Its ::after covers the row, so the whole row is the tap target -->
+                        <Link
+                            :href="invoicesRoutes.show(a.id).url"
+                            class="min-w-0 flex-1 items-baseline gap-3 after:absolute after:inset-0 after:content-[''] sm:flex"
+                        >
+                            <b class="block truncate text-sm font-medium sm:shrink-0">{{ a.client }}</b>
+                            <div class="wrap-line truncate text-xs">
+                                <span class="text-muted-foreground">{{ a.number }} · </span
+                                ><span :style="{ color: `var(--${a.tone}-fg)` }">{{ a.label }}</span>
+                            </div>
+                        </Link>
+                        <!-- Phones: the row opens the invoice, so no Follow up button beside the amount (#173) -->
+                        <div class="relative flex shrink-0 items-center gap-3">
+                            <span class="num text-sm font-medium">{{ formatMoney(a.total, a.currency) }}</span>
+                            <Link
+                                v-if="a.action === 'send' && can.edit"
+                                :href="invoicesRoutes.show(a.id, { query: { send: 1 } }).url"
+                                class="btn-secondary btn-sm sm:w-24"
+                                data-test="send-draft"
+                                >Send</Link
+                            >
+                            <Link v-else :href="invoicesRoutes.show(a.id).url" class="btn-secondary btn-sm w-24 max-sm:hidden" tabindex="-1">{{
+                                a.action === 'remind' ? 'Follow up' : 'View'
+                            }}</Link>
+                        </div>
+                    </div>
+                </li>
+                <li v-if="drafts > 1" class="rise" :style="{ '--i': 6 + attention.length }">
+                    <Link
+                        :href="invoicesRoutes.index({ query: { status: 'draft' } }).url"
+                        class="flex items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors hover:bg-muted"
+                        data-test="drafts-row"
+                    >
+                        <span class="h-2 w-2 shrink-0 rounded-full bg-draft-fg"></span>
+                        <span class="flex-1"
+                            ><b class="font-medium">{{ drafts }} drafts</b> <span class="text-muted-foreground">not sent yet</span></span
+                        >
+                        <ArrowRight class="ic text-muted-foreground" />
+                    </Link>
+                </li>
+            </ul>
+            <p v-else class="text-sm text-muted-foreground">All caught up. Nothing is overdue or waiting to be sent.</p>
+        </section>
 
         <div class="duo mt-6 grid grid-cols-1 gap-stack">
             <!-- Chart -->
