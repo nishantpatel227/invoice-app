@@ -137,6 +137,11 @@ const lines = computed(() =>
     background: linear-gradient(to top right, var(--card) 10%, var(--tint)) var(--card);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint-edge) 45%, transparent);
 }
+/* The blue section around it turns the app's soft blue white, so mix it here */
+.tile.tint-count {
+    --tint: color-mix(in srgb, var(--line-in) 10%, var(--card));
+    --tint-edge: var(--line-in);
+}
 .tile:first-child {
     --text: white;
     background: var(--navy);
