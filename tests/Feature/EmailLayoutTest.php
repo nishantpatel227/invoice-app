@@ -5,6 +5,7 @@ use App\Mail\InvoicePaymentMail;
 use App\Models\Invoice;
 use App\Models\User;
 use App\Notifications\QueuedResetPassword;
+use App\Support\DocumentEmail;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Markdown;
@@ -76,7 +77,7 @@ it('sends the client’s receipt in the business layout and the owner’s notice
 
     $owner = (new InvoicePaymentMail($receipt, true))->render();
     expect($owner)->toContain('images/email/logo.png')->toContain('Payment received')
-        ->toContain('Open invoice '.$this->invoice->invoice_number)->toContain(route('invoices.show', $this->invoice));
+        ->toContain('Open invoice')->toContain(route('invoices.show', $this->invoice));
 });
 
 it('still renders a receipt queued before the layouts were kept', function () {
@@ -95,7 +96,7 @@ function sentEmail(Mailable $mail): array
     Mail::mailer('array')->to('client@example.test')->sendNow($mail);
     $email = Mail::mailer('array')->getSymfonyTransport()->messages()->last()->getOriginalMessage();
 
-    return [$email->getHtmlBody(), collect($email->getAttachments())->filter(fn ($part) => $part->getMediaType() === 'image')->values()];
+    return [$email->getHtmlBody(), collect($email->getAttachments())->filter(fn ($part) => $part->getMediaType() === 'image')->values(), $email->getTextBody()];
 }
 
 it('sends the logo inside the email, so it shows without reaching the site and after the logo changes', function (string $type) {
@@ -124,4 +125,61 @@ it('shows the business’s name when its logo file is missing', function () {
     [$html, $images] = sentEmail(new DocumentMail($this->invoice->fresh()->load('team'), 'Invoice', 'Hi', attachPdf: false));
 
     expect($html)->toContain('class="header-name"')->not->toContain('logos/gone.png')->and($images)->toHaveCount(0);
+});
+
+/** The words of an email in reading order, without tags or the hidden line for the inbox. */
+function emailWords(string $html): string
+{
+    $body = preg_replace('/<div[^>]*display: none.*?<\/div>/s', '', substr($html, (int) strpos($html, '<body')));
+
+    return trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace('<', ' <', $body)))));
+}
+
+it('reads greeting, amount, button, how to pay, then the thank you, with the number once', function () {
+    $this->invoice->update(['terms' => 'E-transfer to pay@northwind.test', 'invoice_number' => 'INV-77']);
+    $this->invoice->payments()->create(['team_id' => $this->team->id, 'amount' => 50, 'paid_at' => today(), 'method' => 'cash']);
+    $invoice = $this->invoice->fresh()->load('team');
+    $defaults = DocumentEmail::defaults($invoice);
+    [$html, , $text] = sentEmail(new DocumentMail($invoice, $defaults['subject'], $defaults['message']));
+
+    foreach ([emailWords($html), preg_replace('/\s+/u', ' ', $text)] as $words) {
+        $order = array_map(fn ($part) => strpos($words, $part), ['Here is your invoice', 'Amount due', '$200.00', 'Total $250.00, $50.00 paid', 'View invoice', 'How to pay', 'Thank you, Northwind Studio']);
+        expect($order)->not->toContain(false)->and($order)->toBe(collect($order)->sort()->values()->all())
+            ->and(substr_count($words, 'INV-77'))->toBe(1);
+    }
+    expect($text)->not->toContain('**')->not->toContain('<')
+        ->and($html)->toContain('$200.00 due '.$invoice->due_date->format('M j, Y')); // beside the subject in the inbox
+});
+
+it('moves only a real sign-off to the end', function (string $message, string $top, string $end) {
+    expect(DocumentEmail::split($message))->toBe([$top, $end]);
+})->with([
+    'ours' => ["Hi,\n\nHere it is.\n\nThank you,\nAna", "Hi,\n\nHere it is.", "Thank you,\nAna"],
+    'name in its own paragraph' => ["Hi,\n\nHere it is.\n\nKind regards,\n\nAna", "Hi,\n\nHere it is.", "Kind regards,\n\nAna"],
+    'one line' => ["Hi,\r\n\r\nHere it is.\r\n\r\nThanks!", "Hi,\n\nHere it is.", 'Thanks!'],
+    'none' => ["Hi,\n\nPlease pay by Friday.", "Hi,\n\nPlease pay by Friday.", ''],
+    'a request that starts with thanks' => ["Hi,\n\nThank you for your patience while we finished the extra work. Please pay by Friday so we can order the parts.", "Hi,\n\nThank you for your patience while we finished the extra work. Please pay by Friday so we can order the parts.", ''],
+    'only a thank you' => ['Thank you', 'Thank you', ''],
+]);
+
+it('says how late an overdue invoice is, in the subject and the email', function () {
+    $this->invoice->update(['due_date' => today()->subDays(5)->toDateString()]);
+    $invoice = $this->invoice->fresh()->load('team');
+    $defaults = DocumentEmail::defaults($invoice);
+
+    expect($defaults['reminder_subject'])->toBe("Reminder: Invoice {$invoice->invoice_number} is 5 days overdue")
+        ->and($defaults['reminder_message'])->not->toContain($invoice->invoice_number);
+    [$html] = sentEmail(new DocumentMail($invoice, $defaults['reminder_subject'], $defaults['reminder_message'], false, true));
+    expect(emailWords($html))->toContain('5 days overdue');
+});
+
+it('puts the thank you last on a receipt, with the invoice number once', function () {
+    $payment = $this->invoice->payments()->create(['team_id' => $this->team->id, 'amount' => 250, 'paid_at' => today(), 'method' => 'stripe']);
+    [$html, , $text] = sentEmail(new InvoicePaymentMail(InvoicePaymentMail::snapshot($this->invoice->fresh(), $payment), false));
+
+    foreach ([emailWords($html), preg_replace('/\s+/u', ' ', $text)] as $words) {
+        expect(strpos($words, 'View invoice'))->toBeLessThan(strpos($words, 'Thank you, Northwind Studio'))
+            ->and(substr_count($words, $this->invoice->invoice_number))->toBe(1);
+    }
+    expect($text)->not->toContain('**')->not->toContain('<');
 });

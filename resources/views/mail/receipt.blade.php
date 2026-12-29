@@ -14,29 +14,33 @@ Invoice total: {{ \App\Support\Money::label($total, $currency) }}<br>
 
 @if ($invoiceUrl)
 <x-mail::button :url="$invoiceUrl">
-Open invoice {{ $number }}
+Open invoice
 </x-mail::button>
 @endif
 
 The {{ config('app.name') }} team
 </x-mail::message>
 @else
-<x-mail::client :business="$profile" :message="$message ?? null">
+<x-mail::client :business="$profile" :message="$message ?? null" :preview="\App\Support\Money::label($amount, $currency).($paid ? ', paid in full' : ' received')">
 # Payment receipt
 
-Thank you for your payment. Your PDF receipt is attached.
+Your payment went through. The PDF receipt is attached.
 
 <x-mail::panel>
-**{{ $receiptNumber }}** · {{ $date }}<br>
-Paid: **{{ \App\Support\Money::label($amount, $currency) }}** on invoice {{ $number }}<br>
-Invoice total: {{ \App\Support\Money::label($total, $currency) }}<br>
-{{ $paid ? 'Paid in full' : 'Partly paid · balance due '.\App\Support\Money::label($balance, $currency) }}
+Receipt {{ $receiptNumber }}<br>
+Paid {{ $date }}<br>
+<strong class="amount">{{ \App\Support\Money::label($amount, $currency) }}</strong><br>
+Invoice {{ $number }}<br>
+{{ $paid ? 'Paid in full' : 'Balance due '.\App\Support\Money::label($balance, $currency) }}
 </x-mail::panel>
 
 @if ($publicUrl)
 <x-mail::button :url="$publicUrl">
-View invoice {{ $number }}
+View invoice
 </x-mail::button>
 @endif
+
+Thank you,<br>
+{{ $profile['name'] }}
 </x-mail::client>
 @endif

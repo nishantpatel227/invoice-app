@@ -313,3 +313,9 @@ img {
 .muted {
     color: #56607a;
 }
+
+/* The amount in an email to a client: what they look for first */
+.amount {
+    font-size: 28px;
+    line-height: 40px;
+}

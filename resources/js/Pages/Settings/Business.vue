@@ -385,7 +385,8 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                 <section v-show="tab === 'emails'" data-tab="emails" class="panel rise" aria-labelledby="h-mail">
                     <h2 id="h-mail" class="ct"><Mail aria-hidden="true" />Invoice email</h2>
                     <p class="mb-6 text-sm text-muted-foreground">
-                        The starting text when you email an invoice or estimate. Leave empty for ours. These fill in for you:
+                        The starting text when you email an invoice or estimate. Leave empty for ours. The number, amount and due date are always in a
+                        box below your message, and your sign-off goes last. These fill in for you:
                         <span v-for="p in placeholders" :key="p" class="mr-1 inline-block rounded-sm bg-muted px-1 font-mono text-xs">{{ p }}</span>
                     </p>
                     <div class="grid gap-4">
@@ -398,7 +399,7 @@ const isCanada = computed(() => !form.country || form.country.trim().toLowerCase
                                 v-model="form.email_message"
                                 rows="5"
                                 class="field"
-                                placeholder="Hi {client},&#10;&#10;Here is {type_lower} {number}.&#10;&#10;Thank you,&#10;{business}"
+                                placeholder="Hi {client},&#10;&#10;Here is your {type_lower}.&#10;&#10;Thank you,&#10;{business}"
                             ></textarea>
                         </Field>
                     </div>

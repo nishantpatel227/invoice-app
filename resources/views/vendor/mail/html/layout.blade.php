@@ -1,4 +1,4 @@
-@props(['title' => config('app.name')])
+@props(['title' => config('app.name'), 'preview' => null])
 {{-- The base of every email (#103): InvoLeaf's account emails (message) and the business's client emails (client) --}}
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -75,6 +75,10 @@ display: inline-block !important;
 {!! $head ?? '' !!}
 </head>
 <body>
+@if (! empty($preview))
+{{-- Shown beside the subject in the inbox, never in the email; the blanks keep the next words out of that line --}}
+<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">{{ $preview }}{!! str_repeat('&#847;&zwnj;&nbsp;', 60) !!}</div>
+@endif
 
 <table class="wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
 <tr>

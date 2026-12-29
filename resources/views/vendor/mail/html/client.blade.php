@@ -1,11 +1,11 @@
-@props(['business', 'message' => null])
+@props(['business', 'message' => null, 'preview' => null])
 {{-- What a business's client receives (invoice, reminder, estimate, statement, receipt): the business's own logo or name and
      contact details, no InvoLeaf header or "all rights reserved" (#103). $business is Team::businessProfile(). --}}
 @php
     $contact = array_filter([$business['email'] ?? null, $business['phone'] ?? null, $business['website'] ?? null]);
     $logo = $message ? App\Support\EmailLogo::for($business['logo_path'] ?? null) : null;
 @endphp
-<x-mail::layout :title="$business['name'] ?? config('app.name')">
+<x-mail::layout :title="$business['name'] ?? config('app.name')" :preview="$preview">
 {{-- Header --}}
 <x-slot:header>
 <tr>

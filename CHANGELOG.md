@@ -11,6 +11,14 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## Clearer emails to your clients (2026-12-29)
+
+- **In the order people read:** your message, the amount and due date, the button, how to pay, then your thank-you and name at the very end. If you wrote your own message, its closing line moves there too.
+- **Said once.** The invoice number, amount and date appear only in the box.
+- **More useful.** How to pay is in the email, a part-paid invoice says why the amount isn't the full total, and a reminder says how many days it's overdue.
+- **A useful inbox preview.** The amount and due date show beside the subject.
+- Invoices, reminders, estimates, statements and receipts now share one layout, and their plain-text versions read cleanly.
+
 ## Your logo always shows in emails (2026-12-29)
 
 - **The logo travels inside the email** to your clients, so it no longer shows as a broken picture when the email app can't reach InvoLeaf, or after you change your logo.
