@@ -312,10 +312,23 @@ class BillingTest extends TestCase
         $this->assertFalse($team->fresh()->canStartTrial());
     }
 
-    public function test_checkout_charges_straight_away_after_the_trial_or_in_its_last_days(): void
+    public function test_checkout_in_the_last_days_of_a_trial_never_charges_before_it_ends(): void
     {
         $user = User::factory()->create();
-        $user->currentTeam->update(['trial_ends_at' => now()->addDay(), 'stripe_customer_id' => null]);
+        $user->currentTeam->update(['trial_ends_at' => now()->addDay()]);
+        $user->currentTeam->forceFill(['stripe_customer_id' => 'cus_1'])->save();
+        Http::fake(['api.stripe.com/v1/checkout/sessions' => Http::response(['url' => 'https://checkout.stripe.com/x'])]);
+
+        $this->actingAs($user)->post(route('billing.checkout'), ['interval' => 'monthly'])->assertRedirect('https://checkout.stripe.com/x');
+
+        // Stripe refuses a trial end under 48 hours away
+        Http::assertSent(fn (Request $r) => $r['subscription_data']['trial_end'] >= now()->addHours(48)->timestamp && $r['subscription_data']['trial_end'] < now()->addHours(50)->timestamp);
+    }
+
+    public function test_checkout_charges_straight_away_after_the_trial(): void
+    {
+        $user = User::factory()->create();
+        $user->currentTeam->update(['trial_ends_at' => now()->subDay()]);
         $user->currentTeam->forceFill(['stripe_customer_id' => 'cus_1'])->save();
         Http::fake(['api.stripe.com/v1/checkout/sessions' => Http::response(['url' => 'https://checkout.stripe.com/x'])]);
 

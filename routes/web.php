@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\Admin\ActionLogController;
+use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\UserActionController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\SocialLoginController;
@@ -109,6 +110,15 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
     Route::get('/users/{user}', [AdminUserController::class, 'show'])->whereNumber('user')->name('users.show');
     Route::get('/changes', ActionLogController::class)->name('changes');
+
+    // The page shows the backup password, so opening it asks for yours too
+    Route::middleware(['password.confirm', 'throttle:30,1'])->controller(BackupController::class)->prefix('backups')->name('backups.')->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::get('/download', 'download')->name('download');
+        Route::put('/drive', 'connect')->name('connect');
+        Route::post('/drive', 'send')->name('send');
+        Route::delete('/drive', 'disconnect')->name('disconnect');
+    });
 
     // Every change asks for the password again
     Route::middleware(['password.confirm', 'throttle:30,1'])->controller(UserActionController::class)->group(function () {

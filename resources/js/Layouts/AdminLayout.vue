@@ -7,6 +7,7 @@ import IdleTimeout from '@/Components/ui/IdleTimeout.vue';
 import Toaster from '@/Components/ui/Toaster.vue';
 import { dashboard } from '@/routes';
 import { changes } from '@/routes/admin';
+import backups from '@/routes/admin/backups';
 import usersRoutes from '@/routes/admin/users';
 
 // The owner's private area (#201). It has its own plain frame, so it's never mistaken for a customer's account.
@@ -15,6 +16,7 @@ const page = usePage();
 const nav = [
     { label: 'Users', href: usersRoutes.index().url, on: () => page.component.startsWith('Admin/Users') },
     { label: 'Changes', href: changes().url, on: () => page.component === 'Admin/Changes' },
+    { label: 'Backups', href: backups.show().url, on: () => page.component === 'Admin/Backups' },
 ];
 </script>
 

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Team;
+use App\Notifications\TrialEnded;
 use App\Services\StripeBilling;
 use Illuminate\Console\Command;
 
@@ -20,6 +21,9 @@ class EndFreePro extends Command
             // Someone who started paying meanwhile keeps Pro
             $pays = in_array($team->subscription_status, StripeBilling::PAID_STATUSES, true);
             $team->forceFill(['free_pro_until' => null, ...($pays ? [] : ['plan' => 'free'])])->save();
+            if ($team->currentPlan() === 'free' && $team->owner && ! $team->owner->isBlocked()) {
+                $team->owner->notify(new TrialEnded($team, gift: true));
+            }
             $ended++;
         });
         $this->info("{$ended} free Pro ended.");

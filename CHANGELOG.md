@@ -11,6 +11,13 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## Weekly backups in Google Drive, and fairer trials (2026-12-29)
+
+- **A weekly copy in your Google Drive.** Admin has a Backups page: connect your Drive once, and a password-locked copy of everything goes there each week. The last 12 are kept. You can also download one at any time.
+- **Never charged before the trial ends.** Subscribing in the last two days of a trial charged the card straight away, although the page said it wouldn't. The first payment now waits at least until the trial ends.
+- **A note when free Pro ends.** Someone given Pro until a certain day now gets an email when it ends, with what they keep.
+- **No trial emails to blocked accounts.**
+
 ## Free accounts save 3 clients and 1 product (2026-12-29)
 
 - **Save the people you bill.** The free plan now saves up to 3 clients and 1 product or service, to pick on any invoice. Pro still has no limit.
