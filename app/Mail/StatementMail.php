@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Models\Client;
 use App\Support\BusinessDay;
 use App\Support\ClientStatement;
+use App\Support\DocumentEmail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -35,14 +36,19 @@ class StatementMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(markdown: 'mail.document', with: [
+        [$message, $signOff] = DocumentEmail::split($this->body);
+        $amount = ClientStatement::total($this->client);
+
+        return new Content(markdown: 'mail.document', text: 'mail.document-text', with: [
             'business' => $this->client->team->businessProfile(),
-            'body' => $this->body,
+            'lead' => $message, // not 'body': the property of that name would win
+            'signOff' => $signOff,
+            'preview' => "You owe {$amount}",
             'url' => $this->client->portalUrl(),
             'label' => 'Statement',
             'number' => BusinessDay::today()->format('M j, Y'),
             'amountLabel' => 'You owe',
-            'amount' => ClientStatement::total($this->client),
+            'amount' => $amount,
             'date' => null,
             'button' => 'View your invoices',
             'attached' => $this->attachPdf,

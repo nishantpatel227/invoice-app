@@ -467,8 +467,14 @@ header .btn-icon {
     --leaf-b: #cbe5ff;
 }
 [data-theme='dark'] .client-page {
-    --leaf-a: #17213f;
-    --leaf-b: #1e2f63;
+    --leaf-a: #161e35;
+    --leaf-b: #19254a;
+}
+/* Most logos are made for white paper, so at night they sit on a white plate */
+[data-theme='dark'] .logo-plate {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #fff;
 }
 
 /* Tables and lists: a number stays on one line, and what is late is read in full */

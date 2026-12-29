@@ -1,16 +1,17 @@
-@props(['business'])
+@props(['business', 'message' => null, 'preview' => null])
 {{-- What a business's client receives (invoice, reminder, estimate, statement, receipt): the business's own logo or name and
      contact details, no InvoLeaf header or "all rights reserved" (#103). $business is Team::businessProfile(). --}}
 @php
     $contact = array_filter([$business['email'] ?? null, $business['phone'] ?? null, $business['website'] ?? null]);
+    $logo = $message ? App\Support\EmailLogo::for($business['logo_path'] ?? null) : null;
 @endphp
-<x-mail::layout :title="$business['name'] ?? config('app.name')">
+<x-mail::layout :title="$business['name'] ?? config('app.name')" :preview="$preview">
 {{-- Header --}}
 <x-slot:header>
 <tr>
 <td class="header">
-@if (! empty($business['logo_url']))
-<img src="{{ $business['logo_url'] }}" alt="{{ $business['name'] }}" height="48" style="height: 48px; max-height: 48px; max-width: 220px; width: auto; border: 0;">
+@if ($logo)
+<img src="{{ $message->embedData($logo['png'], 'logo.png', 'image/png') }}" class="client-logo" width="{{ $logo['width'] }}" height="{{ $logo['height'] }}" alt="{{ $business['name'] }}" style="width: {{ $logo['width'] }}px; height: {{ $logo['height'] }}px; border: 0;">
 @else
 <span class="header-name">{{ $business['name'] }}</span>
 @endif

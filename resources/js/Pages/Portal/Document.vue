@@ -86,6 +86,8 @@ const pay = () => router.post(props.urls.pay, {}, { onStart: () => (paying.value
 
 // The business's own payment details, next to the amount while something is owed
 const howToPay = computed(() => (!isEstimate.value && status.value !== 'paid' && doc.value.balance > 0 ? doc.value.terms?.trim() : ''));
+// An address or an account number; "E-transfer" alone is nothing to copy, so the client is told who to ask
+const canCopy = computed(() => /[@\d]/.test(howToPay.value ?? ''));
 const copied = ref(false);
 async function copyPayment() {
     await navigator.clipboard?.writeText(howToPay.value ?? '');
@@ -121,6 +123,7 @@ function sendAnswer() {
                     :tax-codes="taxCodes"
                     :payments="payments"
                     :status="status"
+                    hide-status
                 />
             </div>
 
@@ -141,9 +144,17 @@ function sendAnswer() {
                     <div v-if="howToPay" class="howpay" data-test="how-to-pay">
                         <b>How to pay</b>
                         <p class="whitespace-pre-line">{{ howToPay }}</p>
-                        <button type="button" class="btn-duo glass mt-4 w-full" @click="copyPayment">
+                        <button v-if="canCopy" type="button" class="btn-duo glass mt-4 w-full" @click="copyPayment">
                             <component :is="copied ? Check : Copy" class="ic" />{{ copied ? 'Copied' : 'Copy payment details' }}
                         </button>
+                        <p v-else-if="business.email" class="text-sm!">
+                            Need the details?
+                            <a
+                                :href="`mailto:${business.email}?subject=${encodeURIComponent(`Invoice ${doc.invoice_number}`)}`"
+                                class="font-medium underline"
+                                >Email {{ business.name }}</a
+                            >
+                        </p>
                     </div>
 
                     <div class="mt-8 grid gap-3">
@@ -173,17 +184,6 @@ function sendAnswer() {
                             <Paperclip class="ic text-muted-foreground" />
                             <a :href="f.url" class="min-w-0 flex-1 truncate font-medium text-primary hover:underline">{{ f.name }}</a>
                             <span class="shrink-0 text-sm text-muted-foreground">{{ fileSize(f.size) }}</span>
-                        </li>
-                    </ul>
-                </section>
-
-                <section v-if="payments.length" class="sheet rise" style="--i: 2">
-                    <h3 class="mb-2 font-semibold">Payments received</h3>
-                    <ul>
-                        <li v-for="(p, i) in payments" :key="i" class="flex justify-between py-2">
-                            <span class="text-muted-foreground">{{ formatDate(p.paid_at) }}</span><span class="num font-medium">{{
-                                formatMoney(p.amount, doc.currency)
-                            }}</span>
                         </li>
                     </ul>
                 </section>
