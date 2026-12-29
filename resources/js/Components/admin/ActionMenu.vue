@@ -13,7 +13,9 @@ defineEmits<{ pick: [AdminActionSpec] }>();
 
 <template>
     <DropdownMenuRoot v-if="items.length">
-        <DropdownMenuTrigger class="btn-secondary" :class="small && 'btn-sm border border-border'">{{ label }}<ChevronDown class="ic" /></DropdownMenuTrigger>
+        <DropdownMenuTrigger class="btn-secondary" :class="small && 'btn-sm border border-border'"
+            >{{ label }}<ChevronDown class="ic"
+        /></DropdownMenuTrigger>
         <DropdownMenuPortal>
             <DropdownMenuContent align="end" :side-offset="4" class="menu pop">
                 <DropdownMenuItem
