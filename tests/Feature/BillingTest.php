@@ -7,6 +7,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Notifications\PaymentFailed;
 use App\Notifications\PaymentReceived;
+use App\Services\StripeBilling;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -21,6 +22,9 @@ class BillingTest extends TestCase
 
     private const SECRET = 'whsec_test_billing';
 
+    /** The customer's charges in Stripe, where refunds are recorded. */
+    private array $charges = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -31,6 +35,7 @@ class BillingTest extends TestCase
             'services.stripe.prices.yearly' => 'price_year',
         ]);
         Http::preventStrayRequests();
+        Http::fake(['api.stripe.com/v1/charges*' => fn () => Http::response(['data' => $this->charges])]);
     }
 
     /** A Stripe subscription object as the API returns it. */
@@ -91,7 +96,7 @@ class BillingTest extends TestCase
                 'pricing' => ['price_details' => ['price' => 'price_month']],
                 'parent' => ['subscription_item_details' => ['proration' => false]],
             ]]],
-            'payments' => ['data' => [['status' => 'paid', 'payment' => ['payment_intent' => ['payment_method' => 'pm_1']]]]],
+            'payments' => ['data' => [['status' => 'paid', 'payment' => ['payment_intent' => ['id' => 'pi_1', 'payment_method' => 'pm_1']]]]],
             ...$extra,
         ];
     }
@@ -190,6 +195,52 @@ class BillingTest extends TestCase
         $receipt = ['id' => 'in_1', 'number' => 'EQZ-0002', 'status' => 'paid', 'currency' => 'CAD', 'date' => null, 'paidAt' => null, 'periodStart' => null,
             'periodEnd' => null, 'interval' => 'month', 'total' => 5.99, 'amountPaid' => 5.99, 'lines' => []];
         $this->view('billing.receipt', ['receipt' => $receipt, 'team' => $user->currentTeam, 'seller' => 'Acme Ltd.'])->assertSeeInOrder(['InvoLeaf', 'Operated by Acme Ltd.']);
+    }
+
+    public function test_a_refunded_receipt_says_refunded_not_paid(): void
+    {
+        $user = $this->subscribedOwner();
+        $this->charges = [['id' => 'ch_1', 'payment_intent' => 'pi_1', 'amount_refunded' => 599]];
+        // In the list Stripe gives the payment as an ID, not an object
+        $listed = fn (string $id, string $intent) => $this->stripeInvoice(['id' => $id, 'payments' => ['data' => [['status' => 'paid', 'payment' => ['payment_intent' => $intent]]]]]);
+        Http::fake([
+            'api.stripe.com/v1/invoices/in_1*' => Http::response($this->stripeInvoice()),
+            'api.stripe.com/v1/invoices*' => Http::response(['data' => [$listed('in_1', 'pi_1'), $listed('in_2', 'pi_2')]]),
+            'api.stripe.com/v1/payment_methods/pm_1' => Http::response(['card' => ['brand' => 'visa', 'last4' => '4242']]),
+        ]);
+
+        $this->actingAs($user)->get(route('billing.show'))
+            ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload
+                ->where('receipts.0.status', 'refunded')->where('receipts.1.status', 'paid')));
+        Http::assertSent(fn (Request $r) => str_contains(urldecode($r->url()), 'expand[0]=data.payments'));
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), '/charges?customer=cus_123'));
+
+        $this->actingAs($user)->get(route('billing.receipt', 'in_1'))->assertOk()
+            ->assertInertia(fn ($page) => $page->where('receipt.status', 'refunded')->where('receipt.refunded', 5.99)
+                ->where('receipt.amountPaid', 5.99)->where('receipt.card.last4', '4242')->whereNot('receipt.paidAt', null));
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), '/charges?payment_intent=pi_1'));
+        $this->actingAs($user)->get(route('billing.receipt.pdf', 'in_1'))->assertOk();
+    }
+
+    public function test_a_partly_refunded_receipt_shows_how_much_came_back(): void
+    {
+        $user = $this->subscribedOwner();
+        $this->charges = [['id' => 'ch_1', 'payment_intent' => 'pi_1', 'amount_refunded' => 200], ['id' => 'ch_2', 'payment_intent' => 'pi_other', 'amount_refunded' => 599]];
+        Http::fake(['api.stripe.com/v1/invoices/in_1*' => Http::response($this->stripeInvoice()),
+            'api.stripe.com/v1/payment_methods/pm_1' => Http::response(['card' => ['brand' => 'visa', 'last4' => '4242']])]);
+
+        $this->actingAs($user)->get(route('billing.receipt', 'in_1'))->assertOk()
+            ->assertInertia(fn ($page) => $page->where('receipt.status', 'part_refunded')->where('receipt.refunded', 2));
+    }
+
+    public function test_the_receipt_pdf_shows_a_refund(): void
+    {
+        $team = $this->subscribedOwner()->currentTeam;
+        $pdf = fn (int $refunded) => $this->view('billing.receipt', ['receipt' => StripeBilling::toReceipt($this->stripeInvoice(), $refunded), 'team' => $team, 'seller' => 'InvoLeaf']);
+
+        $pdf(599)->assertSeeInOrder(['pill refunded', 'Refunded', 'Amount paid', 'Total', 'Refunded', '-$5.99'], false)->assertDontSee('Amount due');
+        $pdf(200)->assertSeeInOrder(['Partly refunded', 'Amount paid', 'Refunded', '-$2.00'], false);
+        $pdf(0)->assertDontSee('Refunded');
     }
 
     public function test_receipts_are_only_for_the_owner_of_the_team_that_paid(): void

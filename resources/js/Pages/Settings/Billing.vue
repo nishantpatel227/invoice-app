@@ -224,9 +224,9 @@ onUnmounted(() => clearInterval(timer));
                         Receipts couldn’t be loaded from Stripe right now. Please try again in a minute.
                     </p>
                     <p v-else-if="!receipts?.length" class="text-sm text-muted-foreground">No receipts yet.</p>
-                    <div v-else class="relative -mx-2 overflow-x-auto">
+                    <div v-else class="@container relative -mx-2 overflow-x-auto">
                         <table class="w-full text-sm">
-                            <thead class="text-left text-xs text-muted-foreground">
+                            <thead class="text-left text-xs text-muted-foreground @max-xl:sr-only">
                                 <tr>
                                     <th class="px-2 py-2 font-medium">Date</th>
                                     <th class="px-2 py-2 text-right font-medium">Amount</th>
@@ -236,22 +236,30 @@ onUnmounted(() => clearInterval(timer));
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-border">
-                                <tr v-for="r in receipts" :key="r.id" data-test="receipt-row">
-                                    <td class="px-2 py-3 whitespace-nowrap text-muted-foreground">{{ formatDate(r.paidAt ?? r.date) }}</td>
-                                    <td class="num px-2 py-3 text-right font-medium whitespace-nowrap">
-                                        {{ formatMoney(Math.abs(r.total), r.currency) }}{{ r.total < 0 ? ' credit' : '' }}
+                                <!-- Narrow: receipt, amount and download on one line, date and status below, so nothing scrolls out of sight -->
+                                <tr
+                                    v-for="r in receipts"
+                                    :key="r.id"
+                                    class="@max-xl:grid @max-xl:grid-cols-[1fr_auto_3rem] @max-xl:items-center @max-xl:py-2"
+                                    data-test="receipt-row"
+                                >
+                                    <td class="px-2 py-3 whitespace-nowrap text-muted-foreground @max-xl:row-start-2 @max-xl:py-1">
+                                        {{ formatDate(r.paidAt ?? r.date) }}
                                     </td>
-                                    <td class="px-2 py-3 whitespace-nowrap">
+                                    <td class="num px-2 py-3 text-right font-medium whitespace-nowrap @max-xl:col-start-2 @max-xl:py-1">
+                                        {{ formatMoney(Math.abs(r.total), r.currency) }}<span v-if="r.total < 0" class="@max-xl:hidden"> credit</span>
+                                    </td>
+                                    <td class="px-2 py-3 whitespace-nowrap @max-xl:col-start-1 @max-xl:row-start-1 @max-xl:py-1">
                                         <Link :href="billingRoutes.receipt(r.id).url" class="font-medium text-primary hover:underline">{{
                                             r.number ?? 'View'
                                         }}</Link>
                                     </td>
-                                    <td class="px-2 py-3">
+                                    <td class="px-2 py-3 @max-xl:col-span-2 @max-xl:row-start-2 @max-xl:py-1 @max-xl:text-right">
                                         <span class="badge" :class="receiptStatus[r.status]?.badge ?? 'b-draft'">{{
                                             receiptStatus[r.status]?.label ?? r.status
                                         }}</span>
                                     </td>
-                                    <td class="px-2 py-3 text-right">
+                                    <td class="px-2 py-3 text-right @max-xl:col-start-3 @max-xl:row-start-1 @max-xl:py-0">
                                         <a
                                             :href="billingRoutes.receipt.pdf(r.id).url"
                                             class="inline-flex rounded-sm p-2 text-muted-foreground hover:bg-muted hover:text-foreground"

@@ -47,6 +47,8 @@ export function planPrice(amount: number, currency: string): string {
 /** A plan receipt's status from Stripe (StripeBilling::toReceipt), as a label and badge class. */
 export const receiptStatus: Record<string, { label: string; badge: string }> = {
     paid: { label: 'Paid', badge: 'b-paid' },
+    refunded: { label: 'Refunded', badge: 'b-draft' },
+    part_refunded: { label: 'Partly refunded', badge: 'b-partial' },
     credit: { label: 'Credit', badge: 'b-sent' },
     open: { label: 'Due', badge: 'b-sent' },
     failed: { label: 'Payment failed', badge: 'b-overdue' },
@@ -64,6 +66,7 @@ export interface PlanReceipt {
     interval: 'month' | 'year';
     total: number;
     amountPaid: number;
+    refunded: number;
     currency: string;
     status: string;
     lines: { description: string; amount: number }[];
