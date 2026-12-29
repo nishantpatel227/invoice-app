@@ -14,3 +14,11 @@ defineProps<{ home?: boolean; client?: boolean }>();
         <slot />
     </div>
 </template>
+
+<style scoped>
+/* A short page still fills the screen: the footer sits at the bottom edge, never halfway up with a gap under it */
+:slotted(footer) {
+    position: sticky;
+    top: 100dvh;
+}
+</style>
