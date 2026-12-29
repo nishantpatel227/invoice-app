@@ -11,6 +11,9 @@ return [
     // Until the team owner confirms their email address
     'unverified_daily_emails' => (int) env('UNVERIFIED_DAILY_EMAIL_LIMIT', 10),
 
+    // Sign-in tries per hour from one network, over all accounts (Fortify also stops 5 a minute on one account)
+    'logins_per_hour' => (int) env('LOGINS_PER_HOUR', 60),
+
     // New accounts per hour from one IP address
     'signups_per_hour' => (int) env('SIGNUPS_PER_HOUR', 10),
 

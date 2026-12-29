@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Team;
+use App\Support\EmailText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -28,7 +29,7 @@ class PaymentFailed extends Notification implements ShouldQueue
         $mail = (new MailMessage)
             ->subject('We couldn’t take your InvoLeaf payment')
             ->greeting('Your payment didn’t go through')
-            ->line("The payment for {$this->team->name}’s Pro plan was declined. This often happens when a card expires or is replaced.")
+            ->line('The payment for '.EmailText::plain($this->team->name).'’s Pro plan was declined. This often happens when a card expires or is replaced.')
             ->line('Everything keeps working while we try again'.($this->retryAt ? ' on '.$this->retryAt->format('M j, Y') : '').'. If the payment still fails, the team moves to the free plan. Nothing is deleted.');
 
         return $mail->action('Update your card', $this->updateUrl);

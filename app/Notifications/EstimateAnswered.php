@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Estimate;
+use App\Support\EmailText;
 use App\Support\Money;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -32,20 +33,14 @@ class EstimateAnswered extends Notification implements ShouldQueue
         $mail = (new MailMessage)
             ->subject("{$client} {$this->decision} {$doc->invoice_number}")
             ->greeting($accepted ? 'Your estimate was accepted' : 'Your estimate was declined')
-            ->line(self::plain($client)." {$this->decision} {$doc->invoice_number} for ".Money::withCode($doc->total, $doc->currency).'.');
+            ->line(EmailText::plain($client)." {$this->decision} {$doc->invoice_number} for ".Money::withCode($doc->total, $doc->currency).'.');
 
         if (filled($this->comment)) {
-            $mail->line('They wrote: '.self::plain($this->comment));
+            $mail->line('They wrote: '.EmailText::plain($this->comment));
         }
 
         return $mail
             ->line($accepted ? 'Open it to turn it into an invoice.' : 'Open it to change it or make a new one.')
             ->action('Open estimate', route('estimates.show', $doc));
-    }
-
-    /** Typed by someone outside the business: shown as typed, never as links or formatting. */
-    private static function plain(string $text): string
-    {
-        return preg_replace('/([\\\\`*_{}\[\]()#+\-!|~])/', '\\\\$1', $text);
     }
 }
