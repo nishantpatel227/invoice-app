@@ -11,6 +11,16 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## Refunded receipts say so (2026-12-29)
+
+- **Refunded, not Paid.** A Pro payment that was refunded still showed as Paid. The Billing page, the receipt, its PDF and the admin area now say Refunded, or Partly refunded, and the receipt shows how much went back.
+- **Easier on a phone.** Each receipt on the Billing page fits the screen, so its status no longer hides off to the side.
+
+## Tidier on tablets and short pages (2026-12-29)
+
+- **New invoice keeps its full width.** On a tablet or a narrow window the button's text touched its edge, and the menu button beside it was squashed. Next to a page trail, search is now an icon, as on a phone.
+- **Short pages fill the screen.** On a page with little on it, like Page not found, the footer sits at the bottom of the screen on every device, with no gap under it.
+
 ## Weekly backups in Google Drive, and fairer trials (2026-12-29)
 
 - **A weekly copy in your Google Drive.** Admin has a Backups page: connect your Drive once, and a password-locked copy of everything goes there each week. The last 12 are kept. You can also download one at any time.

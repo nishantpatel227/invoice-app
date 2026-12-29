@@ -10,7 +10,7 @@ import { computed } from 'vue';
 
 const props = defineProps<{ receipt: PlanReceipt; team: string }>();
 const status = computed(() => receiptStatus[props.receipt.status] ?? { label: props.receipt.status, badge: 'b-draft' });
-const paid = computed(() => props.receipt.status === 'paid');
+const paid = computed(() => ['paid', 'refunded', 'part_refunded'].includes(props.receipt.status));
 const credit = computed(() => props.receipt.status === 'credit');
 </script>
 
@@ -73,6 +73,10 @@ const credit = computed(() => props.receipt.status === 'credit');
                 <li class="flex gap-4 py-3 font-semibold">
                     <span class="flex-1">Total ({{ receipt.currency }})</span>
                     <span class="tabular-nums">{{ formatMoney(receipt.total, receipt.currency) }}</span>
+                </li>
+                <li v-if="receipt.refunded" class="flex gap-4 py-3" data-test="receipt-refunded">
+                    <span class="flex-1">Refunded</span>
+                    <span class="font-medium tabular-nums">{{ formatMoney(-receipt.refunded, receipt.currency) }}</span>
                 </li>
             </ul>
         </section>
