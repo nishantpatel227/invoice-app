@@ -4,6 +4,7 @@ use App\Models\Client;
 use App\Models\Estimate;
 use App\Models\Invoice;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\Models\Activity;
 
 // The client's side: no account, just private links.
@@ -269,4 +270,40 @@ it('shows one tax once, in the totals, and a tax per line only when the lines di
         ->assertScript("[...document.querySelectorAll('[data-paper] th')].some((th) => th.textContent.trim() === 'Tax')", true)
         ->assertNoJavaScriptErrors();
     expect($pdf())->toContain('class="r tax-tag"');
+});
+
+it('keeps a dark logo readable at night, on the phone header and the client page', function () {
+    $invoice = Invoice::where('status', 'sent')->whereNotNull('client_id')->where('balance', '>', 0)->firstOrFail();
+    Storage::fake('public');
+    Storage::disk('public')->put('logos/wide.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="40"><rect width="200" height="40" fill="#12262b"/></svg>');
+    $invoice->team->update(['logo_path' => 'logos/wide.svg']);
+
+    $page = visit($invoice->publicUrl())->on()->mobile()->inDarkMode();
+    expect($page->script("getComputedStyle(document.querySelector('header img')).backgroundColor"))->toBe('rgb(255, 255, 255)');
+    // The day/night switch keeps its size: its colour doesn't fill the tap area around it
+    expect($page->script("getComputedStyle(document.querySelector('[data-test=theme-switch]')).backgroundClip"))->toBe('padding-box');
+    $page->assertNoJavaScriptErrors();
+});
+
+it('shows the business, the status and each payment once on a computer', function () {
+    $invoice = Invoice::where('status', 'sent')->where('amount_paid', '>', 0)->firstOrFail();
+
+    visit($invoice->publicUrl())->on()->desktop()
+        ->assertScript("getComputedStyle(document.querySelector('header')).display", 'none') // the invoice itself has the logo and name
+        ->assertScript("document.querySelectorAll('.badge').length", 1)
+        ->assertDontSee('Payments received') // the invoice lists them under its total
+        ->assertNoJavaScriptErrors();
+});
+
+it('offers to copy payment details only when there is something to copy', function () {
+    $invoice = Invoice::where('status', 'sent')->where('balance', '>', 0)->firstOrFail();
+    $invoice->team->update(['business_email' => 'pay@example.com']);
+
+    $invoice->update(['terms' => 'E-transfer']);
+    visit($invoice->publicUrl())
+        ->assertDontSee('Copy payment details')
+        ->assertAttributeContains('[data-test=how-to-pay] a', 'href', 'mailto:pay@example.com');
+
+    $invoice->update(['terms' => 'E-transfer to pay@example.com']);
+    visit($invoice->publicUrl())->assertSee('Copy payment details')->assertNoJavaScriptErrors();
 });

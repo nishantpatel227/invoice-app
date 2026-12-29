@@ -11,6 +11,14 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## A cleaner invoice page for clients (2026-12-29)
+
+- **Logos show at night.** A dark logo sits on a white plate instead of disappearing into the dark page.
+- **Said once.** The logo, the business name, the status and the payments no longer appear twice on the page.
+- **How to pay makes sense.** "Copy payment details" shows only when there's an address or number to copy. Otherwise the client gets a link to email the business.
+- **Easier on the eye at night.** The status has readable colours on the blue card, and the leaf behind the invoice is softer.
+- **The day/night switch** no longer looks doubled on phones at night.
+
 ## A dashboard of charts, and dates on Invoices (2026-12-29)
 
 - **Two boxes per row.** Money in sits beside Needs attention, now a short list, and Recent invoices beside Top clients. Nothing ends in empty space.
