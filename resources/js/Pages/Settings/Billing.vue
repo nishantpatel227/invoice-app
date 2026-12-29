@@ -5,7 +5,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
-import { daysLeft, receiptStatus, startTrial, startingTrial, yearlySaving, type PlanReceipt } from '@/lib/plan';
+import { daysLeft, planPrice, receiptStatus, startTrial, startingTrial, yearlySaving, type PlanReceipt } from '@/lib/plan';
 import { plural } from '@/lib/utils';
 import { pricing } from '@/routes';
 import billingRoutes from '@/routes/billing';
@@ -38,9 +38,7 @@ const team = computed(() => page.props.auth.team);
 const active = computed(() => !!props.subscription && ['trialing', 'active', 'past_due'].includes(props.subscription.status));
 const pastDue = computed(() => props.subscription?.status === 'past_due');
 const saving = computed(() => yearlySaving(props.prices.monthly, props.prices.yearly));
-const intervalPrice = computed(() =>
-    formatMoney(props.subscription?.interval === 'year' ? props.prices.yearly : props.prices.monthly, props.currency),
-);
+const intervalPrice = computed(() => planPrice(props.subscription?.interval === 'year' ? props.prices.yearly : props.prices.monthly, props.currency));
 const trialDays = computed(() => daysLeft(plan.value?.trialEndsAt));
 
 // ---- Subscribe ----
@@ -185,7 +183,7 @@ onUnmounted(() => clearInterval(timer));
                                 <input v-model="period" type="radio" name="period" :value="p" class="check rounded-full" :data-test="`period-${p}`" />
                                 <span>
                                     <span class="block font-medium"
-                                        >{{ formatMoney(p === 'monthly' ? prices.monthly : prices.yearly, currency) }} /
+                                        >{{ planPrice(p === 'monthly' ? prices.monthly : prices.yearly, currency) }} /
                                         {{ p === 'monthly' ? 'month' : 'year' }}</span
                                     >
                                     <span class="block text-xs text-muted-foreground">{{
