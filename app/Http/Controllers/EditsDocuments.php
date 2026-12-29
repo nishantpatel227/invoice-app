@@ -14,6 +14,7 @@ use App\Support\Taxes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
 
 /** What the invoice and estimate controllers share: editor data, autosave, email defaults. */
 trait EditsDocuments
@@ -60,6 +61,23 @@ trait EditsDocuments
             ->where('team_id', $request->user()->current_team_id)
             ->when($except, fn ($q) => $q->whereKeyNot($except->id))
             ->pluck('invoice_number');
+    }
+
+    /**
+     * On to the document's page. "Save & review email" opens the email there (composeInvoice or composeEstimate), which
+     * already shows it was saved: a message would cover the Send button on a phone, so it only comes with a new number.
+     */
+    private function afterSave(InvoiceRequest $request, Invoice $doc, string $renumbered = '', bool $created = false): RedirectResponse
+    {
+        $compose = $doc->status === 'draft' && $request->boolean('compose_email');
+        if ($compose) {
+            Inertia::flash('compose'.ucfirst($doc::TYPE), $doc->id);
+        }
+        if (! $compose || $renumbered) {
+            $this->toast("{$doc->invoice_number} saved".($created && $doc->status === 'sent' ? ' and marked sent.' : '.').$renumbered);
+        }
+
+        return redirect()->route($doc::TYPE.'s.show', $doc);
     }
 
     private function renumbered(InvoiceRequest $request, Invoice $doc): string

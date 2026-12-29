@@ -308,3 +308,10 @@ it('offers to copy payment details only when there is something to copy', functi
     $invoice->update(['terms' => 'E-transfer to pay@example.com']);
     visit($invoice->publicUrl())->assertSee('Copy payment details')->assertNoJavaScriptErrors();
 });
+
+it('shows the same initials at the top of the client page as on the document', function () {
+    $estimate = sentEstimate();
+    $estimate->team->forceFill(['name' => 'Milestone Test Studio'])->save();
+    $page = visit($estimate->publicUrl())->on()->mobile()->assertSeeIn('header span.rounded-md', 'MT')->assertSeeIn('[data-paper]', 'MT');
+    $page->assertNoJavaScriptErrors()->screenshot(true, 'fix-client-estimate');
+});

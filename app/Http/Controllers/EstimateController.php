@@ -58,9 +58,8 @@ class EstimateController extends Controller
     public function store(InvoiceRequest $request)
     {
         $estimate = $this->writer->create(Estimate::class, $request->user(), $request->validated());
-        $this->toast("{$estimate->invoice_number} saved.".$this->renumbered($request, $estimate));
 
-        return redirect()->route('estimates.show', $estimate);
+        return $this->afterSave($request, $estimate, $this->renumbered($request, $estimate), created: true);
     }
 
     public function show(Request $request, Estimate $estimate)
@@ -95,9 +94,8 @@ class EstimateController extends Controller
     public function update(InvoiceRequest $request, Estimate $estimate)
     {
         $this->writer->update($estimate, $request->validated());
-        $this->toast("{$estimate->invoice_number} saved.");
 
-        return redirect()->route('estimates.show', $estimate);
+        return $this->afterSave($request, $estimate);
     }
 
     public function duplicate(Request $request, Estimate $estimate)

@@ -13,6 +13,7 @@ declare module '@inertiajs/core' {
         sharedPageProps: SharedProps;
         flashDataType: {
             composeInvoice?: number;
+            composeEstimate?: number;
             // A paid feature on the free plan: opens the upgrade dialog (EnsureTeamCanUse, Controller::upgradePrompt)
             upgrade?: { feature: import('./index').Feature; message: string };
             toast?: {

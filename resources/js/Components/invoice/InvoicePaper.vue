@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { formatMoney } from '@/lib/money';
 import { formatDate, today } from '@/lib/dates';
 import { quantityLabels, statusLabels } from '@/lib/status';
+import { initials } from '@/lib/utils';
 import { depositDue, num } from '@/lib/totals';
 import type { Business, Client, TaxCodes, Totals } from '@/types';
 import type { PaperInvoice } from '@/types/documents';
@@ -52,14 +53,6 @@ const taxShort = (code?: string | null) => (code && code !== 'none' && props.tax
 const businessName = computed(() => props.business?.name || props.invoice.from_name || 'Your business');
 // First line of a description is the title, the rest is detail, as on the PDF
 const lines = (text?: string | null) => (text ?? '').trim().split(/\r?\n/);
-const initials = computed(() =>
-    businessName.value
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((w) => [...w][0]?.toUpperCase())
-        .join(''),
-);
 const address = (c?: Client | null) =>
     [
         c?.billing_address_line1,
@@ -69,6 +62,11 @@ const address = (c?: Client | null) =>
     ]
         .filter(Boolean)
         .join('\n');
+// Empty dates and terms are left out. With no terms or PO number, the end date takes their column, as on the PDF.
+const endDate = computed(() => (isEstimate.value ? props.invoice.valid_until : props.invoice.due_date));
+const endLabel = computed(() => (isEstimate.value ? 'Valid until' : 'Due'));
+const terms = computed(() => (isEstimate.value ? '' : props.invoice.payment_terms));
+const hasDetails = computed(() => !!terms.value || !!props.invoice.po_number);
 // "2 hours × $150.00" under each line on a narrow sheet; plain "2 × $150.00" for quantities
 const unitWord = computed(() => ({ hours: 'hrs', days: 'days' })[props.invoice.quantity_label as string] ?? '');
 const contact = computed(() => [props.business?.email, props.business?.phone, props.business?.website].filter(Boolean));
@@ -84,7 +82,7 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
             <div class="min-w-0 @lg:col-span-2">
                 <img v-if="business?.logo_url" :src="business.logo_url" :alt="businessName" class="mb-3 max-h-12 max-w-40 object-contain" />
                 <div v-else class="mb-3 grid h-11 w-11 place-items-center rounded-md bg-navy text-sm font-bold text-white" aria-hidden="true">
-                    {{ initials }}
+                    {{ initials(businessName) }}
                 </div>
                 <div class="text-sm font-bold text-paper-ink">{{ businessName }}</div>
                 <div v-if="business" class="text-xs">
@@ -124,13 +122,19 @@ const contact = computed(() => [props.business?.email, props.business?.phone, pr
             <div>
                 <div class="font-semibold text-paper-ink">Issued</div>
                 <div>{{ formatDate(invoice.date) }}</div>
-                <div class="mt-1.5 font-semibold text-paper-ink">{{ isEstimate ? 'Valid until' : 'Due' }}</div>
-                <div>{{ formatDate(isEstimate ? invoice.valid_until : invoice.due_date) }}</div>
+                <template v-if="endDate && hasDetails"
+                    ><div class="mt-1.5 font-semibold text-paper-ink">{{ endLabel }}</div>
+                    <div>{{ formatDate(endDate) }}</div></template
+                >
             </div>
             <div class="min-w-0">
-                <template v-if="!isEstimate"
+                <template v-if="endDate && !hasDetails"
+                    ><div class="font-semibold text-paper-ink">{{ endLabel }}</div>
+                    <div>{{ formatDate(endDate) }}</div></template
+                >
+                <template v-if="terms"
                     ><div class="font-semibold text-paper-ink">Terms</div>
-                    <div class="mb-1.5">{{ invoice.payment_terms || '—' }}</div></template
+                    <div class="mb-1.5">{{ terms }}</div></template
                 >
                 <template v-if="invoice.po_number"
                     ><div class="font-semibold text-paper-ink">PO number</div>
