@@ -145,6 +145,20 @@ class ListsAndDashboardTest extends TestCase
                 ->loadDeferredProps('insights', fn ($reload) => $reload->has('chart')->has('topClients', 1)));
     }
 
+    public function test_dashboard_chart_marks_the_months_still_to_come(): void
+    {
+        $this->travelTo('2026-05-15 12:00:00');
+        $user = User::factory()->create();
+        $this->invoice($user, ['status' => 'sent', 'total' => 120, 'date' => '2026-05-02', 'due_date' => '2026-06-02']);
+
+        $this->actingAs($user)->get(route('dashboard', ['period' => 'year']))
+            ->assertInertia(fn ($page) => $page->loadDeferredProps('insights', fn ($reload) => $reload
+                ->has('chart', 12)
+                ->where('chart.4.label', 'May')->where('chart.4.outstanding', 120)->where('chart.4.upcoming', false)
+                ->where('chart.0.upcoming', false)
+                ->where('chart.5.upcoming', true)->where('chart.11.upcoming', true)));
+    }
+
     public function test_dashboard_groups_several_drafts_into_one_row(): void
     {
         $user = User::factory()->create();

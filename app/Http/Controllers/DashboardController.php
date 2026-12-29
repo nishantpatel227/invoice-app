@@ -117,6 +117,7 @@ class DashboardController extends Controller
     /** Collected (by payment date) vs still owed (by issue date) per bucket: weeks for short ranges, months otherwise. */
     private function chart(Collection $invoices, Collection $payments, CarbonImmutable $start, CarbonImmutable $end): array
     {
+        $today = BusinessDay::today();
         $weekly = $start->diffInDays($end) <= 62;
         $buckets = [];
 
@@ -154,6 +155,8 @@ class DashboardController extends Controller
             'label' => $b['label'],
             'collected' => round($b['collected'], 2),
             'outstanding' => round($b['outstanding'], 2),
+            // Still to come, so the chart's lines stop today; an invoice dated ahead still shows
+            'upcoming' => $b['from']->gt($today) && ! $b['collected'] && ! $b['outstanding'],
         ], $buckets);
     }
 

@@ -50,8 +50,6 @@
     --page: #f4f7fb;
     --late-soft: #f0908c;
     --late: #e0524d;
-    --bar-top: var(--primary);
-    --bar-end: var(--navy);
     --canopy: var(--navy);
     --navy: #0f1f56;
     --blue: #2b63d9;
@@ -118,7 +116,6 @@
     --paid-bg: #1f5a3f;
     --paid-fg: #c9f7da;
     --page: #141926;
-    --bar-end: #6f8fe0;
     --canopy: #1a2f78;
     --button: #a6d8ff;
     --ink-blue: #cfeaff;

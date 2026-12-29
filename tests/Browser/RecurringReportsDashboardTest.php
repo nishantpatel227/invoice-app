@@ -264,6 +264,32 @@ it('shows KPI cards that link to the filtered invoice list', function () {
         ->assertNoJavaScriptErrors();
 });
 
+it('draws money in as two lines, with the amounts on hover', function () {
+    visit('/dashboard?period=year')
+        ->wait(1.5)
+        ->assertCount('[data-test=money-chart] path.line', 2)
+        ->hover('[data-test=money-chart] svg')
+        ->assertSeeIn('[data-test=chart-tip]', 'Collected')
+        ->assertSeeIn('[data-test=chart-tip]', 'Outstanding')
+        ->assertNoJavaScriptErrors();
+});
+
+it('draws the same chart on Reports, with invoiced beside collected', function () {
+    visit('/reports')
+        ->wait(1.5)
+        ->assertCount('[data-test=money-chart] path.line', 2)
+        ->hover('[data-test=money-chart] svg')
+        ->assertSeeIn('[data-test=chart-tip]', 'Invoiced')
+        ->assertNoJavaScriptErrors();
+});
+
+it('keeps needs-attention rows on one short line on a desktop', function () {
+    $height = visit('/dashboard')->wait(1)
+        ->script("Math.max(...[...document.querySelectorAll('[aria-labelledby=h-att] li')].map((li) => li.offsetHeight))");
+
+    expect($height)->toBeGreaterThan(0)->toBeLessThanOrEqual(44);
+});
+
 it('opens the invoice from a needs-attention row', function () {
     $invoice = Invoice::where('team_id', $this->team->id)->overdue()->orderBy('due_date')->firstOrFail();
 

@@ -56,9 +56,10 @@
     --shadow-panel: 0 0 0 1px var(--edge), 0 1px 2px rgb(15 31 86 / 0.04), 0 16px 32px -24px rgb(15 31 86 / 0.28);
     --shadow-glass: inset 0 1px 0 var(--shine), 0 0 0 1px var(--edge-strong), 0 8px 24px -16px rgb(15 31 86 / 0.32);
     --shadow-float: inset 0 1px 0 var(--shine), 0 0 0 1px var(--edge-strong), 0 24px 48px -16px rgb(15 31 86 / 0.32);
-    /* Money received is navy and money still owed is ice blue. Gold is left for what is chosen, and for a client's yes */
-    --money-in: #2b59c3;
-    --money-in-end: var(--navy);
+    /* On charts, money received is navy and what it's compared with (still owed, invoiced) is ice blue, dark enough to
+       follow as a thin line. Gold is left for what is chosen, and for a client's yes */
+    --line-in: #2149a5;
+    --line-soft: var(--accent-edge);
 }
 [data-theme='dark'] {
     --page: #111623;
@@ -74,8 +75,7 @@
     --shadow-panel: 0 0 0 1px var(--edge), 0 16px 32px -20px rgb(0 0 0 / 0.6);
     --shadow-glass: inset 0 1px 0 var(--shine), 0 0 0 1px var(--edge-strong), 0 8px 24px -16px rgb(0 0 0 / 0.7);
     --shadow-float: inset 0 1px 0 var(--shine), 0 0 0 1px var(--edge-strong), 0 24px 48px -16px rgb(0 0 0 / 0.8);
-    --money-in: #a6d8ff;
-    --money-in-end: #6f9ff0;
+    --line-in: #a6d8ff;
     --accent: #3f5fc4;
     --accent-edge: #6f8fe0;
 }
@@ -351,6 +351,28 @@ header .btn-icon {
 }
 .kpis > * > :last-child {
     margin-top: 8px;
+}
+/* Each of the three has the colour of what it counts, strongest at the icon */
+.kpis > .tint {
+    background: linear-gradient(to top right, var(--card) 10%, var(--tint)) var(--card);
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--tint-edge) 45%, transparent),
+        0 16px 32px -24px color-mix(in srgb, var(--tint-edge) 70%, transparent);
+}
+.tint-owed {
+    --tint: var(--accent-soft);
+    --tint-edge: var(--accent-edge);
+}
+.tint-late {
+    --tint: var(--overdue-bg);
+    --tint-edge: var(--overdue-fg);
+}
+.tint-count {
+    --tint: var(--primary-soft);
+    --tint-edge: var(--primary);
+}
+.tint .chip {
+    background: var(--card);
 }
 @media (max-width: 63.999rem) {
     .kpis > :first-child,
