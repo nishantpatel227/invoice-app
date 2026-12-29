@@ -966,7 +966,11 @@
     [data-loading] .leaf {
         animation: sway var(--dur-sway) ease-in-out infinite;
     }
-    /* Public pages: the header logo draws itself once, like the loading logo (partials/boot), and sways on hover.
+    /* The leaf reaches past the logo's edge as it sways */
+    .logo-draw {
+        overflow: visible;
+    }
+    /* Every logo draws itself once, like the loading logo (partials/boot), and sways on hover.
        logo-leaf stays in each list, so it does not play again when the sway ends. */
     .ink {
         transform-box: fill-box;
@@ -983,7 +987,7 @@
         animation: logo-leaf var(--dur-long) var(--ease-out) calc(var(--stagger) * 11) backwards;
     }
     @media (hover: hover) {
-        a:hover > .logo-draw .leaf {
+        :is(a:hover > .logo-draw, .logo-draw:hover) .leaf {
             animation:
                 logo-leaf var(--dur-long) var(--ease-out) calc(var(--stagger) * 11) backwards,
                 sway var(--dur-sway) ease-in-out;
@@ -999,7 +1003,7 @@
         animation: none;
     }
     @media (hover: hover) {
-        a:hover > .logo-draw.drawn .leaf {
+        :is(a:hover > .logo-draw, .logo-draw:hover).drawn .leaf {
             animation: sway var(--dur-sway) ease-in-out;
         }
     }

@@ -34,4 +34,5 @@ Schedule::command('invoices:charge-late-fees')->dailyAt('14:20')->withoutOverlap
 Schedule::command('invoices:send-reminders')->dailyAt('14:30')->withoutOverlapping();
 
 // Trial ends in 3 days / trial ended emails to team owners
+Schedule::command('plans:end-free-pro')->hourly()->withoutOverlapping();
 Schedule::command('plans:send-trial-emails')->dailyAt('10:00')->withoutOverlapping();

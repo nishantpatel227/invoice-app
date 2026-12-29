@@ -10,7 +10,8 @@ use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Route middleware `feature:<name>`: the open team's plan must include the feature.
+ * Route middleware `feature:<name>`: the open team's plan must include the feature, or (saving a client or product
+ * on the free plan) have room for one more.
  * Pages and forms go back and open the upgrade dialog; JSON requests (autosave) get a 403.
  */
 class EnsureTeamCanUse
@@ -20,7 +21,7 @@ class EnsureTeamCanUse
         $feature = Feature::from($feature);
         $team = $request->user()?->currentTeam;
 
-        if ($team?->canUse($feature)) {
+        if ($team?->hasRoomFor($feature)) {
             return $next($request);
         }
 

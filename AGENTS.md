@@ -27,6 +27,12 @@ The owner should never have to point these out. Look at the real result (a pictu
 - **Every size and theme.** Phone (390 and 320 wide), tablet and computer, light and dark, with a dark logo, a long name, one item and many.
 - **Common mistakes.** For something new, first look up how good products do it and what people get wrong, then suggest improvements before being asked.
 
+## Releases go out as milestones
+
+- Working functions come first: a broken function is fixed before any new feature or visual change.
+- Collect changes on UAT and release them to involeaf.com together as a milestone, not one at a time. Only an urgent fix, such as something broken for customers, goes out alone, and only when the owner agrees.
+- Before a milestone goes live, test every main function on UAT from start to finish and give the owner one list: what works, what doesn't, and what they should try. Then wait for their yes.
+
 ## Verification
 
 Run `php artisan test --testsuite=Unit,Feature` for backend changes and `npm test` for frontend logic. Run `npm run build` to verify the frontend build and generate Wayfinder route helpers.

@@ -4,6 +4,7 @@ import { Head } from '@inertiajs/vue3';
 import Toaster from '@/Components/ui/Toaster.vue';
 import InvoLeafMark from '@/Components/InvoLeafMark.vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
+import { initials } from '@/lib/utils';
 import type { Business } from '@/types';
 import { onMounted, ref } from 'vue';
 
@@ -32,7 +33,7 @@ onMounted(measure);
                 @load="measure"
             />
             <span v-else class="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-button text-lg font-semibold text-button-foreground">{{
-                business.name?.charAt(0)
+                initials(business.name)
             }}</span>
             <div class="min-w-0">
                 <div class="truncate text-lg font-semibold" :class="business.logo_url && !symbol && 'sr-only'">{{ business.name }}</div>

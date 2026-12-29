@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** Features only Pro (or a trial) includes. Everything not listed here is free. */
+/** Features only Pro (or a trial) includes. Everything not listed here is free. Free has a few clients and products: freeLimit(). */
 enum Feature: string
 {
     case Clients = 'clients';
@@ -21,12 +21,18 @@ enum Feature: string
     case Expenses = 'expenses';
     case Teams = 'teams';
 
-    /** For messages: "Saved clients are part of Pro." */
+    /** How many the free plan can save, for features it has a taste of. */
+    public function freeLimit(): int
+    {
+        return (int) config("plans.plans.free.limits.{$this->value}", 0);
+    }
+
+    /** For messages: "Estimates are part of Pro." */
     public function label(): string
     {
         return match ($this) {
-            self::Clients => 'Saved clients',
-            self::Products => 'Saved products and services',
+            self::Clients => 'Unlimited clients',
+            self::Products => 'Unlimited products and services',
             self::Estimates => 'Estimates',
             self::Emailing => 'Unlimited emailing',
             self::Portal => 'Client portal links',
@@ -47,8 +53,8 @@ enum Feature: string
     public function description(): string
     {
         return match ($this) {
-            self::Clients => 'Save clients once and pick them on every invoice.',
-            self::Products => 'What you sell often, ready to add to a line.',
+            self::Clients => 'Save everyone you bill and pick them on any invoice. Free saves '.$this->freeLimit().'.',
+            self::Products => 'Everything you sell often, ready to add to a line. Free saves '.$this->freeLimit().'.',
             self::Estimates => 'Send quotes your clients accept online, then turn them into invoices.',
             self::Emailing => 'Email as many invoices as you need, plus estimates and statements. Free sends 10 invoices a day.',
             self::Portal => 'A private page where each client sees everything you’ve sent them.',
@@ -67,6 +73,10 @@ enum Feature: string
 
     public function upgradeMessage(): string
     {
+        if ($limit = $this->freeLimit()) {
+            return "The free plan includes {$limit} saved ".str($this === self::Clients ? 'client' : 'product')->plural($limit).'. Upgrade to Pro for more.';
+        }
+
         return $this->label().(in_array($this, [self::Emailing, self::Expenses], true) ? ' is' : ' are').' part of Pro.';
     }
 }

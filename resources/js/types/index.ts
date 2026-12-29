@@ -38,7 +38,11 @@ export interface Plan {
     pastDue: boolean;
     /** Cancelled: paid until this date. */
     endsAt: string | null;
+    /** Pro from InvoLeaf with nothing to pay, until this date. */
+    freeUntil: string | null;
     seats: number;
+    /** How many can be saved on this plan; null = no limit. */
+    limits: { clients: number | null; products: number | null };
     features: Record<Feature, boolean>;
 }
 

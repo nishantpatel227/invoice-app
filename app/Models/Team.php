@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $trial_ends_at
  * @property Carbon|null $subscription_renews_at
  * @property Carbon|null $payment_failed_at
+ * @property Carbon|null $free_pro_until
  */
 class Team extends Model
 {
@@ -65,6 +66,7 @@ class Team extends Model
             'subscription_renews_at' => 'datetime',
             'subscription_cancels' => 'boolean',
             'payment_failed_at' => 'datetime',
+            'free_pro_until' => 'datetime',
             'stripe_secret' => 'encrypted',
             'stripe_webhook_secret' => 'encrypted',
         ];
@@ -97,6 +99,12 @@ class Team extends Model
         ])->save();
     }
 
+    /** Pro from InvoLeaf with nothing to pay (admin area), until free_pro_until when that's set (plans:end-free-pro). */
+    public function hasFreePro(): bool
+    {
+        return $this->plan === 'paid' && ! in_array($this->subscription_status, StripeBilling::PAID_STATUSES, true);
+    }
+
     /** The plan whose features and seats apply now: paid while subscribed or on trial, otherwise free. */
     public function currentPlan(): string
     {
@@ -106,6 +114,36 @@ class Team extends Model
     public function canUse(Feature $feature): bool
     {
         return in_array($feature->value, config("plans.plans.{$this->currentPlan()}.features", []), true);
+    }
+
+    /** Whether one more client or product can be saved: always on Pro, up to the limit on Free. */
+    public function hasRoomFor(Feature $feature): bool
+    {
+        if ($this->canUse($feature)) {
+            return true;
+        }
+
+        return match ($feature) {
+            Feature::Clients => $this->clients()->count() < $feature->freeLimit(),
+            Feature::Products => $this->products()->count() < $feature->freeLimit(),
+            default => false,
+        };
+    }
+
+    /**
+     * The clients or products new invoices can use: null for all of them (Pro), else the newest, up to the free
+     * plan's limit. After a trial the rest are kept but locked, until there's room or the team is on Pro.
+     *
+     * @return list<int>|null
+     */
+    public function usableIds(Feature $feature): ?array
+    {
+        if ($this->canUse($feature)) {
+            return null;
+        }
+        $saved = $feature === Feature::Products ? $this->products()->where('is_active', true) : $this->clients();
+
+        return $saved->orderByDesc('id')->limit($feature->freeLimit())->pluck('id')->all();
     }
 
     /** People who can use the team, the owner included. */
@@ -159,7 +197,12 @@ class Team extends Model
             'pastDue' => $this->subscription_status === 'past_due',
             // Cancelled: paid until this date, then free
             'endsAt' => $this->plan === 'paid' && $this->subscription_cancels ? $this->subscription_renews_at?->toIso8601String() : null,
+            // Pro for free, with an end date
+            'freeUntil' => $this->hasFreePro() ? $this->free_pro_until?->toIso8601String() : null,
             'seats' => $this->seatLimit(),
+            // How many can be saved on this plan; null = no limit
+            'limits' => collect([Feature::Clients, Feature::Products])
+                ->mapWithKeys(fn (Feature $f) => [$f->value => $this->canUse($f) ? null : $f->freeLimit()])->all(),
             'features' => collect(Feature::cases())->mapWithKeys(fn (Feature $f) => [$f->value => $this->canUse($f)])->all(),
         ];
     }
@@ -227,10 +270,11 @@ class Team extends Model
         return $this->acceptsOnlinePayments() && $this->canUse(Feature::OnlinePayments);
     }
 
-    /** Teams on Pro or a trial, for scheduled jobs (same rule as currentPlan()). */
+    /** Teams on Pro or a trial, for scheduled jobs (same rule as currentPlan()). None for a blocked owner: nothing goes out for them. */
     public function scopeWithPaidFeatures(Builder $query): Builder
     {
-        return $query->where(fn ($q) => $q->where('plan', 'paid')->orWhere('trial_ends_at', '>', now()));
+        return $query->where(fn ($q) => $q->where('plan', 'paid')->orWhere('trial_ends_at', '>', now()))
+            ->whereDoesntHave('owner', fn ($q) => $q->whereNotNull('blocked_at'));
     }
 
     /** @return BelongsTo<User, $this> */

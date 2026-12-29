@@ -11,6 +11,34 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## Free accounts save 3 clients and 1 product (2026-12-29)
+
+- **Save the people you bill.** The free plan now saves up to 3 clients and 1 product or service, to pick on any invoice. Pro still has no limit.
+- **Clear when it's full.** Adding one more opens a message that says what Free includes, without leaving the invoice you're on. Deleting one makes room.
+- **Nothing is lost after a trial.** All clients and products are kept. New invoices use the 3 newest clients and the newest product. The others show as locked, and can still be found, opened, changed and deleted.
+
+## Small fixes from the full test (2026-12-29)
+
+- **Email an estimate straight from the editor.** Save & review email saves it and opens the email, as for invoices. It used to offer only "mark sent". You can still mark one sent without emailing from its page.
+- **Nothing covers Send on a phone.** The "saved" message no longer sits on top of the email window.
+- **No more dashes for empty details.** An invoice or estimate without terms, a due date or an expiry date leaves them out, in the preview, on the client's page and in the PDF.
+- **The same initials everywhere.** A business without a logo shows the same two letters at the top of the client page as on the invoice.
+
+## Manage your users (2026-12-29)
+
+For the owner's private admin area (`/admin`, #201):
+
+- **Solve support problems yourself.** Add, edit, block, unblock or delete a user, send a password reset or confirmation email, sign someone out everywhere, turn off two-factor sign-in for a lost phone, or change a role.
+- **Manage membership.** Give Pro for free, with or without an end date, start or extend a trial, and cancel or resume a paid plan. Refunds stay in Stripe.
+- **Safe by design.** Every change asks for your password. All but simple emails and new accounts ask why. Deleting also asks for the person's email and stops their subscription first; if Stripe doesn't answer, nothing is deleted. Admin accounts can't be blocked or deleted here.
+- **A record of everything.** Changes shows who did what, when and why. When an account is deleted, the record stays without the person's email.
+- **InvoLeaf's own emails carry their logo inside**, like the emails to your clients, so it never shows as a broken picture.
+
+## One logo everywhere (2026-12-29)
+
+- **The browser tab shows the real logo**, with its two written lines. They were missing.
+- **The logo moves the same way on every page.** It draws itself when the site opens and its leaf sways when you point at it: in the side menu, the phone's top bar, the footer and your clients' pages too, not only on the home page.
+
 ## Clearer emails to your clients (2026-12-29)
 
 - **In the order people read:** your message, the amount and due date, the button, how to pay, then your thank-you and name at the very end. If you wrote your own message, its closing line moves there too.

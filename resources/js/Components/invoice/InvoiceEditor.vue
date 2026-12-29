@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
 import axios from 'axios';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem } from 'reka-ui';
-import { Check, CircleAlert, Eye, Info, LoaderCircle, Send, Trash2 } from 'lucide-vue-next';
+import { Check, CircleAlert, Eye, Info, LoaderCircle, Send, Trash2, Lock } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ClientPicker from './ClientPicker.vue';
 import StepInput from './StepInput.vue';
@@ -29,6 +29,9 @@ import type { EditorProps } from '@/types/documents';
 const props = withDefaults(defineProps<EditorProps & { kind?: 'invoice' | 'estimate' }>(), {
     kind: 'invoice',
     invoice: null,
+    canAddClient: true,
+    lockedClients: () => [],
+    lockedProducts: () => [],
     usedNumbers: () => [],
     clientId: null,
     products: () => [],
@@ -327,13 +330,14 @@ function addProduct(product: Product) {
 const productQuery = ref('');
 // Room the products list leaves at the screen's edges: phones keep it above the tab bar and the Save bar (#156)
 const menuRoom = () => ({ top: 16, right: 16, left: 16, bottom: window.matchMedia('(max-width: 47.999rem)').matches ? 170 : 96 });
-const shownProducts = computed(() => {
+const productMatches = (p: { name: string; description?: string | null }) => {
     const q = productQuery.value.trim().toLowerCase();
-    return (q ? props.products.filter((p) => p.name.toLowerCase().includes(q) || p.description?.toLowerCase().includes(q)) : props.products).slice(
-        0,
-        30,
-    );
+    return !q || p.name.toLowerCase().includes(q) || !!p.description?.toLowerCase().includes(q);
+};
+const shownProducts = computed(() => {
+    return props.products.filter(productMatches).slice(0, 30);
 });
+const shownLockedProducts = computed(() => props.lockedProducts.filter(productMatches).slice(0, 30));
 function removeItem(index: number) {
     const [removed] = form.items.splice(index, 1);
     if (!form.items.length) form.items.push(blankItem());
@@ -391,12 +395,8 @@ const saveState = ref<SaveState>(isEdit.value ? 'saved' : 'new');
 const savedAt = ref<Date | null>(null);
 
 const canAskDeposit = usePlanFeature('deposits');
-// Every plan emails invoices; Free up to 10 a day, which the server checks (#158)
-const canEmailInvoice = computed(() => !isEstimate.value);
-function finishDraft() {
-    if (canEmailInvoice.value) submit('draft', true);
-    else submit('sent');
-}
+// Saves the draft and opens its email to check. Every plan emails invoices; Free up to 10 a day, which the server checks (#158)
+const finishDraft = () => submit('draft', true);
 
 /** Optional boxes stay behind small "+" links until they're opened, already filled in, or have something wrong */
 const extras = {
@@ -663,7 +663,13 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                         </template>
                         <template v-else>
                             <span class="tag">{{ isEstimate ? 'For' : 'Bill to' }}</span>
-                            <ClientPicker v-model="form.client_id" :clients="clients" :invalid="!!form.errors.client_id" />
+                            <ClientPicker
+                                v-model="form.client_id"
+                                :clients="clients"
+                                :locked="lockedClients"
+                                :can-add="canAddClient"
+                                :invalid="!!form.errors.client_id"
+                            />
                             <p v-if="form.errors.client_id" class="err" role="alert">{{ form.errors.client_id }}</p>
                             <div v-if="client" class="said mt-2">
                                 <div v-if="clientAddress">{{ clientAddress }}</div>
@@ -831,7 +837,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 <p v-if="form.errors.items" class="err" role="alert">{{ form.errors.items }}</p>
                 <div class="adds mt-2">
                     <button type="button" class="add" @click="addItem()">Add line</button>
-                    <DropdownMenuRoot v-if="products.length" @update:open="(o) => o && (productQuery = '')">
+                    <DropdownMenuRoot v-if="products.length || lockedProducts.length" @update:open="(o) => o && (productQuery = '')">
                         <DropdownMenuTrigger class="add plain">From products & services</DropdownMenuTrigger>
                         <DropdownMenuPortal>
                             <!-- Kept 16px inside the screen, and clear of the bars at the bottom: the tab bar and Save bar on phones (#156) -->
@@ -841,7 +847,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                                 :collision-padding="menuRoom()"
                                 class="menu pop max-h-[min(20rem,var(--reka-dropdown-menu-content-available-height))] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto"
                             >
-                                <div v-if="products.length > 8" class="p-1.5">
+                                <div v-if="products.length + lockedProducts.length > 8" class="p-1.5">
                                     <input
                                         v-model="productQuery"
                                         class="field h-9"
@@ -861,7 +867,18 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                                         >{{ formatMoney(p.unit_price, currency) }}<template v-if="p.unit"> / {{ p.unit }}</template></span
                                     >
                                 </DropdownMenuItem>
-                                <p v-if="!shownProducts.length" class="px-3 py-2 text-sm text-muted-foreground">Nothing matches.</p>
+                                <DropdownMenuItem
+                                    v-for="p in shownLockedProducts"
+                                    :key="`locked-${p.id}`"
+                                    class="menu-i text-muted-foreground"
+                                    :aria-label="`${p.name}, locked on Free`"
+                                    @select="openUpgrade('products')"
+                                >
+                                    <span class="min-w-0 flex-1 truncate font-medium">{{ p.name }}</span><Lock class="ic shrink-0" />
+                                </DropdownMenuItem>
+                                <p v-if="!shownProducts.length && !shownLockedProducts.length" class="px-3 py-2 text-sm text-muted-foreground">
+                                    Nothing matches.
+                                </p>
                             </DropdownMenuContent>
                         </DropdownMenuPortal>
                     </DropdownMenuRoot>
@@ -1044,7 +1061,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
             <button type="button" class="btn-secondary" data-test="open-preview" @click="preview = true"><Eye class="ic" />Preview</button>
             <button v-if="isDraft" type="button" class="btn-secondary" :disabled="form.processing" @click="submit('draft')">Save draft</button>
             <button v-if="isDraft" type="button" class="btn-primary" :disabled="form.processing" @click="finishDraft">
-                <Send class="ic" />{{ canEmailInvoice ? 'Save & review email' : 'Save & mark sent (no email)' }}
+                <Send class="ic" />Save & review email
             </button>
             <button v-else type="button" class="btn-primary" :disabled="form.processing" @click="submit()"><Check class="ic" />Save changes</button>
         </div>
@@ -1062,14 +1079,8 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 <button v-if="isDraft" type="button" class="btn-secondary btn-sm h-12" :disabled="form.processing" @click="submit('draft')">
                     Save draft
                 </button>
-                <button
-                    type="button"
-                    class="btn-primary btn-sm h-12"
-                    :aria-label="isDraft && !canEmailInvoice ? 'Mark sent (no email)' : undefined"
-                    :disabled="form.processing"
-                    @click="isDraft ? finishDraft() : submit()"
-                >
-                    {{ isDraft ? (canEmailInvoice ? 'Review email' : 'Mark sent') : 'Save changes' }}
+                <button type="button" class="btn-primary btn-sm h-12" :disabled="form.processing" @click="isDraft ? finishDraft() : submit()">
+                    {{ isDraft ? 'Review email' : 'Save changes' }}
                 </button>
             </div>
         </div>

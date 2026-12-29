@@ -14,29 +14,39 @@ use App\Support\Taxes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
 
 /** What the invoice and estimate controllers share: editor data, autosave, email defaults. */
 trait EditsDocuments
 {
     /**
-     * Everything the editor needs besides the document itself. On the free plan "Bill to" is typed:
-     * no saved clients to pick (except the one the document already has) and no saved products.
+     * Everything the editor needs besides the document itself. The free plan picks from its few saved clients
+     * and products (Team::usableIds); a document keeps the client it already has.
      */
     private function editorProps(Request $request, ?Invoice $doc = null): array
     {
         $user = $request->user();
         $team = $user->currentTeam;
+        $clientIds = $team->usableIds(Feature::Clients);
+        $productIds = $team->usableIds(Feature::Products);
 
         return [
             'user' => $user->only('id', 'name', 'email'),
             // The document's own client stays, even from the trash
             'clients' => $user->clients()->withTrashed()
                 ->where(fn ($q) => $q->whereKey($doc?->client_id ?? 0)
-                    ->when($team->canUse(Feature::Clients), fn ($q) => $q->orWhereNull('clients.deleted_at')))
+                    ->orWhere(fn ($q) => $q->whereNull('clients.deleted_at')
+                        ->when($clientIds !== null, fn ($q) => $q->whereKey($clientIds))))
                 ->orderBy('name')->get(),
-            'products' => $team->canUse(Feature::Products)
-                ? $team->products()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'description', 'unit_price', 'unit', 'tax_code'])
-                : [],
+            // Free plan, past its limit: shown locked, so looking for one doesn't come up empty
+            'lockedClients' => $clientIds === null ? [] : $user->clients()->whereKeyNot(array_filter([...$clientIds, $doc?->client_id]))
+                ->orderBy('name')->get(['clients.id', 'name', 'company_name', 'email']),
+            'canAddClient' => $team->hasRoomFor(Feature::Clients),
+            'products' => $team->products()->where('is_active', true)
+                ->when($productIds !== null, fn ($q) => $q->whereKey($productIds))
+                ->orderBy('name')->get(['id', 'name', 'description', 'unit_price', 'unit', 'tax_code']),
+            'lockedProducts' => $productIds === null ? [] : $team->products()->where('is_active', true)
+                ->whereKeyNot($productIds)->orderBy('name')->get(['id', 'name', 'description']),
             'taxCodes' => config('taxes.codes'),
             'taxByProvince' => config('taxes.by_province'),
             'provinces' => config('taxes.provinces'),
@@ -60,6 +70,23 @@ trait EditsDocuments
             ->where('team_id', $request->user()->current_team_id)
             ->when($except, fn ($q) => $q->whereKeyNot($except->id))
             ->pluck('invoice_number');
+    }
+
+    /**
+     * On to the document's page. "Save & review email" opens the email there (composeInvoice or composeEstimate), which
+     * already shows it was saved: a message would cover the Send button on a phone, so it only comes with a new number.
+     */
+    private function afterSave(InvoiceRequest $request, Invoice $doc, string $renumbered = '', bool $created = false): RedirectResponse
+    {
+        $compose = $doc->status === 'draft' && $request->boolean('compose_email');
+        if ($compose) {
+            Inertia::flash('compose'.ucfirst($doc::TYPE), $doc->id);
+        }
+        if (! $compose || $renumbered) {
+            $this->toast("{$doc->invoice_number} saved".($created && $doc->status === 'sent' ? ' and marked sent.' : '.').$renumbered);
+        }
+
+        return redirect()->route($doc::TYPE.'s.show', $doc);
     }
 
     private function renumbered(InvoiceRequest $request, Invoice $doc): string

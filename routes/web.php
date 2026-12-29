@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\ActivityController;
+use App\Http\Controllers\Admin\ActionLogController;
+use App\Http\Controllers\Admin\UserActionController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\SocialLoginController;
 use App\Http\Controllers\BackgroundHealthController;
 use App\Http\Controllers\BillingController;
@@ -100,6 +103,35 @@ Route::post('/stripe/billing-webhook', BillingWebhookController::class)->middlew
 Route::post('/stripe/webhook/{team}', StripeWebhookController::class)->middleware('throttle:120,1')->name('stripe.webhook');
 
 // 🔒 Authenticated Routes
+// The owner's admin area (#201): only ADMIN_EMAILS accounts, a 404 for everyone else, so no 'auth' redirect here
+Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
+    Route::redirect('/', '/admin/users')->name('home');
+    Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+    Route::get('/users/{user}', [AdminUserController::class, 'show'])->whereNumber('user')->name('users.show');
+    Route::get('/changes', ActionLogController::class)->name('changes');
+
+    // Every change asks for the password again
+    Route::middleware(['password.confirm', 'throttle:30,1'])->controller(UserActionController::class)->group(function () {
+        Route::post('/users', 'store')->name('users.store');
+        Route::prefix('/users/{user}')->whereNumber(['user', 'team'])->name('users.')->group(function () {
+            Route::put('/', 'update')->name('update');
+            Route::delete('/', 'destroy')->name('destroy');
+            Route::post('/password-reset', 'sendPasswordReset')->name('password-reset');
+            Route::post('/verification', 'sendVerification')->name('verification');
+            Route::post('/sign-out', 'signOut')->name('sign-out');
+            Route::delete('/two-factor', 'resetTwoFactor')->name('two-factor');
+            Route::post('/block', 'block')->name('block');
+            Route::delete('/block', 'unblock')->name('unblock');
+            Route::put('/teams/{team}/role', 'role')->name('role');
+            Route::post('/teams/{team}/free-pro', 'givePro')->name('give-pro');
+            Route::delete('/teams/{team}/free-pro', 'takeProBack')->name('take-pro');
+            Route::put('/teams/{team}/trial', 'trial')->name('trial');
+            Route::post('/teams/{team}/cancel', 'cancelPlan')->name('cancel-plan');
+            Route::post('/teams/{team}/resume', 'resumePlan')->name('resume-plan');
+        });
+    });
+});
+
 Route::middleware('auth')->group(function () {
 
     // Dashboard
@@ -187,8 +219,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/recurring/{recurring}', [RecurringController::class, 'destroy'])->name('recurring.destroy');
 
     // Products and services
-    Route::resource('products', ProductController::class)->only(['index', 'destroy']);
-    Route::resource('products', ProductController::class)->only(['store', 'update'])->middleware('feature:products');
+    Route::resource('products', ProductController::class)->only(['index', 'update', 'destroy']);
+    Route::resource('products', ProductController::class)->only(['store'])->middleware('feature:products');
 
     // Expenses: logging and billing them on needs the paid plan; ones already logged can still be seen and deleted
     Route::middleware('feature:expenses')->group(function () {
@@ -226,9 +258,9 @@ Route::middleware('auth')->group(function () {
 
     // Clients
     Route::post('/clients/bulk', [ClientController::class, 'bulk'])->name('clients.bulk');
-    // On the free plan, saved clients can still be opened and deleted, but not added or changed
-    Route::resource('clients', ClientController::class)->only(['create', 'store', 'edit', 'update'])->middleware('feature:clients');
-    Route::resource('clients', ClientController::class)->only(['index', 'show', 'destroy']);
+    // The free plan can add a few (config/plans.php) and always open, change and delete the ones it has
+    Route::resource('clients', ClientController::class)->only(['create', 'store'])->middleware('feature:clients');
+    Route::resource('clients', ClientController::class)->only(['index', 'show', 'edit', 'update', 'destroy']);
 
     // Everything a client owes, as a PDF or by email
     Route::get('/clients/{client}/statement', [ClientController::class, 'statement'])->middleware('feature:statements')->name('clients.statement');

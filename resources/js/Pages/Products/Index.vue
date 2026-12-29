@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
-import { BookOpen, Plus, Search } from 'lucide-vue-next';
+import { BookOpen, Lock, Plus, Search } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import RowMenu from '@/Components/ui/RowMenu.vue';
 import EmptyState from '@/Components/ui/EmptyState.vue';
@@ -11,12 +11,22 @@ import SelectField from '@/Components/ui/SelectField.vue';
 import ConfirmDialog from '@/Components/ui/ConfirmDialog.vue';
 import { formatMoney } from '@/lib/money';
 import { plural } from '@/lib/utils';
-import { useCan } from '@/lib/can';
+import { useCan, usePlanLimit } from '@/lib/can';
+import { openUpgrade } from '@/lib/plan';
 import productsRoutes from '@/routes/products';
 import type { Product, TaxCodes } from '@/types';
 
 const can = useCan();
-const props = defineProps<{ products: Product[]; q: string; units: string[]; taxCodes: TaxCodes; currency: string }>();
+const props = defineProps<{
+    products: Product[];
+    total: number;
+    /** Free plan: the ones new invoices can use; null = all */
+    usableIds: number[] | null;
+    q: string;
+    units: string[];
+    taxCodes: TaxCodes;
+    currency: string;
+}>();
 
 const search = ref(props.q ?? '');
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -52,6 +62,11 @@ function edit(p: Product | null = null) {
     form.clearErrors();
     editing.value = p ?? {};
 }
+// Free plan: one product, then the upgrade prompt
+const limit = usePlanLimit('products');
+const over = computed(() => limit.value !== null && props.total > limit.value);
+const isLocked = (p: Product) => over.value && p.is_active && !props.usableIds?.includes(p.id);
+const add = () => (limit.value !== null && props.total >= limit.value ? openUpgrade('products') : edit());
 function save() {
     const opts = { preserveScroll: true, onSuccess: () => (editing.value = null) };
     const id = editing.value && 'id' in editing.value ? editing.value.id : null;
@@ -68,7 +83,7 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
 <template>
     <AuthenticatedLayout title="Products & services" subtitle="What you sell often, ready to add.">
         <template #actions
-            ><button v-if="can.edit" type="button" class="btn-primary" @click="edit()"><Plus class="ic" />New product or service</button></template
+            ><button v-if="can.edit" type="button" class="btn-primary" @click="add"><Plus class="ic" />New product or service</button></template
         >
 
         <EmptyState
@@ -79,7 +94,7 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
             class="rise"
             style="--i: 1"
         >
-            <button v-if="can.edit" type="button" class="btn-primary" @click="edit()"><Plus class="ic" />New product or service</button>
+            <button v-if="can.edit" type="button" class="btn-primary" @click="add"><Plus class="ic" />New product or service</button>
         </EmptyState>
 
         <section v-else class="panel rise p-0" style="--i: 1">
@@ -94,8 +109,13 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
                         aria-label="Search products and services"
                     />
                 </div>
-                <span class="text-sm text-muted-foreground">{{ plural(products.length, 'item') }}</span>
+                <span class="text-sm text-muted-foreground">{{
+                    limit !== null && !over && !search ? `${total} of ${limit} on Free` : plural(products.length, 'item')
+                }}</span>
             </div>
+            <p v-if="over" class="px-4 pb-3 text-sm text-muted-foreground" data-test="over-limit">
+                On Free, new invoices can use your {{ limit === 1 ? 'newest product' : `${limit} newest products` }}. The others are kept, but locked.
+            </p>
             <ul>
                 <li
                     v-for="p in products"
@@ -104,10 +124,11 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
                     :class="[can.edit && 'row-tap', !p.is_active && 'opacity-60']"
                 >
                     <div class="min-w-0 flex-1">
-                        <div class="font-medium">
+                        <div class="flex items-center gap-1.5 font-medium">
+                            <Lock v-if="isLocked(p)" class="ic shrink-0 text-muted-foreground" role="img" aria-label="Locked on Free" />
                             <button v-if="can.edit" type="button" class="row-open" :aria-label="`Edit ${p.name}`" @click="edit(p)">
                                 {{ p.name }}</button><template v-else>{{ p.name }}</template>
-                            <span v-if="!p.is_active" class="badge b-draft ml-1">Hidden</span>
+                            <span v-if="!p.is_active" class="badge b-draft">Hidden</span>
                         </div>
                         <div v-if="p.description" class="line-clamp-1 text-sm text-muted-foreground">{{ p.description }}</div>
                     </div>

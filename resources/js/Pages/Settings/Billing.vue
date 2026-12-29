@@ -116,18 +116,20 @@ onUnmounted(() => clearInterval(timer));
                                 Your first payment of {{ intervalPrice }} is on {{ formatDate(subscription.renewsAt) }}, when your trial ends.
                             </template>
                             <template v-else-if="active">Renews on {{ formatDate(subscription?.renewsAt) }} for {{ intervalPrice }}.</template>
-                            <template v-else-if="plan?.subscribed">Set up by InvoLeaf, with nothing to pay.</template>
+                            <template v-else-if="plan?.subscribed"
+                                >Set up by InvoLeaf, with nothing to pay{{ plan.freeUntil ? ` until ${formatDate(plan.freeUntil)}` : '' }}.</template
+                            >
                             <template v-else-if="plan?.onTrial">
                                 {{ trialDays > 0 ? `${plural(trialDays, 'day')} left (ends ${formatDate(plan.trialEndsAt)})` : 'Ends today' }}.
                                 Subscribe now and you won’t be charged until the trial ends.
                             </template>
                             <template v-else-if="plan?.canStartTrial">
-                                Unlimited invoices and PDFs, and 10 invoice emails a day. Try clients, estimates, unlimited emailing, reminders and
-                                more free for {{ plan.trialDays }} days, no card needed.
+                                Unlimited invoices and PDFs, 10 invoice emails a day, 3 saved clients and 1 product. Try more of each, estimates,
+                                unlimited emailing, reminders and more free for {{ plan.trialDays }} days, no card needed.
                             </template>
                             <template v-else
-                                >Unlimited invoices and PDFs, and 10 invoice emails a day. Upgrade for clients, estimates, unlimited emailing,
-                                reminders and more.</template
+                                >Unlimited invoices and PDFs, 10 invoice emails a day, 3 saved clients and 1 product. Upgrade for more of each,
+                                estimates, unlimited emailing, reminders and more.</template
                             >
                         </p>
                     </div>

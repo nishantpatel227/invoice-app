@@ -10,6 +10,12 @@ export function useCan() {
 
 export const roleLabels: Record<string, string> = { owner: 'Owner', accountant: 'Accountant', viewer: 'Viewer' };
 
+/** How many clients or products the open team's plan can save; null = no limit. */
+export function usePlanLimit(what: 'clients' | 'products') {
+    const page = usePage();
+    return computed(() => page.props.auth?.plan?.limits[what] ?? null);
+}
+
 /** Whether the open team's plan includes a paid feature (from Team::planSummary on the server). */
 export function usePlanFeature(feature: Feature) {
     const page = usePage();

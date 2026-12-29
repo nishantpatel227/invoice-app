@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Feature;
 use App\Http\Requests\ClientRequest;
 use App\Models\Client;
 use App\Support\ClientStatement;
@@ -52,6 +53,7 @@ class ClientController extends Controller
             'clients' => $clients,
             'filters' => $filters,
             'total' => $request->user()->clients()->count(),
+            'usableIds' => $request->user()->currentTeam->usableIds(Feature::Clients),
         ]);
     }
 
@@ -85,6 +87,8 @@ class ClientController extends Controller
 
         return Inertia::render('Clients/Show', [
             'client' => $client,
+            // Free plan: past its limit, a client is kept but new invoices can't use it
+            'usable' => in_array($client->id, $client->team->usableIds(Feature::Clients) ?? [$client->id], true),
             'stats' => [
                 'outstanding' => round((float) (clone $invoices)->where('status', 'sent')->sum(DB::raw('total - amount_paid')), 2),
                 'collected' => round((float) (clone $invoices)->sum('amount_paid'), 2),

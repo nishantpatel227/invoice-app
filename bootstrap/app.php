@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureTeamCanUse;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
@@ -28,7 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // `feature:reports` etc.: the open team's plan must include it (config/plans.php)
-        $middleware->alias(['feature' => EnsureTeamCanUse::class]);
+        $middleware->alias(['feature' => EnsureTeamCanUse::class, 'admin' => EnsureAdmin::class]);
 
         // Stripe can't send a CSRF token; the webhook checks Stripe's signature instead
         $middleware->validateCsrfTokens(except: ['stripe/webhook/*', 'stripe/billing-webhook']);

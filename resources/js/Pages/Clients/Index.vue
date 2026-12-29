@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
-import { Plus, Search, Trash2, Users, X } from 'lucide-vue-next';
+import { Lock, Plus, Search, Trash2, Users, X } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
 import SortHeader from '@/Components/ui/SortHeader.vue';
@@ -12,7 +12,8 @@ import { useFilters } from '@/Composables/useFilters';
 import { useSelection } from '@/Composables/useSelection';
 import { formatMoney } from '@/lib/money';
 import { plural } from '@/lib/utils';
-import { useCan } from '@/lib/can';
+import { useCan, usePlanLimit } from '@/lib/can';
+import { openUpgrade } from '@/lib/plan';
 import clientsRoutes from '@/routes/clients';
 import type { Client, Paginated } from '@/types';
 
@@ -28,7 +29,22 @@ const props = defineProps<{
     clients: Paginated<ClientRow>;
     filters: { q: string; sort: string; dir: string };
     total: number;
+    /** Free plan: the ones new invoices can use; null = all */
+    usableIds: number[] | null;
 }>();
+
+// Free plan: a few clients, then the upgrade prompt
+const limit = usePlanLimit('clients');
+const over = computed(() => limit.value !== null && props.total > limit.value);
+const subtitle = computed(() =>
+    limit.value !== null && !over.value ? `${props.total} of ${plural(limit.value, 'client')} on Free` : plural(props.total, 'client'),
+);
+const isLocked = (id: number) => over.value && !props.usableIds?.includes(id);
+function canVisitNew() {
+    if (limit.value === null || props.total < limit.value) return true;
+    openUpgrade('clients');
+    return false;
+}
 
 const { filters, loading, sortBy } = useFilters(clientsRoutes.index().url, { q: props.filters.q, sort: props.filters.sort, dir: props.filters.dir });
 const rows = computed(() => props.clients.data);
@@ -54,9 +70,9 @@ function destroySelected() {
 </script>
 
 <template>
-    <AuthenticatedLayout title="Clients" :subtitle="plural(total, 'client')">
+    <AuthenticatedLayout title="Clients" :subtitle="subtitle">
         <template #actions>
-            <Link v-if="can.edit" :href="clientsRoutes.create().url" class="btn-primary"><Plus class="ic" />New client</Link>
+            <Link v-if="can.edit" :href="clientsRoutes.create().url" class="btn-primary" :on-before="canVisitNew"><Plus class="ic" />New client</Link>
         </template>
 
         <EmptyState
@@ -67,7 +83,7 @@ function destroySelected() {
             class="rise"
             style="--i: 1"
         >
-            <Link v-if="can.edit" :href="clientsRoutes.create().url" class="btn-primary"><Plus class="ic" />New client</Link>
+            <Link v-if="can.edit" :href="clientsRoutes.create().url" class="btn-primary" :on-before="canVisitNew"><Plus class="ic" />New client</Link>
         </EmptyState>
 
         <section v-else class="panel rise p-0" style="--i: 1">
@@ -80,6 +96,9 @@ function destroySelected() {
                 <button type="button" class="btn-icon ml-auto h-8 w-8" aria-label="Clear selection" @click="sel.clear()"><X class="ic" /></button>
             </div>
             <div v-else class="p-4">
+                <p v-if="over" class="mb-3 text-sm text-muted-foreground" data-test="over-limit">
+                    On Free, new invoices can use your {{ limit }} newest clients. The others are kept, but locked.
+                </p>
                 <div class="relative max-w-md">
                     <Search class="ic absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
                     <input
@@ -164,6 +183,12 @@ function destroySelected() {
                                                 [c.company_name !== c.name && c.company_name, c.city].filter(Boolean).join(' · ') || c.currency
                                             }}</span>
                                         </div>
+                                        <Lock
+                                            v-if="isLocked(c.id)"
+                                            class="ic shrink-0 text-muted-foreground"
+                                            role="img"
+                                            aria-label="Locked on Free"
+                                        />
                                         <span v-if="!c.is_active" class="badge b-void">Inactive</span>
                                     </div>
                                 </td>
@@ -186,7 +211,14 @@ function destroySelected() {
                         <Link :href="clientsRoutes.show(c.id).url" class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/60">
                             <Avatar :name="c.name" />
                             <div class="min-w-0 flex-1">
-                                <div class="truncate text-sm font-medium">{{ c.name }}</div>
+                                <div class="flex items-center gap-2 text-sm font-medium">
+                                    <span class="truncate">{{ c.name }}</span><Lock
+                                        v-if="isLocked(c.id)"
+                                        class="ic shrink-0 text-muted-foreground"
+                                        role="img"
+                                        aria-label="Locked on Free"
+                                    />
+                                </div>
                                 <div class="truncate text-xs text-muted-foreground">
                                     {{ plural(c.invoices_count, 'invoice') }}{{ c.overdue_count ? ` · ${c.overdue_count} overdue` : '' }}
                                 </div>
