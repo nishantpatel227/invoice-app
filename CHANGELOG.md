@@ -11,6 +11,13 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## Small fixes from the full test (2026-12-29)
+
+- **Email an estimate straight from the editor.** Save & review email saves it and opens the email, as for invoices. It used to offer only "mark sent". You can still mark one sent without emailing from its page.
+- **Nothing covers Send on a phone.** The "saved" message no longer sits on top of the email window.
+- **No more dashes for empty details.** An invoice or estimate without terms, a due date or an expiry date leaves them out, in the preview, on the client's page and in the PDF.
+- **The same initials everywhere.** A business without a logo shows the same two letters at the top of the client page as on the invoice.
+
 ## Manage your users (2026-12-29)
 
 For the owner's private admin area (`/admin`, #201):

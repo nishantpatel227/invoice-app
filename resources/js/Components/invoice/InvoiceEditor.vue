@@ -391,12 +391,8 @@ const saveState = ref<SaveState>(isEdit.value ? 'saved' : 'new');
 const savedAt = ref<Date | null>(null);
 
 const canAskDeposit = usePlanFeature('deposits');
-// Every plan emails invoices; Free up to 10 a day, which the server checks (#158)
-const canEmailInvoice = computed(() => !isEstimate.value);
-function finishDraft() {
-    if (canEmailInvoice.value) submit('draft', true);
-    else submit('sent');
-}
+// Saves the draft and opens its email to check. Every plan emails invoices; Free up to 10 a day, which the server checks (#158)
+const finishDraft = () => submit('draft', true);
 
 /** Optional boxes stay behind small "+" links until they're opened, already filled in, or have something wrong */
 const extras = {
@@ -1044,7 +1040,7 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
             <button type="button" class="btn-secondary" data-test="open-preview" @click="preview = true"><Eye class="ic" />Preview</button>
             <button v-if="isDraft" type="button" class="btn-secondary" :disabled="form.processing" @click="submit('draft')">Save draft</button>
             <button v-if="isDraft" type="button" class="btn-primary" :disabled="form.processing" @click="finishDraft">
-                <Send class="ic" />{{ canEmailInvoice ? 'Save & review email' : 'Save & mark sent (no email)' }}
+                <Send class="ic" />Save & review email
             </button>
             <button v-else type="button" class="btn-primary" :disabled="form.processing" @click="submit()"><Check class="ic" />Save changes</button>
         </div>
@@ -1062,14 +1058,8 @@ const indexLabel = computed(() => (isEstimate.value ? 'Estimates' : 'Invoices'))
                 <button v-if="isDraft" type="button" class="btn-secondary btn-sm h-12" :disabled="form.processing" @click="submit('draft')">
                     Save draft
                 </button>
-                <button
-                    type="button"
-                    class="btn-primary btn-sm h-12"
-                    :aria-label="isDraft && !canEmailInvoice ? 'Mark sent (no email)' : undefined"
-                    :disabled="form.processing"
-                    @click="isDraft ? finishDraft() : submit()"
-                >
-                    {{ isDraft ? (canEmailInvoice ? 'Review email' : 'Mark sent') : 'Save changes' }}
+                <button type="button" class="btn-primary btn-sm h-12" :disabled="form.processing" @click="isDraft ? finishDraft() : submit()">
+                    {{ isDraft ? 'Review email' : 'Save changes' }}
                 </button>
             </div>
         </div>

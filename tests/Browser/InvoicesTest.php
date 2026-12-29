@@ -504,7 +504,7 @@ it('shows the whole total in the phone save bar, beside the buttons', function (
             return bar.offsetHeight < 80 && total.scrollWidth <= total.clientWidth && total.textContent.includes('1,');
         })()
     JS))->toBeTrue();
-})->with([['/invoices/create', 'Review email'], ['/estimates/create', 'Mark sent']]);
+})->with([['/invoices/create', 'Review email'], ['/estimates/create', 'Review email']]);
 
 it('keeps Send in view in the email window on a short phone screen', function () {
     $draft = sentInvoice($this->teamId, 'draft');
@@ -527,3 +527,23 @@ it('keeps Send in view in the email window on a short phone screen', function ()
     expect($page->script("{$sendIsOnTop}(false)"))->toBeTrue()
         ->and($page->script("{$sendIsOnTop}(true)"))->toBeTrue();
 });
+
+it('emails an estimate straight from the editor', function (string $device) {
+    Mail::fake();
+    $page = $device === 'mobile' ? visit('/estimates/create')->on()->mobile() : visit('/estimates/create')->on()->desktop();
+    $page->click('Choose a client')
+        ->type('[aria-label="Search clients"]', 'Maple')
+        ->click('[role=option]:has-text("Maple & Co.")')
+        ->type('[aria-label="Line 1 description"]', 'New website')
+        ->type('[aria-label="Line 1 rate"]', '1000')
+        ->screenshot(false, "fix-estimate-editor-{$device}")
+        ->click($device === 'mobile' ? 'Review email' : 'Save & review email')
+        ->assertSee('Email this estimate')
+        ->assertValue('#sd-to', 'billing2@example.com')
+        ->assertDontSee('saved.') // it would cover Send on a phone
+        ->screenshot(false, "fix-estimate-email-{$device}")
+        ->click('[role=dialog] button[type=submit]')
+        ->assertSee('queued for billing2@example.com')
+        ->assertNoJavaScriptErrors();
+    Mail::assertQueued(DocumentMail::class, 1);
+})->with(['desktop', 'mobile']);

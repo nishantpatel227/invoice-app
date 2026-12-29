@@ -125,18 +125,8 @@ class InvoiceController extends Controller
     public function store(InvoiceRequest $request)
     {
         $invoice = $this->writer->create(Invoice::class, $request->user(), $request->validated());
-        $this->toast("{$invoice->invoice_number} saved".($invoice->status === 'sent' ? ' and marked sent.' : '.').$this->renumbered($request, $invoice));
 
-        return $this->afterSave($request, $invoice);
-    }
-
-    private function afterSave(InvoiceRequest $request, Invoice $invoice)
-    {
-        if ($invoice->status === 'draft' && $request->boolean('compose_email')) {
-            Inertia::flash('composeInvoice', $invoice->id);
-        }
-
-        return redirect()->route('invoices.show', $invoice);
+        return $this->afterSave($request, $invoice, $this->renumbered($request, $invoice), created: true);
     }
 
     public function show(Request $request, Invoice $invoice)
@@ -178,7 +168,6 @@ class InvoiceController extends Controller
     public function update(InvoiceRequest $request, Invoice $invoice)
     {
         $this->writer->update($invoice, $request->validated());
-        $this->toast("{$invoice->invoice_number} saved.");
 
         return $this->afterSave($request, $invoice);
     }

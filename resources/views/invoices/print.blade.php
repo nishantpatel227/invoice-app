@@ -56,7 +56,14 @@
     </tr>
 </table>
 
-{{-- Who it's for, the dates, and the number that matters --}}
+{{-- Who it's for, the dates, and the number that matters. Empty dates and terms are left out; with no terms or PO number,
+     the end date takes their column (same as InvoicePaper.vue). --}}
+@php
+    $endDate = $isEstimate ? $invoice->valid_until : $invoice->due_date;
+    $endLabel = $isEstimate ? 'Valid until' : 'Due';
+    $terms = $isEstimate ? null : $invoice->payment_terms;
+    $hasDetails = $terms || $invoice->po_number;
+@endphp
 <table class="summary">
     <tr>
         <td class="cell first" style="width: 35.9%;">
@@ -72,16 +79,22 @@
         <td class="cell" style="width: 14.8%;">
             <div class="label">Issued</div>
             <div>{{ $invoice->date?->format('M j, Y') ?? '—' }}</div>
-            <div class="label gap">{{ $isEstimate ? 'Valid until' : 'Due' }}</div>
-            <div>{{ ($isEstimate ? $invoice->valid_until : $invoice->due_date)?->format('M j, Y') ?? '—' }}</div>
+            @if ($endDate && $hasDetails)
+                <div class="label gap">{{ $endLabel }}</div>
+                <div>{{ $endDate->format('M j, Y') }}</div>
+            @endif
         </td>
         <td class="cell" style="width: 14.8%;">
-            @unless ($isEstimate)
+            @if ($endDate && ! $hasDetails)
+                <div class="label">{{ $endLabel }}</div>
+                <div>{{ $endDate->format('M j, Y') }}</div>
+            @endif
+            @if ($terms)
                 <div class="label">Terms</div>
-                <div>{{ $invoice->payment_terms ?: '—' }}</div>
-            @endunless
+                <div>{{ $terms }}</div>
+            @endif
             @if ($invoice->po_number)
-                <div class="label {{ $isEstimate ? '' : 'gap' }}">PO number</div>
+                <div class="label {{ $terms ? 'gap' : '' }}">PO number</div>
                 <div>{{ $invoice->po_number }}</div>
             @endif
         </td>

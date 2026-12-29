@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Deferred, Link, router } from '@inertiajs/vue3';
+import { Deferred, Link, router, usePage } from '@inertiajs/vue3';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui';
 import {
     ArrowRightLeft,
@@ -86,7 +86,7 @@ const steps = computed(() => {
 });
 
 const busy = ref(false);
-const sending = ref(false);
+const sending = ref(est.value.status === 'draft' && can.value.edit && usePage().flash.composeEstimate === est.value.id);
 const confirmDelete = ref(false);
 const setStatus = (value: EstimateStatus) => router.put(estimatesRoutes.updateStatus(est.value.id).url, { status: value }, { preserveScroll: true });
 function convert() {
