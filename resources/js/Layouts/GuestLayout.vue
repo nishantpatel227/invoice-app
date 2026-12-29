@@ -3,13 +3,10 @@
 import AppFooter from '@/Components/AppFooter.vue';
 import InvoLeafLogo from '@/Components/InvoLeafLogo.vue';
 import Toaster from '@/Components/ui/Toaster.vue';
-import { firstLogoDraw } from '@/lib/logoDraw';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 
 defineProps<{ title: string; subtitle?: string }>();
-// The logo draws once per visit, shared with the public header (#128)
-const draw = firstLogoDraw();
 </script>
 
 <template>
@@ -18,9 +15,7 @@ const draw = firstLogoDraw();
         <div class="page relative mx-auto grid min-h-dvh max-w-7xl gap-16 px-4 sm:px-8 lg:grid-cols-[5fr_6fr] lg:py-4">
             <div class="side flex flex-col pb-6 lg:px-4 lg:pb-0">
                 <header class="hero-ink mx-auto flex w-full max-w-md items-center py-4 lg:py-1">
-                    <Link href="/" class="tap-area inline-block" aria-label="InvoLeaf home"
-                        ><InvoLeafLogo class="logo-draw logo w-auto" :class="!draw && 'drawn'"
-                    /></Link>
+                    <Link href="/" class="tap-area inline-block" aria-label="InvoLeaf home"><InvoLeafLogo class="logo w-auto" /></Link>
                 </header>
                 <main class="roomy mx-auto my-auto w-full max-w-md py-8 lg:py-3">
                     <h1 class="hero-ink home-title form-title rise" style="--i: 1">{{ title }}</h1>
