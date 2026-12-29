@@ -116,6 +116,12 @@ class StripeBilling
         $this->sync($team, $updated);
     }
 
+    /** Has a subscription that keeps Pro on. */
+    public function isActive(Team $team): bool
+    {
+        return $team->stripe_subscription_id && in_array($team->subscription_status, self::PAID_STATUSES, true);
+    }
+
     /** Stop straight away, e.g. when the team is deleted. */
     public function cancelNow(Team $team): void
     {
@@ -245,7 +251,9 @@ class StripeBilling
             'subscription_renews_at' => $periodEnd ? Carbon::createFromTimestamp($periodEnd) : null,
             'subscription_cancels' => (bool) ($subscription['cancel_at_period_end'] ?? false) || filled($subscription['cancel_at'] ?? null),
             'payment_failed_at' => $status === 'past_due' ? ($team->payment_failed_at ?? now()) : null,
-            'plan' => $paid ? 'paid' : 'free',
+            // Late news about an old subscription doesn't take away Pro given for free
+            'plan' => $paid || $team->hasFreePro() ? 'paid' : 'free',
+            'free_pro_until' => $paid ? null : $team->free_pro_until,
             // A trial that started at checkout: once per account, like one started in the app
             'trial_ends_at' => $team->trial_ends_at ?? (filled($subscription['trial_end'] ?? null) ? Carbon::createFromTimestamp($subscription['trial_end']) : null),
         ])->save();

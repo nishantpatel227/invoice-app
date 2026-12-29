@@ -64,6 +64,19 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         static::deleting(function (User $user) {
             $user->ownedTeams()->get()->each->purge();
         });
+        static::deleted(fn (User $user) => AdminAction::forget($user));
+    }
+
+    /** Blocked in the admin area: signed out on the next click, on every device (TrackDevice). */
+    public function isBlocked(): bool
+    {
+        return $this->blocked_at !== null;
+    }
+
+    /** Named in ADMIN_EMAILS. Opening /admin also needs a confirmed email and two-factor sign-in (EnsureAdmin). */
+    public function isListedAdmin(): bool
+    {
+        return in_array(strtolower($this->email), config('admin.emails'), true);
     }
 
     /**
@@ -89,6 +102,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'blocked_at' => 'datetime',
             'preferences' => 'array',
         ];
     }
