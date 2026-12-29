@@ -42,7 +42,7 @@ The logo is the leaf-and-page mark followed by the wordmark "InvoLeaf".
 | Sky | `#d3eaff` | The light blue behind public pages and the top of app pages |
 | Gold | `#f2b230` (night `#fbc54a`) | The third colour: what's chosen, and money coming in. Never a button |
 
-**Gold marks a choice**: a selected tab, filter, period or currency, a ticked checkbox, a switch that's on, and a client's yes to an estimate. Money collected is navy (`--money-in`), money still owed is ice blue; never gold. On the sign-in pages it is a small leaf of its own in the panel, never blended into the blue: the mix turns grey. Text on gold is always navy. Gold on white is only 1.9:1, so never use it for text or for the only edge of something on white. In code it's `--highlight`, named for its job.
+**Gold marks a choice**: a selected tab, filter, period or currency, a ticked checkbox, a switch that's on, and a client's yes to an estimate. Money collected is navy, money still owed is ice blue; never gold. Money over time is a line over a soft gradient of its own colour (`--line-in`, and `--line-soft` for what it's compared with), stopping at today. On the sign-in pages it is a small leaf of its own in the panel, never blended into the blue: the mix turns grey. Text on gold is always navy. Gold on white is only 1.9:1, so never use it for text or for the only edge of something on white. In code it's `--highlight`, named for its job.
 
 ### Roles
 

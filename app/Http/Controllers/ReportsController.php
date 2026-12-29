@@ -232,6 +232,7 @@ class ReportsController extends Controller
                 break;
             }
         }
+        $thisMonth = BusinessDay::today()->format('Y-m');
         foreach ($invoices as $i) {
             if (isset($months[$k = $i->date->format('Y-m')])) {
                 $months[$k]['invoiced'] += $i->total;
@@ -243,7 +244,13 @@ class ReportsController extends Controller
             }
         }
 
-        return array_values(array_map(fn ($m) => [...$m, 'invoiced' => round($m['invoiced'], 2), 'collected' => round($m['collected'], 2)], $months));
+        return array_map(fn ($m, $key) => [
+            'label' => $m['label'],
+            'invoiced' => round($m['invoiced'], 2),
+            'collected' => round($m['collected'], 2),
+            // As on the dashboard: the chart's lines stop this month, unless something is dated ahead
+            'upcoming' => $key > $thisMonth && ! $m['invoiced'] && ! $m['collected'],
+        ], $months, array_keys($months));
     }
 
     /** Stops a spreadsheet treating "=…" from a client name as a formula. */

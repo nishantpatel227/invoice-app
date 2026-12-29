@@ -2,6 +2,7 @@
 // The app's dashboard, live: it fills in, a reminder goes out, the late invoice is paid and the numbers move. Plays once.
 // Keep its tiles and chart looking like Pages/Dashboard.vue.
 import CountUp from '@/Components/ui/CountUp.vue';
+import { smoothLine } from '@/lib/line';
 import { formatWhole } from '@/lib/money';
 import { useSeen } from '@/lib/useSeen';
 import { BellRing, CircleAlert, CircleCheck, Clock, FileText, Wallet } from 'lucide-vue-next';
@@ -33,17 +34,25 @@ const months = computed(() =>
 const total = (key: 'collected' | 'outstanding') => months.value.reduce((sum, m) => sum + m[key], 0);
 const tiles = computed(() => [
     { label: 'Collected', icon: Wallet, value: total('collected'), sub: 'Last 6 months' },
-    { label: 'Outstanding', icon: Clock, value: total('outstanding'), sub: 'Not paid yet' },
+    { label: 'Outstanding', icon: Clock, value: total('outstanding'), sub: 'Not paid yet', tint: 'tint-owed' },
     {
         label: 'Overdue',
         icon: CircleAlert,
         value: paid.value ? 0 : LATE,
         sub: paid.value ? 'Nothing overdue' : '1 invoice right now',
         late: !paid.value,
+        tint: paid.value ? 'tint-count' : 'tint-late',
     },
-    { label: 'Issued', icon: FileText, value: 24, sub: 'Last 6 months', count: true },
+    { label: 'Issued', icon: FileText, value: 24, sub: 'Last 6 months', count: true, tint: 'tint-count' },
 ]);
-const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
+// Drawn in a 600 × 100 box that stretches to the card, one column of 100 per month, $10,000 at the top
+const lines = computed(() =>
+    (['outstanding', 'collected'] as const).map((key) => {
+        const points = months.value.map((m, i) => ({ x: i * 100 + 50, y: 100 - m[key] / 100 }));
+        const line = smoothLine(points);
+        return { key, line, area: `${line}L550,100L50,100Z`, last: points[5].y };
+    }),
+);
 </script>
 
 <template>
@@ -55,7 +64,7 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
     >
         <div class="title">Dashboard</div>
         <div class="tiles">
-            <div v-for="t in tiles" :key="t.label" class="tile" :class="{ late: t.late }">
+            <div v-for="t in tiles" :key="t.label" class="tile" :class="[t.tint, { late: t.late }]">
                 <span class="between">{{ t.label }}<component :is="t.icon" class="icon" /></span>
                 <CountUp class="sum" :value="seen ? t.value : 0" :format="t.count ? undefined : formatWhole" />
                 <span class="sub">{{ t.sub }}</span>
@@ -66,11 +75,18 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
                 <b>Money in</b>
                 <span class="key"><i></i>Collected<i class="owed"></i>Outstanding</span>
             </div>
-            <div class="bars">
-                <div v-for="(m, i) in months" :key="m.label" :style="{ '--i': i }">
-                    <span class="owed" :style="{ height: height(m.outstanding) }"></span>
-                    <span :style="{ height: height(m.collected) }"></span>
-                </div>
+            <div class="lines" :class="{ on: seen }">
+                <svg viewBox="0 0 600 100" preserveAspectRatio="none">
+                    <defs>
+                        <linearGradient v-for="l in lines" :id="`live-${l.key}`" :key="l.key" x1="0" y1="0" x2="0" y2="1">
+                            <stop class="ink" :class="l.key" stop-opacity="0.32" />
+                            <stop class="ink" :class="l.key" offset="1" stop-opacity="0" />
+                        </linearGradient>
+                    </defs>
+                    <path v-for="l in lines" :key="`a-${l.key}`" :d="l.area" :fill="`url(#live-${l.key})`" />
+                    <path v-for="l in lines" :key="l.key" class="line" :class="l.key" :d="l.line" />
+                </svg>
+                <i v-for="l in lines" :key="l.key" class="dot" :class="l.key" :style="{ top: l.last + '%' }"></i>
             </div>
             <div class="labels">
                 <span v-for="m in months" :key="m.label">{{ m.label }}</span>
@@ -90,7 +106,6 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
     --text: var(--pill-foreground);
     --quiet: var(--draft-fg);
     --late: var(--overdue-fg);
-    --bar: linear-gradient(var(--bar-top), var(--bar-end));
     container-type: inline-size;
     padding: 18px 14px 0;
     border-radius: 24px;
@@ -117,6 +132,15 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
     padding: 14px 12px;
     border-radius: 14px;
     background: var(--card);
+}
+.tile:not(:first-child) {
+    background: linear-gradient(to top right, var(--card) 10%, var(--tint)) var(--card);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint-edge) 45%, transparent);
+}
+/* The blue section around it turns the app's soft blue white, so mix it here */
+.tile.tint-count {
+    --tint: color-mix(in srgb, var(--line-in) 10%, var(--card));
+    --tint-edge: var(--line-in);
 }
 .tile:first-child {
     --text: white;
@@ -170,42 +194,56 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
     font-size: 12px;
 }
 .key i {
-    width: 10px;
-    height: 10px;
+    width: 14px;
+    height: 3px;
     margin-right: 5px;
     border-radius: 3px;
-    background: var(--bar);
+    background: var(--line-in);
 }
 .key i.owed {
     margin-left: 12px;
+    background: var(--line-soft);
 }
-.chart .owed {
-    background: var(--accent);
+.lines {
+    --ink: var(--line-in);
+    position: relative;
+    height: 120px;
+    margin-top: 14px;
 }
-.bars,
+.lines .outstanding {
+    --ink: var(--line-soft);
+}
+.lines svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+.ink {
+    stop-color: var(--ink);
+}
+.line {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.5px;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+/* On the last month: 5.5 of 6 columns across */
+.dot {
+    position: absolute;
+    left: 91.667%;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--card);
+    border-radius: 999px;
+    background: var(--ink);
+    transform: translate(-50%, -50%);
+}
 .labels {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     justify-items: center;
-}
-.bars {
-    height: 120px;
-    margin-top: 14px;
-}
-.bars div {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: 2px;
-    width: 58%;
-    max-width: 44px;
-    height: 100%;
-}
-.bars span {
-    border-radius: 4px;
-    background: var(--bar);
-}
-.labels {
     margin-top: 6px;
     font-size: 12px;
 }
@@ -285,8 +323,18 @@ const height = (amount: number) => (seen.value ? `${amount / 100}%` : '0%');
     }
 }
 @media (prefers-reduced-motion: no-preference) {
-    .bars span {
-        transition: height var(--dur-long) var(--ease-out) calc(var(--i) * 70ms);
+    .lines {
+        clip-path: inset(-10px 100% -10px 0);
+        transition: clip-path var(--dur-long) var(--ease-out);
+    }
+    .lines.on {
+        clip-path: inset(-10px 0 -10px 0);
+    }
+    .lines path {
+        transition: d var(--dur-long) var(--ease-out);
+    }
+    .dot {
+        transition: top var(--dur-long) var(--ease-out);
     }
     .toast {
         opacity: 0;
