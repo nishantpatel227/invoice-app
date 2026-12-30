@@ -9,4 +9,10 @@ class EmailText
     {
         return preg_replace('/([\\\\`*_\[\]~|#])/', '\\\\$1', (string) $text);
     }
+
+    /** The plain-text version of an email: no Markdown is read there, so take plain()'s backslashes out again. */
+    public static function unescape(string $text): string
+    {
+        return preg_replace('/\\\\([\\\\`*_\[\]~|#])/', '$1', $text);
+    }
 }

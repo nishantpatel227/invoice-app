@@ -49,6 +49,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 return $response;
             }
 
+            // A missing record or a rate limit stops the request before the shared data is loaded, and the page
+            // would show a signed-in person "Sign in". Not on server errors: the database may be what failed.
+            if ($status < 500) {
+                Inertia::share(app(HandleInertiaRequests::class)->share($request));
+            }
+
             return Inertia::render('Error', [
                 'status' => $status,
                 'appVersion' => config('app.version'),
