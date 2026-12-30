@@ -5,6 +5,7 @@ use App\Mail\InvoicePaymentMail;
 use App\Models\Invoice;
 use App\Models\User;
 use App\Notifications\QueuedResetPassword;
+use App\Notifications\TeamInvitationNotification;
 use App\Support\DocumentEmail;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Mail\Mailable;
@@ -182,4 +183,15 @@ it('puts the thank you last on a receipt, with the invoice number once', functio
             ->and(substr_count($words, $this->invoice->invoice_number))->toBe(1);
     }
     expect($text)->not->toContain('**')->not->toContain('<');
+});
+
+it('shows names as typed in the plain-text version too', function () {
+    $name = 'Smith & Sons #1 (Design_Co) *Studio* [Toronto] a\\b';
+    $owner = User::factory()->create(['name' => $name]);
+    $owner->currentTeam->update(['name' => $name]);
+    $invitation = $owner->currentTeam->invitations()->create(['email' => 'sam@example.com', 'role' => 'viewer']);
+    $mail = (new TeamInvitationNotification($invitation, 'https://example.com/join'))->toMail($owner);
+
+    expect((string) app(Markdown::class)->renderText($mail->markdown, $mail->data()))
+        ->toContain("{$name} invited you to {$name} on InvoLeaf");
 });

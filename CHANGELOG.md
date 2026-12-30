@@ -11,6 +11,21 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
+## Three small fixes (2026-12-30)
+
+- **"Page not found" knows you're signed in.** It showed a Sign in button to people who already were. It now shows Dashboard.
+- **An unsent draft always shows under Needs attention.** With several late invoices, a single draft dropped off the list.
+- **Names with symbols read as typed** in the plain-text version of InvoLeaf's emails, without extra backslashes.
+
+## Harder to break, and more consistent (2026-12-29)
+
+- **Safer emails.** A team's or person's name, or a business's own message, can no longer hide a link in an email from InvoLeaf. It shows exactly as typed.
+- **Password guessing stops sooner.** Sign-in tries are now limited per network, over all accounts, on top of the limit per account. Each signed-in account also has an overall limit, far above real use.
+- **Clients aren't blocked from paying by mistake.** Opening an invoice or its files several times used up the tries for the Pay button.
+- **Microsoft sign-ups confirm their email** like everyone else, because Microsoft doesn't promise the address is theirs.
+- **Security updates** for three packages, and stricter browser rules on every page.
+- **One look everywhere.** Cards have the same gaps, corners and title position on every page. A client's page on a phone puts New invoice first, like invoices and estimates. An empty list shows its New button once.
+
 ## Refunded receipts say so (2026-12-29)
 
 - **Refunded, not Paid.** A Pro payment that was refunded still showed as Paid. The Billing page, the receipt, its PDF and the admin area now say Refunded, or Partly refunded, and the receipt shows how much went back.

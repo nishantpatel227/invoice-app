@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\TeamInvitation;
+use App\Support\EmailText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -30,7 +31,7 @@ class TeamInvitationNotification extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject("Join {$team->name} on InvoLeaf")
             ->greeting('You’re invited')
-            ->line("{$team->owner->name} invited you to {$team->name} on InvoLeaf as {$role}.")
+            ->line(EmailText::plain($team->owner->name).' invited you to '.EmailText::plain($team->name)." on InvoLeaf as {$role}.")
             ->line($this->invitation->role === 'accountant'
                 ? 'You’ll be able to create, edit and send invoices and manage clients.'
                 : 'You’ll be able to see invoices, clients and reports.')

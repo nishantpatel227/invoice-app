@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Team;
+use App\Support\EmailText;
 use App\Support\Money;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -33,7 +34,7 @@ class PaymentReceived extends Notification implements ShouldQueue
         $mail = (new MailMessage)
             ->subject("Payment received: {$amount} for InvoLeaf")
             ->greeting('Thanks, your payment went through')
-            ->line('We received '.Money::label($amount, $r['currency'])." for {$this->team->name}’s Pro plan (".($r['interval'] === 'year' ? 'yearly' : 'monthly').').');
+            ->line('We received '.Money::label($amount, $r['currency']).' for '.EmailText::plain($this->team->name).'’s Pro plan ('.($r['interval'] === 'year' ? 'yearly' : 'monthly').').');
 
         if ($r['periodStart'] && $r['periodEnd']) {
             $mail->line('It covers '.$date($r['periodStart']).' to '.$date($r['periodEnd']).'.');

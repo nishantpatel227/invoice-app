@@ -25,7 +25,7 @@ defineProps<{ title: string; intro: string; items: { q: string; a: string }[] }>
 <style scoped>
 details {
     interpolate-size: allow-keywords;
-    border-radius: 20px;
+    border-radius: var(--radius-xl);
     background: var(--card);
     transition:
         background-color var(--dur-base),

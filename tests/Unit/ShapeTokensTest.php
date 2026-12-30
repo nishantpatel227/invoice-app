@@ -18,7 +18,9 @@ it('uses only the five radii, the named layers and the one backdrop', function (
     $bad = [];
     foreach (markup() as $name => $code) {
         preg_match_all('/(?<![\w-])(rounded(?:-[trblse]{1,2})?-(?:2xl|3xl|4xl|xs|\[[^\]]+\])|rounded(?=[\s"\'])|z-(?:\d+|\[[^\]]+\])|bg-black\/\d+|backdrop:bg-(?!backdrop)\S+)/', $code, $m);
-        foreach ($m[1] as $class) {
+        // The large corners hand-written in a <style> too: one-off 20, 22 and 28px crept in there
+        preg_match_all('/border-radius: (?:1[7-9]|2[0-35-9]|3\d)px;/', $code, $css);
+        foreach ([...$m[1], ...$css[0]] as $class) {
             $bad[] = "$name: $class";
         }
     }

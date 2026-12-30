@@ -113,7 +113,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
         </div>
 
         <!-- Summary -->
-        <div class="rise grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4" style="--i: 1">
+        <div class="rise grid grid-cols-2 gap-stack xl:grid-cols-4" style="--i: 1">
             <div class="panel">
                 <div class="tile-top text-sm text-muted-foreground">
                     Invoiced<span class="tile-ic"><Receipt class="ic" /></span>
@@ -144,7 +144,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
             </div>
         </div>
 
-        <div class="mt-6 grid grid-cols-1 gap-stack xl:grid-cols-2">
+        <div class="mt-stack grid grid-cols-1 gap-stack xl:grid-cols-2">
             <!-- By month -->
             <section class="panel rise" style="--i: 2" aria-labelledby="h-month">
                 <div class="keep-line mb-4 flex items-center justify-between gap-3">
@@ -162,7 +162,7 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
 
             <!-- Tax -->
             <section class="panel rise p-0" style="--i: 3" aria-labelledby="h-tax">
-                <div class="flex items-center justify-between gap-3 p-6 pb-3">
+                <div class="flex items-center justify-between gap-3 p-card pb-3">
                     <div>
                         <h2 id="h-tax" class="ct"><Percent aria-hidden="true" />Sales tax collected</h2>
                         <p class="text-xs text-muted-foreground">
@@ -174,27 +174,27 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                 <table class="w-full text-sm">
                     <thead class="bg-muted/60 text-left text-xs text-muted-foreground">
                         <tr>
-                            <th class="py-2 pr-2 pl-6 font-medium">Tax</th>
+                            <th class="py-2 pr-2 pl-card font-medium">Tax</th>
                             <th class="px-2 py-2 text-right font-medium">Taxable sales</th>
-                            <th class="py-2 pr-6 pl-2 text-right font-medium">Collected</th>
+                            <th class="py-2 pr-card pl-2 text-right font-medium">Collected</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border">
                         <tr v-for="t in tax" :key="t.name + t.rate">
-                            <td class="py-3 pr-2 pl-6">
+                            <td class="py-3 pr-2 pl-card">
                                 {{ t.name }} <span class="text-muted-foreground">{{ t.rate }}%</span>
                             </td>
                             <td class="num px-2 py-3 text-right">{{ money(t.taxable) }}</td>
-                            <td class="num py-3 pr-6 pl-2 text-right font-medium">{{ money(t.amount) }}</td>
+                            <td class="num py-3 pr-card pl-2 text-right font-medium">{{ money(t.amount) }}</td>
                         </tr>
                         <tr v-if="!tax.length">
-                            <td colspan="3" class="px-6 py-8 text-center text-muted-foreground">No tax charged in this period.</td>
+                            <td colspan="3" class="px-card py-8 text-center text-muted-foreground">No tax charged in this period.</td>
                         </tr>
                     </tbody>
                     <tfoot v-if="tax.length">
                         <tr class="border-t border-border font-semibold">
-                            <td class="py-3 pl-6" colspan="2">Total</td>
-                            <td class="num py-3 pr-6 text-right">{{ money(taxTotal) }}</td>
+                            <td class="py-3 pl-card" colspan="2">Total</td>
+                            <td class="num py-3 pr-card text-right">{{ money(taxTotal) }}</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -202,14 +202,14 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
 
             <!-- Aging -->
             <section class="panel rise p-0" style="--i: 4" aria-labelledby="h-aging">
-                <div class="flex items-center justify-between gap-3 p-6 pb-3">
+                <div class="flex items-center justify-between gap-3 p-card pb-3">
                     <div>
                         <h2 id="h-aging" class="ct"><Hourglass aria-hidden="true" />Who owes what</h2>
                         <p class="text-xs text-muted-foreground">Open invoices today, by how late they are</p>
                     </div>
                     <a :href="csv('aging')" class="btn-secondary btn-sm"><Download class="ic" />CSV</a>
                 </div>
-                <div class="px-6 pb-4">
+                <div class="px-card pb-4">
                     <div class="flex h-3 overflow-hidden rounded-full bg-muted">
                         <div
                             v-for="(v, k) in aging.buckets"
@@ -227,40 +227,40 @@ const taxTotal = computed(() => props.tax.reduce((s, t) => s + t.amount, 0));
                     </dl>
                 </div>
                 <ul class="text-sm">
-                    <li v-for="c in aging.clients.slice(0, 6)" :key="c.id" class="flex items-center justify-between gap-3 px-6 py-3">
+                    <li v-for="c in aging.clients.slice(0, 6)" :key="c.id" class="flex items-center justify-between gap-3 px-card py-3">
                         <span class="truncate">{{ c.name }}</span>
                         <span class="num shrink-0 font-medium" :class="c.total - c.buckets.current > 0 && 'text-overdue-fg'">{{
                             money(c.total)
                         }}</span>
                     </li>
-                    <li v-if="!aging.clients.length" class="px-6 py-8 text-center text-muted-foreground">Nobody owes you anything right now.</li>
+                    <li v-if="!aging.clients.length" class="px-card py-8 text-center text-muted-foreground">Nobody owes you anything right now.</li>
                 </ul>
             </section>
 
             <!-- Clients -->
             <section class="panel rise p-0" style="--i: 5" aria-labelledby="h-clients">
-                <div class="flex items-center justify-between gap-3 p-6 pb-3">
+                <div class="flex items-center justify-between gap-3 p-card pb-3">
                     <h2 id="h-clients" class="ct"><Users aria-hidden="true" />Sales by client</h2>
                     <a :href="csv('clients')" class="btn-secondary btn-sm"><Download class="ic" />CSV</a>
                 </div>
                 <table class="w-full text-sm">
                     <thead class="bg-muted/60 text-left text-xs text-muted-foreground">
                         <tr>
-                            <th class="py-2 pr-2 pl-6 font-medium">Client</th>
+                            <th class="py-2 pr-2 pl-card font-medium">Client</th>
                             <th class="px-2 py-2 text-right font-medium">Invoiced</th>
-                            <th class="py-2 pr-6 pl-2 text-right font-medium">Collected</th>
+                            <th class="py-2 pr-card pl-2 text-right font-medium">Collected</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border">
                         <tr v-for="c in clients" :key="c.id">
-                            <td class="py-3 pr-2 pl-6 sm:max-w-48 sm:truncate">
+                            <td class="py-3 pr-2 pl-card sm:max-w-48 sm:truncate">
                                 {{ c.name }} <span class="text-xs text-muted-foreground">· {{ c.count }}</span>
                             </td>
                             <td class="num px-2 py-3 text-right">{{ money(c.invoiced) }}</td>
-                            <td class="num py-3 pr-6 pl-2 text-right font-medium">{{ money(c.collected) }}</td>
+                            <td class="num py-3 pr-card pl-2 text-right font-medium">{{ money(c.collected) }}</td>
                         </tr>
                         <tr v-if="!clients.length">
-                            <td colspan="3" class="px-6 py-8 text-center text-muted-foreground">No invoices in this period.</td>
+                            <td colspan="3" class="px-card py-8 text-center text-muted-foreground">No invoices in this period.</td>
                         </tr>
                     </tbody>
                 </table>

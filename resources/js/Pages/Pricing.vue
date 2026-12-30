@@ -268,7 +268,7 @@ const faqs = computed(() => [
     display: flex;
     flex-direction: column;
     padding: 24px;
-    border-radius: 28px;
+    border-radius: var(--radius-xl);
 }
 .price {
     font-family: var(--font-display);
@@ -296,7 +296,7 @@ const faqs = computed(() => [
 }
 .perks > section {
     padding: 24px 20px;
-    border-radius: 28px;
+    border-radius: var(--radius-xl);
     box-shadow: var(--shadow-panel);
 }
 .perks > .light {

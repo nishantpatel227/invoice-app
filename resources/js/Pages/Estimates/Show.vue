@@ -166,7 +166,7 @@ function destroy() {
                 />
             </div>
             <!-- On phones the amount comes before the paper, the rest after it -->
-            <aside class="grid content-start gap-4 max-lg:contents">
+            <aside class="grid content-start gap-stack max-lg:contents">
                 <section class="panel rise max-lg:order-first" style="--i: 2">
                     <div class="flex items-center justify-between">
                         <span class="text-sm text-muted-foreground">Estimate total</span><StatusBadge :status="status" />

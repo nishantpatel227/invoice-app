@@ -105,7 +105,9 @@ function clearFilters() {
             ></template
         >
         <template #actions>
-            <Link v-if="can.edit" :href="invoicesRoutes.create().url" class="btn-primary md:hidden"><Plus class="ic" />New invoice</Link>
+            <Link v-if="can.edit && (counts.all || filtered)" :href="invoicesRoutes.create().url" class="btn-primary md:hidden"
+                ><Plus class="ic" />New invoice</Link
+            >
         </template>
 
         <EmptyState

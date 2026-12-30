@@ -9,8 +9,8 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Limits sign-ups and password reset emails per IP address. Fortify's own routes have no limit for either,
- * and both can be used to create junk accounts or send email to strangers.
+ * Limits sign-ins, sign-ups and password reset emails per network. Fortify only limits sign-ins per account, so one
+ * password could be tried on many; the other two can create junk accounts or send email to strangers.
  */
 class ThrottleAuthForms
 {
@@ -18,6 +18,7 @@ class ThrottleAuthForms
     {
         $limit = match (true) {
             ! $request->isMethod('post') => null,
+            $request->routeIs('login.store') => ['login', (int) config('limits.logins_per_hour')],
             $request->routeIs('register.store') => ['signup', (int) config('limits.signups_per_hour')],
             $request->routeIs('password.email') => ['password-reset', (int) config('limits.password_resets_per_hour')],
             default => null,

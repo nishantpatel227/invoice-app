@@ -221,7 +221,7 @@ const duplicate = () => router.post(invoicesRoutes.duplicate(inv.value.id).url);
                 />
             </div>
             <!-- On phones the amount comes before the paper, the rest after it -->
-            <aside class="grid content-start gap-4 max-lg:contents">
+            <aside class="grid content-start gap-stack max-lg:contents">
                 <!-- Money -->
                 <section class="panel rise max-lg:order-first" style="--i: 2">
                     <div class="flex items-center justify-between">

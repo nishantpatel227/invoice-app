@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\Feature;
 use App\Models\Team;
+use App\Support\EmailText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -30,7 +31,7 @@ class TrialEnded extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject($this->gift ? 'Your free InvoLeaf Pro has ended' : 'Your InvoLeaf trial has ended')
             ->greeting('You’re on the free plan')
-            ->line(($this->gift ? 'Free Pro' : 'The trial')." for {$this->team->name} has ended. Your invoices, clients, estimates and payments are all still there.")
+            ->line(($this->gift ? 'Free Pro' : 'The trial').' for '.EmailText::plain($this->team->name).' has ended. Your invoices, clients, estimates and payments are all still there.')
             ->line('You can keep making unlimited invoices and PDFs for free, with '.self::kept().'. Any others are kept, locked until you upgrade. Automatic reminders and recurring invoices have stopped, and teammates can’t open the team until you upgrade.')
             ->line('Upgrade any time to pick up where you left off: '.TrialEndingSoon::price().'.')
             ->action('See plans', route('pricing'));
