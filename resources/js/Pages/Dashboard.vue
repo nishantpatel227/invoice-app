@@ -188,6 +188,10 @@ function dismissWelcome() {
         // Private mode: it stays hidden until the page reloads.
     }
 }
+
+// A short list: 4 urgent invoices, 3 on a phone, and "View all" for the rest. The one draft always shows, like the row for several.
+const urgent = computed(() => props.attention.filter((a) => a.tone !== 'draft').length);
+const attentionRows = computed(() => props.attention.filter((a, i) => i < 4 || a.tone === 'draft'));
 </script>
 
 <template>
@@ -363,15 +367,15 @@ function dismissWelcome() {
                         <!-- No count here: the Overdue card has it, and the red rows below show it -->
                         <h2 id="h-att" class="ct"><BellRing aria-hidden="true" />Needs attention</h2>
                         <Link
-                            v-if="attention.length > 3"
+                            v-if="urgent > 3"
                             :href="invoicesRoutes.index({ query: { status: 'unpaid' } }).url"
                             class="tap-area text-sm font-medium text-primary hover:underline"
-                            :class="attention.length === 4 && 'sm:hidden'"
+                            :class="urgent === 4 && 'sm:hidden'"
                             >View all</Link
                         >
                     </div>
                     <ul v-if="attention.length || drafts > 1" class="-mx-2 [&>li]:min-w-0">
-                        <li v-for="(a, i) in attention.slice(0, 4)" :key="a.id" :class="i > 2 && 'max-sm:hidden'">
+                        <li v-for="(a, i) in attentionRows" :key="a.id" :class="i > 2 && a.tone !== 'draft' && 'max-sm:hidden'">
                             <div class="relative flex min-h-12 items-center gap-3 rounded-md px-2 py-1 transition-colors hover:bg-muted">
                                 <span class="h-2 w-2 shrink-0 rounded-full" :style="{ background: `var(--${a.tone}-fg)` }"></span>
                                 <!-- Its ::after covers the row, so the whole row is the tap target -->

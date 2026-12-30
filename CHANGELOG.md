@@ -11,9 +11,10 @@ Versions before 1.0.0 are pre-launch builds. **1.0.0 is the public launch versio
 
 
 
-## Two small fixes (2026-12-29)
+## Three small fixes (2026-12-30)
 
 - **"Page not found" knows you're signed in.** It showed a Sign in button to people who already were. It now shows Dashboard.
+- **An unsent draft always shows under Needs attention.** With several late invoices, a single draft dropped off the list.
 - **Names with symbols read as typed** in the plain-text version of InvoLeaf's emails, without extra backslashes.
 
 ## Harder to break, and more consistent (2026-12-29)

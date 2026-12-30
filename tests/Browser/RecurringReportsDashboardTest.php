@@ -342,3 +342,15 @@ it('opens a draft’s email from the needs-attention list, without marking it se
 
     expect($draft->fresh()->status)->toBe('draft');
 });
+
+it('keeps the one draft under Needs attention, however many invoices are late', function (int $width) {
+    $drafts = Invoice::where('team_id', $this->team->id)->where('status', 'draft')->latest('id')->get();
+    $drafts->skip(1)->each->delete();
+    Invoice::whereKey(Invoice::where('team_id', $this->team->id)->where('status', 'paid')->take(6)->pluck('id'))
+        ->update(['status' => 'sent', 'amount_paid' => 0, 'due_date' => today()->subDays(5)->toDateString()]);
+
+    visit('/dashboard')->resize($width, 900)
+        ->assertSee('Not sent')
+        ->assertVisible('@send-draft')
+        ->assertSee('View all');
+})->with([390, 1280]);
