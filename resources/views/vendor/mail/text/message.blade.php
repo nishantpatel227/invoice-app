@@ -6,7 +6,7 @@
         </x-mail::header>
     </x-slot:header>
 
-    {{ $slot }}
+    {!! \App\Support\EmailText::unescape($slot) !!}
 
     @isset($subcopy)
         <x-slot:subcopy>

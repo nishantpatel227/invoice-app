@@ -287,3 +287,6 @@ Route::middleware(['auth', 'throttle:300,1,app'])->group(function () {
     Route::delete('/trash', [TrashController::class, 'destroy'])->name('trash.destroy');
 
 });
+
+// An address that doesn't exist still goes through the web middleware, so the page knows who is signed in
+Route::fallback(fn () => abort(404));
