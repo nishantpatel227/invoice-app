@@ -87,7 +87,7 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
             <div class="grid gap-stack">
                 <!-- People -->
                 <section class="panel rise p-0" style="--i: 2" aria-labelledby="h-people">
-                    <div class="flex items-center justify-between gap-3 px-6 pt-6 pb-3">
+                    <div class="flex items-center justify-between gap-3 px-card pt-card pb-3">
                         <h2 id="h-people" class="ct">
                             <UsersRound aria-hidden="true" />People
                             <span class="text-sm font-normal text-muted-foreground">{{ members.length }}</span>
@@ -97,7 +97,7 @@ const roleText = (key: string) => props.roles.find((r) => r.key === key)?.descri
                         <li
                             v-for="m in members"
                             :key="m.id"
-                            class="flex flex-wrap items-center gap-3 px-6 py-4 max-sm:gap-y-2"
+                            class="flex flex-wrap items-center gap-3 px-card py-4 max-sm:gap-y-2"
                             :class="busy === m.id && 'opacity-60'"
                         >
                             <Avatar :name="m.name" />

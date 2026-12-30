@@ -1237,7 +1237,7 @@ async function downloadPdf() {
         margin-inline: auto;
         padding: 10px 10px 10px 22px;
         border: 1px solid var(--border);
-        border-radius: 22px;
+        border-radius: var(--radius-xl);
         box-shadow: var(--shadow-lg);
     }
 }

@@ -83,7 +83,9 @@ const taxLabel = (code: string | null) => (code ? props.taxCodes[code]?.label : 
 <template>
     <AuthenticatedLayout title="Products & services" subtitle="What you sell often, ready to add.">
         <template #actions
-            ><button v-if="can.edit" type="button" class="btn-primary" @click="add"><Plus class="ic" />New product or service</button></template
+            ><button v-if="can.edit && (products.length || search)" type="button" class="btn-primary" @click="add">
+                <Plus class="ic" />New product or service
+            </button></template
         >
 
         <EmptyState

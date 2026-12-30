@@ -192,7 +192,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
 <template>
     <AuthenticatedLayout title="Expenses" subtitle="What you spent, with receipts.">
         <template #actions
-            ><button v-if="can.edit" type="button" class="btn-primary" data-test="add-expense" @click="edit()">
+            ><button v-if="can.edit && total" type="button" class="btn-primary" data-test="add-expense" @click="edit()">
                 <Plus class="ic" />New expense
             </button></template
         >
@@ -205,7 +205,7 @@ const categoryLabel = (key: string) => props.categories[key] ?? key;
             class="rise"
             style="--i: 1"
         >
-            <button v-if="can.edit" type="button" class="btn-primary" @click="edit()"><Plus class="ic" />New expense</button>
+            <button v-if="can.edit" type="button" class="btn-primary" data-test="add-expense" @click="edit()"><Plus class="ic" />New expense</button>
         </EmptyState>
 
         <template v-else>

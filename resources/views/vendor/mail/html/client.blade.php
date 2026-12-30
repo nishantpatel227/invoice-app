@@ -34,8 +34,8 @@
 {{-- Footer: who sent it and how to reach them --}}
 <x-slot:footer>
 <x-mail::footer>
-**{{ $business['name'] }}**@if (! empty($business['address']))<br>{{ implode(', ', $business['address']) }}@endif @if ($contact)<br>{{ implode(' · ', $contact) }}@endif<br>
-<span style="font-size: 12px;">Sent with {{ config('app.name') }}. Reply to this email to reach {{ $business['name'] }}.</span>
+**{{ \App\Support\EmailText::plain($business['name']) }}**@if (! empty($business['address']))<br>{{ \App\Support\EmailText::plain(implode(', ', $business['address'])) }}@endif @if ($contact)<br>{{ \App\Support\EmailText::plain(implode(' · ', $contact)) }}@endif<br>
+<span style="font-size: 12px;">Sent with {{ config('app.name') }}. Reply to this email to reach {{ \App\Support\EmailText::plain($business['name']) }}.</span>
 </x-mail::footer>
 </x-slot:footer>
 </x-mail::layout>

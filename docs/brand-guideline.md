@@ -2,7 +2,20 @@
 
 How InvoLeaf looks, sounds and is built. The code is the source of truth: colours, sizes and spacing live in `resources/css/app.css`, and this page explains them. If they disagree, fix the one that's wrong and update the other in the same change.
 
-Last updated: December 27, 2026 (the design canvas in the app: type scale, 8-point grid, glass, light, navy for money).
+Last updated: December 29, 2026 (the motto: consistency, and what it means).
+
+## The motto: consistency
+
+The same thing looks, sits and behaves the same everywhere. Before adding something, find where the app already does it and do it that way.
+
+- **Gaps:** cards are always `gap-stack` apart and pad with `p-card` / `px-card`, never a number of their own.
+- **Hierarchy:** one page title, 20px card titles, one navy button per view. On phones that button comes first, full width, when a page has several.
+- **Sizes and corners:** only the ones in sections 3 and 5, in `<style>` blocks too.
+- **Motion:** only the shared speeds, and none with reduced motion.
+- **Clicks:** as few as possible. No action shown twice (an empty list has its button in the empty box only), a second fast click never does it again, and tap targets don't overlap.
+- **Simple:** if a screen works without it, leave it out.
+
+`tests/Browser/ConsistencyTest.php`, `HeadingsTest.php`, `TapTargetsTest.php` and the `Unit` token tests check this on every signed-in page. Add new pages to them.
 
 ## 1. Logo
 

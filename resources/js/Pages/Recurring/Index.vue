@@ -54,7 +54,7 @@ const remove = () =>
         </EmptyState>
 
         <template v-else>
-            <div class="rise mb-6 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3" style="--i: 1">
+            <div class="rise mb-stack grid grid-cols-2 gap-stack lg:grid-cols-3" style="--i: 1">
                 <div class="panel">
                     <div class="tile-top">
                         Active schedules<span class="tile-ic"><Repeat aria-hidden="true" /></span>

@@ -147,13 +147,13 @@ header .btn-icon {
 
 /* ---- 5. Hierarchy ---- */
 /* One navy button per page: when the page has its own, New invoice in the top bar steps back to glass */
-.app-sky:has(main .btn-primary) > header .btn-primary {
+.app-sky:has(main .btn-primary:not(.md\:hidden)) > header .btn-primary {
     --button-second: var(--ice);
     color: var(--foreground);
     background: var(--glass);
     box-shadow: var(--shadow-glass);
 }
-[data-theme='dark'] .app-sky:has(main .btn-primary) > header .btn-primary {
+[data-theme='dark'] .app-sky:has(main .btn-primary:not(.md\:hidden)) > header .btn-primary {
     --button-second: #1d3fae;
 }
 .app-title {
@@ -480,7 +480,7 @@ header .btn-icon {
 /* Tables and lists: a number stays on one line, and what is late is read in full */
 .duo {
     display: grid;
-    gap: 24px;
+    gap: var(--space-stack);
 }
 .duo > div {
     display: contents;

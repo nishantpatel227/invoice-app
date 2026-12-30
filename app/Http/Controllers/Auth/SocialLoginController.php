@@ -79,7 +79,10 @@ class SocialLoginController extends Controller
                     'email' => $remote->getEmail(),
                     'password' => Str::password(32),
                 ]);
-                $user->forceFill(['email_verified_at' => now()])->save();
+                // Anyone can put any address on a Microsoft account, so those confirm it by email like everyone else
+                $this->emailIsVerified($provider, $remote)
+                    ? $user->forceFill(['email_verified_at' => now()])->save()
+                    : $user->sendEmailVerificationNotification();
             }
 
             $user->socialAccounts()->create([

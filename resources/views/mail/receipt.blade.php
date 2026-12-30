@@ -4,7 +4,7 @@
 <x-mail::message>
 # Payment received
 
-{{ $customer }} paid **{{ \App\Support\Money::label($amount, $currency) }}** on invoice {{ $number }}.
+{{ \App\Support\EmailText::plain($customer) }} paid **{{ \App\Support\Money::label($amount, $currency) }}** on invoice {{ \App\Support\EmailText::plain($number) }}.
 
 <x-mail::panel>
 Receipt: {{ $receiptNumber }} · {{ $date }}<br>
@@ -30,7 +30,7 @@ Your payment went through. The PDF receipt is attached.
 Receipt {{ $receiptNumber }}<br>
 Paid {{ $date }}<br>
 <strong class="amount">{{ \App\Support\Money::label($amount, $currency) }}</strong><br>
-Invoice {{ $number }}<br>
+Invoice {{ \App\Support\EmailText::plain($number) }}<br>
 {{ $paid ? 'Paid in full' : 'Balance due '.\App\Support\Money::label($balance, $currency) }}
 </x-mail::panel>
 
@@ -41,6 +41,6 @@ View invoice
 @endif
 
 Thank you,<br>
-{{ $profile['name'] }}
+{{ \App\Support\EmailText::plain($profile['name']) }}
 </x-mail::client>
 @endif

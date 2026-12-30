@@ -3,7 +3,7 @@ defineProps({ title: String, description: String, icon: [Object, Function] });
 </script>
 
 <template>
-    <div class="sheet grid place-items-center px-6 py-14 text-center">
+    <div class="panel grid place-items-center px-6 py-12 text-center">
         <div class="max-w-sm">
             <span v-if="icon" class="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-pill text-primary"
                 ><component :is="icon" class="ic-lg"

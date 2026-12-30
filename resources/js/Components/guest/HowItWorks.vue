@@ -30,7 +30,7 @@ const steps = [
 .steps {
     margin-top: 24px;
     padding: 24px 20px;
-    border-radius: 28px;
+    border-radius: var(--radius-xl);
     background: var(--card);
     box-shadow: var(--shadow-panel);
 }
